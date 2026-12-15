@@ -143,6 +143,30 @@
     <!-- Dashboard Content (Shown once loaded) -->
     <div id="dashboard-content" class="hidden space-y-6">
 
+      <!-- NWS ALERTS -->
+      <div id="nws-alerts" class="space-y-2"></div>
+
+      <!-- RIGHT NOW HERO -->
+      <section class="rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center gap-5 md:gap-8">
+          <div class="flex items-end gap-4">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Right now · model estimate</div>
+              <div id="hero-temp" class="text-6xl font-bold tracking-tight text-slate-900 tabular-nums">--°</div>
+            </div>
+            <div class="pb-2 font-mono text-sm text-slate-600">
+              <div>Today <span id="hero-hilo" class="font-semibold text-slate-900">-- / --</span></div>
+              <div class="mt-1 text-xs">Next 24h: <span id="hero-24h" class="text-slate-900">--</span></div>
+            </div>
+          </div>
+          <div class="md:border-l md:border-slate-200 md:pl-8 flex-1">
+            <div id="hero-headline" class="text-lg sm:text-xl font-bold text-slate-900">Loading outlook…</div>
+            <div id="hero-sub" class="text-sm text-slate-600 mt-1"></div>
+            <div id="nws-chip" class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Checking NWS alerts…</div>
+          </div>
+        </div>
+      </section>
+
       <!-- ===================================================================== -->
       <!-- 1. FEATURED SECTION: ECMWF EPS / GEFS BOX-AND-WHISKER METEOGRAM       -->
       <!-- ===================================================================== -->
@@ -258,6 +282,22 @@
       <!-- ===================================================================== -->
       <!-- 2. SUMMARY CARDS: TEMPS, RAIN & SNOW ONLY                             -->
       <!-- ===================================================================== -->
+      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Chances &amp; Model Agreement</h2>
+            <p id="chances-sub" class="text-xs text-slate-600">Share of ensemble members showing rain or snow each day.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>High agreement</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Medium</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Low</span>
+          </div>
+        </div>
+        <div id="chances-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4"></div>
+        <div id="chances-strip" class="flex gap-2 overflow-x-auto pb-1"></div>
+      </section>
+
       <section aria-label="Temperature, Rain and Snow Summary" class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
         <!-- Card 1: Next 24h High / Low Temperatures -->
@@ -442,7 +482,7 @@
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Day-by-Day Temperature, Rain &amp; Snow</h2>
             <p class="text-xs text-slate-600">
-              Ensemble P25–P75 temperature spread, deterministic highs/lows, and daily rain vs. snow totals.
+              Deterministic highs/lows and daily rain vs. snow totals.
             </p>
           </div>
           <span id="table-horizon-tag" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-center">
@@ -455,8 +495,6 @@
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 <th class="py-3 px-4 sticky left-0 bg-slate-50">Date</th>
-                <th class="py-3 px-4">EPS High P25–P75 (Mean)</th>
-                <th class="py-3 px-4">EPS Low P25–P75 (Mean)</th>
                 <th class="py-3 px-4 text-sky-700">ECMWF Hi/Lo</th>
                 <th class="py-3 px-4 text-amber-700">GFS Hi/Lo</th>
                 <th class="py-3 px-4 text-emerald-700">RRFS 3km Hi/Lo</th>
@@ -542,8 +580,10 @@
     }
 
     // Open-Meteo snowfall_sum / snowfall is in cm -> converted to inches or mm
+    let SNOW_RAW_INCH = false;
     function convertSnow(valCm) {
       if (valCm === null || valCm === undefined || Number.isNaN(valCm)) return null;
+      if (SNOW_RAW_INCH) return STATE.unit === 'imperial' ? Math.round(valCm * 10) / 10 : Math.round(valCm * 254) / 10;
       if (STATE.unit === 'imperial') return Math.round((valCm / 2.54) * 10) / 10;
       return Math.round((valCm * 10) * 10) / 10;
     }
@@ -585,6 +625,11 @@
       const snowKeys = keys.filter(k => k === 'snowfall_sum' || k.startsWith('snowfall_sum_member'));
 
       const memberCount = Math.max(maxKeys.length, minKeys.length);
+      const sUnitKey = Object.keys(json.daily_units || {}).find(k => k.startsWith('snowfall_sum'));
+      const snowIn = String(json.daily_units?.[sUnitKey] || '').includes('inch') ? 1 : 1 / 2.54;
+      const frac = (arr, thr) => arr.length ? arr.filter(v => v >= thr).length / arr.length : 0;
+      const snowM = dates.map((_, i) => snowKeys.map(k => (json.daily[k]?.[i] || 0) * snowIn));
+      const rainM = dates.map((_, i) => rainKeys.map(k => (json.daily[k]?.[i] || 0)));
 
       const dailyStats = dates.map((dateStr, dayIdx) => {
         const collectSorted = (keyList) => keyList
@@ -618,13 +663,19 @@
           max: buildDist(maxVals),
           min: buildDist(minVals),
           rain: buildDist(rainVals),
-          snow: buildDist(snowVals)
+          snow: buildDist(snowVals.map(v => v * snowIn)),
+          probs: {
+            rain10: frac(rainVals, 0.1),
+            snow01: frac(snowVals.map(v => v * snowIn), 0.1),
+            snow1: frac(snowVals.map(v => v * snowIn), 1)
+          }
         };
       });
 
       return {
         memberCount,
         dates,
+        snowM, rainM,
         days: dailyStats
       };
     }
@@ -781,6 +832,7 @@
         data._cleanRrfs = buildCleanRrfsDaily(data);
         STATE.rrfsAvailable = data._cleanRrfs.hasAnyData;
         STATE.rawData = data;
+        SNOW_RAW_INCH = Object.entries(data.daily_units || {}).some(([k, v]) => k.startsWith('snowfall_sum') && String(v).includes('inch'));
 
         if (ensEcmwfRes.status === 'fulfilled' && ensEcmwfRes.value.ok) {
           const rawEps = await ensEcmwfRes.value.json();
@@ -800,6 +852,7 @@
         STATE.lastFetchTime = new Date();
         updateFreshBadge();
         fetchModelRuns();
+        fetchAlerts();
 
         skeleton.classList.add('hidden');
         content.classList.remove('hidden');
@@ -915,6 +968,108 @@
         const avail = j.last_run_availability_time || j.last_run_modification_time;
         return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span><b class="text-slate-800">${m.label}</b> ${z}Z · ${avail ? fmt(avail) : '—'}</span>`;
       }).join('');
+    }
+
+    /* ---------- Hero, chances, NWS alerts ---------- */
+    function renderHero() {
+      const d = STATE.rawData; if (!d) return;
+      const h = d.hourly;
+      const nowStr = new Date().toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 16).replace(' ', 'T');
+      let idx = 0;
+      for (let i = 0; i < h.time.length; i++) { if (h.time[i] <= nowStr) idx = i; else break; }
+      const tArr = h.temperature_2m_gfs_seamless || h.temperature_2m_ecmwf_ifs025 || [];
+      const rArr = h.rain_gfs_seamless || h.rain_ecmwf_ifs025 || [];
+      const sArr = h.snowfall_gfs_seamless || h.snowfall_ecmwf_ifs025 || [];
+      const sum = (a) => (a || []).slice(idx, idx + 24).reduce((x, v) => x + (v || 0), 0);
+      const t = tArr[idx];
+      document.getElementById('hero-temp').textContent = t == null ? '--°' : `${Math.round(convertTemp(t))}°`;
+      const hi = d.daily.temperature_2m_max_gfs_seamless?.[0], lo = d.daily.temperature_2m_min_gfs_seamless?.[0];
+      document.getElementById('hero-hilo').textContent = hi == null ? '-- / --' : `${Math.round(convertTemp(hi))}° / ${Math.round(convertTemp(lo))}°`;
+      const pSym = precipSymbol();
+      document.getElementById('hero-24h').textContent = `${convertRain(sum(rArr))} ${pSym} rain · ${convertSnow(sum(sArr))} ${pSym} snow`;
+
+      const ens = STATE.ensembleData[STATE.ensembleModel];
+      const hd = document.getElementById('hero-headline'), sub = document.getElementById('hero-sub');
+      if (!ens || !ens.days[0]?.probs) { hd.textContent = 'Outlook'; sub.textContent = 'Ensemble data unavailable right now.'; return; }
+      const days = ens.days.slice(0, STATE.horizon);
+      const first = (key, thr) => days.findIndex(x => x.probs && x.probs[key] >= thr);
+      const when = (i) => i === 0 ? 'today' : formatWeekdayShort(days[i].date);
+      const si = first('snow01', 0.3), ri = first('rain10', 0.5);
+      if (si >= 0) {
+        const amt = convertSnow(days[si].snow.mean);
+        hd.textContent = `Snow chance ${when(si)} · ${Math.round(days[si].probs.snow01 * 100)}% of members`;
+        sub.textContent = `Average ${amt} ${pSym} that day.` + (ri >= 0 ? ` Rain likely ${when(ri)}.` : '');
+      } else {
+        hd.textContent = `No meaningful snow in the next ${days.length} days`;
+        sub.textContent = ri >= 0 ? `Next likely rain: ${when(ri)} (${Math.round(days[ri].probs.rain10 * 100)}% of members).` : 'Mostly dry across the ensemble.';
+      }
+    }
+
+    function renderChances() {
+      const strip = document.getElementById('chances-strip'), cards = document.getElementById('chances-cards');
+      if (!strip) return;
+      const ens = STATE.ensembleData[STATE.ensembleModel];
+      if (!ens || !ens.days[0]?.probs) { strip.innerHTML = '<p class="text-xs text-slate-500">Ensemble data unavailable.</p>'; cards.innerHTML = ''; return; }
+      const n = Math.min(STATE.horizon, ens.days.length);
+      const pct = (v) => Math.round(v * 100);
+      const bar = (v, c) => `<div class="h-1.5 rounded bg-slate-100 overflow-hidden"><div class="h-1.5 ${c}" style="width:${pct(v)}%"></div></div>`;
+      const lab = (inch) => STATE.unit === 'imperial' ? `${inch} in` : `${Math.round(inch * 25.4)} mm`;
+      document.getElementById('chances-sub').textContent = `Share of ${ens.memberCount} ${STATE.ensembleModel === 'gefs' ? 'GEFS' : 'ECMWF EPS'} members · rain ≥ ${lab(0.1)}, snow ≥ ${lab(0.1)} per day.`;
+
+      strip.innerHTML = ens.days.slice(0, n).map((day) => {
+        const iqr = day.max ? day.max.p75 - day.max.p25 : null;
+        const [ac, al] = iqr === null ? ['bg-slate-300', '—'] : iqr <= 3 ? ['bg-emerald-500', 'High'] : iqr <= 6 ? ['bg-amber-500', 'Med'] : ['bg-rose-500', 'Low'];
+        return `<div class="min-w-[92px] flex-1 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 text-xs">
+          <div class="font-bold text-slate-900">${formatWeekdayShort(day.date)}</div>
+          <div class="text-[10px] text-slate-500 mb-1.5">${formatShortMonthDay(day.date)}</div>
+          <div class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-700 mb-2"><span class="w-2 h-2 rounded-full ${ac}"></span>${al}</div>
+          <div class="flex justify-between text-sky-700 font-mono mb-0.5"><span>Rain</span><span>${pct(day.probs.rain10)}%</span></div>${bar(day.probs.rain10, 'bg-sky-500')}
+          <div class="flex justify-between text-indigo-700 font-mono mt-1.5 mb-0.5"><span>Snow</span><span>${pct(day.probs.snow01)}%</span></div>${bar(day.probs.snow01, 'bg-indigo-500')}
+          <div class="text-[10px] text-slate-500 font-mono mt-1">≥${lab(1)}: ${pct(day.probs.snow1)}%</div>
+        </div>`;
+      }).join('');
+
+      const total = (m, thr) => { const k = m[0]?.length || 0; if (!k) return 0; let c = 0; for (let j = 0; j < k; j++) { let t = 0; for (let i = 0; i < n; i++) t += m[i][j]; if (t >= thr) c++; } return c / k; };
+      const card = (title, color, bc, thr, m, note) => `<div class="rounded-xl border border-slate-200 p-3.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider ${color} mb-2">${title}</div>
+        <div class="space-y-2">${thr.map(x => `<div><div class="flex justify-between text-xs font-mono text-slate-700 mb-0.5"><span>≥ ${lab(x)}</span><span class="font-semibold text-slate-900">${pct(total(m, x))}%</span></div>${bar(total(m, x), bc)}</div>`).join('')}</div>
+        <p class="text-[11px] text-slate-500 mt-2">${note}</p></div>`;
+      const sn = ens.days.slice(0, n).map((d, i) => [i, d.probs.snow01]).sort((a, b) => b[1] - a[1])[0];
+      const wide = ens.days.slice(0, n).filter(d => d.max && d.max.p75 - d.max.p25 > 6).length;
+      cards.innerHTML =
+        card(`${n}-day snow total`, 'text-indigo-700', 'bg-indigo-500', [1, 3, 6], ens.snowM, 'Chance the combined snowfall reaches each amount.') +
+        card(`${n}-day rain total`, 'text-sky-700', 'bg-sky-500', [0.5, 1, 2], ens.rainM, 'Chance the combined rainfall reaches each amount.') +
+        `<div class="rounded-xl border border-slate-200 p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2">Outlook confidence</div>
+          <div class="text-2xl font-bold text-slate-900">${wide === 0 ? 'Solid' : wide <= n / 3 ? 'Mixed' : 'Shaky'}</div>
+          <p class="text-xs text-slate-600 mt-1">${wide} of ${n} days have a wide high-temp spread (low agreement).</p>
+          <p class="text-xs text-slate-600 mt-2">${sn[1] >= 0.1 ? `Best snow chance: <b>${formatWeekdayShort(ens.days[sn[0]].date)}</b> (${pct(sn[1])}%).` : 'No day shows a real snow signal.'}</p></div>`;
+    }
+
+    async function fetchAlerts() {
+      const box = document.getElementById('nws-alerts'), chip = document.getElementById('nws-chip');
+      try {
+        const r = await fetch(`https://api.weather.gov/alerts/active?point=${STATE.lat},${STATE.lon}`, { headers: { Accept: 'application/geo+json' } });
+        if (!r.ok) throw new Error(r.status);
+        const feats = (await r.json()).features || [];
+        if (!feats.length) {
+          box.innerHTML = '';
+          chip.className = 'mt-3 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800';
+          chip.textContent = 'No active NWS alerts for Clinton';
+          return;
+        }
+        const tone = (sev) => sev === 'Extreme' || sev === 'Severe' ? 'bg-rose-50 border-rose-300 text-rose-900' : sev === 'Moderate' ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-sky-50 border-sky-300 text-sky-900';
+        box.innerHTML = feats.map(f => {
+          const p = f.properties || {};
+          const until = p.expires ? new Date(p.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+          return `<div class="rounded-xl border px-4 py-3 text-sm ${tone(p.severity)}"><div class="font-bold">⚠ ${p.event || 'Alert'}${until ? ` <span class="font-normal">· until ${until}</span>` : ''}</div><div class="text-xs mt-0.5 opacity-90">${p.headline || ''}</div></div>`;
+        }).join('');
+        chip.className = 'mt-3 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800';
+        chip.textContent = `${feats.length} active NWS alert${feats.length > 1 ? 's' : ''}`;
+      } catch (e) {
+        box.innerHTML = '';
+        chip.textContent = 'NWS alerts unavailable';
+      }
     }
 
     function updateFreshBadge() {
@@ -1087,6 +1242,7 @@
      * =========================================================================
      */
     function renderEnsembleMeteogram() {
+      renderChances();
       const canvas = document.getElementById('ensembleMeteogramCanvas');
       if (!canvas) return;
       const activeEns = STATE.ensembleData[STATE.ensembleModel];
@@ -1621,6 +1777,7 @@
       renderTempChart(labels, ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin);
       renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow);
       renderHourlyChart();
+      renderHero();
 
       renderTable(dates, labels, {
         ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin,
@@ -1848,7 +2005,7 @@
             borderColor: '#0369a1',
             borderWidth: 1,
             borderRadius: 3,
-            stack: 'rain'
+            stack: 'eR'
           },
           {
             label: `ECMWF Snow (${pSym})`,
@@ -1857,7 +2014,7 @@
             borderColor: '#4338ca',
             borderWidth: 1,
             borderRadius: 3,
-            stack: 'snow'
+            stack: 'eS'
           }
         );
       }
@@ -1871,7 +2028,7 @@
             borderColor: '#0284c7',
             borderWidth: 1,
             borderRadius: 3,
-            stack: 'rain'
+            stack: 'gR'
           },
           {
             label: `GFS Snow (${pSym})`,
@@ -1880,7 +2037,7 @@
             borderColor: '#7c3aed',
             borderWidth: 1,
             borderRadius: 3,
-            stack: 'snow'
+            stack: 'gS'
           }
         );
       }
@@ -1894,7 +2051,7 @@
             borderColor: '#059669',
             borderWidth: 1,
             borderRadius: 3,
-            stack: 'rain'
+            stack: 'rR'
           },
           {
             label: `RRFS 3km Snow (${pSym})`,
@@ -1903,7 +2060,7 @@
             borderColor: '#155e75',
             borderWidth: 1,
             borderRadius: 3,
-            stack: 'snow'
+            stack: 'rS'
           }
         );
       }
@@ -2003,7 +2160,7 @@
             label: `ECMWF Rain (${pSym})`,
             data: ecmwfRain,
             backgroundColor: 'rgba(2, 132, 199, 0.55)',
-            stack: 'hRain',
+            stack: 'eR',
             yAxisID: 'yAmt'
           },
           {
@@ -2011,7 +2168,7 @@
             label: `ECMWF Snow (${pSym})`,
             data: ecmwfSnow,
             backgroundColor: 'rgba(79, 70, 229, 0.6)',
-            stack: 'hSnow',
+            stack: 'eS',
             yAxisID: 'yAmt'
           }
         );
@@ -2035,7 +2192,7 @@
             label: `GFS Rain (${pSym})`,
             data: gfsRain,
             backgroundColor: 'rgba(56, 189, 248, 0.5)',
-            stack: 'hRain',
+            stack: 'gR',
             yAxisID: 'yAmt'
           },
           {
@@ -2043,7 +2200,7 @@
             label: `GFS Snow (${pSym})`,
             data: gfsSnow,
             backgroundColor: 'rgba(139, 92, 246, 0.55)',
-            stack: 'hSnow',
+            stack: 'gS',
             yAxisID: 'yAmt'
           }
         );
@@ -2067,7 +2224,7 @@
             label: `RRFS 3km Rain (${pSym})`,
             data: rrfsRain,
             backgroundColor: 'rgba(16, 185, 129, 0.65)',
-            stack: 'hRain',
+            stack: 'rR',
             yAxisID: 'yAmt'
           },
           {
@@ -2075,7 +2232,7 @@
             label: `RRFS 3km Snow (${pSym})`,
             data: rrfsSnow,
             backgroundColor: 'rgba(14, 116, 144, 0.65)',
-            stack: 'hSnow',
+            stack: 'rS',
             yAxisID: 'yAmt'
           }
         );
@@ -2145,19 +2302,7 @@
       const tSym = tempSymbol();
       const pSym = precipSymbol();
       const dec = STATE.unit === 'imperial' ? 2 : 1;
-      const activeEns = STATE.ensembleData[STATE.ensembleModel];
-
       tbody.innerHTML = dates.map((dateStr, i) => {
-        const ensDay = activeEns?.days?.[i];
-
-        const ensHighCell = (ensDay && ensDay.max)
-          ? `${Math.round(convertTemp(ensDay.max.p25))}–${Math.round(convertTemp(ensDay.max.p75))}${tSym} <span class="text-emerald-700 font-bold">(${Math.round(convertTemp(ensDay.max.mean))}°)</span>`
-          : '--';
-
-        const ensLowCell = (ensDay && ensDay.min)
-          ? `${Math.round(convertTemp(ensDay.min.p25))}–${Math.round(convertTemp(ensDay.min.p75))}${tSym} <span class="text-sky-700 font-bold">(${Math.round(convertTemp(ensDay.min.mean))}°)</span>`
-          : '--';
-
         const eMax = Math.round(m.ecmwfMax[i]);
         const eMin = Math.round(m.ecmwfMin[i]);
         const gMax = Math.round(m.gfsMax[i]);
@@ -2181,8 +2326,6 @@
               ${labels[i]}
               ${i === 0 ? '<span class="ml-1.5 text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">Today</span>' : ''}
             </td>
-            <td class="py-2.5 px-4 whitespace-nowrap">${ensHighCell}</td>
-            <td class="py-2.5 px-4 whitespace-nowrap">${ensLowCell}</td>
             <td class="py-2.5 px-4 whitespace-nowrap font-semibold text-slate-900">${eMax}${tSym} / ${eMin}${tSym}</td>
             <td class="py-2.5 px-4 whitespace-nowrap font-semibold text-slate-900">${gMax}${tSym} / ${gMin}${tSym}</td>
             <td class="py-2.5 px-4 whitespace-nowrap">${rrfsTempCell}</td>
