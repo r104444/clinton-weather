@@ -971,6 +971,34 @@ return `${day} ${hr12} ${ampm}`;
 }
 
 /**
+* Model Run Vintage Stamps (data provenance, NOT page fetch time).
+* Shows the UTC initialization cycle of the ensemble run(s) the displayed
+* data comes from, e.g. "12Z" or "Dec 15 12Z" when the run is from a prior day.
+*/
+function formatRunInitStamp(entry) {
+if (!entry || !entry.init) return null;
+const d = new Date(entry.init * 1000);
+const z = String(d.getUTCHours()).padStart(2, '0') + 'Z';
+const runDayUTC = d.toLocaleDateString('en-US', { timeZone: 'UTC' });
+const todayUTC = new Date().toLocaleDateString('en-US', { timeZone: 'UTC' });
+if (runDayUTC === todayUTC) return z;
+return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) + ' ' + z;
+}
+function buildEnsembleRunStamp() {
+const meta = STATE.modelRunsMeta || {};
+const eps = formatRunInitStamp(meta.EPS);
+const gefs = formatRunInitStamp(meta.GEFS);
+if (STATE.ensembleModel === 'ecmwf_eps') {
+return eps ? `Data from EPS ${eps} run` : 'EPS run time unavailable';
+}
+if (STATE.ensembleModel === 'gefs') {
+return gefs ? `Data from GEFS ${gefs} run` : 'GEFS run time unavailable';
+}
+if (!eps && !gefs) return 'Model run times unavailable';
+return `Data from EPS ${eps || '—'} + GEFS ${gefs || '—'} runs`;
+}
+
+/**
 * Banner Notifications
 */
 function showBanner(msg, type = 'info') {
@@ -1805,11 +1833,11 @@ const modeLabel = STATE.ensembleTempMode === 'high'
 document.getElementById('ens-meteogram-title').textContent = `${modelLabel} | ${modeLabel} [°F]`;
 document.getElementById('ens-member-badge').textContent = `${activeEns.memberCount}-Member Plume Active`;
 
-const fetchStamp = STATE.lastFetchTime
-? STATE.lastFetchTime.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: '2-digit', minute: '2-digit' })
-: 'Live';
+/* Data vintage: show the model run initialization cycle(s) the displayed
+   ensemble data comes from (UTC), not the page fetch/reload time. */
+const runStamp = buildEnsembleRunStamp();
 document.getElementById('ens-meteogram-subtitle').textContent =
-`${count}-Day Forecast · Updated ${fetchStamp} · ${STATE.locationName} (${formatCoords(STATE.lat, STATE.lon)})`;
+`${count}-Day Forecast · ${runStamp} · ${STATE.locationName} (${formatCoords(STATE.lat, STATE.lon)})`;
 const detEcmwfMax = STATE.visibleModels.ecmwf ? d.temperature_2m_max_ecmwf_ifs025.slice(0, count).map(formatTempF) : new Array(count).fill(null);
 const detEcmwfMin = STATE.visibleModels.ecmwf ? d.temperature_2m_min_ecmwf_ifs025.slice(0, count).map(formatTempF) : new Array(count).fill(null);
 const detGfsMax = STATE.visibleModels.gfs ? d.temperature_2m_max_gfs_seamless.slice(0, count).map(formatTempF) : new Array(count).fill(null);
