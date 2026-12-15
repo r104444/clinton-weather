@@ -431,17 +431,29 @@
               15-Day Rain vs. Snow Breakdown (in)
             </h2>
             <p id="chart2-sub" class="text-xs text-slate-600">
-              Daily totals from each model. Use the toggle to switch between rain and snow.
+              Daily totals from each model, with the model average in black. Rain on top, snow below.
             </p>
           </div>
-          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Rain or Snow view">
-            <button type="button" data-view="rain" onclick="setPrecipView('rain')" class="pv-btn px-3 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Rain</button>
-            <button type="button" data-view="snow" onclick="setPrecipView('snow')" class="pv-btn px-3 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">Snow</button>
+          
+        </div>
+        <div class="flex items-center justify-between mb-1.5">
+          <h3 class="text-sm font-bold text-sky-800">Rain</h3>
+          <span id="rs-rain-avg" class="text-[11px] font-mono text-slate-600"></span>
+        </div>
+        <div class="relative w-full h-56"><canvas id="rainChart"></canvas></div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-6 mb-1.5">
+          <div class="flex flex-wrap items-center gap-3">
+            <h3 class="text-sm font-bold text-indigo-800">Snow</h3>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Snow measure">
+              <button type="button" data-mode="model" onclick="setSnowMode('model')" class="sm-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Model snow</button>
+              <button type="button" data-mode="qpf" onclick="setSnowMode('qpf')" class="sm-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">QPF</button>
+              <button type="button" data-mode="ratio" onclick="setSnowMode('ratio')" class="sm-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">10:1 snow</button>
+            </div>
           </div>
+          <span id="rs-snow-avg" class="text-[11px] font-mono text-slate-600"></span>
         </div>
-        <div class="relative w-full h-72">
-          <canvas id="rainSnowChart"></canvas>
-        </div>
+        <div class="relative w-full h-56"><canvas id="rainSnowChart"></canvas></div>
+        <p id="snow-mode-note" class="text-[11px] text-slate-500 mt-1.5"></p>
       </section>
 
       <!-- ===================================================================== -->
@@ -529,6 +541,7 @@
       unit: 'imperial',            // 'imperial' (°F, in) or 'metric' (°C, mm)
       hourlyCollapsed: false,
       precipView: 'rain',
+      snowMode: 'model',
       visibleModels: {
         ecmwf: true,
         gfs: true,
@@ -964,6 +977,8 @@
           ? { hour: 'numeric', minute: '2-digit' }
           : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
       };
+      const stamp = (r) => r.j ? (r.j.last_run_availability_time || r.j.last_run_modification_time || r.j.last_run_initialisation_time) : -1;
+      results.sort((x, y) => stamp(y) - stamp(x));
       box.innerHTML = '<span class="text-slate-400 uppercase tracking-wider font-sans font-semibold">Latest runs</span>' + results.map(({ m, j }) => {
         if (!j) return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.label} —</span>`;
         const z = String(new Date(j.last_run_initialisation_time * 1000).getUTCHours()).padStart(2, '0');
@@ -2077,66 +2092,80 @@
         );
       }
 
-      const view = STATE.precipView;
+      const mode = STATE.snowMode;
       const MC = { ECMWF: ['rgba(2,132,199,0.85)', '#0369a1'], GFS: ['rgba(245,158,11,0.85)', '#b45309'], RRFS: ['rgba(22,163,74,0.85)', '#15803d'] };
-      const shown = datasets.filter(d => d.label.includes(view === 'rain' ? 'Rain' : 'Snow')).map(d => {
-        const c = MC[d.label.split(' ')[0]];
-        return { ...d, label: d.label.replace(/ (Rain|Snow)/, ''), backgroundColor: c[0], borderColor: c[1] };
+      const dly = STATE.rawData.daily;
+      const rawSnow = { ECMWF: dly.snowfall_sum_ecmwf_ifs025, GFS: dly.snowfall_sum_gfs_seamless, RRFS: STATE.rawData._cleanRrfs.snow };
+      const cnt = labels.length;
+      // QPF (liquid) ≈ model snow ÷ 7 (Open-Meteo uses 0.7 cm snow per mm liquid); 10:1 snow = QPF × 10
+      const snowConv = (arr) => (arr || []).slice(0, cnt).map(v => {
+        if (v === null || v === undefined || Number.isNaN(v)) return null;
+        const q = (SNOW_RAW_INCH ? v : v / 2.54) / 7;
+        const x = mode === 'qpf' ? q : q * 10;
+        return Math.round((STATE.unit === 'imperial' ? x : x * 25.4) * 100) / 100;
       });
-      if (shown.length) {
-        const avg = labels.map((_, i) => {
-          const v = shown.map(d => d.data[i]).filter(x => x !== null && x !== undefined && !Number.isNaN(x));
-          return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : null;
+      const modeName = { model: 'Snow', qpf: 'Snow QPF (liquid)', ratio: 'Snow @ 10:1' }[mode];
+      document.getElementById('snow-mode-note').textContent = {
+        model: "Snowfall as each model computes it (Open-Meteo's snow-to-liquid conversion).",
+        qpf: 'QPF = liquid-equivalent of the snowfall, estimated as model snow ÷ 7.',
+        ratio: 'Snow depth if every bit of snowy QPF fell at a 10:1 ratio (QPF × 10). Real ratios vary with temperature.'
+      }[mode];
+
+      const build = (view, canvasId, key, avgId) => {
+        if (STATE.charts[key]) STATE.charts[key].destroy();
+        const shown = datasets.filter(x => x.label.includes(view === 'rain' ? 'Rain' : 'Snow')).map(x => {
+          const m = x.label.split(' ')[0], c = MC[m];
+          const o = { ...x, label: x.label.replace(/ (Rain|Snow)/, ''), backgroundColor: c[0], borderColor: c[1] };
+          if (view === 'snow' && mode !== 'model') o.data = snowConv(rawSnow[m]);
+          return o;
         });
-        const total = avg.reduce((a, b) => a + (b || 0), 0);
-        const wetDays = avg.filter(v => v !== null && v >= (STATE.unit === 'imperial' ? 0.05 : 1)).length;
-        document.getElementById('chart2-sub').textContent = `Model average (black line): ${total.toFixed(dec)} ${pSym} total over ${labels.length} days · ${wetDays} day${wetDays === 1 ? '' : 's'} with ${view}. Toggle rain/snow above.`;
-        shown.push({ type: 'line', label: 'Model avg', data: avg, borderColor: '#000000', backgroundColor: '#ffffff', borderWidth: 1.4, pointRadius: 2.6, pointBorderWidth: 1.2, tension: 0.4, spanGaps: true, order: 0 });
-      }
-      STATE.charts.rainSnow = new Chart(ctx, {
-        type: 'bar',
-        data: { labels, datasets: shown },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: {
-              labels: { color: '#334155', font: { family: 'Inter', size: 11 }, usePointStyle: true }
+        const avgEl = document.getElementById(avgId);
+        if (shown.length) {
+          const avg = labels.map((_, i) => {
+            const v = shown.map(d => d.data[i]).filter(q => q !== null && q !== undefined && !Number.isNaN(q));
+            return v.length ? Math.round(v.reduce((p, q) => p + q, 0) / v.length * 100) / 100 : null;
+          });
+          const total = avg.reduce((p, q) => p + (q || 0), 0);
+          const wet = avg.filter(v => v !== null && v >= (STATE.unit === 'imperial' ? 0.05 : 1)).length;
+          avgEl.textContent = `Avg total ${total.toFixed(dec)} ${pSym} · ${wet} wet day${wet === 1 ? '' : 's'}`;
+          shown.push({ type: 'line', label: 'Model avg', data: avg, borderColor: '#000000', backgroundColor: '#ffffff', borderWidth: 1.4, pointRadius: 2.6, pointBorderWidth: 1.2, tension: 0.4, spanGaps: true, order: 0 });
+        } else avgEl.textContent = '';
+        STATE.charts[key] = new Chart(document.getElementById(canvasId).getContext('2d'), {
+          type: 'bar',
+          data: { labels, datasets: shown },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { labels: { color: '#334155', font: { family: 'Inter', size: 11 }, usePointStyle: true } },
+              tooltip: {
+                backgroundColor: '#ffffff', titleColor: '#0f172a', bodyColor: '#1e293b', borderColor: '#cbd5e1', borderWidth: 1,
+                callbacks: { label: (c) => (c.parsed.y === null || c.parsed.y === undefined) ? null : `${c.dataset.label}: ${c.parsed.y.toFixed(dec)} ${pSym}` }
+              }
             },
-            tooltip: {
-              backgroundColor: '#ffffff',
-              titleColor: '#0f172a',
-              bodyColor: '#1e293b',
-              borderColor: '#cbd5e1',
-              borderWidth: 1,
-              callbacks: {
-                label: (ctx) => {
-                  if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
-                  return `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(dec)} ${pSym}`;
-                }
+            scales: {
+              x: { grid: { color: GRID_COLOR }, ticks: { color: TICK_COLOR, font: { family: 'Inter', size: 11 } } },
+              y: {
+                beginAtZero: true, grid: { color: GRID_COLOR },
+                title: { display: true, text: `${view === 'rain' ? 'Rain' : modeName} (${pSym})`, color: '#334155', font: { size: 11, weight: '600' } },
+                ticks: { color: TICK_COLOR, font: { family: 'JetBrains Mono', size: 11 } }
               }
             }
-          },
-          scales: {
-            x: {
-              grid: { color: GRID_COLOR },
-              ticks: { color: TICK_COLOR, font: { family: 'Inter', size: 11 } }
-            },
-            y: {
-              beginAtZero: true,
-              grid: { color: GRID_COLOR },
-              title: {
-                display: true,
-                text: `${view === 'rain' ? 'Rain' : 'Snow'} (${pSym})`,
-                color: '#334155',
-                font: { size: 11, weight: '600' }
-              },
-              ticks: { color: TICK_COLOR, font: { family: 'JetBrains Mono', size: 11 } }
-            }
           }
-        }
+        });
+      };
+      build('rain', 'rainChart', 'rain', 'rs-rain-avg');
+      build('snow', 'rainSnowChart', 'rainSnow', 'rs-snow-avg');
+    }
+
+    function setSnowMode(m) {
+      STATE.snowMode = m;
+      document.querySelectorAll('.sm-btn').forEach(btn => {
+        const on = btn.dataset.mode === m;
+        btn.className = 'sm-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ' + (on ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
       });
+      if (STATE._rsArgs && STATE.rawData) renderRainSnowChart(...STATE._rsArgs);
     }
 
     /**
@@ -2149,15 +2178,13 @@
         btn.className = 'pv-btn px-3 py-1 text-xs font-semibold rounded-md transition-colors ' + (on ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
       });
       if (STATE.rawData) {
-        updateChart2Title();
-        if (STATE._rsArgs) renderRainSnowChart(...STATE._rsArgs);
         renderHourlyChart();
       }
     }
 
     function updateChart2Title() {
       const n = Math.min(STATE.horizon, STATE.rawData.daily.time.length);
-      document.getElementById('chart2-title').textContent = `${n}-Day ${STATE.precipView === 'rain' ? 'Rain' : 'Snow'} Forecast by Model (${precipSymbol()})`;
+      document.getElementById('chart2-title').textContent = `${n}-Day Rain & Snow Forecast by Model (${precipSymbol()})`;
     }
 
     function renderHourlyChart() {
