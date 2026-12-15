@@ -41,7 +41,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <h1 id="location-title" class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Clinton, MA</h1>
               <label class="sr-only" for="location-select">Forecast location</label>
-              <select id="location-select" aria-label="Forecast location" class="text-xs rounded-md border border-slate-300 bg-white px-2 py-1" onchange="changeLocation(this.value)"><option value="clinton">Clinton, MA</option><option value="leominster">Leominster, MA</option><option value="worcester">Worcester, MA</option><option value="boston">Boston, MA</option></select>
+              <select id="location-select" aria-label="Forecast location" class="text-xs rounded-md border border-slate-300 bg-white px-2 py-1" onchange="changeLocation(this.value)"><option value="clinton">Clinton, MA</option><option value="apex">Apex, NC</option></select>
               <span id="location-coords" class="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">42.42° N, 71.68° W</span>
               <span id="fresh-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
                 <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
@@ -147,21 +147,6 @@
 
       <!-- NWS ALERTS -->
       <div id="nws-alerts" class="space-y-2"></div>
-
-      <section id="confidence-panel" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h2 class="text-base sm:text-lg font-bold">Forecast confidence by variable</h2><p class="text-xs text-slate-600">An illustrative agreement score based on ensemble spread and available model comparisons—not a calibrated probability of being correct.</p></div><span id="confidence-range" class="text-xs text-slate-500">Next 5 days</span></div>
-        <div id="confidence-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-      </section>
-
-      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h2 class="text-base sm:text-lg font-bold">Snowfall &amp; precipitation-type outlook</h2><p class="text-xs text-slate-600">Ensemble snowfall distribution, threshold chances, and model spread. Snow-to-liquid ratios are not assumed.</p></div><span id="snow-source-label" class="text-xs text-slate-500">Ensemble guidance</span></div>
-        <div id="snowfall-detail" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
-      </section>
-
-      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div><h2 class="text-base sm:text-lg font-bold">Run-to-run trend tracker</h2><p class="text-xs text-slate-600">Snapshots are stored in this browser when you refresh. Trends begin after a second successful run.</p></div><button type="button" onclick="clearRunHistory()" class="text-xs rounded-md border border-slate-300 px-2.5 py-1.5">Clear history</button></div>
-        <div id="run-trends" class="text-sm text-slate-600">Collecting the first forecast snapshot…</div>
-      </section>
 
       <!-- RIGHT NOW HERO -->
       <section class="rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-5 sm:p-6">
@@ -412,33 +397,6 @@
       </section>
 
       <!-- ===================================================================== -->
-      <!-- 3. DETERMINISTIC DAILY TEMPERATURE COMPARISON                         -->
-      <!-- ===================================================================== -->
-      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-          <div>
-            <h2 id="chart1-title" class="text-base sm:text-lg font-bold text-slate-900">
-              15-Day Deterministic Temperature Outlook — ECMWF vs GFS vs RRFS 3km (°F)
-            </h2>
-            <p class="text-xs text-slate-600">
-              Solid = ECMWF IFS · Dashed = NOAA GFS · Dotted/Diamonds = NOAA RRFS 3km (84h window).
-            </p>
-          </div>
-          <div class="flex items-center gap-3 text-xs text-slate-700">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3.5 h-0.5 bg-rose-600 inline-block"></span> Highs
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3.5 h-0.5 bg-sky-600 inline-block"></span> Lows
-            </span>
-          </div>
-        </div>
-        <div class="relative w-full h-72">
-          <canvas id="tempChart"></canvas>
-        </div>
-      </section>
-
-      <!-- ===================================================================== -->
       <!-- 4. RAIN VS SNOW DAILY COMPARISON (NO TOTAL QPF OR PRESSURE)          -->
       <!-- ===================================================================== -->
       <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
@@ -461,11 +419,6 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-6 mb-1.5">
           <div class="flex flex-wrap items-center gap-3">
             <h3 class="text-sm font-bold text-indigo-800">Snow</h3>
-            <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Snow measure">
-              <button type="button" data-mode="model" onclick="setSnowMode('model')" class="sm-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Model snow</button>
-              <button type="button" data-mode="qpf" onclick="setSnowMode('qpf')" class="sm-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">QPF</button>
-              <button type="button" data-mode="ratio" onclick="setSnowMode('ratio')" class="sm-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">Snow ratio</button><label class="text-xs text-slate-600 ml-1" for="snow-ratio-select">Ratio</label><select id="snow-ratio-select" class="text-xs rounded-md border border-slate-300 bg-white px-2 py-1" onchange="setSnowRatio(this.value)"><option value="5">5:1</option><option value="8">8:1</option><option value="10" selected>10:1</option><option value="12">12:1</option><option value="15">15:1</option></select>
-            </div>
           </div>
           <span id="rs-snow-avg" class="text-[11px] font-mono text-slate-600"></span>
         </div>
@@ -480,18 +433,14 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base sm:text-lg font-bold text-slate-900">84-Hour Hourly Trace — Temp, Rain &amp; Snow</h2>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">84-Hour Hourly Trace — Blended Temperature &amp; QPF</h2>
               <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                RRFS 3km Window
+                84-hour forecast window
               </span>
             </div>
             <p class="text-xs text-slate-600 mt-0.5">
-              Temperature by model on top; cumulative rain or snow (lines) with hourly amounts (bars, GFS/RRFS) below.
+              Top: average of available model temperatures. Bottom: average model QPF (total liquid-equivalent precipitation), shown hourly and cumulatively.
             </p>
-          </div>
-<div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Rain or Snow view">
-            <button type="button" data-view="rain" onclick="setPrecipView('rain')" class="pv-btn px-3 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Rain</button>
-            <button type="button" data-view="snow" onclick="setPrecipView('snow')" class="pv-btn px-3 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">Snow</button>
           </div>
           <button id="btn-toggle-hourly" type="button" onclick="toggleHourlySection()"
             class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium border border-slate-300 transition-colors self-start sm:self-center">
@@ -558,13 +507,10 @@
       locationName: 'Clinton, MA',
       snowUnit: 'cm',
       snowUnits: { ecmwf: 'cm', gfs: 'cm', rrfs: 'cm' },
-      snowRatio: 10,
       activeFetch: false,
       horizon: 15,
       unit: 'imperial',            // 'imperial' (°F, in) or 'metric' (°C, mm)
       hourlyCollapsed: false,
-      precipView: 'rain',
-      snowMode: 'model',
       visibleModels: {
         ecmwf: true,
         gfs: true,
@@ -591,7 +537,7 @@
 
     // Deterministic API URLs: Requesting rain_sum and snowfall_sum separately (no pressure/total QPF needed)
     const BASE_DAILY = 'temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum';
-    const BASE_HOURLY = 'temperature_2m,rain,snowfall';
+    const BASE_HOURLY = 'temperature_2m,precipitation,rain,snowfall';
     function buildApiUrls() {
       const q = `latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FNew_York&forecast_days=15`;
       return {
@@ -826,13 +772,13 @@
 
     const LOCATIONS = {
       clinton: { name: 'Clinton, MA', lat: 42.4168, lon: -71.6828 },
-      leominster: { name: 'Leominster, MA', lat: 42.5251, lon: -71.7598 },
-      worcester: { name: 'Worcester, MA', lat: 42.2626, lon: -71.8023 },
-      boston: { name: 'Boston, MA', lat: 42.3601, lon: -71.0589 }
+      apex: { name: 'Apex, NC', lat: 35.7327, lon: -78.8503 }
     };
     function changeLocation(key) {
       const loc = LOCATIONS[key]; if (!loc) return;
       STATE.locationKey = key; STATE.locationName = loc.name; STATE.lat = loc.lat; STATE.lon = loc.lon;
+      document.getElementById('location-select').value = key;
+      document.title = `${loc.name} — Temp, Rain & Snow Model View`;
       document.getElementById('location-title').textContent = loc.name;
       document.getElementById('location-coords').textContent=`${loc.lat.toFixed(2)}° N, ${Math.abs(loc.lon).toFixed(2)}° W`;
       document.querySelectorAll('footer').forEach(el => el.textContent = `Open-Meteo Weather & Ensemble APIs · ${loc.name} (${loc.lat.toFixed(4)}° N, ${Math.abs(loc.lon).toFixed(4)}° W)`);
@@ -845,58 +791,7 @@
       try { const response = await fetch(url, { ...options, signal: controller.signal }); if (!response.ok) throw new Error(`HTTP ${response.status}`); return await response.json(); }
       finally { clearTimeout(timer); }
     }
-    function runHistoryKey() { return `weather-dashboard-runs-v2:${STATE.locationKey}`; }
-    function saveRunSnapshot() {
-      try {
-        const ens = STATE.ensembleData[STATE.ensembleModel]; const d = STATE.rawData?.daily; if (!d?.time?.length) return;
-        const snap = { at: new Date().toISOString(), model: STATE.ensembleModel, dates: d.time.slice(0, 8),
-          high: ens?.days?.slice(0, 8).map(x => x.max?.mean ?? null) ?? [],
-          rain: ens?.days?.slice(0, 8).map(x => x.rain?.mean ?? null) ?? [],
-          snow: ens?.days?.slice(0, 8).map(x => x.snow?.mean ?? null) ?? [] };
-        const prior = JSON.parse(localStorage.getItem(runHistoryKey()) || '[]');
-        if (prior.length && Date.now() - new Date(prior[0].at).getTime() < 20 * 60 * 1000) prior.shift();
-        prior.unshift(snap); localStorage.setItem(runHistoryKey(), JSON.stringify(prior.slice(0, 20)));
-        renderRunTrends();
-      } catch (e) { console.warn('Run history unavailable in this browser:', e); }
-    }
-    function renderRunTrends() {
-      const el = document.getElementById('run-trends'); if (!el) return;
-      try { const h = JSON.parse(localStorage.getItem(runHistoryKey()) || '[]');
-        if (h.length < 2) { el.textContent = 'One snapshot saved. Refresh after the next model cycle to see run-to-run changes.'; return; }
-        const a = h[0], b = h[1]; const diffs = (key) => a[key].map((v,i) => v == null || b[key]?.[i] == null ? null : v-b[key][i]).filter(v => v != null);
-        const avg = key => { const x=diffs(key); return x.length ? x.reduce((p,v)=>p+v,0)/x.length : null; };
-        const fmt = (v, unit) => v == null ? 'not available' : `${v>0?'+':''}${v.toFixed(1)} ${unit}`;
-        const age = Math.max(1, Math.round((Date.now()-new Date(b.at).getTime())/60000));
-        el.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><div class="rounded-lg bg-slate-50 p-3"><div class="text-xs text-slate-500">Mean high temperature</div><div class="font-semibold">${fmt(avg('high'),'°F')}</div></div><div class="rounded-lg bg-slate-50 p-3"><div class="text-xs text-slate-500">Mean daily rain</div><div class="font-semibold">${fmt(avg('rain'),'in')}</div></div><div class="rounded-lg bg-slate-50 p-3"><div class="text-xs text-slate-500">Mean daily snow</div><div class="font-semibold">${fmt(avg('snow'),'in')}</div></div></div><p class="text-xs text-slate-500 mt-2">Latest snapshot compared with the previous saved snapshot (${age} minutes since previous capture). Positive values indicate an increase.</p>`;
-      } catch { el.textContent = 'Run history could not be read.'; }
-    }
-    function clearRunHistory() { try { localStorage.removeItem(runHistoryKey()); } catch {} renderRunTrends(); }
-    function renderConfidenceAndSnow() {
-      const ens = STATE.ensembleData[STATE.ensembleModel]; const d = STATE.rawData?.daily;
-      const box = document.getElementById('confidence-cards'), snowBox = document.getElementById('snowfall-detail');
-      if (!ens?.days?.length || !d) { box.innerHTML='<p class="text-sm text-slate-500">Ensemble data unavailable; confidence cannot be estimated.</p>'; snowBox.innerHTML='<p class="text-sm text-slate-500">Snowfall ensemble data unavailable.</p>'; return; }
-      const n=Math.min(5,ens.days.length); const det=(key)=>{ const vals=[]; for(let i=0;i<n;i++){ const a=d[key]?.[i]; if(a!=null) vals.push(a); } return vals; };
-      const meanSpread=(kind)=>{ const v=ens.days.slice(0,n).map(x=>kind==='temp'&&x.max?x.max.p95-x.max.p5:kind==='rain'&&x.rain?x.rain.p95-x.rain.p5:kind==='snow'&&x.snow?x.snow.p95-x.snow.p5:null).filter(x=>x!=null); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
-      const detTemps=[...det('temperature_2m_max_ecmwf_ifs025'),...det('temperature_2m_max_gfs_seamless')];
-      const tempPenalty=detTemps.length>1?Math.min(20,Math.max(...detTemps)-Math.min(...detTemps)):0;
-      const scores=[['Temperature',meanSpread('temp'),12,tempPenalty,'°F spread'],['Rain',meanSpread('rain'),0.35,0,'in spread'],['Snow',meanSpread('snow'),2,0,'in spread']];
-      box.innerHTML=scores.map(([name,spread,scale,penalty,label])=>{ const score=spread==null?null:Math.max(0,Math.min(100,Math.round(100*(1-Math.min(1,spread/scale))-penalty))); const word=score==null?'Insufficient data':score>=75?'Higher agreement':score>=45?'Mixed agreement':'Lower agreement'; const pct=score==null?0:score; return `<div class="rounded-xl border border-slate-200 p-3"><div class="text-xs font-semibold text-slate-600">${name}</div><div class="text-2xl font-bold mt-1">${score==null?'—':score+'/100'}</div><div class="h-2 rounded-full bg-slate-100 mt-2 overflow-hidden"><div class="h-full bg-sky-600" style="width:${pct}%"></div></div><div class="text-xs text-slate-500 mt-1">${word}${spread==null?'':` · average 5–95% ${spread.toFixed(1)} ${label}`}</div></div>`;}).join('');
-      document.getElementById('confidence-range').textContent=`Next ${n} days · ${STATE.ensembleModel==='gefs'?'GEFS':'ECMWF EPS'}`;
-      const memberCount=ens.snowM[0]?.length||0; const memberTotals=[];
-      for(let j=0;j<memberCount;j++){ let sum=0, complete=true; for(let i=0;i<n;i++){ const v=ens.snowM[i]?.[j]; if(v==null || !Number.isFinite(v)){complete=false;break;} sum+=v; } if(complete) memberTotals.push(sum); }
-      const chance=thr=>memberTotals.length?Math.round(memberTotals.filter(v=>v>=thr).length/memberTotals.length*100):null;
-      // Use the daily statistics produced by parseEnsemblePayload. The previous
-      // version referenced an undeclared `snowDays` variable, which aborted every
-      // refresh after the forecast data had loaded.
-      const snowDays = Array.isArray(ens.days) ? ens.days.slice(0, n) : [];
-      const peak = snowDays
-        .map((day, index) => ({ day, index }))
-        .filter(item => Number.isFinite(item.day?.probs?.snow01))
-        .sort((a, b) => b.day.probs.snow01 - a.day.probs.snow01)[0];
-      const snowUnit = ens.snowUnit || 'cm';
-      const unitText = snowUnit.toLowerCase().includes('inch') || snowUnit.toLowerCase() === 'in' ? 'in' : 'cm';
-      snowBox.innerHTML=`<div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Highest daily snow probability</div><div class="text-xl font-bold mt-1">${peak?Math.round(peak.day.probs.snow01*100)+'%':'—'}</div><div class="text-xs text-slate-500">${peak?formatDayLabel(peak.day.date):'No valid ensemble data'}</div></div><div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Chance of ≥ 1 in total</div><div class="text-xl font-bold mt-1">${chance(1)==null?'—':chance(1)+'%'}</div><div class="text-xs text-slate-500">${memberTotals.length} valid ensemble members</div></div><div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Chance of ≥ 3 in total</div><div class="text-xl font-bold mt-1">${chance(3)==null?'—':chance(3)+'%'}</div><div class="text-xs text-slate-500">Raw snowfall units: ${unitText}; no fixed snow ratio applied</div></div>`;
-    }
+
 
     /**
      * Fetch Fresh Deterministic & Ensemble Model Data in Parallel
@@ -932,7 +827,7 @@
         STATE.lastFetchTime=new Date(); updateFreshBadge();
         fetchModelRuns(); fetchAlerts();
         skeleton.classList.add('hidden'); content.classList.remove('hidden');
-        renderDashboard(); renderConfidenceAndSnow(); saveRunSnapshot();
+        renderDashboard();
         const failed=[]; if(epsResult.status!=='fulfilled') failed.push('ECMWF EPS'); if(gefsResult.status!=='fulfilled') failed.push('GEFS');
         if(isManualRefresh) showBanner(failed.length?`Deterministic forecast refreshed; ${failed.join(' and ')} feed unavailable.`:'All available forecast feeds refreshed.','success');
       } catch(err) {
@@ -974,6 +869,7 @@
       target.daily.snowfall_sum_ncep_rrfs_conus = mapDaily(rrfsData.daily.snowfall_sum_ncep_rrfs_conus || rrfsData.daily.snowfall_sum);
 
       target.hourly.temperature_2m_ncep_rrfs_conus = mapHourly(rrfsData.hourly.temperature_2m_ncep_rrfs_conus || rrfsData.hourly.temperature_2m);
+      target.hourly.precipitation_ncep_rrfs_conus = mapHourly(rrfsData.hourly.precipitation_ncep_rrfs_conus || rrfsData.hourly.precipitation);
       target.hourly.rain_ncep_rrfs_conus = mapHourly(rrfsData.hourly.rain_ncep_rrfs_conus || rrfsData.hourly.rain);
       target.hourly.snowfall_ncep_rrfs_conus = mapHourly(rrfsData.hourly.snowfall_ncep_rrfs_conus || rrfsData.hourly.snowfall);
     }
@@ -1841,7 +1737,6 @@
       const rrfsSnow = cleanRrfs.snow.slice(0, count).map(v => convertSnow(v, STATE.snowUnits.rrfs));
       const rrfsValidHours = cleanRrfs.validHours.slice(0, count);
 
-      document.getElementById('chart1-title').textContent = `${count}-Day Deterministic Temperature Outlook — ECMWF vs GFS vs RRFS 3km (${tempSymbol()})`;
       updateChart2Title();
       document.getElementById('table-horizon-tag').textContent = `Showing ${count} Days`;
 
@@ -1855,11 +1750,9 @@
         ecmwfSnow, gfsSnow, rrfsSnow
       });
 
-      renderTempChart(labels, ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin);
       renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow);
       renderHourlyChart();
       renderHero();
-      renderConfidenceAndSnow();
 
       renderTable(dates, labels, {
         ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin,
@@ -1937,135 +1830,6 @@
     const GRID_COLOR = 'rgba(15, 23, 42, 0.08)';
     const TICK_COLOR = '#475569';
 
-    /**
-     * Chart 1: Deterministic Daily Temperature Comparison
-     */
-    function renderTempChart(labels, ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin) {
-      const ctx = document.getElementById('tempChart').getContext('2d');
-      if (STATE.charts.temp) STATE.charts.temp.destroy();
-
-      const tSym = tempSymbol();
-      const datasets = [];
-
-      if (STATE.visibleModels.ecmwf) {
-        datasets.push(
-          {
-            label: `ECMWF High (${tSym})`,
-            data: ecmwfMax,
-            borderColor: '#dc2626',
-            backgroundColor: '#dc2626',
-            borderWidth: 2.4,
-            pointRadius: 3,
-            tension: 0.25
-          },
-          {
-            label: `ECMWF Low (${tSym})`,
-            data: ecmwfMin,
-            borderColor: '#0284c7',
-            backgroundColor: '#0284c7',
-            borderWidth: 2.4,
-            pointRadius: 3,
-            tension: 0.25
-          }
-        );
-      }
-
-      if (STATE.visibleModels.gfs) {
-        datasets.push(
-          {
-            label: `GFS High (${tSym})`,
-            data: gfsMax,
-            borderColor: '#ea580c',
-            backgroundColor: '#ea580c',
-            borderWidth: 2,
-            borderDash: [6, 4],
-            pointRadius: 2.5,
-            tension: 0.25
-          },
-          {
-            label: `GFS Low (${tSym})`,
-            data: gfsMin,
-            borderColor: '#4f46e5',
-            backgroundColor: '#4f46e5',
-            borderWidth: 2,
-            borderDash: [6, 4],
-            pointRadius: 2.5,
-            tension: 0.25
-          }
-        );
-      }
-
-      if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) {
-        datasets.push(
-          {
-            label: `RRFS 3km High (${tSym})`,
-            data: rrfsMax,
-            borderColor: '#15803d',
-            backgroundColor: '#15803d',
-            borderWidth: 2.2,
-            borderDash: [2, 3],
-            pointStyle: 'rectRot',
-            pointRadius: 4.5,
-            spanGaps: false,
-            tension: 0.25
-          },
-          {
-            label: `RRFS 3km Low (${tSym})`,
-            data: rrfsMin,
-            borderColor: '#0d9488',
-            backgroundColor: '#0d9488',
-            borderWidth: 2.2,
-            borderDash: [2, 3],
-            pointStyle: 'rectRot',
-            pointRadius: 4.5,
-            spanGaps: false,
-            tension: 0.25
-          }
-        );
-      }
-
-      STATE.charts.temp = new Chart(ctx, {
-        type: 'line',
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: {
-              labels: { color: '#334155', font: { family: 'Inter', size: 11 }, usePointStyle: true }
-            },
-            tooltip: {
-              backgroundColor: '#ffffff',
-              titleColor: '#0f172a',
-              bodyColor: '#1e293b',
-              borderColor: '#cbd5e1',
-              borderWidth: 1,
-              callbacks: {
-                label: (ctx) => {
-                  if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
-                  return `${ctx.dataset.label}: ${ctx.parsed.y}${tSym}`;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { color: GRID_COLOR },
-              ticks: { color: TICK_COLOR, font: { family: 'Inter', size: 11 } }
-            },
-            y: {
-              grid: { color: GRID_COLOR },
-              ticks: {
-                color: TICK_COLOR,
-                font: { family: 'JetBrains Mono', size: 11 },
-                callback: (val) => `${val}°`
-              }
-            }
-          }
-        }
-      });
-    }
 
     /**
      * Chart 2: Daily Rain vs. Snow Chart (No Total QPF or Pressure)
@@ -2146,32 +1910,14 @@
         );
       }
 
-      const mode = STATE.snowMode;
       const MC = { ECMWF: ['rgba(2,132,199,0.85)', '#0369a1'], GFS: ['rgba(245,158,11,0.85)', '#b45309'], RRFS: ['rgba(22,163,74,0.85)', '#15803d'] };
-      const dly = STATE.rawData.daily;
-      const rawSnow = { ECMWF: dly.snowfall_sum_ecmwf_ifs025, GFS: dly.snowfall_sum_gfs_seamless, RRFS: STATE.rawData._cleanRrfs.snow };
-      const rawSnowUnits = { ECMWF: STATE.snowUnits.ecmwf, GFS: STATE.snowUnits.gfs, RRFS: STATE.snowUnits.rrfs };
-      const cnt = labels.length;
-      // QPF (liquid) ≈ model snow ÷ 7 (Open-Meteo uses 0.7 cm snow per mm liquid); 10:1 snow = QPF × 10
-      const snowConv = (arr, modelNameForSnow) => (arr || []).slice(0, cnt).map(v => {
-        if (v === null || v === undefined || Number.isNaN(v)) return null;
-        const q = (snowValueToInches(v, rawSnowUnits[modelNameForSnow] || STATE.snowUnit) ?? 0) / 7; // illustrative reverse estimate; not observed liquid QPF
-        const x = mode === 'qpf' ? q : q * STATE.snowRatio;
-        return Math.round((STATE.unit === 'imperial' ? x : x * 25.4) * 100) / 100;
-      });
-      const modeName = { model: 'Model snow', qpf: 'Estimated liquid QPF (reverse-derived)', ratio: `Illustrative snow @ ${STATE.snowRatio}:1` }[mode];
-      document.getElementById('snow-mode-note').textContent = {
-        model: "Snowfall as each model computes it (Open-Meteo's snow-to-liquid conversion).",
-        qpf: 'QPF = liquid-equivalent of the snowfall, estimated as model snow ÷ 7.',
-        ratio: `Illustrative snow depth using a ${STATE.snowRatio}:1 ratio. Real ratios vary with temperature, wind, and crystal type.`
-      }[mode];
+      document.getElementById('snow-mode-note').textContent = 'Modeled snowfall totals from each forecast model; no user-selected snow ratio is applied.';
 
       const build = (view, canvasId, key, avgId) => {
         if (STATE.charts[key]) STATE.charts[key].destroy();
         const shown = datasets.filter(x => x.label.includes(view === 'rain' ? 'Rain' : 'Snow')).map(x => {
           const m = x.label.split(' ')[0], c = MC[m];
           const o = { ...x, label: x.label.replace(/ (Rain|Snow)/, ''), backgroundColor: c[0], borderColor: c[1] };
-          if (view === 'snow' && mode !== 'model') o.data = snowConv(rawSnow[m], m);
           return o;
         });
         const avgEl = document.getElementById(avgId);
@@ -2215,31 +1961,9 @@
       build('snow', 'rainSnowChart', 'rainSnow', 'rs-snow-avg');
     }
 
-    function setSnowRatio(value) { STATE.snowRatio=Math.max(1,Math.min(30,Number(value)||10)); if(STATE.snowMode==='ratio' && STATE._rsArgs) renderRainSnowChart(...STATE._rsArgs); }
-
-    function setSnowMode(m) {
-      STATE.snowMode = m;
-      document.querySelectorAll('.sm-btn').forEach(btn => {
-        const on = btn.dataset.mode === m;
-        btn.className = 'sm-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ' + (on ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
-      });
-      if (STATE._rsArgs && STATE.rawData) renderRainSnowChart(...STATE._rsArgs);
-    }
-
     /**
-     * Chart 3: 84-Hour Hourly Trace (Temp, Rain & Snow Only)
+     * Chart: 84-Hour Blended Temperature and QPF Trace
      */
-    function setPrecipView(v) {
-      STATE.precipView = v;
-      document.querySelectorAll('.pv-btn').forEach(btn => {
-        const on = btn.dataset.view === v;
-        btn.className = 'pv-btn px-3 py-1 text-xs font-semibold rounded-md transition-colors ' + (on ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
-      });
-      if (STATE.rawData) {
-        renderHourlyChart();
-      }
-    }
-
     function updateChart2Title() {
       const n = Math.min(STATE.horizon, STATE.rawData.daily.time.length);
       document.getElementById('chart2-title').textContent = `${n}-Day Rain & Snow Forecast by Model (${precipSymbol()})`;
@@ -2251,65 +1975,64 @@
       if (i0 < 0) i0 = 0;
       const i1 = Math.min(i0 + 84, h.time.length);
       const labels = h.time.slice(i0, i1).map(formatHourlyLabel);
-      const get = (key, f, modelKey) => (h[key] || []).slice(i0, i1).map(v => f === convertSnow ? f(v, STATE.snowUnits[modelKey] || STATE.snowUnit) : f(v));
-      const M = {
-        ecmwf: { name: 'ECMWF', c: '#0284c7', id: 'ecmwf_ifs025' },
-        gfs: { name: 'GFS', c: '#f59e0b', id: 'gfs_seamless' },
-        rrfs: { name: 'RRFS 3km', c: '#16a34a', id: 'ncep_rrfs_conus' }
-      };
-      const active = Object.keys(M).filter(k => STATE.visibleModels[k] && (k !== 'rrfs' || STATE.rrfsAvailable));
-      const tSym = tempSymbol(), pSym = precipSymbol(), view = STATE.precipView;
-      const dec = STATE.unit === 'imperial' ? 2 : 1;
+      const modelIds = ['ecmwf_ifs025', 'gfs_seamless', 'ncep_rrfs_conus'];
+      const blend = (prefix, convert) => labels.map((_, idx) => {
+        const sourceIndex = i0 + idx;
+        const values = modelIds
+          .map(id => h[`${prefix}_${id}`]?.[sourceIndex])
+          .filter(v => v !== null && v !== undefined && Number.isFinite(Number(v)))
+          .map(v => convert(Number(v)))
+          .filter(v => v !== null && Number.isFinite(v));
+        return values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
+      });
+      const tempBlend = blend('temperature_2m', convertTemp);
+      const qpfBlend = blend('precipitation', convertRain);
+      const tSym = tempSymbol(), pSym = precipSymbol();
       const font = { family: 'Inter', size: 11 };
       const legend = { labels: { color: '#334155', font, usePointStyle: true, boxWidth: 8 } };
       const tip = { backgroundColor: '#ffffff', titleColor: '#0f172a', bodyColor: '#1e293b', borderColor: '#cbd5e1', borderWidth: 1 };
       const xAxis = { grid: { color: GRID_COLOR }, ticks: { color: TICK_COLOR, maxTicksLimit: 14, font: { family: 'Inter', size: 10 } } };
       const mono = (sz) => ({ color: TICK_COLOR, font: { family: 'JetBrains Mono', size: sz } });
 
-      // Temperature panel
       if (STATE.charts.hourly) STATE.charts.hourly.destroy();
       const freezing = STATE.unit === 'imperial' ? 32 : 0;
-      const tSets = active.map(k => ({
-        type: 'line', label: `${M[k].name} (${tSym})`, data: get('temperature_2m_' + M[k].id, convertTemp),
-        borderColor: M[k].c, borderWidth: 2.2, pointRadius: 0, tension: 0.25, spanGaps: false
-      }));
-      tSets.push({ type: 'line', label: `Freezing (${freezing}°)`, data: labels.map(() => freezing), borderColor: '#64748b', borderDash: [5, 4], borderWidth: 1, pointRadius: 0 });
       STATE.charts.hourly = new Chart(document.getElementById('hourlyChart').getContext('2d'), {
-        type: 'line', data: { labels, datasets: tSets },
+        type: 'line',
+        data: { labels, datasets: [
+          { label: `Blended temperature (${tSym})`, data: tempBlend, borderColor: '#2563eb', backgroundColor: '#2563eb', borderWidth: 2.8, pointRadius: 0, tension: 0.25, spanGaps: false },
+          { label: `Freezing (${freezing}°)`, data: labels.map(() => freezing), borderColor: '#64748b', borderDash: [5, 4], borderWidth: 1, pointRadius: 0 }
+        ] },
         options: {
           responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-          plugins: { legend, tooltip: { ...tip, callbacks: { label: (c) => c.parsed.y == null ? null : `${c.dataset.label}: ${c.parsed.y}°` } } },
-          scales: { x: xAxis, y: { grid: { color: GRID_COLOR }, ticks: { ...mono(11), callback: (v) => `${v}°` } } }
+          plugins: { legend, tooltip: { ...tip, callbacks: { label: c => c.parsed.y == null ? null : `${c.dataset.label}: ${Number(c.parsed.y).toFixed(1)}°` } } },
+          scales: { x: xAxis, y: { grid: { color: GRID_COLOR }, ticks: { ...mono(11), callback: v => `${v}°` } } }
         }
       });
 
-      // Precipitation panel: cumulative lines + hourly bars for GFS or RRFS
       if (STATE.charts.hourlyPrecip) STATE.charts.hourlyPrecip.destroy();
-      const conv = view === 'rain' ? convertRain : convertSnow;
-      const key = view === 'rain' ? 'rain_' : 'snowfall_';
-      const cum = (arr) => { let t = 0; return arr.map(v => v == null ? null : (t += v, Math.round(t * 100) / 100)); };
-      const pSets = [];
-      const k0 = active.find(k => k !== 'ecmwf');
-      if (k0) {
-        pSets.push({ type: 'bar', label: `${M[k0].name} hourly`, data: get(key + M[k0].id, conv, k0), backgroundColor: M[k0].c + '55', borderWidth: 0, yAxisID: 'yHr', order: 2 });
-      }
-      active.forEach(k => pSets.push({
-        type: 'line', label: `${M[k].name} total`, data: cum(get(key + M[k].id, conv)),
-        borderColor: M[k].c, backgroundColor: M[k].c + '18', borderWidth: 2.4, pointRadius: 0, tension: 0.2, fill: false, yAxisID: 'yCum', order: 1
-      }));
+      let running = 0;
+      const cumulativeQpf = qpfBlend.map(v => {
+        if (v == null) return null;
+        running += v;
+        return Math.round(running * 100) / 100;
+      });
       STATE.charts.hourlyPrecip = new Chart(document.getElementById('hourlyPrecipChart').getContext('2d'), {
-        type: 'bar', data: { labels, datasets: pSets },
+        type: 'bar',
+        data: { labels, datasets: [
+          { type: 'bar', label: `Blended hourly QPF (${pSym})`, data: qpfBlend, backgroundColor: 'rgba(14, 165, 233, 0.45)', borderColor: '#0284c7', borderWidth: 1, yAxisID: 'yHr', order: 2 },
+          { type: 'line', label: `Blended cumulative QPF (${pSym})`, data: cumulativeQpf, borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.08)', borderWidth: 2.4, pointRadius: 0, tension: 0.2, fill: false, yAxisID: 'yCum', order: 1 }
+        ] },
         options: {
           responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
           plugins: {
             legend,
-            title: { display: true, color: '#334155', font: { family: 'Inter', size: 11, weight: '600' }, text: `${view === 'rain' ? 'Rain' : 'Snow'}: running total (lines, left) and hourly amount (bars, right)` },
-            tooltip: { ...tip, callbacks: { label: (c) => c.parsed.y == null ? null : `${c.dataset.label}: ${Number(c.parsed.y).toFixed(dec)} ${pSym}` } }
+            title: { display: true, color: '#334155', font: { family: 'Inter', size: 11, weight: '600' }, text: 'Blended QPF only: hourly liquid-equivalent precipitation (bars) and cumulative total (line)' },
+            tooltip: { ...tip, callbacks: { label: c => c.parsed.y == null ? null : `${c.dataset.label}: ${Number(c.parsed.y).toFixed(STATE.unit === 'imperial' ? 2 : 1)} ${pSym}` } }
           },
           scales: {
             x: xAxis,
-            yCum: { position: 'left', beginAtZero: true, grid: { color: GRID_COLOR }, title: { display: true, text: `Total (${pSym})`, color: '#334155', font: { size: 10 } }, ticks: mono(10) },
-            yHr: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: `Hourly (${pSym})`, color: '#334155', font: { size: 10 } }, ticks: mono(10) }
+            yCum: { position: 'left', beginAtZero: true, grid: { color: GRID_COLOR }, title: { display: true, text: `Cumulative QPF (${pSym})`, color: '#334155', font: { size: 10 } }, ticks: mono(10) },
+            yHr: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: `Hourly QPF (${pSym})`, color: '#334155', font: { size: 10 } }, ticks: mono(10) }
           }
         }
       });
@@ -2362,7 +2085,6 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-      renderRunTrends();
       fetchWeatherData(false);
     });
   </script>
