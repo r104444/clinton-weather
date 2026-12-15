@@ -157,7 +157,7 @@ Retry Fetch
 </div>
 </section>
 <!-- ===================================================================== -->
-<!-- 1. FEATURED SECTION: ECMWF EPS / GEFS BOX-AND-WHISKER METEOGRAM       -->
+<!-- 1. FEATURED SECTION: ENSEMBLE BOX-AND-WHISKER METEOGRAM               -->
 <!-- ===================================================================== -->
 <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
 <!-- Meteogram Controls Bar -->
@@ -165,10 +165,10 @@ Retry Fetch
 <div>
 <div class="flex flex-wrap items-center gap-2">
 <h2 id="ens-meteogram-title" class="text-base sm:text-lg font-bold text-slate-900">
-ECMWF EPS | Daily High Temperature [°F] | 51-Members
+Blended EPS+GEFS | Daily High Temperature [°F] | 82-Members
 </h2>
 <span id="ens-member-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-51-Member Plume Active
+82-Member Plume Active
 </span>
 </div>
 <p id="ens-meteogram-subtitle" class="text-xs text-slate-600 mt-0.5">
@@ -176,10 +176,14 @@ ECMWF EPS | Daily High Temperature [°F] | 51-Members
 </p>
 </div>
 <div class="flex flex-wrap items-center gap-2">
-<!-- Ensemble Model Switcher: ECMWF EPS vs NOAA GEFS -->
+<!-- Ensemble Model Switcher: Blended vs ECMWF EPS vs NOAA GEFS -->
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Model Source">
-<button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')"
+<button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')"
 class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">
+Blended (82)
+</button>
+<button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')"
+class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">
 ECMWF EPS (51)
 </button>
 <button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')"
@@ -391,35 +395,7 @@ Compares vs. previous cached cycle
 </div>
 </section>
 <!-- ===================================================================== -->
-<!-- 4. RAIN VS SNOW DAILY COMPARISON                                       -->
-<!-- ===================================================================== -->
-<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-<div>
-<h2 id="chart2-title" class="text-base sm:text-lg font-bold text-slate-900">
-15-Day Rain &amp; Snow Forecast by Model (in)
-</h2>
-<p id="chart2-sub" class="text-xs text-slate-600">
-Daily totals in inches from each active model, with the model average in black. Rain on top, snow below.
-</p>
-</div>
-</div>
-<div class="flex items-center justify-between mb-1.5">
-<h3 class="text-sm font-bold text-emerald-700">Rain (in)</h3>
-<span id="rs-rain-avg" class="text-[11px] font-mono text-slate-600"></span>
-</div>
-<div class="relative w-full h-56"><canvas id="rainChart"></canvas></div>
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-6 mb-1.5">
-<div class="flex flex-wrap items-center gap-3">
-<h3 class="text-sm font-bold text-blue-700">Snow (in)</h3>
-</div>
-<span id="rs-snow-avg" class="text-[11px] font-mono text-slate-600"></span>
-</div>
-<div class="relative w-full h-56"><canvas id="rainSnowChart"></canvas></div>
-<p id="snow-mode-note" class="text-[11px] text-slate-500 mt-1.5"></p>
-</section>
-<!-- ===================================================================== -->
-<!-- 5. 84-HOUR HOURLY TRACE (TEMP, P-TYPE DIAGNOSTICS, QPF, WIND/DEW PT)  -->
+<!-- 4. 84-HOUR HOURLY TRACE (TEMP, P-TYPE DIAGNOSTICS, QPF, WIND/DEW PT)  -->
 <!-- ===================================================================== -->
 <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
@@ -472,6 +448,34 @@ Collapse
 <div class="relative w-full h-52"><canvas id="hourlyWindChart"></canvas></div>
 </div>
 </div>
+</section>
+<!-- ===================================================================== -->
+<!-- 5. RAIN VS SNOW DAILY COMPARISON                                       -->
+<!-- ===================================================================== -->
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+<div>
+<h2 id="chart2-title" class="text-base sm:text-lg font-bold text-slate-900">
+15-Day Rain &amp; Snow Forecast by Model (in)
+</h2>
+<p id="chart2-sub" class="text-xs text-slate-600">
+Daily totals in inches from each active model, with the model average in black. Rain on top, snow below.
+</p>
+</div>
+</div>
+<div class="flex items-center justify-between mb-1.5">
+<h3 class="text-sm font-bold text-emerald-700">Rain (in)</h3>
+<span id="rs-rain-avg" class="text-[11px] font-mono text-slate-600"></span>
+</div>
+<div class="relative w-full h-56"><canvas id="rainChart"></canvas></div>
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-6 mb-1.5">
+<div class="flex flex-wrap items-center gap-3">
+<h3 class="text-sm font-bold text-blue-700">Snow (in)</h3>
+</div>
+<span id="rs-snow-avg" class="text-[11px] font-mono text-slate-600"></span>
+</div>
+<div class="relative w-full h-56"><canvas id="rainSnowChart"></canvas></div>
+<p id="snow-mode-note" class="text-[11px] text-slate-500 mt-1.5"></p>
 </section>
 <!-- ===================================================================== -->
 <!-- 6. COMPACT DAY-BY-DAY TABLE (TEMPS, RAIN & SNOW IN IMPERIAL UNITS)    -->
@@ -541,7 +545,7 @@ ecmwf: true,
 gfs: true,
 rrfs: true
 },
-ensembleModel: 'ecmwf_eps',  // 'ecmwf_eps' or 'gefs'
+ensembleModel: 'blended',  // 'blended', 'ecmwf_eps', or 'gefs'
 ensembleTempMode: 'high',    // 'high', 'low', or 'both'
 showDetOverlay: true,
 hoverDayIdx: null,
@@ -554,7 +558,8 @@ runShiftComparison: null,
 activeAlerts: [],
 ensembleData: {
 ecmwf_eps: null,
-gefs: null
+gefs: null,
+blended: null
 },
 lastFetchTime: null,
 charts: {
@@ -611,7 +616,7 @@ STATE.tz = LOCATIONS[loc].tz;
 const h = Number(params.get('h'));
 if (h === 10 || h === 15) STATE.horizon = h;
 const ens = params.get('ens');
-if (ens === 'ecmwf_eps' || ens === 'gefs') STATE.ensembleModel = ens;
+if (ens === 'ecmwf_eps' || ens === 'gefs' || ens === 'blended') STATE.ensembleModel = ens;
 const emode = params.get('emode');
 if (emode === 'high' || emode === 'low' || emode === 'both') STATE.ensembleTempMode = emode;
 if (params.get('det') === '0') STATE.showDetOverlay = false;
@@ -762,6 +767,39 @@ return sortedArr[base] + rest * (sortedArr[base + 1] - sortedArr[base]);
 }
 return sortedArr[base];
 }
+/**
+* Combine Raw Ensemble JSONs (EPS + GEFS) into an 82-Member Super-Ensemble
+*/
+function combineRawEnsembleJsons(epsJson, gefsJson) {
+if (!epsJson && !gefsJson) return null;
+if (!epsJson) return gefsJson;
+if (!gefsJson) return epsJson;
+
+const count = Math.min(epsJson.daily.time.length, gefsJson.daily.time.length);
+const combined = {
+daily: { time: epsJson.daily.time.slice(0, count) },
+daily_units: epsJson.daily_units || gefsJson.daily_units
+};
+
+const vars = ['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'];
+for (const v of vars) {
+let memberIdx = 0;
+const epsKeys = Object.keys(epsJson.daily).filter(k => k === v || k.startsWith(v + '_member'));
+for (const k of epsKeys) {
+const newKey = `${v}_member_${memberIdx}`;
+combined.daily[newKey] = epsJson.daily[k].slice(0, count);
+memberIdx++;
+}
+const gefsKeys = Object.keys(gefsJson.daily).filter(k => k === v || k.startsWith(v + '_member'));
+for (const k of gefsKeys) {
+const newKey = `${v}_member_${memberIdx}`;
+combined.daily[newKey] = gefsJson.daily[k].slice(0, count);
+memberIdx++;
+}
+}
+return combined;
+}
+
 /**
 * Parse Open-Meteo Ensemble JSON into Daily Temperature (°F), Rain (in) & Snow (in) Distributions
 */
@@ -946,7 +984,7 @@ document.getElementById('location-coords').textContent = formatCoords(loc.lat, l
 document.getElementById('dashboard-footer').textContent =
 `Open-Meteo Weather & Ensemble APIs & NWS KFIT Observations · ${loc.name} (${formatCoords(loc.lat, loc.lon, 4)})`;
 STATE.rawData = null;
-STATE.ensembleData = { ecmwf_eps: null, gefs: null };
+STATE.ensembleData = { ecmwf_eps: null, gefs: null, blended: null };
 STATE.runShiftComparison = null;
 syncUrlState();
 fetchWeatherData(true);
@@ -1180,9 +1218,25 @@ ecmwf: String(data.daily_units?.snowfall_sum_ecmwf_ifs025 || STATE.snowUnit),
 gfs: String(data.daily_units?.snowfall_sum_gfs_seamless || STATE.snowUnit),
 rrfs: String(data.daily_units?.snowfall_sum_ncep_rrfs_conus || STATE.snowUnit)
 };
+
 if (epsResult.status === 'fulfilled') STATE.ensembleData.ecmwf_eps = parseEnsemblePayload(epsResult.value);
 if (gefsResult.status === 'fulfilled') STATE.ensembleData.gefs = parseEnsemblePayload(gefsResult.value);
-if (!STATE.ensembleData.ecmwf_eps && STATE.ensembleData.gefs) STATE.ensembleModel = 'gefs';
+
+// Blend EPS and GEFS into an 82-member super-ensemble
+const combinedJson = combineRawEnsembleJsons(epsResult.value, gefsResult.value);
+if (combinedJson) {
+STATE.ensembleData.blended = parseEnsemblePayload(combinedJson);
+}
+
+// Set default model to Blended if available, otherwise fallback
+if (STATE.ensembleData.blended) {
+STATE.ensembleModel = 'blended';
+} else if (STATE.ensembleData.ecmwf_eps) {
+STATE.ensembleModel = 'ecmwf_eps';
+} else {
+STATE.ensembleModel = 'gefs';
+}
+
 STATE.lastFetchTime = new Date();
 updateFreshBadge();
 evaluateRunToRunShift(data, runsMeta || {});
@@ -1430,8 +1484,11 @@ const n = Math.min(STATE.horizon, 10, ens.days.length);
 const pct = (v) => v == null ? '—' : Math.round(v * 100);
 const bar = (v, c) => `<div class="h-1.5 rounded bg-slate-100 overflow-hidden"><div class="h-1.5 ${c}" style="width:${v == null ? 0 : pct(v)}%"></div></div>`;
 const inLab = (inch) => `${inch} in`;
+
+const ensName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'GEFS' : 'Blended EPS+GEFS');
 document.getElementById('chances-sub').textContent =
-`Share of ${ens.memberCount} ${STATE.ensembleModel === 'gefs' ? 'GEFS' : 'ECMWF EPS'} members · rain ≥ 0.1 in, snow ≥ 0.1 in per day.`;
+`Share of ${ens.memberCount} ${ensName} members · rain ≥ 0.1 in, snow ≥ 0.1 in per day.`;
+
 strip.innerHTML = ens.days.slice(0, n).map((day) => {
 const iqr = day.max ? day.max.p75 - day.max.p25 : null;
 const [ac, al] = iqr === null ? ['bg-slate-300', '—'] : iqr <= 3 ? ['bg-emerald-500', 'High'] : iqr <= 6 ? ['bg-amber-500', 'Med'] : ['bg-rose-500', 'Low'];
@@ -1548,14 +1605,20 @@ syncUrlState();
 if (STATE.rawData) renderDashboard();
 }
 function updateEnsembleButtons() {
+const btnBlended = document.getElementById('btn-ens-blended');
 const btnEps = document.getElementById('btn-ens-ecmwf');
 const btnGefs = document.getElementById('btn-ens-gefs');
-if (STATE.ensembleModel === 'ecmwf_eps') {
-btnEps.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white';
-btnGefs.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
-} else {
-btnGefs.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white';
-btnEps.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+
+const activeCls = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white';
+const inactiveCls = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+
+btnBlended.className = STATE.ensembleModel === 'blended' ? activeCls : inactiveCls;
+btnEps.className = STATE.ensembleModel === 'ecmwf_eps' ? activeCls : inactiveCls;
+btnGefs.className = STATE.ensembleModel === 'gefs' ? activeCls : inactiveCls;
+
+// Dynamically update blended button text based on actual member count if one feed failed
+if (STATE.ensembleData.blended) {
+    btnBlended.textContent = `Blended (${STATE.ensembleData.blended.memberCount})`;
 }
 }
 function setEnsembleTempMode(mode) {
@@ -1701,7 +1764,7 @@ if (!activeEns) return;
 const d = STATE.rawData.daily;
 const count = Math.min(STATE.horizon, activeEns.days.length, d.time.length);
 const days = activeEns.days.slice(0, count);
-const modelLabel = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : 'NOAA GEFS';
+const modelLabel = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : `Blended EPS+GEFS (${activeEns.memberCount})`);
 const modeLabel = STATE.ensembleTempMode === 'high'
 ? 'Daily High Temperature'
 : (STATE.ensembleTempMode === 'low' ? 'Daily Low Temperature' : 'Daily Temperature High+Low');
@@ -2212,8 +2275,8 @@ ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin,
 ecmwfRain, gfsRain, rrfsRain,
 ecmwfSnow, gfsSnow, rrfsSnow
 });
+renderHourlyChart(); // Rendered before Rain/Snow chart now
 renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow);
-renderHourlyChart();
 renderHero();
 renderRunShiftCard();
 renderTable(dates, labels, {
