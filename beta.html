@@ -52,7 +52,8 @@ mono: ['JetBrains Mono', 'monospace'],
 <p class="text-xs text-slate-600 mt-0.5">
 ECMWF EPS (51-Mem) · GEFS (31-Mem) · Deterministic IFS / GFS / RRFS 3km — Imperial (°F, in, mph)
 </p>
-<div id="model-runs" class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] font-mono text-slate-600">
+<!-- Latest Runs: Forced to one line with horizontal scroll on tiny screens -->
+<div id="model-runs" class="flex items-center gap-x-3 mt-1.5 text-[10px] font-mono text-slate-600 whitespace-nowrap overflow-x-auto pb-0.5">
 <span class="text-slate-400">Loading model runs…</span>
 </div>
 <p class="text-[10px] text-slate-500 mt-1">Dashboard fetch time is separate from each model run initialization / availability time. State syncs automatically to URL.</p>
@@ -550,7 +551,7 @@ rawData: null,
 kfitObs: null,
 modelRunsMeta: {},
 runShiftComparison: null,
-activeAlerts: [], // Added for Hero Headline prioritization
+activeAlerts: [],
 ensembleData: {
 ecmwf_eps: null,
 gefs: null
@@ -687,7 +688,6 @@ function formatRainIn(valIn) {
 if (valIn === null || valIn === undefined || Number.isNaN(valIn)) return null;
 return Math.round(Number(valIn) * 100) / 100;
 }
-// Open-Meteo snowfall_sum / snowfall arrives in cm unless specified -> normalize strictly to inches
 function snowValueToInches(value, unit = 'cm') {
 if (value === null || value === undefined || !Number.isFinite(Number(value))) return null;
 const v = Number(value);
@@ -703,7 +703,7 @@ if (valMph === null || valMph === undefined || Number.isNaN(valMph)) return null
 return Math.round(Number(valMph) * 10) / 10;
 }
 /**
-* NWS KFIT Observation Unit Conversions (NWS JSON provides degC, km_h-1 / m_s-1, etc.)
+* NWS KFIT Observation Unit Conversions
 */
 function nwsTempToF(prop) {
 if (!prop || prop.value === null || prop.value === undefined || !Number.isFinite(Number(prop.value))) return null;
@@ -719,7 +719,6 @@ const u = String(prop.unitCode || '');
 if (u.includes('mi_h-1') || u.includes('mph')) return Math.round(v);
 if (u.includes('m_s-1')) return Math.round(v * 2.23694);
 if (u.includes('kt') || u.includes('kn')) return Math.round(v * 1.15078);
-// Default NWS unitCode is wmoUnit:km_h-1
 return Math.round(v * 0.621371);
 }
 function degreesToCardinal(deg) {
@@ -782,6 +781,7 @@ const valid = v => v !== null && v !== undefined && Number.isFinite(Number(v));
 const frac = (arr, thr) => { const a = arr.filter(valid); return a.length ? a.filter(v => v >= thr).length / a.length : null; };
 const snowM = dates.map((_, i) => snowKeys.map(k => valid(json.daily[k]?.[i]) ? Number(json.daily[k][i]) * snowIn : null));
 const rainM = dates.map((_, i) => rainKeys.map(k => valid(json.daily[k]?.[i]) ? Number(json.daily[k][i]) : null));
+
 const dailyStats = dates.map((dateStr, dayIdx) => {
 const collectSorted = (keyList) => keyList
 .map(k => json.daily[k]?.[dayIdx])
@@ -791,6 +791,15 @@ const maxVals = collectSorted(maxKeys);
 const minVals = collectSorted(minKeys);
 const rainVals = collectSorted(rainKeys);
 const snowVals = collectSorted(snowKeys);
+
+// Calculate Total Daily QPF (Rain + Snow Liquid Equivalent) per member
+const qpfVals = rainKeys.map((k, idx) => {
+const r = valid(json.daily[k]?.[dayIdx]) ? Number(json.daily[k][dayIdx]) : 0;
+const sKey = snowKeys[idx];
+const s = valid(json.daily[sKey]?.[dayIdx]) ? Number(json.daily[sKey][dayIdx]) * snowIn : 0;
+return r + s;
+});
+
 const buildDist = (arr) => {
 if (!arr.length) return null;
 const sum = arr.reduce((a, b) => a + b, 0);
@@ -818,7 +827,8 @@ rain10: frac(rainVals, 0.1),
 snow01: frac(snowInSorted, 0.1),
 snow1: frac(snowInSorted, 1),
 snow3: frac(snowInSorted, 3),
-snow6: frac(snowInSorted, 6)
+snow6: frac(snowInSorted, 6),
+qpf1: frac(qpfVals, 1) // Total QPF >= 1.0 in
 }
 };
 });
@@ -953,7 +963,7 @@ clearTimeout(timer);
 }
 }
 /**
-* Fetch Latest Actual Observations from NWS KFIT (Fitchburg Municipal Airport, MA)
+* Fetch Latest Actual Observations from NWS KFIT
 */
 async function fetchKfitObservation() {
 try {
@@ -983,7 +993,7 @@ error: err.message || 'Unable to reach NWS KFIT station'
 renderHero();
 }
 /**
-* Run-to-Run Shift Tracker (Persists previous cycle snapshot in localStorage)
+* Run-to-Run Shift Tracker
 */
 function evaluateRunToRunShift(data, runsMeta) {
 const storageKey = `wx_run_snapshot_imp_v1_${STATE.locationKey}`;
@@ -1431,7 +1441,7 @@ return `<div class="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 text
 <div class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-700 mb-2"><span class="w-2 h-2 rounded-full ${ac}"></span>${al}</div>
 <div class="flex justify-between text-emerald-700 font-mono mb-0.5"><span>Rain</span><span>${pct(day.probs.rain10)}%</span></div>${bar(day.probs.rain10, 'bg-emerald-500')}
 <div class="flex justify-between text-blue-700 font-mono mt-1.5 mb-0.5"><span>Snow</span><span>${pct(day.probs.snow01)}%</span></div>${bar(day.probs.snow01, 'bg-blue-500')}
-<div class="text-[10px] text-slate-500 font-mono mt-1">≥1 in: ${pct(day.probs.snow1)}%</div>
+<div class="text-[10px] text-slate-500 font-mono mt-1">≥1 in QPF: ${pct(day.probs.qpf1)}%</div>
 </div>`;
 }).join('');
 const total = (m, thr) => {
@@ -1474,7 +1484,7 @@ try {
 const r = await fetch(`https://api.weather.gov/alerts/active?point=${STATE.lat},${STATE.lon}`, { headers: { Accept: 'application/geo+json' } });
 if (!r.ok) throw new Error(r.status);
 const feats = (await r.json()).features || [];
-STATE.activeAlerts = feats.map(f => f.properties || {}); // Save to state for Hero logic
+STATE.activeAlerts = feats.map(f => f.properties || {});
 
 if (!feats.length) {
 box.innerHTML = '';
@@ -1500,7 +1510,7 @@ box.append(card);
 });
 chip.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800';
 chip.textContent = `${feats.length} active NWS alert${feats.length > 1 ? 's' : ''}`;
-renderHero(); // Re-render hero to update headline with alerts
+renderHero();
 } catch (e) {
 box.innerHTML = '';
 chip.textContent = 'NWS alerts unavailable';
@@ -1846,7 +1856,6 @@ const yMean = yToPx(formatTempF(dist.mean));
 const yP75 = yToPx(formatTempF(dist.p75));
 const yP95 = yToPx(formatTempF(dist.p95));
 meanPoints.push({ x: cx, y: yMean });
-// 5-95% whiskers
 ctx.save();
 ctx.strokeStyle = styleCfg.whiskerColor;
 ctx.lineWidth = 1.6;
@@ -1861,7 +1870,6 @@ ctx.moveTo(cx - whiskerCapW / 2, yP5);
 ctx.lineTo(cx + whiskerCapW / 2, yP5);
 ctx.stroke();
 ctx.restore();
-// 25-75% IQR box
 const boxTop = Math.min(yP75, yP25);
 const boxH = Math.max(3, Math.abs(yP25 - yP75));
 ctx.save();
@@ -2470,7 +2478,6 @@ const qpfBlend = blend('precipitation', formatRainIn);
 const rainBlendRaw = blend('rain', formatRainIn);
 const windBlend = blend('wind_speed_10m', formatWindMph);
 const gustBlend = blend('wind_gusts_10m', formatWindMph);
-// Classify each hour into Rain (Green #22c55e), Mix (Pink #ec4899), or Snow (Blue #3b82f6)
 const hourlyRainBars = new Array(sliceTimes.length).fill(0);
 const hourlyMixBars = new Array(sliceTimes.length).fill(0);
 const hourlySnowBars = new Array(sliceTimes.length).fill(0);
@@ -2519,7 +2526,6 @@ const legend = { labels: { color: '#334155', font, usePointStyle: true, boxWidth
 const tip = { backgroundColor: '#ffffff', titleColor: '#0f172a', bodyColor: '#1e293b', borderColor: '#cbd5e1', borderWidth: 1 };
 const xAxis = { grid: { color: GRID_COLOR }, ticks: { color: TICK_COLOR, maxTicksLimit: 14, font: { family: 'Inter', size: 10 } } };
 const mono = (sz) => ({ color: TICK_COLOR, font: { family: 'JetBrains Mono', size: sz } });
-// Top Chart: Active Deterministic Lines + Blended Temperature (°F)
 if (STATE.charts.hourly) STATE.charts.hourly.destroy();
 const freezing = 32;
 const tempDatasets = [
@@ -2599,7 +2605,6 @@ y: { grid: { color: GRID_COLOR }, ticks: { ...mono(11), callback: v => `${v}°` 
 }
 }
 });
-// Middle Chart: Stacked Rain (Green #22c55e), Mix (Pink #ec4899), Snow (Blue #3b82f6) + Cumulative QPF (in)
 if (STATE.charts.hourlyPrecip) STATE.charts.hourlyPrecip.destroy();
 let running = 0;
 const cumulativeQpf = qpfBlend.map(v => {
@@ -2703,7 +2708,6 @@ ticks: mono(10)
 }
 }
 });
-// Bottom Optional Chart: Wind, Gusts (mph) & Dew Point (°F)
 if (STATE.showWindLayer) {
 const validGusts = gustBlend.filter(v => v != null);
 const peakGust = validGusts.length ? Math.max(...validGusts) : null;
@@ -2804,7 +2808,6 @@ const eS = (m.ecmwfSnow[i] || 0).toFixed(1);
 const gS = (m.gfsSnow[i] || 0).toFixed(1);
 const rS = m.rrfsSnow[i] !== null ? (m.rrfsSnow[i] || 0).toFixed(1) : '—';
 
-// Readability Enhancements: Zebra striping, Conditional Row Highlighting, Visual Badges
 const maxSnow = Math.max(m.ecmwfSnow[i] || 0, m.gfsSnow[i] || 0, m.rrfsSnow[i] || 0);
 const maxRain = Math.max(m.ecmwfRain[i] || 0, m.gfsRain[i] || 0, m.rrfsRain[i] || 0);
 
@@ -2826,7 +2829,6 @@ return `
 <td class="py-2.5 px-4 font-sans font-medium text-slate-900 whitespace-nowrap sticky left-0 ${stickyBg} z-10">
 <div class="flex items-center flex-wrap gap-1">
 ${labels[i]}
-${i === 0 ? '<span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">Today</span>' : ''}
 ${badges}
 </div>
 </td>
