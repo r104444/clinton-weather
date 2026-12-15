@@ -1,10 +1,3 @@
-**To answer your question:** 
-*   **The 84-Hour Hourly Trace (Deterministic):** Yes, it is **100% perfectly aligned to the exact same hours**. The code uses a strict `timeIndexMap` to map RRFS data to the exact index of the ECMWF/GFS hourly time array.
-*   **The Ensemble Blend (Daily):** Previously, it aligned by array index (assuming both models returned the exact same start date and length). I have upgraded the blending logic to **strictly map by date string**. This guarantees bulletproof alignment, even if one model's API returns a different start date or a shorter array.
-
-I have also cleaned up the title to remove the redundant member count, as requested.
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
