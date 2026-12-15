@@ -885,9 +885,17 @@
       const memberCount=ens.snowM[0]?.length||0; const memberTotals=[];
       for(let j=0;j<memberCount;j++){ let sum=0, complete=true; for(let i=0;i<n;i++){ const v=ens.snowM[i]?.[j]; if(v==null || !Number.isFinite(v)){complete=false;break;} sum+=v; } if(complete) memberTotals.push(sum); }
       const chance=thr=>memberTotals.length?Math.round(memberTotals.filter(v=>v>=thr).length/memberTotals.length*100):null;
-      const peak=snowDays.map((x,i)=>({x,i})).filter(o=>o.x.probs?.snow01!=null).sort((a,b)=>b.x.probs.snow01-a.x.probs.snow01)[0];
-      const snowUnit=ens.snowUnit||'cm'; const unitText=snowUnit.toLowerCase().includes('inch')?'in':'cm';
-      snowBox.innerHTML=`<div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Highest daily snow probability</div><div class="text-xl font-bold mt-1">${peak?Math.round(peak.x.probs.snow01*100)+'%':'—'}</div><div class="text-xs text-slate-500">${peak?formatDayLabel(peak.x.date):'No valid ensemble data'}</div></div><div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Chance of ≥ 1 in total</div><div class="text-xl font-bold mt-1">${chance(1)==null?'—':chance(1)+'%'}</div><div class="text-xs text-slate-500">${memberTotals.length} valid ensemble members</div></div><div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Chance of ≥ 3 in total</div><div class="text-xl font-bold mt-1">${chance(3)==null?'—':chance(3)+'%'}</div><div class="text-xs text-slate-500">Raw snowfall units: ${unitText}; no fixed snow ratio applied</div></div>`;
+      // Use the daily statistics produced by parseEnsemblePayload. The previous
+      // version referenced an undeclared `snowDays` variable, which aborted every
+      // refresh after the forecast data had loaded.
+      const snowDays = Array.isArray(ens.days) ? ens.days.slice(0, n) : [];
+      const peak = snowDays
+        .map((day, index) => ({ day, index }))
+        .filter(item => Number.isFinite(item.day?.probs?.snow01))
+        .sort((a, b) => b.day.probs.snow01 - a.day.probs.snow01)[0];
+      const snowUnit = ens.snowUnit || 'cm';
+      const unitText = snowUnit.toLowerCase().includes('inch') || snowUnit.toLowerCase() === 'in' ? 'in' : 'cm';
+      snowBox.innerHTML=`<div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Highest daily snow probability</div><div class="text-xl font-bold mt-1">${peak?Math.round(peak.day.probs.snow01*100)+'%':'—'}</div><div class="text-xs text-slate-500">${peak?formatDayLabel(peak.day.date):'No valid ensemble data'}</div></div><div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Chance of ≥ 1 in total</div><div class="text-xl font-bold mt-1">${chance(1)==null?'—':chance(1)+'%'}</div><div class="text-xs text-slate-500">${memberTotals.length} valid ensemble members</div></div><div class="rounded-xl border border-slate-200 p-3"><div class="text-xs text-slate-500">Chance of ≥ 3 in total</div><div class="text-xl font-bold mt-1">${chance(3)==null?'—':chance(3)+'%'}</div><div class="text-xs text-slate-500">Raw snowfall units: ${unitText}; no fixed snow ratio applied</div></div>`;
     }
 
     /**
