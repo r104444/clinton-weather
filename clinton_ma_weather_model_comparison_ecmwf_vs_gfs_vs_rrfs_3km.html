@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinton, MA — ECMWF vs GFS vs RRFS 3km Model Workstation</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Meteorological Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#070b14',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Navigation / Workstation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        
+        <!-- Left: Location & Live Model Status -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Clinton, MA</h1>
+                <span class="font-mono text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+                  42.42° N, 71.68° W
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Multi-Model Guidance: <span class="text-sky-400 font-medium">ECMWF IFS 0.25°</span> · <span class="text-amber-400 font-medium">NOAA GFS</span> · <span class="text-emerald-400 font-medium">NOAA RRFS 3km</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Fresh Data Badge -->
+          <div id="fresh-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium self-start sm:self-center">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span id="fetch-timestamp">Fetching latest cycle...</span>
+          </div>
+        </div>
+
+        <!-- Right: Controls (Model Visibility Toggles, Horizon Toggle, Units Toggle, Refresh Button) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Model Visibility Toggles -->
+          <div class="inline-flex items-center gap-1 rounded-xl bg-slate-900 p-1 border border-slate-800" role="group" aria-label="Toggle Models">
+            <button id="btn-model-ecmwf" type="button" onclick="toggleModel('ecmwf')"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span> ECMWF
+            </button>
+            <button id="btn-model-gfs" type="button" onclick="toggleModel('gfs')"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span> GFS
+            </button>
+            <button id="btn-model-rrfs" type="button" onclick="toggleModel('rrfs')"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> RRFS 3km
+            </button>
+          </div>
+
+          <!-- Horizon Toggle: 10-Day vs 15-Day -->
+          <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800" role="group" aria-label="Forecast Horizon">
+            <button id="btn-horizon-10" type="button" onclick="setHorizon(10)"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-sky-600 text-white shadow">
+              10-Day View
+            </button>
+            <button id="btn-horizon-15" type="button" onclick="setHorizon(15)"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white">
+              15-Day View
+            </button>
+          </div>
+
+          <!-- Unit Toggle: Imperial vs Metric -->
+          <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800" role="group" aria-label="Measurement Units">
+            <button id="btn-unit-imperial" type="button" onclick="setUnit('imperial')"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-slate-700 text-white shadow">
+              °F / in / hPa
+            </button>
+            <button id="btn-unit-metric" type="button" onclick="setUnit('metric')"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white">
+              °C / mm / hPa
+            </button>
+          </div>
+
+          <!-- Refresh Data Button -->
+          <button id="btn-refresh" type="button" onclick="fetchWeatherData(true)"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 text-xs font-semibold border border-slate-700 transition-all">
+            <svg id="refresh-icon" class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Status / Toast Banner (Non-intrusive notification box) -->
+    <div id="status-banner" class="hidden rounded-xl border px-4 py-3 text-xs font-medium flex items-center justify-between gap-3">
+      <span id="status-banner-text"></span>
+      <button onclick="hideBanner()" class="text-slate-400 hover:text-white px-2 py-0.5 rounded">Dismiss</button>
+    </div>
+
+    <!-- Error State Container -->
+    <div id="error-state" class="hidden rounded-2xl bg-rose-950/40 border border-rose-500/40 p-6 text-center space-y-3">
+      <div class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/20 text-rose-400 mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <h2 class="text-base font-semibold text-white">Unable to Load Live Model Data</h2>
+      <p id="error-message" class="text-sm text-rose-200/80 max-w-md mx-auto">Network error while contacting Open-Meteo API.</p>
+      <button onclick="fetchWeatherData(true)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+        Retry Fetch
+      </button>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="loading-skeleton" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="h-28 rounded-2xl bg-slate-900/90 border border-slate-800 animate-pulse"></div>
+        <div class="h-28 rounded-2xl bg-slate-900/90 border border-slate-800 animate-pulse"></div>
+        <div class="h-28 rounded-2xl bg-slate-900/90 border border-slate-800 animate-pulse"></div>
+        <div class="h-28 rounded-2xl bg-slate-900/90 border border-slate-800 animate-pulse"></div>
+      </div>
+      <div class="h-80 rounded-2xl bg-slate-900/90 border border-slate-800 animate-pulse"></div>
+      <div class="h-80 rounded-2xl bg-slate-900/90 border border-slate-800 animate-pulse"></div>
+    </div>
+
+    <!-- Dashboard Content (Shown once loaded) -->
+    <div id="dashboard-content" class="hidden space-y-6">
+
+      <!-- 1. Summary KPI Cards -->
+      <section aria-label="Model Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- KPI 1: Next 24h High / Low -->
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Next 24h High / Low</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">Day 1</span>
+          </div>
+          <div class="mt-3 space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-sky-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span> ECMWF
+              </span>
+              <span id="kpi-temp-ecmwf" class="font-mono font-semibold text-white">-- / --</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-amber-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span> GFS
+              </span>
+              <span id="kpi-temp-gfs" class="font-mono font-semibold text-white">-- / --</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-emerald-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> RRFS 3km
+              </span>
+              <span id="kpi-temp-rrfs" class="font-mono font-semibold text-white">-- / --</span>
+            </div>
+          </div>
+          <p id="kpi-temp-note" class="mt-3 text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
+            Comparing initial 24-hour thermal spread
+          </p>
+        </div>
+
+        <!-- KPI 2: Horizon Total Precipitation -->
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span id="kpi-precip-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">10-Day Total Precip</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-800/50">Liquid Eq.</span>
+          </div>
+          <div class="mt-3 space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-sky-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span> ECMWF
+              </span>
+              <span id="kpi-precip-ecmwf" class="font-mono font-semibold text-white">--</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-amber-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span> GFS
+              </span>
+              <span id="kpi-precip-gfs" class="font-mono font-semibold text-white">--</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-emerald-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> RRFS (84h)
+              </span>
+              <span id="kpi-precip-rrfs" class="font-mono font-semibold text-white">--</span>
+            </div>
+          </div>
+          <p id="kpi-precip-diff" class="mt-3 text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
+            Model QPF delta: --
+          </p>
+        </div>
+
+        <!-- KPI 3: Horizon Total Snowfall -->
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span id="kpi-snow-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">10-Day Total Snow</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-800/50">Accum.</span>
+          </div>
+          <div class="mt-3 space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-sky-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span> ECMWF
+              </span>
+              <span id="kpi-snow-ecmwf" class="font-mono font-semibold text-white">--</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-amber-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span> GFS
+              </span>
+              <span id="kpi-snow-gfs" class="font-mono font-semibold text-white">--</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-emerald-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> RRFS (84h)
+              </span>
+              <span id="kpi-snow-rrfs" class="font-mono font-semibold text-white">--</span>
+            </div>
+          </div>
+          <p id="kpi-snow-note" class="mt-3 text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
+            Direct model snowfall output
+          </p>
+        </div>
+
+        <!-- KPI 4: Sea-Level Pressure Range -->
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">MSLP Range (hPa)</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-950/80 text-purple-300 border border-purple-800/50">Surface</span>
+          </div>
+          <div class="mt-3 space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-sky-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span> ECMWF
+              </span>
+              <span id="kpi-press-ecmwf" class="font-mono font-semibold text-white">-- – --</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-amber-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span> GFS
+              </span>
+              <span id="kpi-press-gfs" class="font-mono font-semibold text-white">-- – --</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-1.5 text-emerald-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> RRFS (84h)
+              </span>
+              <span id="kpi-press-rrfs" class="font-mono font-semibold text-white">-- – --</span>
+            </div>
+          </div>
+          <p id="kpi-press-note" class="mt-3 text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
+            Min/Max daily mean pressure
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. Chart 1: Daily Temperature Comparison (10-Day or 15-Day) -->
+      <section class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 id="chart1-title" class="text-base sm:text-lg font-bold text-white">
+              10-Day Daily Temperature Outlook — ECMWF vs GFS vs RRFS 3km
+            </h2>
+            <p class="text-xs text-slate-400">
+              Solid = <span class="text-sky-400 font-medium">ECMWF IFS</span> | Dashed = <span class="text-amber-400 font-medium">NOAA GFS</span> | Dotted/Diamonds = <span class="text-emerald-400 font-medium">NOAA RRFS 3km</span> (84h short-range window).
+            </p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-slate-300">
+              <span class="w-4 h-0.5 bg-rose-400 inline-block"></span> Highs
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-slate-300">
+              <span class="w-4 h-0.5 bg-sky-400 inline-block"></span> Lows
+            </span>
+          </div>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="tempChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 3. Chart 2: Precipitation + Sea-Level Pressure Combo Chart -->
+      <section class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 id="chart2-title" class="text-base sm:text-lg font-bold text-white">
+              10-Day Precipitation & Mean Sea-Level Pressure
+            </h2>
+            <p class="text-xs text-slate-400">
+              Daily liquid-equivalent QPF bars (including 3 km RRFS for Days 1–4) paired with mean sea-level pressure (hPa).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-sky-300">
+              <span class="w-2.5 h-2.5 rounded-sm bg-sky-500/80 inline-block"></span> ECMWF QPF
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-300">
+              <span class="w-2.5 h-2.5 rounded-sm bg-amber-500/80 inline-block"></span> GFS QPF
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-300">
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/80 inline-block"></span> RRFS 3km QPF
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-purple-300">
+              <span class="w-4 h-0.5 bg-purple-400 inline-block"></span> Pressure (hPa)
+            </span>
+          </div>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="precipPressureChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 4. Chart 3: 84-Hour High-Resolution Hourly Detail (Collapsible / Switchable) -->
+      <section class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-white">84-Hour High-Resolution Hourly Trace</h2>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Full RRFS 3km Window
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Compare high-resolution 3 km convective-allowing RRFS directly against ECMWF IFS and GFS across the full 3.5-day window.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <!-- Metric Switcher for Hourly Chart -->
+            <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+              <button id="btn-hourly-temp-precip" type="button" onclick="setHourlyMode('temp_precip')"
+                class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-white transition">
+                Temp + Precip
+              </button>
+              <button id="btn-hourly-pressure" type="button" onclick="setHourlyMode('pressure')"
+                class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">
+                Pressure (hPa)
+              </button>
+            </div>
+            <!-- Collapse/Expand Button -->
+            <button id="btn-toggle-hourly" type="button" onclick="toggleHourlySection()"
+              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">
+              Collapse
+            </button>
+          </div>
+        </div>
+        <div id="hourly-chart-wrapper" class="relative w-full h-72 sm:h-80 transition-all">
+          <canvas id="hourlyChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 5. Detailed Day-by-Day Model Comparison Table -->
+      <section class="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-sm">
+        <div class="p-4 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Day-by-Day Model Comparison Matrix</h2>
+            <p class="text-xs text-slate-400">
+              Side-by-side daily breakdown including <span class="text-emerald-400 font-medium">NOAA RRFS (3km)</span> through its 84h horizon, temperature spread (<span class="font-mono text-slate-300">Δ = ECMWF − GFS</span>), precipitation, and pressure.
+            </p>
+          </div>
+          <span id="table-horizon-tag" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 self-start sm:self-center">
+            Showing 10 Days
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th class="py-3.5 px-4">Date</th>
+                <th class="py-3.5 px-4 text-sky-400">ECMWF High / Low</th>
+                <th class="py-3.5 px-4 text-amber-400">GFS High / Low</th>
+                <th class="py-3.5 px-4 text-emerald-400">RRFS 3km (Hi/Lo · QPF)</th>
+                <th class="py-3.5 px-4">Temp Spread (Δ)</th>
+                <th class="py-3.5 px-4 text-sky-400">ECMWF Precip (Snow)</th>
+                <th class="py-3.5 px-4 text-amber-400">GFS Precip (Snow)</th>
+                <th class="py-3.5 px-4 text-purple-300">Mean Pressure (hPa)</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-table-body" class="divide-y divide-slate-800/70 text-xs sm:text-sm font-mono">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Footer Attribution -->
+      <footer class="text-center text-xs text-slate-500 pb-6 space-y-1">
+        <p>
+          Data powered by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:underline">Open-Meteo Weather API</a> — Direct ECMWF IFS (0.25°), NOAA GFS Seamless, &amp; NOAA RRFS CONUS (3 km) cycles for Clinton, MA (42.4168° N, 71.6828° W).
+        </p>
+        <p>RRFS updates hourly/6-hourly out to 84 hours; ECMWF &amp; GFS update every 6 hours out to 10–15 days.</p>
+      </footer>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Application State
+     */
+    const STATE = {
+      lat: 42.4168,
+      lon: -71.6828,
+      horizon: 10,               // 10 or 15 days
+      unit: 'imperial',          // 'imperial' (°F, in, hPa) or 'metric' (°C, mm, hPa)
+      hourlyMode: 'temp_precip', // 'temp_precip' or 'pressure'
+      hourlyCollapsed: false,
+      visibleModels: {
+        ecmwf: true,
+        gfs: true,
+        rrfs: true
+      },
+      rrfsAvailable: false,
+      rawData: null,             // Merged Open-Meteo response (fetched in °F and inches)
+      lastFetchTime: null,
+      charts: {
+        temp: null,
+        precipPressure: null,
+        hourly: null
+      }
+    };
+
+    const BASE_QUERY = `latitude=${STATE.lat}&longitude=${STATE.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,pressure_msl_mean&hourly=temperature_2m,precipitation,pressure_msl&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FNew_York&forecast_days=15`;
+    const COMBINED_API_URL = `https://api.open-meteo.com/v1/forecast?${BASE_QUERY}&models=ecmwf_ifs025,gfs_seamless,ncep_rrfs_conus`;
+    const GLOBAL_FALLBACK_URL = `https://api.open-meteo.com/v1/forecast?${BASE_QUERY}&models=ecmwf_ifs025,gfs_seamless`;
+    const RRFS_ONLY_URL = `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,pressure_msl_mean&hourly=temperature_2m,precipitation,pressure_msl&models=ncep_rrfs_conus&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FNew_York&forecast_days=4`;
+
+    /**
+     * Unit Conversion Helpers (Base data from API is °F, inches, and hPa)
+     */
+    function convertTemp(valF) {
+      if (valF === null || valF === undefined || Number.isNaN(valF)) return null;
+      if (STATE.unit === 'imperial') return Math.round(valF * 10) / 10;
+      return Math.round(((valF - 32) * 5 / 9) * 10) / 10;
+    }
+
+    function convertPrecip(valIn) {
+      if (valIn === null || valIn === undefined || Number.isNaN(valIn)) return null;
+      if (STATE.unit === 'imperial') return Math.round(valIn * 100) / 100;
+      return Math.round((valIn * 25.4) * 10) / 10;
+    }
+
+    function convertSnow(valCm) {
+      // Open-Meteo returns snowfall_sum in centimeters (cm)
+      if (valCm === null || valCm === undefined || Number.isNaN(valCm)) return null;
+      if (STATE.unit === 'imperial') {
+        return Math.round((valCm / 2.54) * 10) / 10;
+      }
+      return Math.round(valCm * 10) / 10;
+    }
+
+    function tempSymbol() {
+      return STATE.unit === 'imperial' ? '°F' : '°C';
+    }
+
+    function precipSymbol() {
+      return STATE.unit === 'imperial' ? 'in' : 'mm';
+    }
+
+    function snowSymbol() {
+      return STATE.unit === 'imperial' ? 'in' : 'cm';
+    }
+
+    /**
+     * Sanitize RRFS Daily Arrays:
+     * RRFS runs out to 84 hours (3.5 days). On Day 4 (or Day 5), Open-Meteo may either return nulls
+     * or partial-day aggregates where only a few morning hours exist (which can skew daily min/max).
+     * We cross-check hourly RRFS coverage per date so partial trailing days with < 6 valid hours
+     * are cleanly masked as null instead of misleading incomplete daily extremes.
+     */
+    function buildCleanRrfsDaily(data) {
+      const dailyTimes = data.daily.time || [];
+      const hourlyTimes = data.hourly.time || [];
+      const hRrfsTemp = data.hourly.temperature_2m_ncep_rrfs_conus || [];
+      const hRrfsPrecip = data.hourly.precipitation_ncep_rrfs_conus || [];
+      const hRrfsPress = data.hourly.pressure_msl_ncep_rrfs_conus || [];
+
+      const dMaxRaw = data.daily.temperature_2m_max_ncep_rrfs_conus || [];
+      const dMinRaw = data.daily.temperature_2m_min_ncep_rrfs_conus || [];
+      const dPrecipRaw = data.daily.precipitation_sum_ncep_rrfs_conus || [];
+      const dSnowRaw = data.daily.snowfall_sum_ncep_rrfs_conus || [];
+      const dPressRaw = data.daily.pressure_msl_mean_ncep_rrfs_conus || [];
+
+      // Count valid hourly data points per calendar date
+      const validHoursByDate = {};
+      hourlyTimes.forEach((ts, idx) => {
+        const dateKey = ts.slice(0, 10);
+        if (hRrfsTemp[idx] !== null && hRrfsTemp[idx] !== undefined) {
+          validHoursByDate[dateKey] = (validHoursByDate[dateKey] || 0) + 1;
+        }
+      });
+
+      const clean = {
+        max: [],
+        min: [],
+        precip: [],
+        snow: [],
+        press: [],
+        validHours: [],
+        hasAnyData: hRrfsTemp.some(v => v !== null && v !== undefined)
+      };
+
+      dailyTimes.forEach((dateStr, i) => {
+        const hrs = validHoursByDate[dateStr] || 0;
+        clean.validHours.push(hrs);
+
+        // Require at least 6 valid hours on a day to display daily high/low/mean reliably
+        if (hrs >= 6 && dMaxRaw[i] !== null && dMaxRaw[i] !== undefined) {
+          clean.max.push(dMaxRaw[i]);
+          clean.min.push(dMinRaw[i]);
+          clean.precip.push(dPrecipRaw[i] ?? 0);
+          clean.snow.push(dSnowRaw[i] ?? 0);
+          clean.press.push(dPressRaw[i] ?? null);
+        } else {
+          clean.max.push(null);
+          clean.min.push(null);
+          clean.precip.push(null);
+          clean.snow.push(null);
+          clean.press.push(null);
+        }
+      });
+
+      return clean;
+    }
+
+    /**
+     * Date Formatting Helpers
+     */
+    function formatDayLabel(isoDateStr) {
+      const [y, m, d] = isoDateStr.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      return dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function formatHourlyLabel(isoDateTimeStr) {
+      const dateObj = new Date(isoDateTimeStr);
+      const day = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+      const hr = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
+      return `${day} ${hr}`;
+    }
+
+    /**
+     * Banner Notifications
+     */
+    function showBanner(msg, type = 'info') {
+      const banner = document.getElementById('status-banner');
+      const text = document.getElementById('status-banner-text');
+      banner.classList.remove('hidden', 'bg-sky-950/60', 'border-sky-500/40', 'text-sky-200', 'bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-200');
+      if (type === 'success') {
+        banner.classList.add('bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-200');
+      } else {
+        banner.classList.add('bg-sky-950/60', 'border-sky-500/40', 'text-sky-200');
+      }
+      text.textContent = msg;
+    }
+
+    function hideBanner() {
+      document.getElementById('status-banner').classList.add('hidden');
+    }
+
+    /**
+     * Fetch Fresh Model Data from Open-Meteo (with resilient fallback if RRFS has a transient API quirk)
+     */
+    async function fetchWeatherData(isManualRefresh = false) {
+      const refreshIcon = document.getElementById('refresh-icon');
+      const errorBox = document.getElementById('error-state');
+      const skeleton = document.getElementById('loading-skeleton');
+      const content = document.getElementById('dashboard-content');
+
+      refreshIcon.classList.add('animate-spin');
+      errorBox.classList.add('hidden');
+
+      if (!STATE.rawData) {
+        skeleton.classList.remove('hidden');
+        content.classList.add('hidden');
+      }
+
+      const tsSuffix = isManualRefresh ? `&_ts=${Date.now()}` : '';
+
+      try {
+        let data = null;
+
+        // Primary attempt: single combined call for ECMWF + GFS + RRFS 3km
+        const combinedRes = await fetch(`${COMBINED_API_URL}${tsSuffix}`);
+        if (combinedRes.ok) {
+          data = await combinedRes.json();
+        } else {
+          // Fallback: fetch ECMWF + GFS independently, then attempt RRFS 3km separately
+          const globalRes = await fetch(`${GLOBAL_FALLBACK_URL}${tsSuffix}`);
+          if (!globalRes.ok) {
+            throw new Error(`Open-Meteo API responded with status ${globalRes.status}`);
+          }
+          data = await globalRes.json();
+
+          try {
+            const rrfsRes = await fetch(`${RRFS_ONLY_URL}${tsSuffix}`);
+            if (rrfsRes.ok) {
+              const rrfsData = await rrfsRes.json();
+              mergeRrfsPayload(data, rrfsData);
+            }
+          } catch (rrfsErr) {
+            console.warn('Secondary RRFS fetch skipped:', rrfsErr);
+          }
+        }
+
+        if (!data || !data.daily || !data.hourly) {
+          throw new Error('Incomplete forecast payload received from Open-Meteo.');
+        }
+
+        // Normalize RRFS arrays (ensure keys exist even if API omitted them)
+        ensureRrfsArrays(data);
+        data._cleanRrfs = buildCleanRrfsDaily(data);
+        STATE.rrfsAvailable = data._cleanRrfs.hasAnyData;
+
+        STATE.rawData = data;
+        STATE.lastFetchTime = new Date();
+
+        updateFreshBadge();
+        skeleton.classList.add('hidden');
+        content.classList.remove('hidden');
+
+        renderDashboard();
+
+        if (isManualRefresh) {
+          const rrfsNote = STATE.rrfsAvailable ? ' & NOAA RRFS 3km' : ' (RRFS temporarily unavailable)';
+          showBanner(`Live ECMWF IFS, NOAA GFS${rrfsNote} cycles refreshed.`, 'success');
+          setTimeout(hideBanner, 4000);
+        }
+      } catch (err) {
+        console.error('Model fetch failed:', err);
+        skeleton.classList.add('hidden');
+        if (!STATE.rawData) {
+          errorBox.classList.remove('hidden');
+          document.getElementById('error-message').textContent = err.message || 'Unable to connect to Open-Meteo.';
+        } else {
+          showBanner(`Refresh failed: ${err.message}. Showing previously loaded run.`, 'info');
+        }
+      } finally {
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    /**
+     * Merge separate RRFS payload into the 15-day global payload if fallback path was used
+     */
+    function mergeRrfsPayload(target, rrfsData) {
+      if (!rrfsData || !rrfsData.daily || !rrfsData.hourly) return;
+
+      const dLen = target.daily.time.length;
+      const hLen = target.hourly.time.length;
+
+      const mapDaily = (srcArr) => {
+        const out = new Array(dLen).fill(null);
+        if (!srcArr) return out;
+        rrfsData.daily.time.forEach((t, idx) => {
+          const targetIdx = target.daily.time.indexOf(t);
+          if (targetIdx !== -1) out[targetIdx] = srcArr[idx];
+        });
+        return out;
+      };
+
+      const mapHourly = (srcArr) => {
+        const out = new Array(hLen).fill(null);
+        if (!srcArr) return out;
+        const timeIndexMap = new Map(target.hourly.time.map((t, i) => [t, i]));
+        rrfsData.hourly.time.forEach((t, idx) => {
+          const targetIdx = timeIndexMap.get(t);
+          if (targetIdx !== undefined) out[targetIdx] = srcArr[idx];
+        });
+        return out;
+      };
+
+      target.daily.temperature_2m_max_ncep_rrfs_conus = mapDaily(rrfsData.daily.temperature_2m_max_ncep_rrfs_conus || rrfsData.daily.temperature_2m_max);
+      target.daily.temperature_2m_min_ncep_rrfs_conus = mapDaily(rrfsData.daily.temperature_2m_min_ncep_rrfs_conus || rrfsData.daily.temperature_2m_min);
+      target.daily.precipitation_sum_ncep_rrfs_conus = mapDaily(rrfsData.daily.precipitation_sum_ncep_rrfs_conus || rrfsData.daily.precipitation_sum);
+      target.daily.snowfall_sum_ncep_rrfs_conus = mapDaily(rrfsData.daily.snowfall_sum_ncep_rrfs_conus || rrfsData.daily.snowfall_sum);
+      target.daily.pressure_msl_mean_ncep_rrfs_conus = mapDaily(rrfsData.daily.pressure_msl_mean_ncep_rrfs_conus || rrfsData.daily.pressure_msl_mean);
+
+      target.hourly.temperature_2m_ncep_rrfs_conus = mapHourly(rrfsData.hourly.temperature_2m_ncep_rrfs_conus || rrfsData.hourly.temperature_2m);
+      target.hourly.precipitation_ncep_rrfs_conus = mapHourly(rrfsData.hourly.precipitation_ncep_rrfs_conus || rrfsData.hourly.precipitation);
+      target.hourly.pressure_msl_ncep_rrfs_conus = mapHourly(rrfsData.hourly.pressure_msl_ncep_rrfs_conus || rrfsData.hourly.pressure_msl);
+    }
+
+    function ensureRrfsArrays(data) {
+      const dLen = data.daily.time.length;
+      const hLen = data.hourly.time.length;
+      const dKeys = [
+        'temperature_2m_max_ncep_rrfs_conus',
+        'temperature_2m_min_ncep_rrfs_conus',
+        'precipitation_sum_ncep_rrfs_conus',
+        'snowfall_sum_ncep_rrfs_conus',
+        'pressure_msl_mean_ncep_rrfs_conus'
+      ];
+      dKeys.forEach(k => {
+        if (!Array.isArray(data.daily[k])) data.daily[k] = new Array(dLen).fill(null);
+      });
+
+      const hKeys = [
+        'temperature_2m_ncep_rrfs_conus',
+        'precipitation_ncep_rrfs_conus',
+        'pressure_msl_ncep_rrfs_conus'
+      ];
+      hKeys.forEach(k => {
+        if (!Array.isArray(data.hourly[k])) data.hourly[k] = new Array(hLen).fill(null);
+      });
+    }
+
+    function updateFreshBadge() {
+      if (!STATE.lastFetchTime) return;
+      const timeStr = STATE.lastFetchTime.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      const rrfsStatus = STATE.rrfsAvailable ? ' + RRFS 84h' : '';
+      document.getElementById('fetch-timestamp').textContent = `Fresh Data • ${timeStr} (${STATE.horizon}d${rrfsStatus})`;
+    }
+
+    /**
+     * Model Visibility Toggle Handler
+     */
+    function toggleModel(modelKey) {
+      // Prevent turning off all 3 models simultaneously
+      const activeCount = Object.values(STATE.visibleModels).filter(Boolean).length;
+      if (STATE.visibleModels[modelKey] && activeCount === 1) {
+        showBanner('At least one weather model must remain active.', 'info');
+        setTimeout(hideBanner, 2500);
+        return;
+      }
+
+      STATE.visibleModels[modelKey] = !STATE.visibleModels[modelKey];
+      updateModelToggleButtons();
+
+      if (STATE.rawData) {
+        renderDashboard();
+      }
+    }
+
+    function updateModelToggleButtons() {
+      const styles = {
+        ecmwf: {
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40',
+          inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-500 border border-transparent hover:text-slate-300'
+        },
+        gfs: {
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-amber-500/20 text-amber-300 border border-amber-500/40',
+          inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-500 border border-transparent hover:text-slate-300'
+        },
+        rrfs: {
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+          inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-500 border border-transparent hover:text-slate-300'
+        }
+      };
+
+      ['ecmwf', 'gfs', 'rrfs'].forEach(key => {
+        const btn = document.getElementById(`btn-model-${key}`);
+        if (btn) {
+          btn.className = STATE.visibleModels[key] ? styles[key].active : styles[key].inactive;
+        }
+      });
+    }
+
+    /**
+     * UI State Controls
+     */
+    function setHorizon(days) {
+      STATE.horizon = days;
+      const btn10 = document.getElementById('btn-horizon-10');
+      const btn15 = document.getElementById('btn-horizon-15');
+
+      if (days === 10) {
+        btn10.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-sky-600 text-white shadow';
+        btn15.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white';
+      } else {
+        btn15.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-sky-600 text-white shadow';
+        btn10.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white';
+      }
+
+      updateFreshBadge();
+      if (STATE.rawData) renderDashboard();
+    }
+
+    function setUnit(unitType) {
+      STATE.unit = unitType;
+      const btnImp = document.getElementById('btn-unit-imperial');
+      const btnMet = document.getElementById('btn-unit-metric');
+
+      if (unitType === 'imperial') {
+        btnImp.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-slate-700 text-white shadow';
+        btnMet.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white';
+      } else {
+        btnMet.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-slate-700 text-white shadow';
+        btnImp.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white';
+      }
+
+      if (STATE.rawData) renderDashboard();
+    }
+
+    function setHourlyMode(mode) {
+      STATE.hourlyMode = mode;
+      const btnTP = document.getElementById('btn-hourly-temp-precip');
+      const btnPr = document.getElementById('btn-hourly-pressure');
+
+      if (mode === 'temp_precip') {
+        btnTP.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-white transition';
+        btnPr.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      } else {
+        btnPr.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-white transition';
+        btnTP.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      }
+
+      if (STATE.rawData) renderHourlyChart();
+    }
+
+    function toggleHourlySection() {
+      STATE.hourlyCollapsed = !STATE.hourlyCollapsed;
+      const wrapper = document.getElementById('hourly-chart-wrapper');
+      const btn = document.getElementById('btn-toggle-hourly');
+      if (STATE.hourlyCollapsed) {
+        wrapper.classList.add('hidden');
+        btn.textContent = 'Expand';
+      } else {
+        wrapper.classList.remove('hidden');
+        btn.textContent = 'Collapse';
+        if (STATE.charts.hourly) STATE.charts.hourly.resize();
+      }
+    }
+
+    /**
+     * Master Render Function
+     */
+    function renderDashboard() {
+      const d = STATE.rawData.daily;
+      const count = Math.min(STATE.horizon, d.time.length);
+
+      // Slice arrays to active horizon (10 or 15 days)
+      const dates = d.time.slice(0, count);
+      const labels = dates.map(formatDayLabel);
+
+      const ecmwfMax = d.temperature_2m_max_ecmwf_ifs025.slice(0, count).map(convertTemp);
+      const ecmwfMin = d.temperature_2m_min_ecmwf_ifs025.slice(0, count).map(convertTemp);
+      const gfsMax = d.temperature_2m_max_gfs_seamless.slice(0, count).map(convertTemp);
+      const gfsMin = d.temperature_2m_min_gfs_seamless.slice(0, count).map(convertTemp);
+
+      const ecmwfPrecip = d.precipitation_sum_ecmwf_ifs025.slice(0, count).map(convertPrecip);
+      const gfsPrecip = d.precipitation_sum_gfs_seamless.slice(0, count).map(convertPrecip);
+
+      const ecmwfSnow = d.snowfall_sum_ecmwf_ifs025.slice(0, count).map(convertSnow);
+      const gfsSnow = d.snowfall_sum_gfs_seamless.slice(0, count).map(convertSnow);
+
+      const ecmwfPress = d.pressure_msl_mean_ecmwf_ifs025.slice(0, count).map(v => v !== null ? Math.round(v * 10) / 10 : null);
+      const gfsPress = d.pressure_msl_mean_gfs_seamless.slice(0, count).map(v => v !== null ? Math.round(v * 10) / 10 : null);
+
+      // Sanitized RRFS Daily Arrays (valid out to 84h / Days 1–4)
+      const cleanRrfs = STATE.rawData._cleanRrfs;
+      const rrfsMax = cleanRrfs.max.slice(0, count).map(convertTemp);
+      const rrfsMin = cleanRrfs.min.slice(0, count).map(convertTemp);
+      const rrfsPrecip = cleanRrfs.precip.slice(0, count).map(convertPrecip);
+      const rrfsSnow = cleanRrfs.snow.slice(0, count).map(convertSnow);
+      const rrfsPress = cleanRrfs.press.slice(0, count).map(v => v !== null ? Math.round(v * 10) / 10 : null);
+      const rrfsValidHours = cleanRrfs.validHours.slice(0, count);
+
+      // Update Headings & Tags
+      document.getElementById('chart1-title').textContent = `${count}-Day Daily Temperature Outlook — ECMWF vs GFS vs RRFS 3km (${tempSymbol()})`;
+      document.getElementById('chart2-title').textContent = `${count}-Day Precipitation (${precipSymbol()}) & Mean Sea-Level Pressure (hPa)`;
+      document.getElementById('table-horizon-tag').textContent = `Showing ${count} Days`;
+
+      // Update KPI Cards
+      updateKpis({
+        count,
+        ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin,
+        ecmwfPrecip, gfsPrecip, rrfsPrecip,
+        ecmwfSnow, gfsSnow, rrfsSnow,
+        ecmwfPress, gfsPress, rrfsPress
+      });
+
+      // Render Charts
+      renderTempChart(labels, ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin);
+      renderPrecipPressureChart(labels, ecmwfPrecip, gfsPrecip, rrfsPrecip, ecmwfPress, gfsPress, rrfsPress);
+      renderHourlyChart();
+
+      // Render Table
+      renderTable(dates, labels, {
+        ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin,
+        ecmwfPrecip, gfsPrecip, rrfsPrecip,
+        ecmwfSnow, gfsSnow, rrfsSnow,
+        ecmwfPress, gfsPress, rrfsPress,
+        rrfsValidHours
+      });
+    }
+
+    /**
+     * Update Top Summary KPI Cards
+     */
+    function updateKpis(m) {
+      const tSym = tempSymbol();
+      const pSym = precipSymbol();
+      const sSym = snowSymbol();
+      const dec = STATE.unit === 'imperial' ? 2 : 1;
+
+      // 1. Next 24h High / Low
+      document.getElementById('kpi-temp-ecmwf').textContent = `${Math.round(m.ecmwfMax[0])}${tSym} / ${Math.round(m.ecmwfMin[0])}${tSym}`;
+      document.getElementById('kpi-temp-gfs').textContent = `${Math.round(m.gfsMax[0])}${tSym} / ${Math.round(m.gfsMin[0])}${tSym}`;
+      if (m.rrfsMax[0] !== null && m.rrfsMin[0] !== null) {
+        document.getElementById('kpi-temp-rrfs').textContent = `${Math.round(m.rrfsMax[0])}${tSym} / ${Math.round(m.rrfsMin[0])}${tSym}`;
+      } else {
+        document.getElementById('kpi-temp-rrfs').textContent = 'N/A';
+      }
+      const day1Spread = Math.round((m.ecmwfMax[0] - m.gfsMax[0]) * 10) / 10;
+      const spreadSign = day1Spread > 0 ? '+' : '';
+      document.getElementById('kpi-temp-note').textContent = `Day 1 High Delta (ECMWF − GFS): ${spreadSign}${day1Spread}${tSym}`;
+
+      // 2. Horizon Total Precipitation (plus full 84h RRFS hourly sum)
+      document.getElementById('kpi-precip-label').textContent = `${m.count}-Day Total Precip`;
+      const sumEcmwfP = m.ecmwfPrecip.reduce((acc, v) => acc + (v || 0), 0);
+      const sumGfsP = m.gfsPrecip.reduce((acc, v) => acc + (v || 0), 0);
+      document.getElementById('kpi-precip-ecmwf').textContent = `${sumEcmwfP.toFixed(dec)} ${pSym}`;
+      document.getElementById('kpi-precip-gfs').textContent = `${sumGfsP.toFixed(dec)} ${pSym}`;
+
+      // Sum exact 84-hour RRFS precipitation from hourly series for full accuracy
+      const hRrfsP = (STATE.rawData.hourly.precipitation_ncep_rrfs_conus || []).filter(v => v !== null && v !== undefined);
+      if (hRrfsP.length > 0) {
+        const sumRrfsIn = hRrfsP.reduce((acc, v) => acc + v, 0);
+        const sumRrfsConverted = convertPrecip(sumRrfsIn);
+        document.getElementById('kpi-precip-rrfs').textContent = `${sumRrfsConverted.toFixed(dec)} ${pSym}`;
+      } else {
+        document.getElementById('kpi-precip-rrfs').textContent = 'N/A';
+      }
+
+      const pDiff = sumEcmwfP - sumGfsP;
+      const wetterModel = Math.abs(pDiff) < 0.05 ? 'ECMWF & GFS in close agreement' : (pDiff > 0 ? `ECMWF wetter by +${pDiff.toFixed(dec)} ${pSym}` : `GFS wetter by +${Math.abs(pDiff).toFixed(dec)} ${pSym}`);
+      document.getElementById('kpi-precip-diff').textContent = wetterModel;
+
+      // 3. Horizon Total Snowfall
+      document.getElementById('kpi-snow-label').textContent = `${m.count}-Day Total Snow`;
+      const sumEcmwfS = m.ecmwfSnow.reduce((acc, v) => acc + (v || 0), 0);
+      const sumGfsS = m.gfsSnow.reduce((acc, v) => acc + (v || 0), 0);
+      const validRrfsSnow = m.rrfsSnow.filter(v => v !== null);
+      document.getElementById('kpi-snow-ecmwf').textContent = `${sumEcmwfS.toFixed(1)} ${sSym}`;
+      document.getElementById('kpi-snow-gfs').textContent = `${sumGfsS.toFixed(1)} ${sSym}`;
+      if (validRrfsSnow.length > 0) {
+        const sumRrfsS = validRrfsSnow.reduce((acc, v) => acc + v, 0);
+        document.getElementById('kpi-snow-rrfs').textContent = `${sumRrfsS.toFixed(1)} ${sSym}`;
+      } else {
+        document.getElementById('kpi-snow-rrfs').textContent = 'N/A';
+      }
+      document.getElementById('kpi-snow-note').textContent = (sumEcmwfS === 0 && sumGfsS === 0)
+        ? 'No measurable snow modeled in window'
+        : `Snow spread: ${Math.abs(sumEcmwfS - sumGfsS).toFixed(1)} ${sSym} (ECMWF vs GFS)`;
+
+      // 4. Sea-Level Pressure Range
+      const validEcmwfPr = m.ecmwfPress.filter(v => v !== null);
+      const validGfsPr = m.gfsPress.filter(v => v !== null);
+      const validRrfsPr = m.rrfsPress.filter(v => v !== null);
+      const minE = Math.round(Math.min(...validEcmwfPr));
+      const maxE = Math.round(Math.max(...validEcmwfPr));
+      const minG = Math.round(Math.min(...validGfsPr));
+      const maxG = Math.round(Math.max(...validGfsPr));
+      document.getElementById('kpi-press-ecmwf').textContent = `${minE} – ${maxE} hPa`;
+      document.getElementById('kpi-press-gfs').textContent = `${minG} – ${maxG} hPa`;
+      if (validRrfsPr.length > 0) {
+        const minR = Math.round(Math.min(...validRrfsPr));
+        const maxR = Math.round(Math.max(...validRrfsPr));
+        document.getElementById('kpi-press-rrfs').textContent = `${minR} – ${maxR} hPa`;
+      } else {
+        document.getElementById('kpi-press-rrfs').textContent = 'N/A';
+      }
+      document.getElementById('kpi-press-note').textContent = `Deepest daily trough: ${Math.min(minE, minG)} hPa`;
+    }
+
+    /**
+     * Common Chart.js Styling Defaults
+     */
+    const GRID_COLOR = 'rgba(148, 163, 184, 0.1)';
+    const TICK_COLOR = '#94a3b8';
+
+    /**
+     * Chart 1: Daily Temperature Comparison (ECMWF Solid vs GFS Dashed vs RRFS 3km Dotted)
+     */
+    function renderTempChart(labels, ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin) {
+      const ctx = document.getElementById('tempChart').getContext('2d');
+      if (STATE.charts.temp) STATE.charts.temp.destroy();
+
+      const tSym = tempSymbol();
+      const datasets = [];
+
+      if (STATE.visibleModels.ecmwf) {
+        datasets.push(
+          {
+            label: `ECMWF High (${tSym})`,
+            data: ecmwfMax,
+            borderColor: '#f43f5e',
+            backgroundColor: 'rgba(244, 63, 94, 0.08)',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            tension: 0.3,
+            fill: false
+          },
+          {
+            label: `ECMWF Low (${tSym})`,
+            data: ecmwfMin,
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.08)',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            tension: 0.3,
+            fill: false
+          }
+        );
+      }
+
+      if (STATE.visibleModels.gfs) {
+        datasets.push(
+          {
+            label: `GFS High (${tSym})`,
+            data: gfsMax,
+            borderColor: '#fb923c',
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            borderDash: [6, 4],
+            pointRadius: 2.5,
+            pointHoverRadius: 5,
+            tension: 0.3,
+            fill: false
+          },
+          {
+            label: `GFS Low (${tSym})`,
+            data: gfsMin,
+            borderColor: '#818cf8',
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            borderDash: [6, 4],
+            pointRadius: 2.5,
+            pointHoverRadius: 5,
+            tension: 0.3,
+            fill: false
+          }
+        );
+      }
+
+      if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) {
+        datasets.push(
+          {
+            label: `RRFS 3km High (${tSym})`,
+            data: rrfsMax,
+            borderColor: '#10b981', // Emerald 500
+            backgroundColor: '#10b981',
+            borderWidth: 2.2,
+            borderDash: [2, 3],
+            pointStyle: 'rectRot',
+            pointRadius: 4.5,
+            pointHoverRadius: 6,
+            spanGaps: false,
+            tension: 0.25,
+            fill: false
+          },
+          {
+            label: `RRFS 3km Low (${tSym})`,
+            data: rrfsMin,
+            borderColor: '#2dd4bf', // Teal 400
+            backgroundColor: '#2dd4bf',
+            borderWidth: 2.2,
+            borderDash: [2, 3],
+            pointStyle: 'rectRot',
+            pointRadius: 4.5,
+            pointHoverRadius: 6,
+            spanGaps: false,
+            tension: 0.25,
+            fill: false
+          }
+        );
+      }
+
+      STATE.charts.temp = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11 }, usePointStyle: true }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              borderColor: '#334155',
+              borderWidth: 1,
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              padding: 10,
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
+                  return `${ctx.dataset.label}: ${ctx.parsed.y}${tSym}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: GRID_COLOR },
+              ticks: { color: TICK_COLOR, font: { family: 'Inter', size: 11 } }
+            },
+            y: {
+              grid: { color: GRID_COLOR },
+              ticks: {
+                color: TICK_COLOR,
+                font: { family: 'JetBrains Mono', size: 11 },
+                callback: (val) => `${val}°`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * Chart 2: Daily Precipitation (Bars) + Sea-Level Pressure (Lines)
+     */
+    function renderPrecipPressureChart(labels, ecmwfPrecip, gfsPrecip, rrfsPrecip, ecmwfPress, gfsPress, rrfsPress) {
+      const ctx = document.getElementById('precipPressureChart').getContext('2d');
+      if (STATE.charts.precipPressure) STATE.charts.precipPressure.destroy();
+
+      const pSym = precipSymbol();
+      const datasets = [];
+
+      if (STATE.visibleModels.ecmwf) {
+        datasets.push(
+          {
+            type: 'bar',
+            label: `ECMWF Precip (${pSym})`,
+            data: ecmwfPrecip,
+            backgroundColor: 'rgba(14, 165, 233, 0.78)',
+            borderColor: '#38bdf8',
+            borderWidth: 1,
+            borderRadius: 4,
+            yAxisID: 'yPrecip',
+            order: 3
+          },
+          {
+            type: 'line',
+            label: 'ECMWF Pressure (hPa)',
+            data: ecmwfPress,
+            borderColor: '#c084fc',
+            backgroundColor: '#c084fc',
+            borderWidth: 2.2,
+            pointRadius: 2.5,
+            tension: 0.3,
+            yAxisID: 'yPressure',
+            order: 1
+          }
+        );
+      }
+
+      if (STATE.visibleModels.gfs) {
+        datasets.push(
+          {
+            type: 'bar',
+            label: `GFS Precip (${pSym})`,
+            data: gfsPrecip,
+            backgroundColor: 'rgba(245, 158, 11, 0.78)',
+            borderColor: '#fbbf24',
+            borderWidth: 1,
+            borderRadius: 4,
+            yAxisID: 'yPrecip',
+            order: 4
+          },
+          {
+            type: 'line',
+            label: 'GFS Pressure (hPa)',
+            data: gfsPress,
+            borderColor: '#e879f9',
+            backgroundColor: '#e879f9',
+            borderWidth: 1.8,
+            borderDash: [5, 4],
+            pointRadius: 2,
+            tension: 0.3,
+            yAxisID: 'yPressure',
+            order: 2
+          }
+        );
+      }
+
+      if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) {
+        datasets.push(
+          {
+            type: 'bar',
+            label: `RRFS 3km Precip (${pSym})`,
+            data: rrfsPrecip,
+            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+            borderColor: '#34d399',
+            borderWidth: 1,
+            borderRadius: 4,
+            yAxisID: 'yPrecip',
+            order: 5
+          },
+          {
+            type: 'line',
+            label: 'RRFS 3km Pressure (hPa)',
+            data: rrfsPress,
+            borderColor: '#34d399',
+            backgroundColor: '#34d399',
+            borderWidth: 2,
+            borderDash: [2, 3],
+            pointStyle: 'rectRot',
+            pointRadius: 4,
+            spanGaps: false,
+            tension: 0.25,
+            yAxisID: 'yPressure',
+            order: 0
+          }
+        );
+      }
+
+      STATE.charts.precipPressure = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11 }, usePointStyle: true }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              borderColor: '#334155',
+              borderWidth: 1,
+              padding: 10,
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
+                  const unit = ctx.dataset.yAxisID === 'yPressure' ? ' hPa' : ` ${pSym}`;
+                  return `${ctx.dataset.label}: ${ctx.parsed.y}${unit}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: GRID_COLOR },
+              ticks: { color: TICK_COLOR, font: { family: 'Inter', size: 11 } }
+            },
+            yPrecip: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              suggestedMax: STATE.unit === 'imperial' ? 0.5 : 12,
+              grid: { color: GRID_COLOR },
+              title: {
+                display: true,
+                text: `Precipitation (${pSym})`,
+                color: '#38bdf8',
+                font: { size: 11, weight: '600' }
+              },
+              ticks: {
+                color: TICK_COLOR,
+                font: { family: 'JetBrains Mono', size: 11 }
+              }
+            },
+            yPressure: {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              title: {
+                display: true,
+                text: 'MSLP (hPa)',
+                color: '#c084fc',
+                font: { size: 11, weight: '600' }
+              },
+              ticks: {
+                color: '#c084fc',
+                font: { family: 'JetBrains Mono', size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * Chart 3: 84-Hour High-Resolution Hourly Trace (Full RRFS 3km Horizon)
+     */
+    function renderHourlyChart() {
+      const h = STATE.rawData.hourly;
+      // Start at current hour and span 84 hours (3.5 days = full RRFS horizon)
+      const now = Date.now();
+      let startIdx = h.time.findIndex(t => new Date(t).getTime() >= now - 3600 * 1000);
+      if (startIdx < 0) startIdx = 0;
+      const endIdx = Math.min(startIdx + 84, h.time.length);
+
+      const sliceTimes = h.time.slice(startIdx, endIdx);
+      const labels = sliceTimes.map(formatHourlyLabel);
+
+      const ecmwfTemp = h.temperature_2m_ecmwf_ifs025.slice(startIdx, endIdx).map(convertTemp);
+      const gfsTemp = h.temperature_2m_gfs_seamless.slice(startIdx, endIdx).map(convertTemp);
+      const rrfsTemp = h.temperature_2m_ncep_rrfs_conus.slice(startIdx, endIdx).map(convertTemp);
+
+      const ecmwfPrecip = h.precipitation_ecmwf_ifs025.slice(startIdx, endIdx).map(convertPrecip);
+      const gfsPrecip = h.precipitation_gfs_seamless.slice(startIdx, endIdx).map(convertPrecip);
+      const rrfsPrecip = h.precipitation_ncep_rrfs_conus.slice(startIdx, endIdx).map(convertPrecip);
+
+      const ecmwfPress = h.pressure_msl_ecmwf_ifs025.slice(startIdx, endIdx).map(v => v !== null ? Math.round(v * 10) / 10 : null);
+      const gfsPress = h.pressure_msl_gfs_seamless.slice(startIdx, endIdx).map(v => v !== null ? Math.round(v * 10) / 10 : null);
+      const rrfsPress = h.pressure_msl_ncep_rrfs_conus.slice(startIdx, endIdx).map(v => v !== null ? Math.round(v * 10) / 10 : null);
+
+      const ctx = document.getElementById('hourlyChart').getContext('2d');
+      if (STATE.charts.hourly) STATE.charts.hourly.destroy();
+
+      const tSym = tempSymbol();
+      const pSym = precipSymbol();
+      const datasets = [];
+
+      if (STATE.hourlyMode === 'temp_precip') {
+        if (STATE.visibleModels.ecmwf) {
+          datasets.push(
+            {
+              type: 'line',
+              label: `ECMWF Temp (${tSym})`,
+              data: ecmwfTemp,
+              borderColor: '#38bdf8',
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.25,
+              yAxisID: 'yTemp'
+            },
+            {
+              type: 'bar',
+              label: `ECMWF Hourly Precip (${pSym})`,
+              data: ecmwfPrecip,
+              backgroundColor: 'rgba(56, 189, 248, 0.45)',
+              yAxisID: 'yPrecip'
+            }
+          );
+        }
+
+        if (STATE.visibleModels.gfs) {
+          datasets.push(
+            {
+              type: 'line',
+              label: `GFS Temp (${tSym})`,
+              data: gfsTemp,
+              borderColor: '#fbbf24',
+              borderWidth: 2,
+              borderDash: [5, 3],
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.25,
+              yAxisID: 'yTemp'
+            },
+            {
+              type: 'bar',
+              label: `GFS Hourly Precip (${pSym})`,
+              data: gfsPrecip,
+              backgroundColor: 'rgba(251, 191, 36, 0.45)',
+              yAxisID: 'yPrecip'
+            }
+          );
+        }
+
+        if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) {
+          datasets.push(
+            {
+              type: 'line',
+              label: `RRFS 3km Temp (${tSym})`,
+              data: rrfsTemp,
+              borderColor: '#10b981',
+              borderWidth: 2.4,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              spanGaps: false,
+              tension: 0.25,
+              yAxisID: 'yTemp'
+            },
+            {
+              type: 'bar',
+              label: `RRFS 3km Hourly Precip (${pSym})`,
+              data: rrfsPrecip,
+              backgroundColor: 'rgba(16, 185, 129, 0.55)',
+              yAxisID: 'yPrecip'
+            }
+          );
+        }
+
+        STATE.charts.hourly = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11 }, usePointStyle: true }
+              },
+              tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#334155',
+                borderWidth: 1,
+                callbacks: {
+                  label: (ctx) => {
+                    if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
+                    const suffix = ctx.dataset.yAxisID === 'yTemp' ? tSym : ` ${pSym}`;
+                    return `${ctx.dataset.label}: ${ctx.parsed.y}${suffix}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: GRID_COLOR },
+                ticks: {
+                  color: TICK_COLOR,
+                  maxTicksLimit: 14,
+                  font: { family: 'Inter', size: 10 }
+                }
+              },
+              yTemp: {
+                type: 'linear',
+                position: 'left',
+                grid: { color: GRID_COLOR },
+                ticks: {
+                  color: TICK_COLOR,
+                  font: { family: 'JetBrains Mono', size: 11 },
+                  callback: (v) => `${v}°`
+                }
+              },
+              yPrecip: {
+                type: 'linear',
+                position: 'right',
+                beginAtZero: true,
+                suggestedMax: STATE.unit === 'imperial' ? 0.15 : 4,
+                grid: { drawOnChartArea: false },
+                ticks: {
+                  color: '#7dd3fc',
+                  font: { family: 'JetBrains Mono', size: 10 }
+                }
+              }
+            }
+          }
+        });
+      } else {
+        // Pressure-only high-res trace
+        if (STATE.visibleModels.ecmwf) {
+          datasets.push({
+            label: 'ECMWF Sea-Level Pressure (hPa)',
+            data: ecmwfPress,
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.08)',
+            borderWidth: 2.3,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.25,
+            fill: true
+          });
+        }
+
+        if (STATE.visibleModels.gfs) {
+          datasets.push({
+            label: 'GFS Sea-Level Pressure (hPa)',
+            data: gfsPress,
+            borderColor: '#fbbf24',
+            borderWidth: 2,
+            borderDash: [5, 4],
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.25
+          });
+        }
+
+        if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) {
+          datasets.push({
+            label: 'RRFS 3km Sea-Level Pressure (hPa)',
+            data: rrfsPress,
+            borderColor: '#10b981',
+            borderWidth: 2.5,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            spanGaps: false,
+            tension: 0.25
+          });
+        }
+
+        STATE.charts.hourly = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11 }, usePointStyle: true }
+              },
+              tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#334155',
+                borderWidth: 1,
+                callbacks: {
+                  label: (ctx) => {
+                    if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
+                    return `${ctx.dataset.label}: ${ctx.parsed.y} hPa`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: GRID_COLOR },
+                ticks: { color: TICK_COLOR, maxTicksLimit: 14, font: { family: 'Inter', size: 10 } }
+              },
+              y: {
+                grid: { color: GRID_COLOR },
+                ticks: {
+                  color: TICK_COLOR,
+                  font: { family: 'JetBrains Mono', size: 11 },
+                  callback: (v) => `${v} hPa`
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    /**
+     * Render Day-by-Day Model Comparison Matrix Table (including RRFS 3km)
+     */
+    function renderTable(dates, labels, m) {
+      const tbody = document.getElementById('comparison-table-body');
+      const tSym = tempSymbol();
+      const pSym = precipSymbol();
+      const sSym = snowSymbol();
+      const dec = STATE.unit === 'imperial' ? 2 : 1;
+
+      const rowsHtml = dates.map((dateStr, i) => {
+        const eMax = Math.round(m.ecmwfMax[i]);
+        const eMin = Math.round(m.ecmwfMin[i]);
+        const gMax = Math.round(m.gfsMax[i]);
+        const gMin = Math.round(m.gfsMin[i]);
+
+        // RRFS 3km cell (Days 1-4 within 84h horizon, clean cutoff indicator beyond)
+        let rrfsCellHtml = '';
+        if (m.rrfsMax[i] !== null && m.rrfsMin[i] !== null) {
+          const rMax = Math.round(m.rrfsMax[i]);
+          const rMin = Math.round(m.rrfsMin[i]);
+          const rP = (m.rrfsPrecip[i] || 0).toFixed(dec);
+          const rS = m.rrfsSnow[i] || 0;
+          const hrsTag = m.rrfsValidHours[i] < 24 ? `<span class="text-[10px] text-slate-400 ml-1">(${m.rrfsValidHours[i]}h)</span>` : '';
+          const rSnowTag = rS > 0 ? `<span class="ml-1 text-indigo-300 font-semibold">(${rS.toFixed(1)}${sSym}❄)</span>` : '';
+          rrfsCellHtml = `
+            <span class="text-emerald-300 font-semibold">${rMax}${tSym}</span><span class="text-slate-500">/</span><span class="text-teal-300 font-semibold">${rMin}${tSym}</span>
+            <span class="text-slate-500 mx-1">·</span>
+            <span class="text-slate-200">${rP}${pSym}${rSnowTag}</span>${hrsTag}
+          `;
+        } else {
+          rrfsCellHtml = `<span class="text-slate-500 text-xs">— (84h limit)</span>`;
+        }
+
+        // High & Low spread (ECMWF - GFS)
+        const diffHigh = Math.round((m.ecmwfMax[i] - m.gfsMax[i]) * 10) / 10;
+        const diffLow = Math.round((m.ecmwfMin[i] - m.gfsMin[i]) * 10) / 10;
+
+        const fmtDiff = (d) => (d > 0 ? `+${d}` : `${d}`);
+        const spreadBadgeClass = Math.abs(diffHigh) >= 4
+          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+          : 'bg-slate-800 text-slate-300 border-slate-700';
+
+        const eP = (m.ecmwfPrecip[i] || 0).toFixed(dec);
+        const gP = (m.gfsPrecip[i] || 0).toFixed(dec);
+        const eS = m.ecmwfSnow[i] || 0;
+        const gS = m.gfsSnow[i] || 0;
+
+        const eSnowTag = eS > 0 ? `<span class="ml-1.5 text-indigo-300 font-semibold">(${eS.toFixed(1)} ${sSym} ❄)</span>` : '';
+        const gSnowTag = gS > 0 ? `<span class="ml-1.5 text-indigo-300 font-semibold">(${gS.toFixed(1)} ${sSym} ❄)</span>` : '';
+
+        const ePr = m.ecmwfPress[i] !== null ? Math.round(m.ecmwfPress[i]) : '--';
+        const gPr = m.gfsPress[i] !== null ? Math.round(m.gfsPress[i]) : '--';
+        const rPr = m.rrfsPress[i] !== null ? `<span class="text-slate-500">/</span> <span title="RRFS 3km" class="text-emerald-300">${Math.round(m.rrfsPress[i])}</span>` : '';
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="py-3 px-4 font-sans font-medium text-slate-200 whitespace-nowrap">
+              ${labels[i]}
+              ${i === 0 ? '<span class="ml-1.5 text-[10px] uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold">Today</span>' : ''}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="text-rose-400 font-semibold">${eMax}${tSym}</span>
+              <span class="text-slate-500 mx-1">/</span>
+              <span class="text-sky-400 font-semibold">${eMin}${tSym}</span>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="text-orange-400 font-semibold">${gMax}${tSym}</span>
+              <span class="text-slate-500 mx-1">/</span>
+              <span class="text-indigo-400 font-semibold">${gMin}${tSym}</span>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              ${rrfsCellHtml}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs border ${spreadBadgeClass}">
+                Hi ${fmtDiff(diffHigh)}° / Lo ${fmtDiff(diffLow)}°
+              </span>
+            </td>
+            <td class="py-3 px-4 text-slate-200 whitespace-nowrap">
+              ${eP} ${pSym}${eSnowTag}
+            </td>
+            <td class="py-3 px-4 text-slate-200 whitespace-nowrap">
+              ${gP} ${pSym}${gSnowTag}
+            </td>
+            <td class="py-3 px-4 text-purple-300 whitespace-nowrap">
+              <span title="ECMWF">${ePr}</span> <span class="text-slate-500">/</span> <span title="GFS" class="text-fuchsia-300">${gPr}</span> ${rPr}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.innerHTML = rowsHtml;
+    }
+
+    // Initialize dashboard on load
+    window.addEventListener('DOMContentLoaded', () => {
+      fetchWeatherData(false);
+    });
+  </script>
+</body>
+</html>
