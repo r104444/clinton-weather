@@ -1,3 +1,10 @@
+**To answer your question:** 
+*   **The 84-Hour Hourly Trace (Deterministic):** Yes, it is **100% perfectly aligned to the exact same hours**. The code uses a strict `timeIndexMap` to map RRFS data to the exact index of the ECMWF/GFS hourly time array.
+*   **The Ensemble Blend (Daily):** Previously, it aligned by array index (assuming both models returned the exact same start date and length). I have upgraded the blending logic to **strictly map by date string**. This guarantees bulletproof alignment, even if one model's API returns a different start date or a shorter array.
+
+I have also cleaned up the title to remove the redundant member count, as requested.
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -165,7 +172,7 @@ Retry Fetch
 <div>
 <div class="flex flex-wrap items-center gap-2">
 <h2 id="ens-meteogram-title" class="text-base sm:text-lg font-bold text-slate-900">
-Blended EPS+GEFS | Daily High Temperature [°F] | 82-Members
+Blended EPS+GEFS | Daily High Temperature [°F]
 </h2>
 <span id="ens-member-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
 82-Member Plume Active
@@ -768,32 +775,49 @@ return sortedArr[base] + rest * (sortedArr[base + 1] - sortedArr[base]);
 return sortedArr[base];
 }
 /**
-* Combine Raw Ensemble JSONs (EPS + GEFS) into an 82-Member Super-Ensemble
+* Combine Raw Ensemble JSONs (EPS + GEFS) into a Super-Ensemble
+* Strictly maps by DATE STRING to guarantee perfect alignment regardless of array lengths
 */
 function combineRawEnsembleJsons(epsJson, gefsJson) {
 if (!epsJson && !gefsJson) return null;
 if (!epsJson) return gefsJson;
 if (!gefsJson) return epsJson;
 
-const count = Math.min(epsJson.daily.time.length, gefsJson.daily.time.length);
+// Map dates to indices for strict alignment
+const epsDateMap = new Map(epsJson.daily.time.map((t, i) => [t, i]));
+const gefsDateMap = new Map(gefsJson.daily.time.map((t, i) => [t, i]));
+
+// Union of all dates, sorted chronologically
+const allDates = Array.from(new Set([...epsJson.daily.time, ...gefsJson.daily.time])).sort();
+
 const combined = {
-daily: { time: epsJson.daily.time.slice(0, count) },
+daily: { time: allDates },
 daily_units: epsJson.daily_units || gefsJson.daily_units
 };
 
 const vars = ['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'];
 for (const v of vars) {
 let memberIdx = 0;
+
+// Process EPS members
 const epsKeys = Object.keys(epsJson.daily).filter(k => k === v || k.startsWith(v + '_member'));
 for (const k of epsKeys) {
 const newKey = `${v}_member_${memberIdx}`;
-combined.daily[newKey] = epsJson.daily[k].slice(0, count);
+combined.daily[newKey] = allDates.map(date => {
+const idx = epsDateMap.get(date);
+return idx !== undefined ? epsJson.daily[k][idx] : null;
+});
 memberIdx++;
 }
+
+// Process GEFS members
 const gefsKeys = Object.keys(gefsJson.daily).filter(k => k === v || k.startsWith(v + '_member'));
 for (const k of gefsKeys) {
 const newKey = `${v}_member_${memberIdx}`;
-combined.daily[newKey] = gefsJson.daily[k].slice(0, count);
+combined.daily[newKey] = allDates.map(date => {
+const idx = gefsDateMap.get(date);
+return idx !== undefined ? gefsJson.daily[k][idx] : null;
+});
 memberIdx++;
 }
 }
@@ -1222,7 +1246,7 @@ rrfs: String(data.daily_units?.snowfall_sum_ncep_rrfs_conus || STATE.snowUnit)
 if (epsResult.status === 'fulfilled') STATE.ensembleData.ecmwf_eps = parseEnsemblePayload(epsResult.value);
 if (gefsResult.status === 'fulfilled') STATE.ensembleData.gefs = parseEnsemblePayload(gefsResult.value);
 
-// Blend EPS and GEFS into an 82-member super-ensemble
+// Blend EPS and GEFS into a super-ensemble (strictly mapped by date)
 const combinedJson = combineRawEnsembleJsons(epsResult.value, gefsResult.value);
 if (combinedJson) {
 STATE.ensembleData.blended = parseEnsemblePayload(combinedJson);
@@ -1764,13 +1788,16 @@ if (!activeEns) return;
 const d = STATE.rawData.daily;
 const count = Math.min(STATE.horizon, activeEns.days.length, d.time.length);
 const days = activeEns.days.slice(0, count);
-const modelLabel = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : `Blended EPS+GEFS (${activeEns.memberCount})`);
+
+// Cleaned up Title: Removed redundant member count
+const modelLabel = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+GEFS');
 const modeLabel = STATE.ensembleTempMode === 'high'
 ? 'Daily High Temperature'
 : (STATE.ensembleTempMode === 'low' ? 'Daily Low Temperature' : 'Daily Temperature High+Low');
-document.getElementById('ens-meteogram-title').textContent =
-`${modelLabel} | ${modeLabel} [°F] | ${activeEns.memberCount}-Members`;
+
+document.getElementById('ens-meteogram-title').textContent = `${modelLabel} | ${modeLabel} [°F]`;
 document.getElementById('ens-member-badge').textContent = `${activeEns.memberCount}-Member Plume Active`;
+
 const fetchStamp = STATE.lastFetchTime
 ? STATE.lastFetchTime.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: '2-digit', minute: '2-digit' })
 : 'Live';
@@ -2915,3 +2942,4 @@ fetchWeatherData(false);
 </script>
 </body>
 </html>
+```
