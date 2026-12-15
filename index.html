@@ -469,7 +469,7 @@
               </span>
             </div>
             <p class="text-xs text-slate-600 mt-0.5">
-              Temperature by model on top; cumulative rain or snow (lines) with hourly amounts (bars) below.
+              Temperature by model on top; cumulative rain or snow (lines) with hourly amounts (bars, GFS/RRFS) below.
             </p>
           </div>
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Rain or Snow view">
@@ -2225,14 +2225,14 @@
         }
       });
 
-      // Precipitation panel: cumulative lines + hourly bars for the first visible model
+      // Precipitation panel: cumulative lines + hourly bars for GFS or RRFS
       if (STATE.charts.hourlyPrecip) STATE.charts.hourlyPrecip.destroy();
       const conv = view === 'rain' ? convertRain : convertSnow;
       const key = view === 'rain' ? 'rain_' : 'snowfall_';
       const cum = (arr) => { let t = 0; return arr.map(v => v == null ? null : (t += v, Math.round(t * 100) / 100)); };
       const pSets = [];
-      if (active.length) {
-        const k0 = active[0];
+      const k0 = active.find(k => k !== 'ecmwf');
+      if (k0) {
         pSets.push({ type: 'bar', label: `${M[k0].name} hourly`, data: get(key + M[k0].id, conv), backgroundColor: M[k0].c + '55', borderWidth: 0, yAxisID: 'yHr', order: 2 });
       }
       active.forEach(k => pSets.push({
