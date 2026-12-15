@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Local ensemble temperature, rain and snow forecast dashboard with live KFIT observations, model agreement, and precipitation type diagnostics" />
+<meta name="description" content="Local ensemble temperature, rain and snow forecast dashboard with live ASOS observations, model agreement, and precipitation type diagnostics" />
 <meta name="theme-color" content="#f8fafc" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌦️</text></svg>" />
 <title>Clinton, MA — Temp, Rain &amp; Snow Model &amp; Ensemble View</title>
@@ -43,7 +43,6 @@ mono: ['JetBrains Mono', 'monospace'],
 <option value="clinton">Clinton, MA</option>
 <option value="apex">Apex, NC</option>
 </select>
-<span id="location-coords" class="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">42.42° N, 71.68° W</span>
 <span id="fresh-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
 <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
 <span id="fetch-timestamp">Fetching latest cycles...</span>
@@ -128,22 +127,22 @@ Retry Fetch
 <div id="dashboard-content" class="hidden space-y-6">
 <!-- NWS ALERTS -->
 <div id="nws-alerts" class="space-y-2"></div>
-<!-- LIVE CURRENT CONDITIONS HERO FROM KFIT -->
+<!-- LIVE CURRENT CONDITIONS HERO FROM ASOS -->
 <section class="rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-5 sm:p-6">
 <div class="flex flex-col md:flex-row md:items-center gap-5 md:gap-8">
 <div class="flex items-end gap-4">
 <div>
 <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
 <span id="kfit-status-dot" class="h-2 w-2 rounded-full bg-emerald-500"></span>
-<span>Current Conditions · KFIT</span>
+<span>Current Conditions · <span id="hero-station-id">KFIT</span></span>
 </div>
 <div id="hero-temp" class="text-6xl font-bold tracking-tight text-slate-900 tabular-nums mt-0.5">--°F</div>
 </div>
 <div class="pb-1.5 font-mono text-xs sm:text-sm text-slate-700 space-y-1">
-<div id="hero-condition" class="font-sans font-semibold text-sm text-slate-900">Loading KFIT observation…</div>
+<div id="hero-condition" class="font-sans font-semibold text-sm text-slate-900">Loading observation…</div>
 <div id="hero-dew-rh" class="text-xs text-slate-600">Dew Pt: --°F · RH: --%</div>
 <div id="hero-wind" class="text-xs text-slate-600">Wind: -- mph</div>
-<div id="hero-obs-time" class="text-[11px] text-slate-500">Fitchburg Municipal Airport (KFIT)</div>
+<div id="hero-obs-time" class="text-[11px] text-slate-500">Local ASOS Station</div>
 </div>
 </div>
 <div class="md:border-l md:border-slate-200 md:pl-8 flex-1">
@@ -261,12 +260,9 @@ Period Avg
 <div class="relative w-full h-[320px] sm:h-[355px]">
 <canvas id="ensembleMeteogramCanvas" class="w-full h-full block cursor-crosshair" role="img" aria-label="Ensemble Temperature Box-and-Whisker Meteogram"></canvas>
 </div>
-<div id="ensemble-strip-container" class="border-t border-slate-400 bg-white select-none" role="group" aria-label="Daily Ensemble Mean Strip (Use Left/Right arrow keys to inspect days)"></div>
+<div id="ensemble-strip-container" class="border-t border-slate-400 bg-white select-none" role="group" aria-label="Daily Ensemble Mean Strip"></div>
 <div id="ens-tooltip" class="hidden pointer-events-none absolute z-20 w-72 rounded-lg bg-white text-slate-900 border border-slate-300 p-3 shadow-lg text-xs"></div>
 </div>
-<p class="text-[11px] text-slate-500 mt-2">
-Tip: Hover, tap, or focus any day column in the strip and use <kbd class="px-1 py-0.5 text-[10px] bg-slate-100 border border-slate-300 rounded">←</kbd> / <kbd class="px-1 py-0.5 text-[10px] bg-slate-100 border border-slate-300 rounded">→</kbd> arrow keys to inspect ensemble quantiles.
-</p>
 </section>
 <!-- ===================================================================== -->
 <!-- 2. ENSEMBLE CHANCES, THRESHOLD PROBABILITIES & MODEL AGREEMENT        -->
@@ -512,7 +508,7 @@ Showing 15 Days
 </section>
 <!-- Simple Footer -->
 <footer id="dashboard-footer" class="text-center text-xs text-slate-500 pb-6">
-Open-Meteo Weather &amp; Ensemble APIs &amp; NWS KFIT Observations · Clinton, MA (42.4168° N, 71.6828° W)
+Open-Meteo Weather &amp; Ensemble APIs &amp; NWS ASOS Observations · Clinton, MA (42.4168° N, 71.6828° W)
 </footer>
 </div>
 </main>
@@ -521,10 +517,10 @@ Open-Meteo Weather &amp; Ensemble APIs &amp; NWS KFIT Observations · Clinton, M
 * Preset Locations
 */
 const LOCATIONS = {
-clinton: { name: 'Clinton, MA', lat: 42.4168, lon: -71.6828, tz: 'America/New_York' },
-apex: { name: 'Apex, NC', lat: 35.7327, lon: -78.8503, tz: 'America/New_York' }
+clinton: { name: 'Clinton, MA', lat: 42.4168, lon: -71.6828, tz: 'America/New_York', station: 'KFIT', stationName: 'Fitchburg Municipal Airport (KFIT)' },
+apex: { name: 'Apex, NC', lat: 35.7327, lon: -78.8503, tz: 'America/New_York', station: 'KRDU', stationName: 'Raleigh-Durham International Airport (KRDU)' }
 };
-const KFIT_OBS_URL = 'https://api.weather.gov/stations/KFIT/observations/latest';
+
 /**
 * Application State (Imperial-only: °F, in, mph)
 */
@@ -545,8 +541,8 @@ ecmwf: true,
 gfs: true,
 rrfs: true
 },
-ensembleModel: 'blended',  // 'blended', 'ecmwf_eps', or 'gefs'
-ensembleTempMode: 'high',    // 'high', 'low', or 'both'
+ensembleModel: 'blended',
+ensembleTempMode: 'high',
 showDetOverlay: true,
 hoverDayIdx: null,
 meteogramGeometry: null,
@@ -570,9 +566,11 @@ hourlyPrecip: null,
 hourlyWind: null
 }
 };
+
 // Deterministic API URLs
 const BASE_DAILY = 'temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum';
 const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,snowfall,wind_speed_10m,wind_gusts_10m';
+
 function buildApiUrls() {
 const tzEnc = encodeURIComponent(STATE.tz);
 const q = `latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=15`;
@@ -584,6 +582,7 @@ eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&long
 gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum&models=gfs025&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=${tzEnc}&forecast_days=15`
 };
 }
+
 /**
 * URL Query State Persistence
 */
@@ -600,8 +599,9 @@ const activeModels = Object.entries(STATE.visibleModels).filter(([, v]) => v).ma
 params.set('m', activeModels);
 const newUrl = `${window.location.pathname}?${params.toString()}`;
 window.history.replaceState(null, '', newUrl);
-} catch (e) { /* ignore in sandboxed contexts */ }
+} catch (e) { /* ignore */ }
 }
+
 function loadUrlState() {
 try {
 const params = new URLSearchParams(window.location.search);
@@ -634,14 +634,15 @@ rrfs: list.includes('rrfs')
 }
 } catch (e) { /* ignore */ }
 }
+
 function applyInitialControlUI() {
 const loc = LOCATIONS[STATE.locationKey] || LOCATIONS.clinton;
 document.getElementById('location-select').value = STATE.locationKey;
 document.title = `${loc.name} — Temp, Rain & Snow Model & Ensemble View`;
 document.getElementById('location-title').textContent = loc.name;
-document.getElementById('location-coords').textContent = formatCoords(loc.lat, loc.lon);
+document.getElementById('hero-station-id').textContent = loc.station;
 document.getElementById('dashboard-footer').textContent =
-`Open-Meteo Weather & Ensemble APIs & NWS KFIT Observations · ${loc.name} (${formatCoords(loc.lat, loc.lon, 4)})`;
+`Open-Meteo Weather & Ensemble APIs & NWS ${loc.station} Observations · ${loc.name} (${formatCoords(loc.lat, loc.lon, 4)})`;
 updateModelToggleButtons();
 updateEnsembleButtons();
 document.getElementById('btn-horizon-10').className = STATE.horizon === 10
@@ -677,11 +678,13 @@ windBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-
 windBtn.querySelector('span:last-child').textContent = 'Wind & Dew Point: ON';
 }
 }
+
 function formatCoords(lat, lon, decimals = 2) {
 const latDir = lat >= 0 ? 'N' : 'S';
 const lonDir = lon >= 0 ? 'E' : 'W';
 return `${Math.abs(lat).toFixed(decimals)}° ${latDir}, ${Math.abs(lon).toFixed(decimals)}° ${lonDir}`;
 }
+
 /**
 * Imperial Formatting & Normalization Helpers (°F, in, mph)
 */
@@ -707,8 +710,9 @@ function formatWindMph(valMph) {
 if (valMph === null || valMph === undefined || Number.isNaN(valMph)) return null;
 return Math.round(Number(valMph) * 10) / 10;
 }
+
 /**
-* NWS KFIT Observation Unit Conversions
+* NWS ASOS Observation Unit Conversions
 */
 function nwsTempToF(prop) {
 if (!prop || prop.value === null || prop.value === undefined || !Number.isFinite(Number(prop.value))) return null;
@@ -732,6 +736,7 @@ const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW'
 const idx = Math.round(((Number(deg) % 360) / 22.5)) % 16;
 return dirs[idx];
 }
+
 /**
 * Stull Wet-Bulb Approximation (inputs in °F, outputs in °F)
 */
@@ -747,12 +752,14 @@ const twC = tC * Math.atan(0.151977 * Math.pow(rh + 8.313659, 0.5))
 - 4.686035;
 return twC * 9 / 5 + 32;
 }
+
 /**
 * Location Timezone Helper
 */
 function getLocationNowIsoHour() {
 return new Date().toLocaleString('sv-SE', { timeZone: STATE.tz }).slice(0, 13).replace(' ', 'T') + ':00';
 }
+
 /**
 * Exact Linear-Interpolated Percentile Helper
 */
@@ -767,20 +774,17 @@ return sortedArr[base] + rest * (sortedArr[base + 1] - sortedArr[base]);
 }
 return sortedArr[base];
 }
+
 /**
 * Combine Raw Ensemble JSONs (EPS + GEFS) into a Super-Ensemble
-* Strictly maps by DATE STRING to guarantee perfect alignment regardless of array lengths
 */
 function combineRawEnsembleJsons(epsJson, gefsJson) {
 if (!epsJson && !gefsJson) return null;
 if (!epsJson) return gefsJson;
 if (!gefsJson) return epsJson;
 
-// Map dates to indices for strict alignment
 const epsDateMap = new Map(epsJson.daily.time.map((t, i) => [t, i]));
 const gefsDateMap = new Map(gefsJson.daily.time.map((t, i) => [t, i]));
-
-// Union of all dates, sorted chronologically
 const allDates = Array.from(new Set([...epsJson.daily.time, ...gefsJson.daily.time])).sort();
 
 const combined = {
@@ -791,8 +795,6 @@ daily_units: epsJson.daily_units || gefsJson.daily_units
 const vars = ['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'];
 for (const v of vars) {
 let memberIdx = 0;
-
-// Process EPS members
 const epsKeys = Object.keys(epsJson.daily).filter(k => k === v || k.startsWith(v + '_member'));
 for (const k of epsKeys) {
 const newKey = `${v}_member_${memberIdx}`;
@@ -802,8 +804,6 @@ return idx !== undefined ? epsJson.daily[k][idx] : null;
 });
 memberIdx++;
 }
-
-// Process GEFS members
 const gefsKeys = Object.keys(gefsJson.daily).filter(k => k === v || k.startsWith(v + '_member'));
 for (const k of gefsKeys) {
 const newKey = `${v}_member_${memberIdx}`;
@@ -818,7 +818,7 @@ return combined;
 }
 
 /**
-* Parse Open-Meteo Ensemble JSON into Daily Temperature (°F), Rain (in) & Snow (in) Distributions
+* Parse Open-Meteo Ensemble JSON
 */
 function parseEnsemblePayload(json) {
 if (!json || !json.daily || !json.daily.time) return null;
@@ -847,7 +847,6 @@ const minVals = collectSorted(minKeys);
 const rainVals = collectSorted(rainKeys);
 const snowVals = collectSorted(snowKeys);
 
-// Calculate Total Daily QPF (Rain + Snow Liquid Equivalent) per member
 const qpfVals = rainKeys.map((k, idx) => {
 const r = valid(json.daily[k]?.[dayIdx]) ? Number(json.daily[k][dayIdx]) : 0;
 const sKey = snowKeys[idx];
@@ -883,7 +882,7 @@ snow01: frac(snowInSorted, 0.1),
 snow1: frac(snowInSorted, 1),
 snow3: frac(snowInSorted, 3),
 snow6: frac(snowInSorted, 6),
-qpf1: frac(qpfVals, 1) // Total QPF >= 1.0 in
+qpf1: frac(qpfVals, 1)
 }
 };
 });
@@ -896,8 +895,9 @@ rainM,
 days: dailyStats
 };
 }
+
 /**
-* Sanitize RRFS Daily Arrays (84-hour short-range window)
+* Sanitize RRFS Daily Arrays
 */
 function buildCleanRrfsDaily(data) {
 const dailyTimes = data.daily.time || [];
@@ -939,6 +939,7 @@ clean.snow.push(null);
 });
 return clean;
 }
+
 /**
 * Date Formatting Helpers
 */
@@ -968,6 +969,7 @@ const ampm = hrNum >= 12 ? 'PM' : 'AM';
 const hr12 = hrNum % 12 === 0 ? 12 : hrNum % 12;
 return `${day} ${hr12} ${ampm}`;
 }
+
 /**
 * Banner Notifications
 */
@@ -981,10 +983,13 @@ banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
 banner.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-900');
 }
 text.textContent = msg;
+// Auto-dismiss after 5 seconds
+setTimeout(hideBanner, 5000);
 }
 function hideBanner() {
 document.getElementById('status-banner').classList.add('hidden');
 }
+
 function changeLocation(key) {
 const loc = LOCATIONS[key];
 if (!loc) return;
@@ -997,15 +1002,16 @@ STATE.hoverDayIdx = null;
 document.getElementById('location-select').value = key;
 document.title = `${loc.name} — Temp, Rain & Snow Model & Ensemble View`;
 document.getElementById('location-title').textContent = loc.name;
-document.getElementById('location-coords').textContent = formatCoords(loc.lat, loc.lon);
+document.getElementById('hero-station-id').textContent = loc.station;
 document.getElementById('dashboard-footer').textContent =
-`Open-Meteo Weather & Ensemble APIs & NWS KFIT Observations · ${loc.name} (${formatCoords(loc.lat, loc.lon, 4)})`;
+`Open-Meteo Weather & Ensemble APIs & NWS ${loc.station} Observations · ${loc.name} (${formatCoords(loc.lat, loc.lon, 4)})`;
 STATE.rawData = null;
 STATE.ensembleData = { ecmwf_eps: null, gefs: null, blended: null };
 STATE.runShiftComparison = null;
 syncUrlState();
 fetchWeatherData(true);
 }
+
 async function fetchJson(url, options = {}, timeoutMs = 18000) {
 const controller = new AbortController();
 const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -1017,16 +1023,20 @@ return await response.json();
 clearTimeout(timer);
 }
 }
+
 /**
-* Fetch Latest Actual Observations from NWS KFIT
+* Fetch Latest Actual Observations from NWS ASOS
 */
 async function fetchKfitObservation() {
+const stationId = LOCATIONS[STATE.locationKey].station;
+const stationName = LOCATIONS[STATE.locationKey].stationName;
+const obsUrl = `https://api.weather.gov/stations/${stationId}/observations/latest`;
 try {
-const json = await fetchJson(KFIT_OBS_URL, {
+const json = await fetchJson(obsUrl, {
 headers: { Accept: 'application/geo+json' }
 }, 12000);
 const props = json?.properties;
-if (!props) throw new Error('Missing KFIT observation properties');
+if (!props) throw new Error(`Missing ${stationId} observation properties`);
 STATE.kfitObs = {
 ok: true,
 tempF: nwsTempToF(props.temperature),
@@ -1039,14 +1049,15 @@ description: props.textDescription || 'Observed',
 timestamp: props.timestamp || null
 };
 } catch (err) {
-console.warn('KFIT observation fetch failed:', err);
+console.warn(`${stationId} observation fetch failed:`, err);
 STATE.kfitObs = {
 ok: false,
-error: err.message || 'Unable to reach NWS KFIT station'
+error: err.message || `Unable to reach NWS ${stationId} station`
 };
 }
 renderHero();
 }
+
 /**
 * Run-to-Run Shift Tracker
 */
@@ -1121,6 +1132,7 @@ dGfsSnowIn: currentSnap.gfsSnow10d - baseline.gfsSnow10d
 }
 renderRunShiftCard();
 }
+
 function renderRunShiftCard() {
 const body = document.getElementById('kpi-shift-body');
 const cycleEl = document.getElementById('kpi-shift-cycle');
@@ -1185,8 +1197,9 @@ heroChip.classList.remove('hidden');
 heroChip.classList.add('hidden');
 }
 }
+
 /**
-* Fetch Fresh Deterministic, Ensemble & Live KFIT Observation Data in Parallel
+* Fetch Fresh Deterministic, Ensemble & Live ASOS Observation Data in Parallel
 */
 async function fetchWeatherData(isManualRefresh = false) {
 if (STATE.activeFetch) return;
@@ -1239,13 +1252,11 @@ rrfs: String(data.daily_units?.snowfall_sum_ncep_rrfs_conus || STATE.snowUnit)
 if (epsResult.status === 'fulfilled') STATE.ensembleData.ecmwf_eps = parseEnsemblePayload(epsResult.value);
 if (gefsResult.status === 'fulfilled') STATE.ensembleData.gefs = parseEnsemblePayload(gefsResult.value);
 
-// Blend EPS and GEFS into a super-ensemble (strictly mapped by date)
 const combinedJson = combineRawEnsembleJsons(epsResult.value, gefsResult.value);
 if (combinedJson) {
 STATE.ensembleData.blended = parseEnsemblePayload(combinedJson);
 }
 
-// Set default model to Blended if available, otherwise fallback
 if (STATE.ensembleData.blended) {
 STATE.ensembleModel = 'blended';
 } else if (STATE.ensembleData.ecmwf_eps) {
@@ -1264,12 +1275,12 @@ renderDashboard();
 const failed = [];
 if (epsResult.status !== 'fulfilled') failed.push('ECMWF EPS');
 if (gefsResult.status !== 'fulfilled') failed.push('GEFS');
-if (STATE.kfitObs && !STATE.kfitObs.ok) failed.push('KFIT Obs');
+if (STATE.kfitObs && !STATE.kfitObs.ok) failed.push('ASOS Obs');
 if (isManualRefresh) {
 showBanner(
 failed.length
 ? `Forecast refreshed; ${failed.join(', ')} temporarily unavailable.`
-: 'All forecast feeds and KFIT station observations refreshed.',
+: 'All forecast feeds and station observations refreshed.',
 'success'
 );
 }
@@ -1290,6 +1301,7 @@ STATE.activeFetch = false;
 refreshIcon.classList.remove('animate-spin');
 }
 }
+
 function mergeRrfsPayload(target, rrfsData) {
 if (!rrfsData || !rrfsData.daily || !rrfsData.hourly) return;
 const dLen = target.daily.time.length;
@@ -1325,6 +1337,7 @@ target.hourly.snowfall_ncep_rrfs_conus = mapHourly(rrfsData.hourly.snowfall_ncep
 target.hourly.wind_speed_10m_ncep_rrfs_conus = mapHourly(rrfsData.hourly.wind_speed_10m_ncep_rrfs_conus || rrfsData.hourly.wind_speed_10m);
 target.hourly.wind_gusts_10m_ncep_rrfs_conus = mapHourly(rrfsData.hourly.wind_gusts_10m_ncep_rrfs_conus || rrfsData.hourly.wind_gusts_10m);
 }
+
 function ensureModelArrays(data) {
 const dLen = data.daily.time.length;
 const hLen = data.hourly.time.length;
@@ -1348,6 +1361,7 @@ if (!Array.isArray(data.daily[k])) data.daily[k] = new Array(dLen).fill(null);
 if (!Array.isArray(data.hourly[k])) data.hourly[k] = new Array(hLen).fill(null);
 });
 }
+
 const MODEL_RUNS = [
 { label: 'ECMWF', dot: 'bg-sky-600', domains: ['ecmwf_ifs025'] },
 { label: 'GFS', dot: 'bg-amber-500', domains: ['ncep_gfs025', 'ncep_gfs013'] },
@@ -1355,6 +1369,7 @@ const MODEL_RUNS = [
 { label: 'EPS', dot: 'bg-sky-400', domains: ['ecmwf_ifs025_ensemble'] },
 { label: 'GEFS', dot: 'bg-amber-400', domains: ['ncep_gefs025'] }
 ];
+
 async function fetchModelRuns() {
 const box = document.getElementById('model-runs');
 const results = await Promise.all(MODEL_RUNS.map(async (m) => {
@@ -1395,9 +1410,11 @@ return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 roun
 }).join('');
 return metaMap;
 }
-/* ---------- Hero (Live KFIT Observations + Ensemble Outlook), Chances, NWS Alerts ---------- */
+
+/* ---------- Hero (Live ASOS Observations + Ensemble Outlook), Chances, NWS Alerts ---------- */
 function renderHero() {
 const obs = STATE.kfitObs;
+const stationName = LOCATIONS[STATE.locationKey].stationName;
 const dotEl = document.getElementById('kfit-status-dot');
 const tempEl = document.getElementById('hero-temp');
 const condEl = document.getElementById('hero-condition');
@@ -1427,24 +1444,23 @@ timeZone: STATE.tz,
 hour: 'numeric',
 minute: '2-digit'
 });
-timeEl.textContent = `Observed ${obsFmt} at KFIT (Fitchburg, MA)`;
+timeEl.textContent = `Observed ${obsFmt} at ${stationName}`;
 } else {
-timeEl.textContent = 'Observed at KFIT (Fitchburg, MA)';
+timeEl.textContent = `Observed at ${stationName}`;
 }
 } else {
 dotEl.className = 'h-2 w-2 rounded-full bg-amber-500';
 tempEl.textContent = '--°F';
-condEl.textContent = 'KFIT Station Observation Unavailable';
+condEl.textContent = 'Station Observation Unavailable';
 dewRhEl.textContent = 'Dew Pt: --°F · RH: --%';
 windEl.textContent = 'Wind: -- mph';
-timeEl.textContent = obs?.error ? `Status: ${obs.error}` : 'Waiting for NWS KFIT station response';
+timeEl.textContent = obs?.error ? `Status: ${obs.error}` : `Waiting for NWS ${LOCATIONS[STATE.locationKey].station} station response`;
 }
 
 const ens = STATE.ensembleData[STATE.ensembleModel];
 const hd = document.getElementById('hero-headline');
 const sub = document.getElementById('hero-sub');
 
-// 1. Prioritize Active Severe/Extreme NWS Alerts
 const severeAlert = (STATE.activeAlerts || []).find(a => a.severity === 'Extreme' || a.severity === 'Severe');
 if (severeAlert) {
 hd.textContent = `⚠️ ${severeAlert.event || 'Severe Weather Alert'}`;
@@ -1463,7 +1479,6 @@ const days = ens.days.slice(0, STATE.horizon);
 const first = (key, thr) => days.findIndex(x => x.probs && x.probs[key] >= thr);
 const when = (i) => i === 0 ? 'today' : formatWeekdayShort(days[i].date);
 
-// 2. Check for High Impact Snow (>60% chance of >= 3" snow)
 const highImpactSnowDay = days.findIndex(d => d.probs && d.probs.snow3 >= 0.60);
 if (highImpactSnowDay >= 0) {
 const day = days[highImpactSnowDay];
@@ -1473,7 +1488,6 @@ sub.textContent = `${Math.round(day.probs.snow3 * 100)}% chance of 3+ inches. Av
 return;
 }
 
-// 3. Standard Outlook (Snow or Rain)
 const si = first('snow01', 0.3);
 const ri = first('rain10', 0.5);
 if (si >= 0) {
@@ -1487,6 +1501,7 @@ sub.textContent = ri >= 0
 : 'Mostly dry across the ensemble.';
 }
 }
+
 function renderChances() {
 const strip = document.getElementById('chances-strip');
 const cards = document.getElementById('chances-cards');
@@ -1551,6 +1566,7 @@ card(`${n}-day rain total`, 'text-emerald-700', 'bg-emerald-500', [0.5, 1, 2], e
 <p class="text-xs text-slate-600 mt-1">${wide} of ${n} days have a wide high-temp spread (low agreement).</p>
 <p class="text-xs text-slate-600 mt-2">${sn[1] >= 0.1 ? `Best snow chance: <b>${formatWeekdayShort(ens.days[sn[0]].date)}</b> (${pct(sn[1])}%).` : 'No day shows a real snow signal.'}</p></div>`;
 }
+
 async function fetchAlerts() {
 const box = document.getElementById('nws-alerts');
 const chip = document.getElementById('nws-chip');
@@ -1591,6 +1607,7 @@ chip.textContent = 'NWS alerts unavailable';
 STATE.activeAlerts = [];
 }
 }
+
 function updateFreshBadge() {
 if (!STATE.lastFetchTime) return;
 const timeStr = STATE.lastFetchTime.toLocaleTimeString('en-US', {
@@ -1600,6 +1617,7 @@ minute: '2-digit'
 });
 document.getElementById('fetch-timestamp').textContent = `Updated ${timeStr}`;
 }
+
 /**
 * Controls Handlers
 */
@@ -1613,7 +1631,6 @@ return ids.length ? ids : ['ecmwf_ifs025'];
 function setEnsembleModel(modelKey) {
 if (!STATE.ensembleData[modelKey]) {
 showBanner(`Ensemble feed (${modelKey}) is currently unavailable.`, 'info');
-setTimeout(hideBanner, 3000);
 return;
 }
 STATE.ensembleModel = modelKey;
@@ -1633,7 +1650,6 @@ btnBlended.className = STATE.ensembleModel === 'blended' ? activeCls : inactiveC
 btnEps.className = STATE.ensembleModel === 'ecmwf_eps' ? activeCls : inactiveCls;
 btnGefs.className = STATE.ensembleModel === 'gefs' ? activeCls : inactiveCls;
 
-// Dynamically update blended button text based on actual member count if one feed failed
 if (STATE.ensembleData.blended) {
     btnBlended.textContent = `Blended (${STATE.ensembleData.blended.memberCount})`;
 }
@@ -1671,7 +1687,6 @@ function toggleModel(modelKey) {
 const activeCount = Object.values(STATE.visibleModels).filter(Boolean).length;
 if (STATE.visibleModels[modelKey] && activeCount === 1) {
 showBanner('At least one deterministic model must remain active.', 'info');
-setTimeout(hideBanner, 2500);
 return;
 }
 STATE.visibleModels[modelKey] = !STATE.visibleModels[modelKey];
@@ -1746,6 +1761,7 @@ if (STATE.charts.hourlyPrecip) STATE.charts.hourlyPrecip.resize();
 if (STATE.charts.hourlyWind && STATE.showWindLayer) STATE.charts.hourlyWind.resize();
 }
 }
+
 /**
 * Temperature Color Scale for Daily Mean Strip (Input in °F)
 */
@@ -1767,10 +1783,9 @@ if (tempF < 78) return { bg: '#fb923c', fg: '#0f172a' };
 if (tempF < 86) return { bg: '#f97316', fg: '#ffffff' };
 return { bg: '#dc2626', fg: '#ffffff' };
 }
+
 /**
-* =========================================================================
-* ENSEMBLE BOX-AND-WHISKER METEOGRAM RENDERER (25-75% IQR, 5-95%, MIN/MAX)
-* =========================================================================
+* ENSEMBLE BOX-AND-WHISKER METEOGRAM RENDERER
 */
 function renderEnsembleMeteogram(rebuildStrip = true) {
 if (rebuildStrip) renderChances();
@@ -1782,7 +1797,6 @@ const d = STATE.rawData.daily;
 const count = Math.min(STATE.horizon, activeEns.days.length, d.time.length);
 const days = activeEns.days.slice(0, count);
 
-// Cleaned up Title: Removed redundant member count
 const modelLabel = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+GEFS');
 const modeLabel = STATE.ensembleTempMode === 'high'
 ? 'Daily High Temperature'
@@ -2078,6 +2092,7 @@ renderEnsembleBottomStrip(days, margin, count);
 updateStripHighlightOnly();
 }
 }
+
 function updateStripHighlightOnly() {
 const container = document.getElementById('ensemble-strip-container');
 if (!container) return;
@@ -2093,6 +2108,7 @@ el.classList.toggle('ring-inset', idx === STATE.hoverDayIdx);
 el.classList.toggle('ring-slate-900', idx === STATE.hoverDayIdx);
 });
 }
+
 function renderEnsembleBottomStrip(days, margin, count) {
 const container = document.getElementById('ensemble-strip-container');
 if (!container) return;
@@ -2156,6 +2172,7 @@ ${lowCells}
 </div>
 `;
 }
+
 function initMeteogramInteractions() {
 const canvas = document.getElementById('ensembleMeteogramCanvas');
 const strip = document.getElementById('ensemble-strip-container');
@@ -2191,20 +2208,6 @@ strip.addEventListener('focusin', (e) => {
 const col = e.target.closest('.ens-strip-date');
 if (col) setHoveredMeteogramDay(Number(col.getAttribute('data-day-idx')));
 });
-strip.addEventListener('keydown', (e) => {
-const g = STATE.meteogramGeometry;
-if (!g) return;
-if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-e.preventDefault();
-const cur = STATE.hoverDayIdx ?? 0;
-const next = e.key === 'ArrowRight' ? Math.min(g.count - 1, cur + 1) : Math.max(0, cur - 1);
-setHoveredMeteogramDay(next);
-const btn = strip.querySelector(`.ens-strip-date[data-day-idx="${next}"]`);
-if (btn) btn.focus();
-} else if (e.key === 'Escape') {
-clearHoveredMeteogramDay();
-}
-});
 }
 document.addEventListener('touchstart', (e) => {
 if (!canvas.contains(e.target) && (!strip || !strip.contains(e.target))) {
@@ -2212,6 +2215,7 @@ clearHoveredMeteogramDay();
 }
 }, { passive: true });
 }
+
 function setHoveredMeteogramDay(idx) {
 const g = STATE.meteogramGeometry;
 if (!g || idx < 0 || idx >= g.count) return;
@@ -2255,6 +2259,7 @@ leftPos = Math.max(8, colCenterX - 296);
 tooltip.style.left = `${leftPos}px`;
 tooltip.style.top = '10px';
 }
+
 function clearHoveredMeteogramDay() {
 const tooltip = document.getElementById('ens-tooltip');
 if (tooltip) tooltip.classList.add('hidden');
@@ -2263,6 +2268,7 @@ STATE.hoverDayIdx = null;
 renderEnsembleMeteogram(false);
 }
 }
+
 /**
 * Master Render Function
 */
@@ -2295,7 +2301,7 @@ ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin,
 ecmwfRain, gfsRain, rrfsRain,
 ecmwfSnow, gfsSnow, rrfsSnow
 });
-renderHourlyChart(); // Rendered before Rain/Snow chart now
+renderHourlyChart();
 renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow);
 renderHero();
 renderRunShiftCard();
@@ -2306,8 +2312,9 @@ ecmwfSnow, gfsSnow, rrfsSnow,
 rrfsValidHours
 });
 }
+
 /**
-* Update Top Summary Cards (Temps °F, Rain in & Snow in)
+* Update Top Summary Cards
 */
 function updateKpis(m) {
 document.getElementById('kpi-temp-ecmwf').textContent = `${Math.round(m.ecmwfMax[0])}°F / ${Math.round(m.ecmwfMin[0])}°F`;
@@ -2332,7 +2339,7 @@ maxDay = formatShortMonthDay(day.date);
 peakIqrText = `Peak High 25–75% spread: ${(Math.round(maxIqr * 10) / 10)}°F (${maxDay})`;
 }
 document.getElementById('kpi-temp-note').textContent = peakIqrText || 'Comparing 24-hour temperatures';
-// Rain totals (in)
+
 document.getElementById('kpi-rain-label').textContent = `${m.count}-Day Rain`;
 const sumEcmwfR = m.ecmwfRain.reduce((acc, v) => acc + (v || 0), 0);
 const sumGfsR = m.gfsRain.reduce((acc, v) => acc + (v || 0), 0);
@@ -2345,7 +2352,7 @@ document.getElementById('kpi-rain-rrfs').textContent = `${formatRainIn(sumRrfsRa
 } else {
 document.getElementById('kpi-rain-rrfs').textContent = 'N/A';
 }
-// Snow totals (in)
+
 document.getElementById('kpi-snow-label').textContent = `${m.count}-Day Snow`;
 const sumEcmwfS = m.ecmwfSnow.reduce((acc, v) => acc + (v || 0), 0);
 const sumGfsS = m.gfsSnow.reduce((acc, v) => acc + (v || 0), 0);
@@ -2359,13 +2366,15 @@ document.getElementById('kpi-snow-note').textContent = (sumEcmwfS === 0 && sumGf
 ? 'No snowfall modeled in selected window'
 : `ECMWF vs GFS snow diff: ${Math.abs(sumEcmwfS - sumGfsS).toFixed(1)} in`;
 }
+
 /**
 * Light-Mode Chart.js Defaults
 */
 const GRID_COLOR = 'rgba(15, 23, 42, 0.08)';
 const TICK_COLOR = '#475569';
+
 /**
-* Chart 2: Daily Rain vs. Snow Chart (Imperial inches)
+* Chart 2: Daily Rain vs. Snow Chart
 */
 function renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow) {
 const datasets = [];
@@ -2524,12 +2533,14 @@ ticks: { color: TICK_COLOR, font: { family: 'JetBrains Mono', size: 11 } }
 build('rain', 'rainChart', 'rain', 'rs-rain-avg');
 build('snow', 'rainSnowChart', 'rainSnow', 'rs-snow-avg');
 }
+
 function updateChart2Title() {
 const n = Math.min(STATE.horizon, STATE.rawData.daily.time.length);
 document.getElementById('chart2-title').textContent = `${n}-Day Rain & Snow Forecast by Model (in)`;
 }
+
 /**
-* Chart: 84-Hour Trace (Rain = Green #22c55e, Wintry Mix = Pink #ec4899, Snow = Blue #3b82f6)
+* Chart: 84-Hour Trace
 */
 function renderHourlyChart() {
 const h = STATE.rawData.hourly;
@@ -2871,8 +2882,9 @@ ticks: { ...mono(10), callback: v => `${v}°` }
 });
 }
 }
+
 /**
-* Render Compact Day-by-Day Table (Imperial °F & in)
+* Render Compact Day-by-Day Table
 */
 function renderTable(dates, labels, m) {
 const tbody = document.getElementById('comparison-table-body');
@@ -2924,6 +2936,7 @@ ${badges}
 `;
 }).join('');
 }
+
 window.addEventListener('resize', () => {
 if (STATE.rawData) renderEnsembleMeteogram(true);
 });
@@ -2935,4 +2948,3 @@ fetchWeatherData(false);
 </script>
 </body>
 </html>
-```
