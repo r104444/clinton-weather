@@ -1,8 +1,10 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Clinton, MA ensemble temperature, rain and snow forecast dashboard" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌦️</text></svg>" />
   <title>Clinton, MA — Temp, Rain &amp; Snow Model &amp; Ensemble View</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -25,7 +27,7 @@
     };
   </script>
 </head>
-<body class="bg-white text-slate-900 font-sans antialiased min-h-screen">
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
 
   <!-- Top Navigation / Basic Header -->
   <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
@@ -48,6 +50,9 @@
             <p class="text-xs text-slate-600 mt-0.5">
               ECMWF EPS (51-Mem) · GEFS (31-Mem) · Deterministic IFS / GFS / RRFS 3km — Temp, Rain &amp; Snow
             </p>
+            <div id="model-runs" class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] font-mono text-slate-600">
+              <span class="text-slate-400">Loading model runs…</span>
+            </div>
           </div>
         </div>
 
@@ -56,15 +61,15 @@
           <!-- Deterministic Model Visibility Toggles -->
           <div class="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Toggle Deterministic Models">
             <button id="btn-model-ecmwf" type="button" onclick="toggleModel('ecmwf')"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-2xs">
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-sm">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF
             </button>
             <button id="btn-model-gfs" type="button" onclick="toggleModel('gfs')"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-2xs">
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-sm">
               <span class="w-2 h-2 rounded-full bg-amber-600"></span> GFS
             </button>
             <button id="btn-model-rrfs" type="button" onclick="toggleModel('rrfs')"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-2xs">
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-sm">
               <span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS 3km
             </button>
           </div>
@@ -107,7 +112,7 @@
   </header>
 
   <!-- Main Content Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 bg-white">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- Status / Toast Banner -->
     <div id="status-banner" class="hidden rounded-lg border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3">
@@ -141,7 +146,7 @@
       <!-- ===================================================================== -->
       <!-- 1. FEATURED SECTION: ECMWF EPS / GEFS BOX-AND-WHISKER METEOGRAM       -->
       <!-- ===================================================================== -->
-      <section class="rounded-xl bg-white border border-slate-200 p-4 sm:p-5">
+      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <!-- Meteogram Controls Bar -->
         <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200">
           <div>
@@ -212,14 +217,6 @@
               5–95%
             </span>
             <span class="inline-flex items-center gap-1.5 font-medium">
-              <span class="inline-flex flex-col items-center justify-between h-3.5 w-3">
-                <span class="w-3 h-[1.5px] bg-slate-500"></span>
-                <span class="w-[1px] h-full border-l border-dashed border-slate-500"></span>
-                <span class="w-3 h-[1.5px] bg-slate-500"></span>
-              </span>
-              MIN | MAX
-            </span>
-            <span class="inline-flex items-center gap-1.5 font-medium">
               <span class="w-4 h-[2px] bg-emerald-600 relative inline-flex items-center justify-center">
                 <span class="w-2 h-2 border-2 border-emerald-600 bg-white inline-block"></span>
               </span>
@@ -237,13 +234,13 @@
 
           <div id="ens-det-legend" class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-700">
             <span class="inline-flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-sky-600"></span> IFS Det
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow"></span> IFS Det
             </span>
             <span class="inline-flex items-center gap-1">
-              <span class="w-2 h-2 rotate-45 bg-amber-500"></span> GFS Det
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white shadow"></span> GFS Det
             </span>
             <span class="inline-flex items-center gap-1">
-              <span class="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-b-[7px] border-b-emerald-600"></span> RRFS 3km
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow"></span> RRFS 3km
             </span>
           </div>
         </div>
@@ -264,7 +261,7 @@
       <section aria-label="Temperature, Rain and Snow Summary" class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
         <!-- Card 1: Next 24h High / Low Temperatures -->
-        <div class="rounded-xl bg-white border border-slate-200 p-4">
+        <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
           <div class="flex items-center justify-between pb-2 border-b border-slate-100">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Next 24h High / Low</span>
             <span class="text-[11px] font-mono text-slate-500">Day 1 Temps</span>
@@ -295,7 +292,7 @@
         </div>
 
         <!-- Card 2: Rain Accumulation (Liquid Rain Only) -->
-        <div class="rounded-xl bg-white border border-slate-200 p-4">
+        <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
           <div class="flex items-center justify-between pb-2 border-b border-slate-100">
             <span id="kpi-rain-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Rain</span>
             <span class="text-[11px] font-mono text-sky-700">Rain Only</span>
@@ -326,7 +323,7 @@
         </div>
 
         <!-- Card 3: Snow Accumulation -->
-        <div class="rounded-xl bg-white border border-slate-200 p-4">
+        <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
           <div class="flex items-center justify-between pb-2 border-b border-slate-100">
             <span id="kpi-snow-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Snow</span>
             <span class="text-[11px] font-mono text-indigo-700">Snowfall</span>
@@ -360,7 +357,7 @@
       <!-- ===================================================================== -->
       <!-- 3. DETERMINISTIC DAILY TEMPERATURE COMPARISON                         -->
       <!-- ===================================================================== -->
-      <section class="rounded-xl bg-white border border-slate-200 p-4 sm:p-5">
+      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <div>
             <h2 id="chart1-title" class="text-base sm:text-lg font-bold text-slate-900">
@@ -387,7 +384,7 @@
       <!-- ===================================================================== -->
       <!-- 4. RAIN VS SNOW DAILY COMPARISON (NO TOTAL QPF OR PRESSURE)          -->
       <!-- ===================================================================== -->
-      <section class="rounded-xl bg-white border border-slate-200 p-4 sm:p-5">
+      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <div>
             <h2 id="chart2-title" class="text-base sm:text-lg font-bold text-slate-900">
@@ -399,10 +396,10 @@
           </div>
           <div class="flex flex-wrap items-center gap-3 text-xs text-slate-700">
             <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-xs bg-sky-600 inline-block"></span> Rain
+              <span class="w-2.5 h-2.5 rounded-sm bg-sky-600 inline-block"></span> Rain
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-xs bg-indigo-600 inline-block"></span> Snow
+              <span class="w-2.5 h-2.5 rounded-sm bg-indigo-600 inline-block"></span> Snow
             </span>
           </div>
         </div>
@@ -414,7 +411,7 @@
       <!-- ===================================================================== -->
       <!-- 5. 84-HOUR HOURLY TRACE (TEMP, RAIN & SNOW ONLY)                      -->
       <!-- ===================================================================== -->
-      <section class="rounded-xl bg-white border border-slate-200 p-4 sm:p-5">
+      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
           <div>
             <div class="flex flex-wrap items-center gap-2">
@@ -440,7 +437,7 @@
       <!-- ===================================================================== -->
       <!-- 6. COMPACT DAY-BY-DAY TABLE (TEMPS, RAIN & SNOW ONLY)                -->
       <!-- ===================================================================== -->
-      <section class="rounded-xl bg-white border border-slate-200 overflow-hidden">
+      <section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Day-by-Day Temperature, Rain &amp; Snow</h2>
@@ -457,7 +454,7 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4 sticky left-0 bg-slate-50">Date</th>
                 <th class="py-3 px-4">EPS High P25–P75 (Mean)</th>
                 <th class="py-3 px-4">EPS Low P25–P75 (Mean)</th>
                 <th class="py-3 px-4 text-sky-700">ECMWF Hi/Lo</th>
@@ -467,7 +464,7 @@
                 <th class="py-3 px-4 text-indigo-700">Snow (ECMWF / GFS / RRFS)</th>
               </tr>
             </thead>
-            <tbody id="comparison-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm font-mono text-slate-800">
+            <tbody id="comparison-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm font-mono tabular-nums text-slate-800">
               <!-- Populated dynamically via JS -->
             </tbody>
           </table>
@@ -802,6 +799,7 @@
 
         STATE.lastFetchTime = new Date();
         updateFreshBadge();
+        fetchModelRuns();
 
         skeleton.classList.add('hidden');
         content.classList.remove('hidden');
@@ -883,6 +881,42 @@
       });
     }
 
+    const MODEL_RUNS = [
+      { label: 'ECMWF', dot: 'bg-sky-600', domains: ['ecmwf_ifs025'] },
+      { label: 'GFS', dot: 'bg-amber-500', domains: ['ncep_gfs025', 'ncep_gfs013'] },
+      { label: 'RRFS', dot: 'bg-emerald-600', domains: ['ncep_rrfs_conus'] },
+      { label: 'EPS', dot: 'bg-sky-400', domains: ['ecmwf_ifs025_ensemble'] },
+      { label: 'GEFS', dot: 'bg-amber-400', domains: ['ncep_gefs025'] }
+    ];
+
+    async function fetchModelRuns() {
+      const box = document.getElementById('model-runs');
+      const results = await Promise.all(MODEL_RUNS.map(async (m) => {
+        for (const dom of m.domains) {
+          try {
+            const r = await fetch(`https://api.open-meteo.com/data/${dom}/static/meta.json?_=${Math.floor(Date.now() / 60000)}`);
+            if (!r.ok) continue;
+            const j = await r.json();
+            if (j.last_run_initialisation_time) return { m, j };
+          } catch (e) { /* try next domain */ }
+        }
+        return { m, j: null };
+      }));
+      const fmt = (ts) => {
+        const d = new Date(ts * 1000);
+        const sameDay = d.toDateString() === new Date().toDateString();
+        return d.toLocaleString('en-US', sameDay
+          ? { hour: 'numeric', minute: '2-digit' }
+          : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      };
+      box.innerHTML = '<span class="text-slate-400 uppercase tracking-wider font-sans font-semibold">Latest runs</span>' + results.map(({ m, j }) => {
+        if (!j) return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.label} —</span>`;
+        const z = String(new Date(j.last_run_initialisation_time * 1000).getUTCHours()).padStart(2, '0');
+        const avail = j.last_run_availability_time || j.last_run_modification_time;
+        return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span><b class="text-slate-800">${m.label}</b> ${z}Z · ${avail ? fmt(avail) : '—'}</span>`;
+      }).join('');
+    }
+
     function updateFreshBadge() {
       if (!STATE.lastFetchTime) return;
       const timeStr = STATE.lastFetchTime.toLocaleTimeString('en-US', {
@@ -962,15 +996,15 @@
     function updateModelToggleButtons() {
       const styles = {
         ecmwf: {
-          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-2xs',
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-sm',
           inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 border border-transparent hover:text-slate-700'
         },
         gfs: {
-          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-2xs',
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-sm',
           inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 border border-transparent hover:text-slate-700'
         },
         rrfs: {
-          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-2xs',
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-sm',
           inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 border border-transparent hover:text-slate-700'
         }
       };
@@ -1120,7 +1154,7 @@
 
       days.forEach((day, i) => {
         if (includeHigh && day.max) {
-          allVals.push(convertTemp(day.max.min), convertTemp(day.max.max));
+          allVals.push(convertTemp(day.max.p5), convertTemp(day.max.p95));
           if (STATE.showDetOverlay) {
             if (detEcmwfMax[i] !== null) allVals.push(detEcmwfMax[i]);
             if (detGfsMax[i] !== null) allVals.push(detGfsMax[i]);
@@ -1128,7 +1162,7 @@
           }
         }
         if (includeLow && day.min) {
-          allVals.push(convertTemp(day.min.min), convertTemp(day.min.max));
+          allVals.push(convertTemp(day.min.p5), convertTemp(day.min.p95));
           if (STATE.showDetOverlay) {
             if (detEcmwfMin[i] !== null) allVals.push(detEcmwfMin[i]);
             if (detGfsMin[i] !== null) allVals.push(detGfsMin[i]);
@@ -1228,7 +1262,6 @@
       const drawWhiskerSeries = (seriesKey, styleCfg) => {
         const boxW = Math.min(24, Math.max(10, colW * styleCfg.boxRatio));
         const whiskerCapW = Math.min(18, boxW * 0.72);
-        const minMaxCapW = Math.min(20, boxW * 0.82);
         const meanPoints = [];
 
         days.forEach((day, i) => {
@@ -1236,31 +1269,13 @@
           if (!dist) return;
 
           const cx = margin.left + (i + 0.5) * colW + styleCfg.xOffset;
-          const yMinVal = yToPx(convertTemp(dist.min));
           const yP5 = yToPx(convertTemp(dist.p5));
           const yP25 = yToPx(convertTemp(dist.p25));
           const yMean = yToPx(convertTemp(dist.mean));
           const yP75 = yToPx(convertTemp(dist.p75));
           const yP95 = yToPx(convertTemp(dist.p95));
-          const yMaxVal = yToPx(convertTemp(dist.max));
 
           meanPoints.push({ x: cx, y: yMean });
-
-          // Outer MIN | MAX gray caps
-          ctx.save();
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.moveTo(cx, yP95);
-          ctx.lineTo(cx, yMaxVal);
-          ctx.moveTo(cx - minMaxCapW / 2, yMaxVal);
-          ctx.lineTo(cx + minMaxCapW / 2, yMaxVal);
-          ctx.moveTo(cx, yP5);
-          ctx.lineTo(cx, yMinVal);
-          ctx.moveTo(cx - minMaxCapW / 2, yMinVal);
-          ctx.lineTo(cx + minMaxCapW / 2, yMinVal);
-          ctx.stroke();
-          ctx.restore();
 
           // 5-95% whiskers
           ctx.save();
@@ -1349,48 +1364,38 @@
       }
 
       if (STATE.showDetOverlay) {
-        const plotDetPoints = (valsArr, offset, shape, color) => {
+        const plotDetPoints = (valsArr, offset, color) => {
           valsArr.forEach((val, i) => {
             if (val === null || val === undefined) return;
             const cx = margin.left + (i + 0.5) * colW + offset;
             const cy = yToPx(val);
             ctx.save();
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.35)';
+            ctx.shadowBlur = 3;
             ctx.fillStyle = color;
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            if (shape === 'circle') {
-              ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
-            } else if (shape === 'diamond') {
-              ctx.moveTo(cx, cy - 4.4);
-              ctx.lineTo(cx + 4.4, cy);
-              ctx.lineTo(cx, cy + 4.4);
-              ctx.lineTo(cx - 4.4, cy);
-              ctx.closePath();
-            } else if (shape === 'triangle') {
-              ctx.moveTo(cx, cy - 4.6);
-              ctx.lineTo(cx + 4.2, cy + 3.4);
-              ctx.lineTo(cx - 4.2, cy + 3.4);
-              ctx.closePath();
-            }
-            ctx.fill();
+            ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
             ctx.stroke();
+            ctx.fill();
             ctx.restore();
           });
         };
+        const jit = Math.min(6, colW * 0.12);
 
         const modeOffset = STATE.ensembleTempMode === 'both' ? -Math.min(9, colW * 0.17) : 0;
         const lowOffset = STATE.ensembleTempMode === 'both' ? Math.min(9, colW * 0.17) : 0;
 
         if (includeHigh) {
-          plotDetPoints(detEcmwfMax, modeOffset, 'circle', '#0284c7');
-          plotDetPoints(detGfsMax, modeOffset, 'diamond', '#f59e0b');
-          plotDetPoints(detRrfsMax, modeOffset, 'triangle', '#16a34a');
+          plotDetPoints(detEcmwfMax, modeOffset - jit, '#0284c7');
+          plotDetPoints(detGfsMax, modeOffset, '#f59e0b');
+          plotDetPoints(detRrfsMax, modeOffset + jit, '#16a34a');
         }
         if (includeLow) {
-          plotDetPoints(detEcmwfMin, lowOffset, 'circle', '#0284c7');
-          plotDetPoints(detGfsMin, lowOffset, 'diamond', '#f59e0b');
-          plotDetPoints(detRrfsMin, lowOffset, 'triangle', '#16a34a');
+          plotDetPoints(detEcmwfMin, lowOffset - jit, '#0284c7');
+          plotDetPoints(detGfsMin, lowOffset, '#f59e0b');
+          plotDetPoints(detRrfsMin, lowOffset + jit, '#16a34a');
         }
       }
 
@@ -1543,7 +1548,6 @@
           <div class="flex justify-between"><span class="text-emerald-700">Hi Mean:</span><span class="font-bold">${fmtT(maxD?.mean)}</span></div>
           <div class="flex justify-between"><span class="text-slate-600">Hi 25–75%:</span><span>${fmtT(maxD?.p25)}–${fmtT(maxD?.p75)} (Δ${iqrHigh}°)</span></div>
           <div class="flex justify-between"><span class="text-blue-700">Hi 5–95%:</span><span>${fmtT(maxD?.p5)}–${fmtT(maxD?.p95)}</span></div>
-          <div class="flex justify-between"><span class="text-slate-500">Hi Min|Max:</span><span>${fmtT(maxD?.min)}|${fmtT(maxD?.max)}</span></div>
           <div class="flex justify-between border-t border-slate-200 pt-1"><span class="text-sky-700">Lo Mean (IQR):</span><span>${fmtT(minD?.mean)} (${fmtT(minD?.p25)}–${fmtT(minD?.p75)})</span></div>
           <div class="flex justify-between border-t border-slate-200 pt-1 text-slate-700">
             <span>Rain: <b>${rainVal}${pSym}</b></span>
@@ -2173,7 +2177,7 @@
 
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-4 font-sans font-medium text-slate-900 whitespace-nowrap">
+            <td class="py-2.5 px-4 font-sans font-medium text-slate-900 whitespace-nowrap sticky left-0 bg-white">
               ${labels[i]}
               ${i === 0 ? '<span class="ml-1.5 text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">Today</span>' : ''}
             </td>
