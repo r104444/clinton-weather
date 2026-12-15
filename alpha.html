@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snow Watch - 01510</title>
+    <style>
+        /* Minimal, simple styling as requested */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #e0f7fa; /* Light blue/icy background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 25px 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 500px;
+        }
+        h1 {
+            color: #263238;
+            margin-top: 0;
+            border-bottom: 2px solid #b3e5fc;
+            padding-bottom: 10px;
+        }
+        .weather-data p {
+            font-size: 1.0em;
+            margin: 8px 0;
+            color: #455a64;
+        }
+        /* Snow Alert Styles - The main focus */
+        .snow-alert {
+            background-color: #ffcc80; /* Warm warning color */
+            border: 3px solid #f57c00;
+            color: #333;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .snow-alert.active {
+            display: block;
+        }
+        /* Forecast styles */
+        .forecast {
+            margin-top: 25px;
+            text-align: left;
+        }
+        .day-card {
+            border-bottom: 1px solid #cfd8dc;
+            padding: 12px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .day-card:last-child {
+            border-bottom: none;
+        }
+        .day-details strong {
+            display: block;
+            font-size: 1.1em;
+            color: #37474f;
+        }
+        .day-details span {
+            font-size: 0.9em;
+            color: #78909c;
+        }
+        .snow-high {
+            background-color: #e3f2fd;
+            padding: 5px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>❄️ Snow Watch Forecast</h1>
+        <p>📍 Location: ZIP Code 01510 (Clinton, MA)</p>
+        
+        <!-- Current Weather Summary -->
+        <div id="weather-summary" class="weather-data">
+            <p>Loading today's data...</p>
+        </div>
+
+        <!-- Snow Warning Highlight -->
+        <div id="snow-alert" class="snow-alert">
+            ⚠️ SNOW WATCH ACTIVE: High snow probability forecast for the coming days.
+        </div>
+
+        <h2 style="margin-top: 30px; color: #37474f;">Daily Forecast</h2>
+        <div class="forecast" id="forecast-container">
+            <!-- Daily forecast cards will be inserted here by JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // Coordinates for 01510 ZIP Code
+        const LAT = 42.4119;
+        const LON = -71.68883;
+
+        // API endpoint from Open-Meteo - No API key required
+        const API_URL = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=temperature_max,temperature_min,precipitation_probability,weather`;
+
+        const summaryEl = document.getElementById('weather-summary');
+        const snowAlertEl = document.getElementById('snow-alert');
+        const forecastContainerEl = document.getElementById('forecast-container');
+
+        /**
+         * Fetches data and updates the UI
+         */
+        async function fetchWeather() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}. The weather data source may be unavailable.`);
+                }
+                const data = await response.json();
+                
+                const dailyForecast = data.daily;
+                const today = new Date();
+
+                // --- 1. Display Today's Weather ---
+                // Get today's data (usually the first entry in the daily array)
+                const todayData = dailyForecast; 
+                const todayDate = new Date();
+                
+                summaryEl.innerHTML = `
+                    <p style="font-size: 1.4em; font-weight: bold;">Today: ${todayDate.toLocaleDateString('en-US', {weekday: 'long'})}</p>
+                    <p>Max Temp: ${todayData.temperature_max.toFixed(1)}°C</p>
+                    <p>Min Temp: ${todayData.temperature_min.toFixed(1)}°C</p>
+                    <p>Precipitation Chance: ${todayData.precipitation_probability}%</p>
+                `;
+
+                // --- 2. Logic to determine Snow Risk ---
+                // Snow risk is high if precip chance is > 30% AND max temp is <= 0°C
+                let snowRiskDetected = false;
+                const snowRiskThreshold = 0.30; // 30%
+                
+                dailyForecast.forEach(day => {
+                    const hasPrecip = day.precipitation_probability / 100;
+                    const maxTemp = day.temperature_max;
+                    
+                    // Simple Snow Logic: High chance of snow when precipitation is high and temps are near or below freezing.
+                    if (hasPrecip >= snowRiskThreshold && maxTemp <= 1.0) { 
+                        snowRiskDetected = true;
+                    }
+                });
+
+                if (snowRiskDetected) {
+                    snowAlertEl.classList.add('active');
+                } else {
+                    snowAlertEl.classList.remove('active');
+                }
+
+                // --- 3. Display Detailed Forecast ---
+                forecastContainerEl.innerHTML = ''; // Clear previous forecast
+                
+                dailyForecast.forEach((day, index) => {
+                    const forecastDate = new Date();
+                    forecastDate.setDate(forecastDate.getDate() + index);
+                    
+                    const dayName = forecastDate.toLocaleDateString('en-US', {weekday: 'short'});
+                    const dateString = forecastDate.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+                    
+                    // Snow Highlight Logic
+                    const precipitationText = (day.precipitation_probability > 0) 
+                        ? `<span style="color: #2196f3;">${day.precipitation_probability}% chance</span>`
+                        : "Dry";
+                    
+                    const snowStyle = (day.temperature_max <= 1.0 && day.precipitation_probability > 15) ? 'snow-high' : '';
+                    
+                    const forecastHTML = `
+                        <div class="day-card">
+                            <div class="day-details">
+                                <strong>${dayName} (${dateString})</strong>
+                                <span>${day.temperature_max.toFixed(1)}°C / ${day.temperature_min.toFixed(1)}°C</span>
+                            </div>
+                            <div class="day-details ${snowStyle}">
+                                <p>${precipitationText}</p>
+                                <span>${day.precipitation_probability}% Precip Chance</span>
+                            </div>
+                        </div>
+                    `;
+                    forecastContainerEl.innerHTML += forecastHTML;
+                });
+
+
+            } catch (error) {
+                console.error("Error fetching weather data:", error);
+                summaryEl.innerHTML = `<p style="color: red;">❌ Failed to load data. Check internet connection or if the weather service is temporarily down.</p>`;
+            }
+        }
+
+        // Run the function immediately when the bookmark is opened (Auto-update)
+        window.onload = fetchWeather;
+    </script>
+
+</body>
+</html>
