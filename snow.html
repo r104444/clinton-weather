@@ -1098,7 +1098,7 @@ function snowColor(inches){
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const IN_FLIGHT_REQUESTS = new Map();
 const TAB_ID = `${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
-const WX_BC = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('clinton_snow_wx_sync_v1') : null;
+const WX_BC = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('clinton_wx_shared_sync_v2') : null;
 
 class OpenMeteoRateLimitError extends Error {
   constructor(message, retryAfterMs, isDailyLimit){
@@ -1286,9 +1286,11 @@ async function getJSON(url, opts = {}, ms = 18000, maxTransientRetries = 1){
 }
 
 /* ============================ INDEXEDDB + LOCALSTORAGE PERSISTENT CACHE ============================ */
-const IDB_NAME = 'ClintonSnowForecastDB';
-const IDB_VERSION = 1;
-const IDB_STORE = 'forecasts';
+// Shared IndexedDB backend used by both the General and Snow dashboards.
+// Each page keeps its own key namespace and record format inside the common store.
+const IDB_NAME = 'clinton_wx_shared_idb_v1';
+const IDB_VERSION = 2;
+const IDB_STORE = 'payloads';
 const MEM_WX_CACHE = new Map();
 const MAX_CACHED_LOCATIONS = 16;
 let _idbPromise = null;
@@ -1345,14 +1347,14 @@ async function idbPruneOldRecords(db){
     const store = tx.objectStore(IDB_STORE);
     const req = store.getAll();
     req.onsuccess = () => {
-      const items = Array.isArray(req.result) ? req.result : [];
+      // Never evict General-dashboard records from the shared store.
+      const items = (Array.isArray(req.result) ? req.result : [])
+        .filter(item => item && typeof item.key === 'string' && item.key.startsWith('snow_'));
       if(items.length <= MAX_CACHED_LOCATIONS) return;
       items.sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
       const toRemove = items.slice(0, items.length - MAX_CACHED_LOCATIONS);
       toRemove.forEach(item => {
-        if(item && item.key && item.key !== S.cacheKey && item.key !== ensembleCacheKey()){
-          store.delete(item.key);
-        }
+        if(item.key !== S.cacheKey && item.key !== ensembleCacheKey()) store.delete(item.key);
       });
     };
   }catch(e){}
@@ -4964,7 +4966,11 @@ async function fetchAll(options = {}){
         S.lastFetch = new Date();
         await saveCache();
         if(WX_BC){
-          try{ WX_BC.postMessage({ type:'CACHE_UPDATED', cacheKey:S.cacheKey, from:TAB_ID }); }catch(e){}
+          try{
+            const ts = Date.now();
+            WX_BC.postMessage({ type:'CACHE_UPDATED', cacheKey:S.cacheKey, from:TAB_ID });
+            WX_BC.postMessage({ type:'SHARED_FORECAST_UPDATED', source:'snow', lat:SITE.lat, lon:SITE.lon, tz:SITE.tz, ts, from:TAB_ID });
+          }catch(e){}
         }
       }
 
@@ -5420,6 +5426,14 @@ function wire(){
           renderAll(true);
           setFresh('ok', `Synced · ${formatCacheAge(S.lastFetch ? S.lastFetch.getTime() : S.detTs)}`);
         }
+      } else if(msg.type === 'SHARED_FORECAST_UPDATED' && msg.source !== 'snow' && !S.busy &&
+                Math.abs(Number(msg.lat) - Number(SITE.lat)) < 0.002 &&
+                Math.abs(Number(msg.lon) - Number(SITE.lon)) < 0.002 &&
+                (!msg.tz || msg.tz === SITE.tz)){
+        // The General dashboard updated this location. Recheck our own model metadata/cache;
+        // fetchAll is metadata-first and downloads only model feeds that actually changed.
+        await hydrateCachedForecast();
+        if(!S.busy && !document.hidden) fetchAll({ manual:false, locationChanged:false });
       }
     };
   }
