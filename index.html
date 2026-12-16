@@ -1458,6 +1458,10 @@ const unavailable = [];
 if (!epsParsed) unavailable.push('ECMWF EPS');
 if (!gefsParsed) unavailable.push('GEFS');
 if (STATE.kfitObs && !STATE.kfitObs.ok) unavailable.push('ASOS Obs');
+if (!epsParsed && !gefsParsed && STATE._ensRetryLoc !== fetchLoc) {
+STATE._ensRetryLoc = fetchLoc; // one automatic retry per location (likely a rate limit)
+setTimeout(() => { if (STATE.locationKey === fetchLoc && !STATE.activeFetch && !STATE.ensembleData.blended) fetchWeatherData(true); }, 15000);
+}
 if (staleNotes.length || unavailable.length) {
 const parts = [];
 if (staleNotes.length) parts.push(`using cached ${staleNotes.join(', ')}`);
@@ -1837,8 +1841,25 @@ ctx.restore();
 });
 }
 
+function clearCanvasById(id) {
+const cv = document.getElementById(id);
+if (!cv) return;
+const w = cv.width; cv.width = 0; cv.width = w; // resets and blanks the canvas
+}
+/* When ensemble feeds are unavailable, blank the ensemble views so a previous town's data never lingers. */
+function showEnsembleUnavailable() {
+const msg = `Ensemble data unavailable for ${STATE.locationName}`;
+clearCanvasById('ensembleMeteogramCanvas'); clearCanvasById('precipEnsCanvas');
+STATE.meteogramGeometry = null; STATE.precipGeometry = null;
+const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+setTxt('ens-meteogram-subtitle', msg); setTxt('ens-member-badge', 'No ensemble data');
+setTxt('pens-sub', msg); setTxt('pens-layout-badge', 'No ensemble data');
+['ensemble-strip-container', 'pens-strip', 'pens-controls'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+['ens-tooltip', 'pens-tooltip'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+}
 function renderPrecipEns(rebuildStrip = true) {
 const cv = document.getElementById('precipEnsCanvas'), ens = STATE.ensembleData[STATE.ensembleModel];
+if (cv && !ens && STATE.rawData) { showEnsembleUnavailable(); return; }
 if (!cv || !ens || !STATE.rawData) return;
 
 const mode = STATE.precipMode, cum = STATE.precipCum, n = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, n);
@@ -2511,7 +2532,7 @@ return { bg: '#dc2626', fg: '#ffffff' };
 function renderEnsembleMeteogram(rebuildStrip = true) {
 if (rebuildStrip) { renderOutlook(); renderPrecipEns(true); }
 const canvas = document.getElementById('ensembleMeteogramCanvas'); if (!canvas) return;
-const activeEns = STATE.ensembleData[STATE.ensembleModel]; if (!activeEns) return;
+const activeEns = STATE.ensembleData[STATE.ensembleModel]; if (!activeEns) { showEnsembleUnavailable(); return; }
 const d = STATE.rawData.daily;
 const count = Math.min(STATE.horizon, activeEns.days.length, d.time.length);
 const days = activeEns.days.slice(0, count);
