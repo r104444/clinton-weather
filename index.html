@@ -27,6 +27,7 @@ input[type="range"].wx-scrubber::-webkit-slider-thumb{-webkit-appearance:none;ap
 input[type="range"].wx-scrubber::-moz-range-track{height:6px;border-radius:9999px;background:#e2e8f0}
 input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-radius:9999px;background:#0284c7;border:2px solid #ffffff;box-shadow:0 1px 3px rgba(15,23,42,.35)}
 </style>
+<script src="./wx-shared.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
 <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
@@ -535,6 +536,7 @@ const WxCache = (() => {
   }
 
   async function idbGet(key) {
+    if (window.WxSharedCacheHealth) return window.WxSharedCacheHealth.getRecord(key);
     if (memFallback.has(key)) return memFallback.get(key);
     const db = await openDb();
     if (!db) return null;
@@ -557,6 +559,7 @@ const WxCache = (() => {
   async function idbSet(key, record) {
     const wrapped = { key, savedAt: Date.now(), ...record };
     memFallback.set(key, wrapped);
+    if (window.WxSharedCacheHealth) return window.WxSharedCacheHealth.putRecord(key, wrapped, 'wx_');
     const db = await openDb();
     if (!db) return false;
     return new Promise(resolve => {
@@ -576,6 +579,8 @@ const WxCache = (() => {
       const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
+      try { localStorage.removeItem(key); } catch (_) {}
+      if (window.WxSharedCacheHealth) window.WxSharedCacheHealth.log('localstorage-corrupt-record-removed', { key });
       return null;
     }
   }
