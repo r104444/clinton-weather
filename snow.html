@@ -124,25 +124,24 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
     <button id="btn-retry" type="button" class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold">Retry</button>
   </div>
 
-    <!-- NATIONAL WINTER WATCH / WARNING BOARD -->
-    <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-3 border-b border-slate-200">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">National Winter Watchlist</h2>
-            <span id="winter-board-count" class="font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">Scanning alerts…</span>
-          </div>
-          <p class="text-xs text-slate-600 mt-1">Active U.S. winter watches, warnings and advisories, ranked by regional EPS + GEFS snowfall threat. Select a place to load it in the tracker.</p>
-          <p id="winter-board-status" class="text-[11px] text-slate-500 mt-1" aria-live="polite">Checking the National Weather Service alert feed…</p>
+  <!-- NATIONAL WINTER WATCH / WARNING BOARD -->
+  <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-3 border-b border-slate-200">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">National Winter Watchlist</h2>
+          <span id="winter-board-count" class="font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">Scanning alerts…</span>
         </div>
-        <button id="btn-winter-scan" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300">Refresh winter alerts</button>
+        <p class="text-xs text-slate-600 mt-1">Active U.S. winter watches, warnings and advisories, ranked by regional EPS + GEFS snowfall threat. Select a place to load it in the tracker.</p>
+        <p id="winter-board-status" class="text-[11px] text-slate-500 mt-1" aria-live="polite">Checking the National Weather Service alert feed…</p>
       </div>
-      <div id="winter-alert-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500">Scanning active NWS winter alerts…</div>
-      </div>
-      <p class="text-[10px] text-slate-500 mt-3">Regional index is an ensemble-only estimate using the dashboard’s 0–100 scoring method at a representative point within each alert area. It is not an official NWS rating; alert polygons and point forecasts can cover different parts of a county or zone.</p>
-    </section>
-
+      <button id="btn-winter-scan" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300">Refresh winter alerts</button>
+    </div>
+    <div id="winter-alert-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500">Scanning active NWS winter alerts…</div>
+    </div>
+    <p class="text-[10px] text-slate-500 mt-3">Regional index is an ensemble-only estimate using the dashboard’s 0–100 scoring method at a representative point within each alert area. It is not an official NWS rating; alert polygons and point forecasts can cover different parts of a county or zone.</p>
+  </section>
 
   <div id="skeleton" class="space-y-5">
     <div class="h-56 rounded-2xl bg-slate-100 border border-slate-200 animate-pulse"></div>
@@ -167,7 +166,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
             <div id="obs-dew">Dew Pt: --°F · RH: --%</div>
             <div id="obs-wind">Wind: -- mph</div>
             <div id="obs-snowpack">Snowpack (model): -- in</div>
-            <div id="obs-time" class="text-slate-500">Fitchburg Municipal Airport</div>
+            <div id="obs-time" class="text-slate-500">Nearby station</div>
           </div>
         </div>
         <div class="flex-1 lg:border-l lg:border-slate-200 lg:pl-8">
@@ -264,7 +263,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <div class="relative w-full h-[300px] sm:h-[360px] mt-3">
         <canvas id="snowEvolutionChart" role="img" aria-label="Combined chart comparing cumulative new snowfall ensemble guidance with end-of-day modeled snow depth on the ground"></canvas>
       </div>
-      <div id="snow-evolution-empty" class="hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-center text-xs text-slate-600">Snowpack guidance is not available from the selected deterministic model runs. The ensemble snowfall accumulation remains available.</div>
+      <div id="snow-evolution-empty" class="hidden mt-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-center text-xs text-slate-600">Snowpack guidance is not available from the selected deterministic model runs. The ensemble snowfall accumulation remains available.</div>
       <p class="text-[11px] text-slate-500 mt-2">The shaded band and solid line show cumulative new snowfall (daily amounts added member by member). Dashed model lines show end-of-day snow depth on the ground. The gap between them can reflect melting, compaction, rain, and differences between model systems; snowpack lines are not EPS/GEFS ensemble probabilities.</p>
     </section>
 
@@ -436,11 +435,7 @@ function snowfallToInches(value, unit){
   const n=num(value); if(n===null) return null;
   const u=String(unit||'inch').trim().toLowerCase();
   if(u.includes('cm') || u.includes('centimeter')) return n/2.54;
-  // Millimeters here would represent a water-equivalent/liquid amount, not
-  // measurable snow depth. Never reinterpret that as inches of new snow.
   if(u.includes('mm') || u.includes('millimeter')) return null;
-  // Requests explicitly ask Open-Meteo for inch precipitation units. Snowfall
-  // is a snow-depth field (not liquid QPF), so inch values remain unchanged.
   return n;
 }
 function responseSnowUnit(unitMap, base, memberKeys){
@@ -451,10 +446,6 @@ function responseSnowUnit(unitMap, base, memberKeys){
   }
   if(units[base]) return units[base];
   const match=Object.keys(units).find(k=>k===base || k.startsWith(base+'_'));
-  // Open-Meteo defines daily snowfall_sum in centimeters. Hourly snowfall
-  // follows precipitation_unit, which this page explicitly requests as inches.
-  // Keep those defaults distinct so a missing unit map cannot inflate daily
-  // snowfall by treating raw centimeters as inches.
   return match?units[match]:(base==='snowfall_sum'?'cm':'inch');
 }
 const mToIn = m => m === null ? null : m * 39.3701;
@@ -462,7 +453,6 @@ const r1 = v => v === null ? null : Math.round(v * 10) / 10;
 const r2 = v => v === null ? null : Math.round(v * 100) / 100;
 const pct = v => (v === null || v === undefined) ? '—' : Math.round(v * 100);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-function sumValid(arr){ let s=0,c=0; (arr||[]).forEach(v=>{ const n=num(v); if(n!==null){ s+=n; c++; } }); return { sum:s, count:c, total:(arr||[]).length }; }
 function quantile(sorted, q){
   if(!sorted || !sorted.length) return null;
   if(sorted.length === 1) return sorted[0];
@@ -709,9 +699,6 @@ async function fetchAlerts(gen){
 
 /* ============================ ENSEMBLE PARSING ============================ */
 function memberKeys(daily, base){
-  // Open-Meteo member fields are named *_member01, *_member_01, etc.
-  // Match only actual member fields; summary fields such as *_mean must not
-  // accidentally become member zero.
   const escaped=base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const re=new RegExp('^'+escaped+'_member_?(\\d+)$','i');
   const out=[];
@@ -723,7 +710,6 @@ function memberKeys(daily, base){
     out.sort((a,b)=>a.idx-b.idx);
     return out;
   }
-  // A single-member/single-value payload may expose the plain variable name.
   return Array.isArray(daily&&daily[base]) ? [{ key:base, id:'0', idx:0 }] : [];
 }
 function parseEns(json, system, maxDays){
@@ -735,16 +721,11 @@ function parseEns(json, system, maxDays){
         kR=memberKeys(json.daily,'rain_sum');
   if(!kS.length) return null;
 
-  // Use the snowfall member IDs as the canonical member axis. Member IDs
-  // commonly start at 01, so looping from zero silently dropped/misaligned
-  // members in the old implementation.
   const ids=kS.map(x=>x.id);
   const map=list=>new Map(list.map(x=>[x.id,x.key]));
   const mT=map(kT), mN=map(kN), mS=map(kS), mR=map(kR);
   const value=(source, id, i)=>{
     let key=source.get(id);
-    // If an auxiliary variable is supplied only as a single aggregate field,
-    // reuse it rather than silently discarding that guidance for every member.
     if(!key && source.size===1 && source.has('0')) key=source.get('0');
     return key && Array.isArray(json.daily[key]) ? num(json.daily[key][i]) : null;
   };
@@ -780,8 +761,6 @@ function combineEns(a,b){
 function buildEnsStats(raw){
   if(!raw) return null;
   const days=raw.dates.map((date,i)=>{
-    // Ensemble values are already normalized to inches from snowfall_sum;
-    // no QPF conversion or temperature-based ratio is applied here.
     const snowfall=raw.snowIn[i].map(v=>v===null?null:v);
     const d=dist(snowfall);
     const temps=raw.tMean[i].filter(v=>v!==null);
@@ -805,11 +784,6 @@ function detSnowIn(i, modelId){
 function activeModels(){ const a=MODELS.filter(m=>S.visible[m.key]); return a.length?a:[MODELS[0]]; }
 
 /* ============================ ANALYTICS ============================ */
-function ensHorizon(){
-  const e=S.view && S.view.ens;
-  const cap = e ? e.maxDays : ENS_MAX[S.ens];
-  return Math.min(S.horizon, cap || S.horizon);
-}
 function detectStorms(ens, n, detMax){
   const days=ens.days.slice(0,n);
   const flag=days.map((d,i)=>{
@@ -1021,8 +995,6 @@ async function scanNationalWinterAlerts(force=false){
       .filter(x=>WINTER_ALERT_RE.test(x.p.event||''))
       .sort((a,b)=>winterAlertPriority(b.p)-winterAlertPriority(a.p));
     const picks=[];
-    // Most CAP polygons include geometry directly. For a few zone-only alerts,
-    // request the first affected-zone polygon as a fallback representative area.
     const shortlist=winter.slice(0,24);
     const centers=await Promise.all(shortlist.map(async item=>{
       let center=geometryCentroid(item.feature.geometry);
@@ -1041,7 +1013,6 @@ async function scanNationalWinterAlerts(force=false){
     if(!picks.length){ renderWinterBoard([],`NWS feed checked ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}; no qualifying mappable winter alerts were active.`); return; }
     renderWinterBoard(picks,`Found ${winter.length} active winter alerts; checking representative locations and ensemble forecasts…`);
 
-    // The NWS point lookup supplies the nearest named community and its local time zone.
     await Promise.all(picks.map(async c=>{
       try{
         const point=await getJSON(`https://api.weather.gov/points/${c.lat.toFixed(4)},${c.lon.toFixed(4)}`,{headers:{Accept:'application/geo+json'}},9000);
@@ -1099,8 +1070,9 @@ function phaseFor(modelId, i){
   const cfr=num(detHourly('categorical_freezing_rain',modelId)[i]);
   if(cfr!==null && cfr>=1) return 'mix';
   const rain=num(detHourly('rain',modelId)[i])||0;
-  const cm=num(detHourly('snowfall',modelId)[i]);
-  const snowLiq=cm===null?0:cm/17.78;
+  const snowUnit=responseSnowUnit(S.det&&S.det.hourly_units,'snowfall',[`snowfall_${modelId}`]);
+  const snowIn=snowfallToInches(detHourly('snowfall',modelId)[i],snowUnit);
+  const snowLiq=snowIn===null?0:snowIn/7.0;
   if(rain>0 && snowLiq>0) return 'mix';
   if(snowLiq>rain) return 'snow';
   const t=num(detHourly('temperature_2m',modelId)[i]), td=num(detHourly('dew_point_2m',modelId)[i]);
@@ -1177,7 +1149,7 @@ function renderObs(){
     el('obs-cond').textContent='Observation unavailable';
     el('obs-dew').textContent='Dew Pt: --°F · RH: --%';
     el('obs-wind').textContent='Wind: -- mph';
-    el('obs-time').textContent=(o&&o.error)?o.error:`Waiting for a nearby station`;
+    el('obs-time').textContent=(o&&o.error)?o.error:'Waiting for a nearby station';
   }
   let pack=null;
   if(S.det && S.det.hourly){
@@ -1260,7 +1232,8 @@ function renderMeteogram(){
   const v=S.view, canvas=el('snowMeteogram'); if(!canvas) return;
   const srcName=S.ens==='eps'?'ECMWF EPS':S.ens==='gefs'?'NOAA GEFS':'Blended EPS+GEFS';
   el('meteo-title').textContent=`${srcName} — Daily New Snowfall [in]`;
-  el('meteo-depth-mode').textContent='model snowfall field';
+  const depthModeChip=el('meteo-depth-mode');
+  if(depthModeChip) depthModeChip.textContent='model snowfall field';
   if(!v){
     const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
     el('snow-strip').innerHTML=''; S.meteoGeo=null; return;
@@ -1301,12 +1274,10 @@ function renderMeteogram(){
   const fmtAxis=value=>value<1?value.toFixed(1):Number.isInteger(value)?String(value):value.toFixed(1);
   S.meteoGeo={W,H,mg,pw,ph,colW,n,days,detSeries,ens,yMax};
 
-  // Plot background and hover lane.
   if(S.hover!==null&&S.hover>=0&&S.hover<n){
     ctx.fillStyle='rgba(37,99,235,.065)'; ctx.fillRect(mg.left+S.hover*colW,mg.top,colW,ph);
   }
 
-  // Horizontal scale and threshold reference.
   ctx.font='600 10px "JetBrains Mono", monospace'; ctx.textAlign='right'; ctx.textBaseline='middle';
   for(let value=0;value<=yMax+step*.001;value+=step){
     const y=yPx(value);
@@ -1323,7 +1294,6 @@ function renderMeteogram(){
     ctx.fillText(`P≥${threshold} in`,mg.left+5,Math.max(mg.top+12,ty-4)); ctx.restore();
   }
 
-  // Day separators and distribution marks. No connected line: daily totals are independent forecasts.
   const bandW=Math.min(30,Math.max(10,colW*.46));
   const coreW=Math.min(24,Math.max(7,colW*.34));
   days.forEach((d,i)=>{
@@ -1333,23 +1303,18 @@ function renderMeteogram(){
     const st=d.stats;
     if(st){
       const y10=yPx(st.p10||0), y25=yPx(st.p25||0), y50=yPx(st.median||0), y75=yPx(st.p75||0), y90=yPx(st.p90||0), yMean=yPx(st.mean||0);
-      // 10–90% outer range.
       ctx.save(); ctx.fillStyle='#e0f2fe'; ctx.strokeStyle='#60a5fa'; ctx.lineWidth=1.25;
       const outerTop=Math.min(y90,y10), outerH=Math.max(2,Math.abs(y10-y90));
       ctx.fillRect(cx-bandW/2,outerTop,bandW,outerH); ctx.strokeRect(cx-bandW/2,outerTop,bandW,outerH);
-      // 25–75% central distribution.
       const coreTop=Math.min(y75,y25), coreH=Math.max(3,Math.abs(y25-y75));
       ctx.fillStyle='#93c5fd'; ctx.strokeStyle='#1d4ed8'; ctx.lineWidth=1.35;
       ctx.fillRect(cx-coreW/2,coreTop,coreW,coreH); ctx.strokeRect(cx-coreW/2,coreTop,coreW,coreH);
-      // Median is a dark horizontal tick.
       ctx.strokeStyle='#0f172a'; ctx.lineWidth=2.4; ctx.beginPath();
       ctx.moveTo(cx-Math.max(5,coreW*.62),y50); ctx.lineTo(cx+Math.max(5,coreW*.62),y50); ctx.stroke();
-      // Mean is a diamond, distinct from the median.
       drawDiamond(ctx,cx,yMean,4.2,'#0f172a','#ffffff');
       ctx.restore();
     }
 
-    // Deterministic guidance sits beside the ensemble mark, never included in ensemble statistics.
     const offsets={ecmwf:-Math.min(9,colW*.18),gfs:0,rrfs:Math.min(9,colW*.18)};
     detSeries.forEach(series=>{
       const value=series.vals[i]; if(value===null||!Number.isFinite(value)) return;
@@ -1358,7 +1323,6 @@ function renderMeteogram(){
       ctx.beginPath(); ctx.arc(x,y,4.2,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
     });
 
-    // Compact, readable date labels.
     ctx.fillStyle=S.hover===i?'#1d4ed8':'#334155'; ctx.font='700 10px "Inter", sans-serif';
     ctx.textAlign='center'; ctx.textBaseline='top';
     ctx.fillText(monthDay(d.date),cx,mg.top+ph+10);
@@ -1366,7 +1330,6 @@ function renderMeteogram(){
     ctx.fillText(shortDay(d.date),cx,mg.top+ph+24);
   });
 
-  // Axis title makes the measurement explicit and avoids the old snow-depth ambiguity.
   ctx.save(); ctx.translate(13,mg.top+ph/2); ctx.rotate(-Math.PI/2);
   ctx.fillStyle='#334155'; ctx.font='700 10px "Inter", sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillText('NEW SNOWFALL (in)',0,0); ctx.restore();
@@ -1542,8 +1505,6 @@ function endOfDayGroundDepths(dates){
   MODELS.forEach(m=>{
     const raw=detHourly('snow_depth',m.id);
     const byDate=new Map();
-    // Open-Meteo returns timestamps in SITE.tz. Keep the last valid hourly
-    // snow_depth for each local forecast date to create an end-of-day value.
     times.forEach((stamp,i)=>{
       const date=String(stamp||'').slice(0,10);
       if(!dates.includes(date)) return;
@@ -1562,8 +1523,6 @@ function renderCharts(){
   const dates=days.map(d=>d.date);
   const labels=days.map(d=>monthDay(d.date));
 
-  // Unified view: member-wise cumulative snowfall distribution + actual
-  // model snow-depth-on-ground output sampled at the last valid hour per day.
   killChart('snowEvolution');
   const cumStats=cumulativeMemberStats(ens,n);
   const p10=cumStats.map(d=>d?Math.round(d.p10*100)/100:null);
@@ -1629,8 +1588,6 @@ function renderCharts(){
     }
   });
 
-  // Keep daily exceedance odds as their own diagnostic; only the redundant
-  // cumulative and ground-depth panels have been merged.
   killChart('prob');
   const probSeries=[
     { t:'1', label:'≥1 in', color:'#60a5fa' },
@@ -1905,7 +1862,6 @@ async function load(manual){
   if(!S.det){ el('skeleton').classList.remove('hidden'); el('app').classList.add('hidden'); }
   const u=urls(); const bust=manual?`&_ts=${Date.now()}`:'';
   try{
-    // Core snowfall guidance is independent of run metadata, observations and NWS alerts.
     const [dR,eR,gR] = await Promise.all([
       getJSON(u.det+bust,{},18000).then(v=>({ok:true,v})).catch(e=>({ok:false,e})),
       getJSON(u.eps+bust,{},18000).then(v=>({ok:true,v})).catch(e=>({ok:false,e})),
@@ -1936,7 +1892,6 @@ async function load(manual){
     setFresh(ensembleMissing?'partial':'ok');
     if(manual) banner(ensembleMissing?'Deterministic guidance loaded; ensemble feeds are temporarily unavailable.':'Snow guidance refreshed.',ensembleMissing?'warn':'ok');
 
-    // These enrichments must never hold the snowfall charts hostage.
     launchBackgroundWeatherTasks(gen,u,bust);
   }catch(err){
     if(gen!==S.gen) return;
@@ -1979,13 +1934,13 @@ function launchBackgroundWeatherTasks(gen,u,bust){
     }
   });
 }
+
 /* ============================ LOCATION SEARCH ============================ */
 function selectLocation(g){
   if(!g) return;
   const lat=num(g.latitude!==undefined?g.latitude:g.lat);
   const lon=num(g.longitude!==undefined?g.longitude:g.lon);
   if(lat===null||lon===null){ showLocationStatus('That location did not include usable coordinates.','error'); return; }
-  // Invalidate prior-location requests and unlock the loader before starting the new one.
   S.gen++; S.busy=false;
   Object.assign(SITE,{
     name:g.display_name||locationDisplay(g), lat, lon,
@@ -2107,7 +2062,7 @@ async function searchLocation(query, token, selectBest=false){
 function queueLocationSearch(){
   if(locationSearchTimer) clearTimeout(locationSearchTimer);
   const q=el('location-query').value.trim();
-  const token=++locationSearchToken; // invalidates any older request immediately
+  const token=++locationSearchToken;
   S.geoQuery=''; S.geo=[]; S.geoActive=0;
   if(q.length<2){ hideLocationResults(); return; }
   locationSearchTimer=setTimeout(()=>searchLocation(q,token,false),260);
