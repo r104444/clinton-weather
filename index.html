@@ -7,13 +7,13 @@
 <meta name="theme-color" content="#f8fafc" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🌦%3C/text%3E%3C/svg%3E" />
 <title>Clinton, MA — Temp, Rain &amp; Snow Model &amp; Ensemble View</title>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script>
-tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui','sans-serif'], mono: ['JetBrains Mono','monospace'] } } } };
+tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'], mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'] } } } };
 </script>
 <style>
 .wx-scroll::-webkit-scrollbar{height:8px}
@@ -29,13 +29,14 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
-<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-<div class="flex flex-col sm:flex-row sm:items-center gap-3">
-<div>
-<div class="flex flex-wrap items-center gap-2">
-<h1 id="location-title" class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Clinton, MA</h1>
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+<div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+<div class="min-w-0 flex-1">
+<div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+<span class="text-lg sm:text-xl leading-none" aria-hidden="true">🌦️</span>
+<h1 id="location-title" class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate max-w-[200px] sm:max-w-none">Clinton, MA</h1>
+<button id="btn-fav-toggle" type="button" onclick="toggleFavoriteLocation()" aria-label="Save location to favorites" title="Save or remove favorite location" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-amber-500 hover:bg-amber-50 text-sm leading-none">☆</button>
 
 <!-- Smart Town / ZIP Search Widget -->
 <div id="location-search-wrap" class="relative">
@@ -43,7 +44,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <label class="sr-only" for="location-search-input">Search town or ZIP code</label>
 <div class="relative flex items-center">
 <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-<input id="location-search-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search town or ZIP…" aria-label="Search town or ZIP code" class="w-44 sm:w-52 pl-7 pr-7 py-1 text-xs rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all" />
+<input id="location-search-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search town or ZIP…" aria-label="Search town or ZIP code" class="w-44 sm:w-52 pl-7 pr-7 py-1 text-xs rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all" />
 <button id="location-search-clear" type="button" onclick="clearLocationSearch()" aria-label="Clear search" class="hidden absolute right-1.5 text-slate-400 hover:text-slate-700 p-0.5 rounded">
 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
 </button>
@@ -52,29 +53,30 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <div id="location-search-dropdown" class="hidden absolute left-0 mt-1.5 w-72 sm:w-80 rounded-xl bg-white border border-slate-200 shadow-xl z-50 overflow-hidden text-xs"></div>
 </div>
 
-<span id="fresh-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
+<a id="nav-snow-link" href="snow.html" title="Open dedicated Snow & Storm Tracker for this location" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 transition-colors">❄️ Snow Tracker</a>
+
+<span id="fresh-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium">
 <span id="fresh-badge-dot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
 <span id="fetch-timestamp">Checking model cycles...</span>
 </span>
 </div>
-<p class="text-xs text-slate-600 mt-0.5">ECMWF EPS (51-Mem) · GEFS (31-Mem) · Deterministic IFS / GFS / RRFS 3km (84h cycles) — Imperial (°F, in, mph)</p>
-<div id="model-runs" class="flex items-center gap-x-2.5 mt-1.5 text-[10px] font-mono text-slate-600 whitespace-nowrap overflow-x-auto pb-0.5"><span class="text-slate-400">Loading model runs…</span></div>
-<p class="text-[10px] text-slate-500 mt-1">RRFS uses only the 00/06/12/18Z 84-hour cycles; 18-hour hourly updates are skipped. State syncs to URL.</p>
+<p class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + NOAA GEFS (31) · Deterministic IFS / GFS / RRFS 3km (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
+<div id="model-runs" class="hidden sm:flex flex-nowrap items-center gap-x-2 xl:gap-x-3 mt-1 text-[10.5px] xl:text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-hidden"><span class="text-slate-400">Loading model runs…</span></div>
 </div>
+
+<div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+<div class="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 sm:p-1 border border-slate-200" role="group" aria-label="Toggle Deterministic Models">
+<button id="btn-model-ecmwf" type="button" onclick="toggleModel('ecmwf')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-sky-600"></span>ECMWF</button>
+<button id="btn-model-gfs" type="button" onclick="toggleModel('gfs')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-amber-500"></span>GFS</button>
+<button id="btn-model-rrfs" type="button" onclick="toggleModel('rrfs')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>RRFS</button>
 </div>
-<div class="flex flex-wrap items-center gap-2">
-<div class="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Toggle Deterministic Models">
-<button id="btn-model-ecmwf" type="button" onclick="toggleModel('ecmwf')" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF</button>
-<button id="btn-model-gfs" type="button" onclick="toggleModel('gfs')" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-amber-600"></span> GFS</button>
-<button id="btn-model-rrfs" type="button" onclick="toggleModel('rrfs')" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS 3km</button>
+<div class="inline-flex rounded-lg bg-slate-100 p-0.5 sm:p-1 border border-slate-200" role="group" aria-label="Forecast Horizon">
+<button id="btn-horizon-10" type="button" onclick="setHorizon(10)" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">10d</button>
+<button id="btn-horizon-15" type="button" onclick="setHorizon(15)" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">15d</button>
 </div>
-<div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Forecast Horizon">
-<button id="btn-horizon-15" type="button" onclick="setHorizon(15)" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">15-Day</button>
-<button id="btn-horizon-10" type="button" onclick="setHorizon(10)" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">10-Day</button>
-</div>
-<button id="btn-refresh" type="button" onclick="fetchWeatherData(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors">
-<svg id="refresh-icon" class="w-3.5 h-3.5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-<span>Refresh</span>
+<button id="btn-refresh" type="button" onclick="fetchWeatherData(true)" title="Check model metadata and download only newly available cycles" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors">
+<svg id="refresh-icon" class="w-3.5 h-3.5 text-blue-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+<span class="hidden sm:inline">Refresh</span>
 </button>
 </div>
 </div>
@@ -959,6 +961,17 @@ ${r.postcodes?.[0] ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded b
 </button>`).join('');
 }
 
+const favs = getSharedFavorites();
+if (favs.length) {
+html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Saved Favorites</div>`;
+html += favs.map((f, i) => {
+const active = Math.abs(STATE.lat - f.lat) < 0.01 && Math.abs(STATE.lon - f.lon) < 0.01;
+return `<button type="button" onclick="applyFavoriteLocation(${i})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active ? 'bg-sky-50/70' : ''}">
+<span class="font-semibold text-slate-900 truncate">★ ${escapeHtml(f.name)}</span>
+<span class="text-[10px] font-mono text-slate-500 shrink-0">${formatCoords(f.lat, f.lon, 2)}</span>
+</button>`;
+}).join('');
+}
 html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Pinned &amp; Recent Towns</div>`;
 const presets = [PRESET_LOCATIONS.clinton, PRESET_LOCATIONS.apex];
 html += presets.map(p => {
@@ -983,6 +996,10 @@ dd.classList.remove('hidden');
 }
 function escapeHtml(s) {
 return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function applyFavoriteLocation(idx) {
+const f = getSharedFavorites()[idx];
+if (f) applyLocationObject({ key: `custom_${Number(f.lat).toFixed(4)}_${Number(f.lon).toFixed(4)}`, name: f.name, lat: f.lat, lon: f.lon, tz: f.tz || 'America/New_York', countryCode: f.countryCode || 'US' });
 }
 function applySavedLocation(idx) {
 const s = getSavedLocations()[idx];
@@ -1141,6 +1158,59 @@ parts.slice(1).forEach(j => ['daily', 'hourly', 'daily_units', 'hourly_units'].f
 return base;
 }
 
+
+/* ---- Shared Favorites, Cross-Page Nav & Location Persistence ---- */
+const SHARED_FAV_KEY = 'snow_favorites_v1';
+const SHARED_LOC_KEY = 'snow_selected_location_v1';
+function getSharedFavorites() {
+  try { const a = JSON.parse(localStorage.getItem(SHARED_FAV_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function isCurrentLocationFavorite() {
+  return getSharedFavorites().some(f => Math.abs(f.lat - STATE.lat) < 0.01 && Math.abs(f.lon - STATE.lon) < 0.01);
+}
+function updateFavoriteStarUI() {
+  const btn = document.getElementById('btn-fav-toggle');
+  if (!btn) return;
+  const fav = isCurrentLocationFavorite();
+  btn.textContent = fav ? '★' : '☆';
+  btn.classList.toggle('bg-amber-50', fav);
+  btn.classList.toggle('border-amber-300', fav);
+}
+function toggleFavoriteLocation() {
+  const favs = getSharedFavorites();
+  const idx = favs.findIndex(f => Math.abs(f.lat - STATE.lat) < 0.01 && Math.abs(f.lon - STATE.lon) < 0.01);
+  if (idx >= 0) {
+    favs.splice(idx, 1);
+    showBanner(`Removed ${STATE.locationName} from saved locations.`, 'info');
+  } else {
+    favs.unshift({ name: STATE.locationName, lat: STATE.lat, lon: STATE.lon, tz: STATE.tz, countryCode: STATE.countryCode || 'US' });
+    showBanner(`Saved ${STATE.locationName} to favorites.`, 'success');
+  }
+  try { localStorage.setItem(SHARED_FAV_KEY, JSON.stringify(favs.slice(0, 12))); } catch (e) {}
+  updateFavoriteStarUI();
+}
+function syncSharedLocationAndLinks() {
+  try {
+    localStorage.setItem(SHARED_LOC_KEY, JSON.stringify({
+      name: STATE.locationName, lat: STATE.lat, lon: STATE.lon, tz: STATE.tz,
+      countryCode: STATE.countryCode || 'US', country: STATE.countryCode === 'US' ? 'United States' : '', admin1: ''
+    }));
+  } catch (e) {}
+  const snowLink = document.getElementById('nav-snow-link');
+  if (snowLink) {
+    const sp = new URLSearchParams();
+    sp.set('loc', STATE.locationName);
+    sp.set('lat', Number(STATE.lat).toFixed(4));
+    sp.set('lon', Number(STATE.lon).toFixed(4));
+    sp.set('tz', STATE.tz);
+    if (STATE.countryCode) sp.set('cc', STATE.countryCode);
+    snowLink.href = `snow.html?${sp.toString()}`;
+  }
+  const coordsEl = document.getElementById('header-coords-label');
+  if (coordsEl) coordsEl.textContent = formatCoords(STATE.lat, STATE.lon, 4);
+  updateFavoriteStarUI();
+}
+
 function syncUrlState() {
 try {
 const p = new URLSearchParams();
@@ -1166,12 +1236,13 @@ if (activeM !== 'ecmwf,gfs,rrfs') p.set('m', activeM);
 const qs = p.toString();
 window.history.replaceState(null, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
 } catch (e) {}
+syncSharedLocationAndLinks();
 }
 function loadUrlState() {
 try {
 const p = new URLSearchParams(window.location.search);
 const loc = p.get('loc');
-const latParam = p.get('lat'), lonParam = p.get('lon'), nameParam = p.get('name');
+const latParam = p.get('lat'), lonParam = p.get('lon'), nameParam = p.get('name') || (latParam && lonParam ? p.get('loc') : null);
 const validTz = z => { try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch (e) { return false; } };
 if (latParam && lonParam && Number.isFinite(Number(latParam)) && Number.isFinite(Number(lonParam)) && Math.abs(Number(latParam)) <= 90 && Math.abs(Number(lonParam)) <= 180) {
 const la = Number(latParam), lo = Number(lonParam);
@@ -1196,7 +1267,19 @@ if (p.get('hmod') === '0') STATE.showHourlyModels = false;
 const hz = Number(p.get('hz')); if (hz === 24 || hz === 48 || hz === 84) STATE.hourlyZoomHours = hz;
 const m = p.get('m');
 if (m) { const list = m.split(',').filter(k => ['ecmwf', 'gfs', 'rrfs'].includes(k)); if (list.length) STATE.visibleModels = { ecmwf: list.includes('ecmwf'), gfs: list.includes('gfs'), rrfs: list.includes('rrfs') }; }
+if (!latParam && !lonParam && !loc) {
+  const savedLoc = JSON.parse(localStorage.getItem(SHARED_LOC_KEY) || 'null');
+  if (savedLoc && Number.isFinite(Number(savedLoc.lat)) && Number.isFinite(Number(savedLoc.lon)) && savedLoc.name) {
+    STATE.lat = Number(savedLoc.lat); STATE.lon = Number(savedLoc.lon);
+    STATE.locationName = savedLoc.name;
+    STATE.tz = validTz(savedLoc.tz) ? savedLoc.tz : 'America/New_York';
+    STATE.countryCode = (savedLoc.countryCode || 'US').toUpperCase().slice(0, 2);
+    STATE.locationKey = `custom_${STATE.lat.toFixed(4)}_${STATE.lon.toFixed(4)}`;
+    STATE.stationId = 'LOCAL'; STATE.stationName = STATE.locationName;
+  }
+}
 } catch (e) {}
+syncSharedLocationAndLinks();
 }
 function applyInitialControlUI() {
 document.title = `${STATE.locationName} — Temp, Rain & Snow Model & Ensemble View`;
