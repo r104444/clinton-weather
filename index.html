@@ -503,7 +503,8 @@ const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowf
 
 /* ======================== TWO-TIER PERSISTENT CACHE (INDEXEDDB + LOCALSTORAGE) ======================== */
 const WxCache = (() => {
-  const DB_NAME = 'clinton_wx_idb_v1';
+  const DB_NAME = 'clinton_wx_shared_idb_v1';
+  const DB_VERSION = 2;
   const STORE_NAME = 'payloads';
   const memFallback = new Map();
   let dbPromise = null;
@@ -516,7 +517,7 @@ const WxCache = (() => {
     }
     dbPromise = new Promise(resolve => {
       try {
-        const req = indexedDB.open(DB_NAME, 1);
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -651,19 +652,27 @@ const RateLimitGuard = (() => {
 
 /* ======================== IN-FLIGHT DEDUPLICATION & CROSS-TAB COORDINATION ======================== */
 const _inFlightRequests = new Map();
-const _wxBroadcast = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('clinton_wx_sync_v1') : null;
+const _wxBroadcast = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('clinton_wx_shared_sync_v2') : null;
 
 if (_wxBroadcast) {
   _wxBroadcast.onmessage = ev => {
     const msg = ev?.data;
-    if (!msg || msg.type !== 'cache_updated') return;
-    if (msg.locationPrefix === WxCache.buildLocationCachePrefix() && !STATE.activeFetch) {
-      // Another tab just downloaded fresh data for this location; hydrate from IndexedDB without hitting API
+    if (!msg) return;
+    if (msg.type === 'cache_updated' && msg.locationPrefix === WxCache.buildLocationCachePrefix() && !STATE.activeFetch) {
+      // Same-dashboard tab: hydrate the exact cache record without another API request.
       hydrateLocationFromCache(msg.locationPrefix).then(hydrated => {
-        if (hydrated.hasDet) {
-          renderDashboard();
-          updateFreshBadge();
-        }
+        if (hydrated.hasDet) { renderDashboard(); updateFreshBadge(); }
+      });
+      return;
+    }
+    if (msg.type === 'SHARED_FORECAST_UPDATED' && msg.source !== 'general' && !STATE.activeFetch &&
+        Math.abs(Number(msg.lat) - Number(STATE.lat)) < 0.002 &&
+        Math.abs(Number(msg.lon) - Number(STATE.lon)) < 0.002 &&
+        (!msg.tz || msg.tz === STATE.tz)) {
+      // Other dashboard updated this location. Recheck this dashboard's own cache and model metadata.
+      hydrateLocationFromCache(WxCache.buildLocationCachePrefix()).then(hydrated => {
+        if (hydrated.hasDet) { renderDashboard(); updateFreshBadge(); }
+        if (!STATE.activeFetch && !document.hidden) fetchWeatherData(false);
       });
     }
   };
@@ -671,7 +680,11 @@ if (_wxBroadcast) {
 
 function notifyOtherTabsCacheUpdated(locationPrefix) {
   try {
-    if (_wxBroadcast) _wxBroadcast.postMessage({ type: 'cache_updated', locationPrefix, ts: Date.now() });
+    if (_wxBroadcast) {
+      const ts = Date.now();
+      _wxBroadcast.postMessage({ type: 'cache_updated', locationPrefix, ts });
+      _wxBroadcast.postMessage({ type: 'SHARED_FORECAST_UPDATED', source: 'general', lat: STATE.lat, lon: STATE.lon, tz: STATE.tz, ts });
+    }
   } catch (e) {}
 }
 
