@@ -602,7 +602,7 @@ tailwind.config = {
 </main>
 
 <!-- CLICKABLE NWS ALERT BULLETIN MODAL -->
-<div id="alert-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title">
+<div id="alert-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title">
   <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
     <div id="alert-modal-header" class="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50">
       <div>
@@ -1048,8 +1048,9 @@ async function getJSON(url, opts, ms){
 function urls(){
   const tz=encodeURIComponent(SITE.tz);
   const base=`latitude=${SITE.lat}&longitude=${SITE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tz}`;
+  const detModels=rrfsAvailableHere()?'ecmwf_ifs025,gfs_global,ncep_rrfs_conus':'ecmwf_ifs025,gfs_global';
   return {
-    det:`https://api.open-meteo.com/v1/forecast?${base}&daily=${DAILY_VARS}&hourly=${HOURLY_VARS}&models=ecmwf_ifs025,gfs_global,ncep_rrfs_conus&forecast_days=15`,
+    det:`https://api.open-meteo.com/v1/forecast?${base}&daily=${DAILY_VARS}&hourly=${HOURLY_VARS}&models=${detModels}&forecast_days=15`,
     detFallback:`https://api.open-meteo.com/v1/forecast?${base}&daily=${DAILY_VARS}&hourly=${HOURLY_VARS}&models=ecmwf_ifs025,gfs_global&forecast_days=15`,
     rrfs:`https://api.open-meteo.com/v1/forecast?${base}&daily=${DAILY_VARS}&hourly=${HOURLY_VARS}&models=ncep_rrfs_conus&forecast_days=4`,
     eps:`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&daily=${ENS_VARS}&models=ecmwf_ifs025&forecast_days=15`,
@@ -1218,7 +1219,11 @@ async function fetchNwsGridSnow(gen, gridUrl){
       }
     });
     S.nwsSnowByDate=byDate;
-    renderAll();
+    if(S.det){
+      recompute();
+      renderHero();
+      renderTable();
+    }
   }catch(e){}
 }
 async function fetchObs(gen){
@@ -1267,7 +1272,7 @@ async function fetchObs(gen){
 
     const latest = await Promise.all(candidateList.map(async st=>{
       try{
-        const j=await getJSON(`https://api.weather.gov/stations/${encodeURIComponent(st.id)}/observations/latest`,headers,12000);
+        const j=await getJSON(`https://api.weather.gov/stations/${encodeURIComponent(st.id)}/observations/latest`,headers,4000);
         return j && j.properties ? { p:j.properties, st } : null;
       }catch(e){ return null; }
     }));
@@ -1960,8 +1965,20 @@ async function estimateWinterAreaThreat(candidates){
     }
   });
 }
+const WINTER_SCAN_CACHE_KEY='snow_winter_scan_v1';
+const WINTER_SCAN_TTL_MS=5*60*1000;
 async function scanNationalWinterAlerts(force=false){
   if(winterScanBusy||!el('winter-alert-list')) return;
+  if(!force){
+    try{
+      const cached=JSON.parse(sessionStorage.getItem(WINTER_SCAN_CACHE_KEY)||'null');
+      if(cached && (Date.now()-cached.ts)<WINTER_SCAN_TTL_MS && Array.isArray(cached.candidates) && cached.candidates.length){
+        winterAlertCandidates=cached.candidates;
+        renderWinterBoard(winterAlertCandidates,'');
+        return;
+      }
+    }catch(e){}
+  }
   if(Date.now()-winterScanLastAt<30*1000 && !force) return;
   winterScanBusy=true; winterScanLastAt=Date.now();
   const button=el('btn-winter-scan'); if(button) button.disabled=true;
@@ -2036,6 +2053,7 @@ async function scanNationalWinterAlerts(force=false){
       return bv-av || b.priority-a.priority;
     });
     winterAlertCandidates=picks;
+    try{ sessionStorage.setItem(WINTER_SCAN_CACHE_KEY,JSON.stringify({ts:Date.now(),candidates:picks})); }catch(e){}
     renderWinterBoard(picks,'');
   }catch(e){
     if(!winterAlertCandidates.length) renderWinterBoard([],'NWS snowfall alert feed unavailable.');
@@ -3081,24 +3099,7 @@ function renderMemberHeatmap(){
 
   body.innerHTML=detHtml+ensHtml;
 
-  body.querySelectorAll('.mbr-row').forEach(tr=>{
-    const activate=()=>{
-      const k=tr.dataset.mkey;
-      S.memberSelKey=k;
-      const r=rowMap.get(k);
-      renderMemberInspector(r);
-    };
-    tr.addEventListener('mouseenter',activate);
-    tr.addEventListener('focus',activate);
-    tr.addEventListener('click',()=>{
-      activate();
-      body.querySelectorAll('.mbr-row').forEach(elRow=>elRow.classList.remove('ring-2','ring-inset','ring-slate-900'));
-      tr.classList.add('ring-2','ring-inset','ring-slate-900');
-    });
-    tr.addEventListener('keydown',e=>{
-      if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tr.click(); }
-    });
-  });
+  /* Row interaction handled by delegated listeners on #member-heat-body */
 
   const activeRow=(S.memberSelKey && rowMap.get(S.memberSelKey)) || allRows[0] || null;
   renderMemberInspector(activeRow);
@@ -3436,8 +3437,7 @@ function renderSnowEvolution(){
   };
   if(el('snow-evolution-note')) el('snow-evolution-note').textContent=captionMap[S.evoMode];
 
-  if(S.charts.snowEvolutionChart) S.charts.snowEvolutionChart.destroy();
-  S.charts.snowEvolutionChart=new Chart(canvas,{
+  upsertChart('snowEvolutionChart',canvas,{
     data:{ labels, datasets },
     options:{
       responsive:true,
@@ -3705,29 +3705,8 @@ function renderHourly(){
   });
   if(markers) markers.innerHTML=dayTicks.join('');
 
-  ribbon.querySelectorAll('.hr-rib-cell').forEach(cell=>{
-    const idx=Number(cell.dataset.hrIdx);
-    const preview=()=>{
-      if(S.hrPinnedIdx===null){
-        S.hrHoverIdx=idx;
-        updateHrInspectorReadout(idx);
-      }
-    };
-    cell.addEventListener('mouseenter',preview);
-    cell.addEventListener('focus',preview);
-    cell.addEventListener('click',()=>{
-      if(S.hrPinnedIdx===idx){
-        S.hrPinnedIdx=null;
-        S.hrHoverIdx=idx;
-      } else {
-        S.hrPinnedIdx=idx;
-        S.hrHoverIdx=idx;
-      }
-      updateHrInspectorReadout(idx);
-    });
-  });
+  /* Cell interaction handled by delegated listeners on #unified-storm-ribbon */
 
-  if(S.charts.hourlyRateChart) S.charts.hourlyRateChart.destroy();
   const ctx=el('hourlyRateChart');
 
   let datasets=[], scales={};
@@ -3776,7 +3755,7 @@ function renderHourly(){
     };
   }
 
-  S.charts.hourlyRateChart=new Chart(ctx,{
+  upsertChart('hourlyRateChart',ctx,{
     data:{ labels:h.labels, datasets },
     plugins:[hrChartOverlayPlugin],
     options:{
@@ -4120,7 +4099,7 @@ function syncControls(){
   el('sel-threshold').value=String(S.threshold);
   MODELS.forEach(m=>{
     const b=el('btn-m-'+m.key);
-    b.className='inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md border '+(S.visible[m.key]?'bg-white text-slate-900 border-slate-300 shadow-2xs':'bg-slate-100 text-slate-500 border-transparent opacity-60');
+    b.className='inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md border '+(S.visible[m.key]?'bg-white text-slate-900 border-slate-300 shadow-sm':'bg-slate-100 text-slate-500 border-transparent opacity-60');
   });
   const favBtn=el('btn-fav-toggle');
   if(favBtn){
@@ -4135,6 +4114,120 @@ function syncControls(){
     staleBadge.classList.toggle('hidden', !isStale);
   }
   syncUrlState();
+  saveUiPrefs();
+}
+const UI_PREFS_KEY='snow_ui_prefs_v1';
+function saveUiPrefs(){
+  try{
+    localStorage.setItem(UI_PREFS_KEY,JSON.stringify({
+      horizon:S.horizon, ens:S.ens, weightMode:S.weightMode, threshold:S.threshold,
+      visible:S.visible, showSnowpack:S.showSnowpack, evoMode:S.evoMode,
+      hrChartMode:S.hrChartMode, memberSort:S.memberSort, memberFilter:S.memberFilter,
+      memberDensity:S.memberDensity
+    }));
+  }catch(e){}
+}
+function restoreUiPrefs(){
+  try{
+    const p=JSON.parse(localStorage.getItem(UI_PREFS_KEY)||'null');
+    if(!p || typeof p!=='object') return;
+    if([3,5,7,10,15].includes(p.horizon)) S.horizon=p.horizon;
+    if(['blended','eps','gefs'].includes(p.ens)) S.ens=p.ens;
+    if(['equal','pool'].includes(p.weightMode)) S.weightMode=p.weightMode;
+    if(typeof p.threshold==='number' && Number.isFinite(p.threshold)) S.threshold=p.threshold;
+    if(p.visible && typeof p.visible==='object') Object.assign(S.visible,p.visible);
+    if(typeof p.showSnowpack==='boolean') S.showSnowpack=p.showSnowpack;
+    if(['combined','plume','balance'].includes(p.evoMode)) S.evoMode=p.evoMode;
+    if(['snow','thermal','models'].includes(p.hrChartMode)) S.hrChartMode=p.hrChartMode;
+    if(['total','peak','id'].includes(p.memberSort)) S.memberSort=p.memberSort;
+    if(['all','snow'].includes(p.memberFilter)) S.memberFilter=p.memberFilter;
+    if(['compact','expanded'].includes(p.memberDensity)) S.memberDensity=p.memberDensity;
+  }catch(e){}
+}
+function upsertChart(key, canvas, config){
+  if(!canvas) return null;
+  const existing=S.charts[key];
+  if(existing && existing.canvas===canvas){
+    existing.data.labels=config.data.labels;
+    existing.data.datasets=config.data.datasets;
+    existing.options.scales=config.options.scales;
+    if(config.options.plugins) existing.options.plugins=config.options.plugins;
+    existing.update('none');
+    return existing;
+  }
+  if(existing) existing.destroy();
+  S.charts[key]=new Chart(canvas,config);
+  return S.charts[key];
+}
+function bindDelegatedGrids(){
+  const heatBody=el('member-heat-body');
+  if(heatBody && heatBody.dataset.bound!=='1'){
+    heatBody.dataset.bound='1';
+    const findRow=target=>{
+      const tr=target.closest('.mbr-row');
+      if(!tr) return null;
+      return S.memberRowsCache.find(r=>r.key===tr.dataset.mkey)||null;
+    };
+    heatBody.addEventListener('mouseover',e=>{
+      const r=findRow(e.target);
+      if(r){ S.memberSelKey=r.key; renderMemberInspector(r); }
+    });
+    heatBody.addEventListener('focusin',e=>{
+      const r=findRow(e.target);
+      if(r){ S.memberSelKey=r.key; renderMemberInspector(r); }
+    });
+    heatBody.addEventListener('click',e=>{
+      const tr=e.target.closest('.mbr-row');
+      if(!tr) return;
+      const r=S.memberRowsCache.find(row=>row.key===tr.dataset.mkey);
+      if(!r) return;
+      S.memberSelKey=r.key;
+      renderMemberInspector(r);
+      heatBody.querySelectorAll('.mbr-row').forEach(elRow=>elRow.classList.remove('ring-2','ring-inset','ring-slate-900'));
+      tr.classList.add('ring-2','ring-inset','ring-slate-900');
+    });
+    heatBody.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){
+        const tr=e.target.closest('.mbr-row');
+        if(tr){ e.preventDefault(); tr.click(); }
+      }
+    });
+  }
+  const ribbon=el('unified-storm-ribbon');
+  if(ribbon && ribbon.dataset.bound!=='1'){
+    ribbon.dataset.bound='1';
+    ribbon.addEventListener('mouseover',e=>{
+      const cell=e.target.closest('.hr-rib-cell');
+      if(cell && S.hrPinnedIdx===null){
+        S.hrHoverIdx=Number(cell.dataset.hrIdx);
+        updateHrInspectorReadout(S.hrHoverIdx);
+      }
+    });
+    ribbon.addEventListener('focusin',e=>{
+      const cell=e.target.closest('.hr-rib-cell');
+      if(cell && S.hrPinnedIdx===null){
+        S.hrHoverIdx=Number(cell.dataset.hrIdx);
+        updateHrInspectorReadout(S.hrHoverIdx);
+      }
+    });
+    ribbon.addEventListener('click',e=>{
+      const cell=e.target.closest('.hr-rib-cell');
+      if(!cell) return;
+      const idx=Number(cell.dataset.hrIdx);
+      S.hrPinnedIdx=S.hrPinnedIdx===idx?null:idx;
+      S.hrHoverIdx=idx;
+      updateHrInspectorReadout(idx);
+    });
+  }
+}
+let _renderRaf=false;
+function scheduleRender(){
+  if(_renderRaf) return;
+  _renderRaf=true;
+  requestAnimationFrame(()=>{
+    _renderRaf=false;
+    renderAll();
+  });
 }
 function renderAll(){
   if(!S.det) return;
@@ -4551,6 +4644,7 @@ function wire(){
   });
 
   bindMeteogram();
+  bindDelegatedGrids();
   let resizeT=null;
   window.addEventListener('resize',()=>{
     if(resizeT) clearTimeout(resizeT);
@@ -4563,6 +4657,7 @@ function wire(){
 
 /* ============================ BOOT ============================ */
 restoreSelectedLocation();
+restoreUiPrefs();
 S.cacheKey=locationCacheKey();
 updateSiteLabels();
 el('location-query').value=SITE.name;
