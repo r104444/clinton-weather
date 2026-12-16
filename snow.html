@@ -50,6 +50,7 @@ tailwind.config = {
     section { break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
   }
 </style>
+<script src="./wx-shared.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
 
@@ -1322,6 +1323,7 @@ function openForecastDB(){
 }
 
 async function idbGetRecord(key){
+  if(window.WxSharedCacheHealth) return window.WxSharedCacheHealth.getRecord(key);
   if(MEM_WX_CACHE.has(key)) return MEM_WX_CACHE.get(key);
   const db = await openForecastDB();
   if(!db) return null;
@@ -1363,6 +1365,7 @@ async function idbPruneOldRecords(db){
 async function idbPutRecord(key, valueObj){
   const record = Object.assign({}, valueObj, { key, updatedAt: Date.now() });
   MEM_WX_CACHE.set(key, record);
+  if(window.WxSharedCacheHealth) return window.WxSharedCacheHealth.putRecord(key, record, 'snow_');
   const db = await openForecastDB();
   if(!db) return false;
   return new Promise(resolve => {
@@ -1432,7 +1435,13 @@ function readCompactLocalCache(key){
   for(const store of [() => localStorage, () => sessionStorage]){
     try{
       const raw = store().getItem(key);
-      if(raw) return JSON.parse(raw);
+      if(raw) {
+        try { return JSON.parse(raw); }
+        catch(parseError) {
+          try { store().removeItem(key); } catch (_) {}
+          if(window.WxSharedCacheHealth) window.WxSharedCacheHealth.log('compact-cache-corrupt-record-removed', { key });
+        }
+      }
     }catch(e){}
   }
   return null;
