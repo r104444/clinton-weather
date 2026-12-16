@@ -671,7 +671,10 @@ const S = {
   memberSort:'total', memberFilter:'all', memberDensity:'compact', memberSelKey:null, memberRowsCache:[],
   wlFilter:'all', wlExpanded:false,
   busy:false, gen:0, lastFetch:null, cycleSig:null, hourlyCollapsed:false,
-  det:null, ensRaw:{ eps:null, gefs:null, blended:null }, staleEns:{ eps:false, gefs:false },
+  det:null, detTs:null,
+  ensRaw:{ eps:null, gefs:null, blended:null },
+  ensTs:{ eps:null, gefs:null },
+  staleEns:{ eps:false, gefs:false },
   obs:null, alerts:[], nwsSnowByDate:new Map(), meta:{},
   view:null, hover:null, pinnedDay:null, geo:null, geoQuery:'', geoActive:0, meteoGeo:null, hourlyData:null, charts:{}, cacheKey:'snow_v5_42.417_-71.683'
 };
@@ -1037,13 +1040,31 @@ function snowColor(inches){
 }
 
 /* ============================ NETWORK ============================ */
-async function getJSON(url, opts, ms){
-  const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(), ms||18000);
-  try{
-    const r=await fetch(url, Object.assign({}, opts||{}, { signal:ctrl.signal }));
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    return await r.json();
-  } finally { clearTimeout(t); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function getJSON(url, opts, ms, retries = 2){
+  for(let attempt = 0; attempt <= retries; attempt++){
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms || 18000);
+    try{
+      const r = await fetch(url, Object.assign({}, opts || {}, { signal: ctrl.signal }));
+      if((r.status === 429 || r.status === 502 || r.status === 503 || r.status === 504) && attempt < retries){
+        const retryAfter = Number(r.headers.get('Retry-After'));
+        const delay = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 5000)
+          : (700 * Math.pow(2, attempt) + Math.round(Math.random() * 350));
+        await sleep(delay);
+        continue;
+      }
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch(err){
+      if(attempt >= retries || (err && err.name === 'AbortError' && attempt >= 1)) throw err;
+      await sleep(500 * (attempt + 1) + Math.round(Math.random() * 250));
+    } finally {
+      clearTimeout(t);
+    }
+  }
 }
 function urls(){
   const tz=encodeURIComponent(SITE.tz);
@@ -4108,10 +4129,18 @@ function syncControls(){
     favBtn.setAttribute('aria-pressed', fav?'true':'false');
     favBtn.className='px-1.5 py-0.5 rounded-md border text-sm leading-none '+(fav?'border-amber-300 bg-amber-50 text-amber-500':'border-slate-200 bg-slate-50 text-slate-400 hover:text-amber-500');
   }
-  const staleBadge=el('stale-ens-badge');
+  const staleBadge = el('stale-ens-badge');
   if(staleBadge){
-    const isStale=(S.ens==='eps'&&S.staleEns.eps)||(S.ens==='gefs'&&S.staleEns.gefs)||(S.ens==='blended'&&(S.staleEns.eps||S.staleEns.gefs));
+    const epsStale = (S.ens === 'eps' || S.ens === 'blended') && S.staleEns.eps && S.ensRaw.eps;
+    const gefsStale = (S.ens === 'gefs' || S.ens === 'blended') && S.staleEns.gefs && S.ensRaw.gefs;
+    const isStale = !!(epsStale || gefsStale);
     staleBadge.classList.toggle('hidden', !isStale);
+    if(isStale){
+      const parts = [];
+      if(epsStale) parts.push(`EPS ${formatCacheAge(S.ensTs.eps)}`);
+      if(gefsStale) parts.push(`GEFS ${formatCacheAge(S.ensTs.gefs)}`);
+      staleBadge.textContent = `Cached ${parts.join(' · ')}`;
+    }
   }
   syncUrlState();
   saveUiPrefs();
@@ -4245,20 +4274,151 @@ function renderAll(){
   renderTrend();
 }
 
-/* ============================ DATA LOADING ============================ */
-function saveCache(){
-  try{ localStorage.setItem(S.cacheKey, JSON.stringify({ ts:Date.now(), det:S.det, eps:S.ensRaw.eps, gefs:S.ensRaw.gefs })); }catch(e){}
+/* ============================ DATA LOADING & RESILIENT CACHE ============================ */
+const MEM_WX_CACHE = new Map();
+const MAX_CACHED_TOWNS = 10;
+
+function formatCacheAge(ts){
+  if(!ts || !Number.isFinite(ts)) return 'cached';
+  const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if(mins < 1) return 'just now';
+  if(mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if(hrs < 24) return rem ? `${hrs}h ${rem}m ago` : `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
 }
+
+function pruneOldWxCaches(storage){
+  try{
+    const entries = [];
+    for(let i = 0; i < storage.length; i++){
+      const k = storage.key(i);
+      if(k && k.startsWith('snow_v5_') && k !== S.cacheKey){
+        let ts = 0;
+        try{ ts = JSON.parse(storage.getItem(k) || '{}').ts || 0; }catch(e){}
+        entries.push({ k, ts });
+      }
+    }
+    entries.sort((a, b) => a.ts - b.ts);
+    const removeCount = Math.max(1, entries.length - MAX_CACHED_TOWNS + 2);
+    entries.slice(0, removeCount).forEach(item => storage.removeItem(item.k));
+  }catch(e){}
+}
+
+function writeWindowNameCache(key, serialized){
+  try{
+    let bag = {};
+    if(window.name && window.name.startsWith('__WX_CACHE__:')){
+      bag = JSON.parse(window.name.slice('__WX_CACHE__:'.length)) || {};
+    }
+    bag[key] = serialized;
+    const keys = Object.keys(bag);
+    if(keys.length > 3) delete bag[keys[0]];
+    window.name = '__WX_CACHE__:' + JSON.stringify(bag);
+  }catch(e){}
+}
+
+function readWindowNameCache(key){
+  try{
+    if(window.name && window.name.startsWith('__WX_CACHE__:')){
+      const bag = JSON.parse(window.name.slice('__WX_CACHE__:'.length)) || {};
+      return bag[key] || null;
+    }
+  }catch(e){}
+  return null;
+}
+
+function writeTieredCache(key, payloadObj){
+  const serialized = JSON.stringify(payloadObj);
+  MEM_WX_CACHE.set(key, serialized);
+
+  // Tier 1: localStorage (with LRU pruning on QuotaExceededError)
+  try{
+    localStorage.setItem(key, serialized);
+    return;
+  }catch(e){
+    try{
+      pruneOldWxCaches(localStorage);
+      localStorage.setItem(key, serialized);
+      return;
+    }catch(e2){}
+  }
+
+  // Tier 2: sessionStorage (works in many sandboxed iframes where localStorage is blocked)
+  try{
+    sessionStorage.setItem(key, serialized);
+    return;
+  }catch(e){
+    try{
+      pruneOldWxCaches(sessionStorage);
+      sessionStorage.setItem(key, serialized);
+      return;
+    }catch(e2){}
+  }
+
+  // Tier 3: window.name (survives same-tab reloads even when web storage is disabled)
+  writeWindowNameCache(key, serialized);
+}
+
+function readTieredCache(key){
+  if(MEM_WX_CACHE.has(key)) return MEM_WX_CACHE.get(key);
+  for(const store of [() => localStorage, () => sessionStorage]){
+    try{
+      const raw = store().getItem(key);
+      if(raw){
+        MEM_WX_CACHE.set(key, raw);
+        return raw;
+      }
+    }catch(e){}
+  }
+  const winRaw = readWindowNameCache(key);
+  if(winRaw){
+    MEM_WX_CACHE.set(key, winRaw);
+    return winRaw;
+  }
+  return null;
+}
+
+function saveCache(){
+  const now = Date.now();
+  const payload = {
+    v: 2,
+    ts: now,
+    detTs: S.detTs || now,
+    epsTs: S.ensTs.eps || null,
+    gefsTs: S.ensTs.gefs || null,
+    det: S.det,
+    eps: S.ensRaw.eps,
+    gefs: S.ensRaw.gefs
+  };
+  writeTieredCache(S.cacheKey, payload);
+}
+
 function loadCache(){
   try{
-    const raw=localStorage.getItem(S.cacheKey); if(!raw) return false;
-    const c=JSON.parse(raw); if(!c || !c.det) return false;
-    S.det=c.det; S.ensRaw.eps=c.eps; S.ensRaw.gefs=c.gefs;
-    S.ensRaw.blended=combineEns(c.eps,c.gefs);
-    if(c.ts) S.lastFetch=new Date(c.ts);
+    const raw = readTieredCache(S.cacheKey);
+    if(!raw) return false;
+    const c = JSON.parse(raw);
+    if(!c || !c.det || !c.det.daily || !Array.isArray(c.det.daily.time)) return false;
+
+    S.det = c.det;
+    S.detTs = c.detTs || c.ts || Date.now();
+    S.ensRaw.eps = c.eps || null;
+    S.ensRaw.gefs = c.gefs || null;
+    S.ensTs = {
+      eps: c.eps ? (c.epsTs || c.ts || null) : null,
+      gefs: c.gefs ? (c.gefsTs || c.ts || null) : null
+    };
+    S.staleEns = { eps: !!S.ensRaw.eps, gefs: !!S.ensRaw.gefs };
+    S.ensRaw.blended = combineEns(S.ensRaw.eps, S.ensRaw.gefs);
+    if(c.ts) S.lastFetch = new Date(c.ts);
     return true;
-  }catch(e){ return false; }
+  }catch(e){
+    return false;
+  }
 }
+
 function mergeRrfs(det, rrfs){
   if(!rrfs || !det) return;
   if(rrfs.daily){
@@ -4278,14 +4438,20 @@ function mergeRrfs(det, rrfs){
     });
   }
 }
-function mergeEnsembleCache(prev, fresh){
-  if(!fresh) return { data:prev, usedCache:!!prev };
-  if(!prev || !Array.isArray(prev.dates)) return { data:fresh, usedCache:false };
-  const byDate=new Map(prev.dates.map((dt,i)=>[dt,i]));
+
+function mergeEnsembleCache(prev, prevTs, fresh){
+  if(!fresh){
+    return { data: prev || null, ts: prev ? prevTs : null, usedCache: !!prev };
+  }
+  const now = Date.now();
+  if(!prev || !Array.isArray(prev.dates)){
+    return { data: fresh, ts: now, usedCache: false };
+  }
+  const byDate = new Map(prev.dates.map((dt, i) => [dt, i]));
   const sameMembers = prev.memberCount === fresh.memberCount;
-  let usedCache=false;
-  fresh.dates.forEach((dt,i)=>{
-    const validCount = fresh.snowIn[i].filter(v=>v!==null && Number.isFinite(v)).length;
+  let usedCache = false;
+  fresh.dates.forEach((dt, i) => {
+    const validCount = fresh.snowIn[i].filter(v => v !== null && Number.isFinite(v)).length;
     if(validCount === 0 && sameMembers && byDate.has(dt)){
       const pi = byDate.get(dt);
       fresh.snowIn[i] = prev.snowIn[pi].slice();
@@ -4293,96 +4459,120 @@ function mergeEnsembleCache(prev, fresh){
       if(fresh.tMax && prev.tMax) fresh.tMax[i] = prev.tMax[pi].slice();
       if(fresh.tMin && prev.tMin) fresh.tMin[i] = prev.tMin[pi].slice();
       fresh.rainIn[i] = prev.rainIn[pi].slice();
-      usedCache=true;
+      usedCache = true;
     }
   });
-  return { data:fresh, usedCache };
+  return { data: fresh, ts: usedCache ? (prevTs || now) : now, usedCache };
 }
 
 async function loadAll(){
   if(S.busy) return;
-  S.busy=true; const gen=++S.gen;
-  const hadData=!!S.det;
+  S.busy = true;
+  const gen = ++S.gen;
+
+  // Hydrate from persistent cache before fetching so refreshes and cold boots never wipe live charts
+  if(!S.det && loadCache()){
+    el('skeleton').classList.add('hidden');
+    el('app').classList.remove('hidden');
+    renderAll();
+  }
+  const hadData = !!S.det;
+
   el('refresh-icon').classList.add('animate-spin');
   el('error-box').classList.add('hidden');
-  setFresh('ok','Updating…');
+  setFresh('ok', 'Updating…');
 
-  const u=urls();
-  const detPromise=(async()=>{
+  const u = urls();
+  const detPromise = (async () => {
     try{ return await getJSON(u.det); }
     catch(e){ return await getJSON(u.detFallback); }
   })();
-  const rrfs84Promise=fetchRrfs84().catch(()=>null);
-  const epsPromise=getJSON(u.eps).then(j=>parseEns(j,'eps',15)).catch(()=>null);
-  const gefsPromise=getJSON(u.gefs).then(j=>parseEns(j,'gefs',10)).catch(()=>null);
-  const metaPromise=fetchRuns(gen);
+  const rrfs84Promise = fetchRrfs84().catch(() => null);
+
+  // Stagger ensemble & meta requests slightly so /v1/ensemble avoids Open-Meteo 429 rate limits
+  const epsPromise = sleep(180).then(() => getJSON(u.eps)).then(j => parseEns(j, 'eps', 15)).catch(() => null);
+  const gefsPromise = sleep(380).then(() => getJSON(u.gefs)).then(j => parseEns(j, 'gefs', 10)).catch(() => null);
+  const metaPromise = sleep(260).then(() => fetchRuns(gen));
 
   fetchObs(gen);
   fetchAlerts(gen);
 
   try{
-    const [det, rrfs84, epsFresh, gefsFresh, meta] = await Promise.all([detPromise, rrfs84Promise, epsPromise, gefsPromise, metaPromise]);
-    if(gen!==S.gen) return;
+    const [det, rrfs84, epsFresh, gefsFresh, meta] = await Promise.all([
+      detPromise, rrfs84Promise, epsPromise, gefsPromise, metaPromise
+    ]);
+    if(gen !== S.gen) return;
     if(!det || !det.daily || !det.daily.time) throw new Error('Deterministic forecast missing.');
+
     mergeRrfs(det, rrfs84);
-    S.det=det;
-    S.cycleSig=cycleSignature(meta);
+    S.det = det;
+    S.detTs = Date.now();
+    S.cycleSig = cycleSignature(meta);
 
-    const epsMerged=mergeEnsembleCache(S.ensRaw.eps, epsFresh);
-    const gefsMerged=mergeEnsembleCache(S.ensRaw.gefs, gefsFresh);
-    S.ensRaw.eps=epsMerged.data;
-    S.ensRaw.gefs=gefsMerged.data;
-    S.staleEns={ eps:epsMerged.usedCache, gefs:gefsMerged.usedCache };
+    // Never overwrite existing S.ensRaw.eps / S.ensRaw.gefs with null if an ensemble request fails
+    const epsMerged = mergeEnsembleCache(S.ensRaw.eps, S.ensTs.eps, epsFresh);
+    const gefsMerged = mergeEnsembleCache(S.ensRaw.gefs, S.ensTs.gefs, gefsFresh);
 
-    S.ensRaw.blended=combineEns(S.ensRaw.eps,S.ensRaw.gefs);
-    if(S.ens==='blended' && !S.ensRaw.blended){ if(S.ensRaw.eps) S.ens='eps'; else if(S.ensRaw.gefs) S.ens='gefs'; }
-    if(S.ens==='eps' && !S.ensRaw.eps && S.ensRaw.gefs) S.ens='gefs';
-    if(S.ens==='gefs' && !S.ensRaw.gefs && S.ensRaw.eps) S.ens='eps';
+    S.ensRaw.eps = epsMerged.data;
+    S.ensRaw.gefs = gefsMerged.data;
+    S.ensTs = { eps: epsMerged.ts, gefs: gefsMerged.ts };
+    S.staleEns = { eps: epsMerged.usedCache, gefs: gefsMerged.usedCache };
 
-    S.lastFetch=new Date();
+    S.ensRaw.blended = combineEns(S.ensRaw.eps, S.ensRaw.gefs);
+    if(S.ens === 'blended' && !S.ensRaw.blended){
+      if(S.ensRaw.eps) S.ens = 'eps';
+      else if(S.ensRaw.gefs) S.ens = 'gefs';
+    }
+    if(S.ens === 'eps' && !S.ensRaw.eps && S.ensRaw.gefs) S.ens = 'gefs';
+    if(S.ens === 'gefs' && !S.ensRaw.gefs && S.ensRaw.eps) S.ens = 'eps';
+
+    S.lastFetch = new Date();
     saveCache();
     el('skeleton').classList.add('hidden');
     el('app').classList.remove('hidden');
 
-    const warnings=[];
+    const warnings = [];
     if(!S.ensRaw.eps) warnings.push('ECMWF EPS unavailable');
+    else if(S.staleEns.eps) warnings.push(`cached ECMWF EPS (${formatCacheAge(S.ensTs.eps)})`);
+
     if(!S.ensRaw.gefs) warnings.push('NOAA GEFS unavailable');
-    if(S.staleEns.eps) warnings.push('EPS using cached members for missing days');
-    if(S.staleEns.gefs) warnings.push('GEFS using cached members for missing days');
+    else if(S.staleEns.gefs) warnings.push(`cached GEFS (${formatCacheAge(S.ensTs.gefs)})`);
 
     if(!S.ensRaw.eps && !S.ensRaw.gefs){
       setFresh('partial');
-      banner('Ensemble feeds failed to load; showing deterministic guidance only.','warn');
+      banner('Ensemble feeds failed to load; showing deterministic guidance only.', 'warn');
     } else if(warnings.length){
       setFresh('partial');
-      banner(warnings.join(' · ') + '.','warn');
+      banner(`Using ${warnings.join(' · ')}.`, 'warn');
     } else {
       setFresh('ok');
     }
+
     renderAll();
     if(!winterScanTimer){
-      winterScanTimer=setTimeout(()=>scanNationalWinterAlerts(),350);
+      winterScanTimer = setTimeout(() => scanNationalWinterAlerts(), 350);
     }
   }catch(e){
-    if(gen!==S.gen) return;
+    if(gen !== S.gen) return;
     if(hadData || loadCache()){
       el('skeleton').classList.add('hidden');
       el('app').classList.remove('hidden');
       setFresh('warn');
-      banner('Live refresh failed — showing cached forecast.','warn');
+      const ageStr = formatCacheAge(S.detTs);
+      banner(`Live refresh failed — showing cached forecast (${ageStr}).`, 'warn');
       renderAll();
       if(!winterScanTimer){
-        winterScanTimer=setTimeout(()=>scanNationalWinterAlerts(),350);
+        winterScanTimer = setTimeout(() => scanNationalWinterAlerts(), 350);
       }
     } else {
       el('skeleton').classList.add('hidden');
-      el('error-msg').textContent=(e && e.message) ? e.message : 'Unable to reach Open-Meteo.';
+      el('error-msg').textContent = (e && e.message) ? e.message : 'Unable to reach Open-Meteo.';
       el('error-box').classList.remove('hidden');
       setFresh('err');
     }
   } finally {
-    if(gen===S.gen){
-      S.busy=false;
+    if(gen === S.gen){
+      S.busy = false;
       el('refresh-icon').classList.remove('animate-spin');
     }
   }
@@ -4458,15 +4648,26 @@ function selectLocation(g){
   if(lat===null || lon===null) return;
   const label=locationDisplay(g);
   Object.assign(SITE,{ name:label, lat, lon, tz:isValidTimeZone(g.timezone)?g.timezone:'UTC', countryCode:(g.country_code||'').toUpperCase(), country:g.country||'', admin1:g.admin1||'', station:null, stationName:'Nearby NWS station' });
-  S.cacheKey=locationCacheKey();
-  S.det=null; S.ensRaw={ eps:null, gefs:null, blended:null }; S.staleEns={ eps:false, gefs:false };
-  S.obs=null; S.alerts=[]; S.nwsSnowByDate=new Map(); S.view=null; S.hover=null; S.pinnedDay=null; S.hrPinnedIdx=null; S.hrHoverIdx=null;
-  S.expandedBoardDays=new Set();
-  el('location-query').value=label;
+  S.cacheKey = locationCacheKey();
+  S.det = null; S.detTs = null;
+  S.ensRaw = { eps: null, gefs: null, blended: null };
+  S.ensTs = { eps: null, gefs: null };
+  S.staleEns = { eps: false, gefs: false };
+  S.obs = null; S.alerts = []; S.nwsSnowByDate = new Map();
+  S.view = null; S.hover = null; S.pinnedDay = null; S.hrPinnedIdx = null; S.hrHoverIdx = null;
+  S.expandedBoardDays = new Set();
+  el('location-query').value = label;
   hideLocResults(); showLocStatus('');
   updateSiteLabels(); saveSelectedLocation();
-  el('app').classList.add('hidden');
-  el('skeleton').classList.remove('hidden');
+
+  if(loadCache()){
+    el('skeleton').classList.add('hidden');
+    el('app').classList.remove('hidden');
+    renderAll();
+  } else {
+    el('app').classList.add('hidden');
+    el('skeleton').classList.remove('hidden');
+  }
   loadAll();
 }
 async function geocodeSearch(raw, autoPick){
@@ -4658,10 +4859,15 @@ function wire(){
 /* ============================ BOOT ============================ */
 restoreSelectedLocation();
 restoreUiPrefs();
-S.cacheKey=locationCacheKey();
+S.cacheKey = locationCacheKey();
 updateSiteLabels();
-el('location-query').value=SITE.name;
+el('location-query').value = SITE.name;
 wire();
+if(loadCache()){
+  el('skeleton').classList.add('hidden');
+  el('app').classList.remove('hidden');
+  renderAll();
+}
 loadAll();
 </script>
 </body>
