@@ -45,16 +45,25 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xl leading-none">❄️</span>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Clinton, MA</h1>
+          <h1 id="site-title" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Clinton, MA</h1>
           <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800">Snow &amp; Storm Tracker</span>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
             <span id="fetch-dot" class="h-2 w-2 rounded-full bg-slate-400"></span><span id="fetch-stamp">Fetching cycles…</span>
           </span>
         </div>
-        <p class="text-xs text-slate-600 mt-0.5">ECMWF EPS (51) + NOAA GEFS (31) snow plumes · Deterministic IFS / GFS / RRFS 3km · 42.4168° N, 71.6828° W · inches</p>
+        <p class="text-xs text-slate-600 mt-0.5">ECMWF EPS (51) + NOAA GEFS (31) snow plumes · Deterministic IFS / GFS / RRFS CONUS (where available) · <span id="site-coords">42.4168° N, 71.6828° W</span> · inches</p>
         <div id="run-line" class="flex items-center gap-x-3 mt-1 text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-x-auto wx-scroll pb-0.5"><span class="text-slate-400">Loading model runs…</span></div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <div class="relative">
+          <form id="location-form" class="flex items-center gap-1.5" role="search" aria-label="Change forecast location">
+            <label class="sr-only" for="location-query">Town or ZIP code</label>
+            <input id="location-query" type="search" value="Clinton, MA" autocomplete="off" spellcheck="false" placeholder="Town or ZIP code" class="w-36 sm:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-500" />
+            <button id="location-submit" type="submit" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold">Find</button>
+          </form>
+          <div id="location-results" class="hidden absolute right-0 top-full mt-1 w-80 max-w-[90vw] max-h-72 overflow-y-auto wx-scroll rounded-xl border border-slate-200 bg-white shadow-xl z-50" role="listbox" aria-label="Location search results"></div>
+          <div id="location-status" class="hidden absolute right-0 top-full mt-1 text-[11px] text-slate-500 whitespace-nowrap"></div>
+        </div>
         <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Forecast horizon">
           <button id="btn-h-7" data-horizon="7" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">7-Day</button>
           <button id="btn-h-10" data-horizon="10" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white">10-Day</button>
@@ -130,7 +139,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <div class="relative flex flex-col lg:flex-row gap-6 lg:gap-8">
         <div class="lg:w-64 shrink-0">
           <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-            <span id="obs-dot" class="h-2 w-2 rounded-full bg-emerald-500"></span><span>Current · KFIT</span>
+            <span id="obs-dot" class="h-2 w-2 rounded-full bg-emerald-500"></span><span id="obs-source-label">Current · Nearby station</span>
           </div>
           <div id="obs-temp" class="text-6xl font-extrabold tracking-tight text-slate-900 tabular-nums mt-0.5">--°F</div>
           <div id="obs-cond" class="text-sm font-semibold text-slate-800 mt-1">Loading observation…</div>
@@ -310,7 +319,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
     <footer class="text-center text-xs text-slate-500 pb-6">
       Data: <a class="underline hover:text-slate-700" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC-BY 4.0) ·
       <a class="underline hover:text-slate-700" href="https://www.ecmwf.int/" target="_blank" rel="noopener">ECMWF</a> ·
-      <a class="underline hover:text-slate-700" href="https://www.weather.gov/" target="_blank" rel="noopener">NWS</a> KFIT observations · Clinton, MA
+      <a class="underline hover:text-slate-700" href="https://www.weather.gov/" target="_blank" rel="noopener">NWS</a> <span id="nws-footer-label">nearby observations</span> · <span id="site-footer-name">Clinton, MA</span>
     </footer>
   </div>
 </main>
@@ -318,7 +327,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 <script>
 'use strict';
 /* ============================ CONFIG / STATE ============================ */
-const SITE = { name:'Clinton, MA', lat:42.4168, lon:-71.6828, tz:'America/New_York', station:'KFIT', stationName:'Fitchburg Municipal Airport' };
+const SITE = { name:'Clinton, MA', lat:42.4168, lon:-71.6828, tz:'America/New_York', station:null, stationName:'Nearby NWS station', countryCode:'US', country:'United States', admin1:'Massachusetts' };
 const MODELS = [
   { key:'ecmwf', id:'ecmwf_ifs025', label:'ECMWF', color:'#0284c7', dot:'bg-sky-600' },
   { key:'gfs',   id:'gfs_global',   label:'GFS',   color:'#f59e0b', dot:'bg-amber-500' },
@@ -335,11 +344,45 @@ const S = {
   visible:{ ecmwf:true, gfs:true, rrfs:true },
   busy:false, gen:0, lastFetch:null, cycleSig:null, hourlyCollapsed:false,
   det:null, ensRaw:{ eps:null, gefs:null, blended:null }, obs:null, alerts:[], meta:{},
-  view:null, hover:null, geo:null, charts:{}, cacheKey:'clinton_snow_v2'
+  view:null, hover:null, geo:null, charts:{}, cacheKey:'snow_v3_42.417_-71.683'
 };
 
 /* ============================ SMALL UTILITIES ============================ */
 const el = id => document.getElementById(id);
+const US_STATE_CODES = {
+  'Alabama':'AL','Alaska':'AK','Arizona':'AZ','Arkansas':'AR','California':'CA','Colorado':'CO','Connecticut':'CT','Delaware':'DE','Florida':'FL','Georgia':'GA','Hawaii':'HI','Idaho':'ID','Illinois':'IL','Indiana':'IN','Iowa':'IA','Kansas':'KS','Kentucky':'KY','Louisiana':'LA','Maine':'ME','Maryland':'MD','Massachusetts':'MA','Michigan':'MI','Minnesota':'MN','Mississippi':'MS','Missouri':'MO','Montana':'MT','Nebraska':'NE','Nevada':'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND','Ohio':'OH','Oklahoma':'OK','Oregon':'OR','Pennsylvania':'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD','Tennessee':'TN','Texas':'TX','Utah':'UT','Vermont':'VT','Virginia':'VA','Washington':'WA','West Virginia':'WV','Wisconsin':'WI','Wyoming':'WY','District of Columbia':'DC'
+};
+function locationDisplay(g){
+  const name=g.name||'Selected location';
+  if(g.country_code==='US' && g.admin1) return `${name}, ${US_STATE_CODES[g.admin1]||g.admin1}`;
+  const suffix=g.admin1 || g.country || '';
+  return suffix ? `${name}, ${suffix}` : name;
+}
+function locationCacheKey(){ return `snow_v3_${Number(SITE.lat).toFixed(3)}_${Number(SITE.lon).toFixed(3)}`; }
+function updateSiteLabels(){
+  const lat=`${Math.abs(SITE.lat).toFixed(4)}° ${SITE.lat>=0?'N':'S'}`;
+  const lon=`${Math.abs(SITE.lon).toFixed(4)}° ${SITE.lon>=0?'E':'W'}`;
+  el('site-title').textContent=SITE.name;
+  el('site-coords').textContent=`${lat}, ${lon}`;
+  el('site-footer-name').textContent=SITE.name;
+  el('obs-source-label').textContent=SITE.countryCode==='US'?'Current · Nearby NWS station':'Current · NWS observations unavailable';
+  el('nws-footer-label').textContent=SITE.countryCode==='US'?'nearby observations':'observations U.S.-only';
+  document.title=`${SITE.name} — Snow & Storm Tracker`;
+  const meta=document.querySelector('meta[name="description"]');
+  if(meta) meta.content=`${SITE.name} snow and snowstorm tracker — ensemble snowfall plumes, storm windows, threat index and hourly snow diagnostics.`;
+}
+function saveSelectedLocation(){
+  try{ localStorage.setItem('snow_selected_location_v1',JSON.stringify({name:SITE.name,lat:SITE.lat,lon:SITE.lon,tz:SITE.tz,countryCode:SITE.countryCode,country:SITE.country,admin1:SITE.admin1})); }catch(e){}
+}
+function restoreSelectedLocation(){
+  try{
+    const raw=localStorage.getItem('snow_selected_location_v1');
+    if(!raw) return;
+    const g=JSON.parse(raw);
+    if(!g || !Number.isFinite(Number(g.lat)) || !Number.isFinite(Number(g.lon)) || !g.name) return;
+    Object.assign(SITE,{name:g.name,lat:Number(g.lat),lon:Number(g.lon),tz:g.tz||'UTC',countryCode:g.countryCode||null,country:g.country||'',admin1:g.admin1||'',station:null,stationName:'Nearby NWS station'});
+  }catch(e){}
+}
 const num = v => (v !== null && v !== undefined && Number.isFinite(Number(v))) ? Number(v) : null;
 const cmToDepthIn = cm => cm === null ? null : cm / 2.54;
 const cmToLiquidIn = cm => cm === null ? null : cm / 17.78;
@@ -455,7 +498,11 @@ function urls(){
     gefs:`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&daily=${ENS_VARS}&models=gfs025&forecast_days=10`
   };
 }
+function rrfsAvailableHere(){
+  return SITE.countryCode==='US' && SITE.lat>=24 && SITE.lat<=50 && SITE.lon>=-125 && SITE.lon<=-66;
+}
 async function fetchRrfs84(){
+  if(!rrfsAvailableHere()) return null;
   const t=new Date(); const base=Math.floor(t.getUTCHours()/6)*6;
   let init=Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), base);
   if(Date.now()-init < 4*3600*1000) init -= 6*3600*1000;
@@ -509,9 +556,27 @@ function cycleSignature(meta){
 }
 async function fetchObs(gen){
   try{
-    const j=await getJSON(`https://api.weather.gov/stations/${SITE.station}/observations/latest`,{headers:{Accept:'application/geo+json'}},12000);
+    if(SITE.countryCode && SITE.countryCode!=='US') throw new Error('NWS station observations are available only in the United States.');
+    const headers={headers:{Accept:'application/geo+json'}};
+    const point=await getJSON(`https://api.weather.gov/points/${SITE.lat.toFixed(4)},${SITE.lon.toFixed(4)}`,headers,12000);
     if(gen!==S.gen) return;
-    const p=j && j.properties; if(!p) throw new Error('No observation payload');
+    const stationUrl=point && point.properties && point.properties.observationStations;
+    if(!stationUrl) throw new Error('Nearby NWS observation stations were not found.');
+    const stationData=await getJSON(stationUrl,headers,12000);
+    if(gen!==S.gen) return;
+    const stations=(stationData.features||[]).slice(0,5).map(f=>f.properties||{}).filter(p=>p.stationIdentifier);
+    if(!stations.length) throw new Error('No nearby NWS observation stations are available.');
+    const latest=await Promise.all(stations.map(async st=>{
+      try{
+        const j=await getJSON(`https://api.weather.gov/stations/${encodeURIComponent(st.stationIdentifier)}/observations/latest`,headers,12000);
+        return j && j.properties ? {p:j.properties,station:st}:null;
+      }catch(e){ return null; }
+    }));
+    if(gen!==S.gen) return;
+    const usable=latest.filter(x=>x && x.p && x.p.temperature && num(x.p.temperature.value)!==null)
+      .sort((a,b)=>new Date(b.p.timestamp||0)-new Date(a.p.timestamp||0));
+    if(!usable.length) throw new Error('Nearby stations did not report a usable temperature.');
+    const chosen=usable[0], p=chosen.p, st=chosen.station;
     const tf = prop => { const v=num(prop && prop.value); if(v===null) return null;
       return String((prop&&prop.unitCode)||'').includes('degF') ? r1(v) : r1(v*9/5+32); };
     const wf = prop => { const v=num(prop && prop.value); if(v===null) return null;
@@ -521,15 +586,21 @@ async function fetchObs(gen){
       if(u.includes('km_h-1')) return Math.round(v*0.621371);
       return Math.round(v*2.23694); };
     const tempF=tf(p.temperature), dewF=tf(p.dewpoint);
+    SITE.station=st.stationIdentifier;
+    SITE.stationName=p.stationName || st.name || st.stationIdentifier;
     S.obs={ ok:true, tempF, dewF, rh:(num(p.relativeHumidity&&p.relativeHumidity.value)!==null?Math.round(num(p.relativeHumidity.value)):rhFrom(tempF,dewF)),
       wind:wf(p.windSpeed), gust:wf(p.windGust), dir:num(p.windDirection&&p.windDirection.value),
-      text:p.textDescription||'Observed', time:p.timestamp||null };
-  }catch(e){ if(gen!==S.gen) return; S.obs={ ok:false, error:e.message||'Station unavailable' }; }
+      text:p.textDescription||'Observed', time:p.timestamp||null, station:SITE.station };
+  }catch(e){
+    if(gen!==S.gen) return;
+    S.obs={ ok:false, error:e.message||'Nearby station unavailable' };
+  }
   renderObs();
 }
 async function fetchAlerts(gen){
   const box=el('alerts-box'), chip=el('alert-chip');
   try{
+    if(SITE.countryCode && SITE.countryCode!=='US') throw new Error('NWS alerts cover U.S. locations only.');
     const j=await getJSON(`https://api.weather.gov/alerts/active?point=${SITE.lat},${SITE.lon}`,{headers:{Accept:'application/geo+json'}},12000);
     if(gen!==S.gen) return;
     const feats=(j && j.features) || [];
@@ -537,7 +608,7 @@ async function fetchAlerts(gen){
     box.replaceChildren();
     if(!feats.length){
       chip.className='inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800';
-      chip.textContent='No active NWS alerts for Clinton';
+      chip.textContent=`No active NWS alerts for ${SITE.name}`;
     } else {
       const winter=/winter|snow|ice|blizzard|freeze|frost|cold/i;
       feats.forEach(f=>{
@@ -563,7 +634,7 @@ async function fetchAlerts(gen){
     if(gen!==S.gen) return;
     box.replaceChildren(); S.alerts=[];
     chip.className='inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600';
-    chip.textContent='NWS alerts unavailable';
+    chip.textContent=(SITE.countryCode && SITE.countryCode!=='US')?'NWS alerts are U.S.-only':'NWS alerts unavailable for this location';
   }
   renderHero();
 }
@@ -825,14 +896,14 @@ function renderObs(){
     const dir=cardinal(o.dir); const pre=dir?dir+' ':'';
     el('obs-wind').textContent = (o.wind===null||o.wind===0) ? 'Wind: Calm'
       : (o.gust!==null&&o.gust>o.wind) ? `Wind: ${pre}${o.wind} mph (G${o.gust})` : `Wind: ${pre}${o.wind} mph`;
-    el('obs-time').textContent = (o.time? new Date(o.time).toLocaleTimeString('en-US',{timeZone:SITE.tz,hour:'numeric',minute:'2-digit'})+' · ':'') + SITE.stationName + (stale?' · stale':'');
+    el('obs-time').textContent = (o.time? new Date(o.time).toLocaleTimeString('en-US',{timeZone:SITE.tz,hour:'numeric',minute:'2-digit'})+' · ':'') + (SITE.stationName||'Nearby station') + (stale?' · stale':'');
   } else {
     dot.className='h-2 w-2 rounded-full bg-amber-500';
     el('obs-temp').textContent='--°F';
     el('obs-cond').textContent='Observation unavailable';
     el('obs-dew').textContent='Dew Pt: --°F · RH: --%';
     el('obs-wind').textContent='Wind: -- mph';
-    el('obs-time').textContent=(o&&o.error)?o.error:`Waiting for ${SITE.station}`;
+    el('obs-time').textContent=(o&&o.error)?o.error:`Waiting for a nearby station`;
   }
   let pack=null;
   if(S.det && S.det.hourly){
@@ -1356,7 +1427,7 @@ function renderTable(){
 /* ============================ RUN-TO-RUN TREND ============================ */
 function updateTrend(){
   const v=S.view; if(!v) return;
-  const key='clinton_snow_trend_v2';
+  const key=`snow_trend_v2_${Number(SITE.lat).toFixed(3)}_${Number(SITE.lon).toFixed(3)}`;
   const meta=S.meta;
   const sig=`${(meta.EPS&&meta.EPS.init)||0}_${(meta.GEFS&&meta.GEFS.init)||0}`;
   const byDate={};
@@ -1483,7 +1554,7 @@ async function load(manual){
     if(!det||!det.daily||!det.daily.time||!det.daily.time.length) throw new Error('Deterministic payload incomplete.');
     ensureArrays(det);
     let rr=await fetchRrfs84();
-    if(!rr){ try{ rr=await getJSON(u.rrfs+bust); }catch(e){ rr=null; } }
+    if(!rr && rrfsAvailableHere()){ try{ rr=await getJSON(u.rrfs+bust); }catch(e){ rr=null; } }
     if(rr) mergeRrfs(det,rr);
     if(gen!==S.gen) return;
     S.det=det;
@@ -1516,6 +1587,93 @@ async function load(manual){
   } finally {
     if(gen===S.gen){ S.busy=false; el('refresh-icon').classList.remove('animate-spin'); }
   }
+}
+
+/* ============================ LOCATION SEARCH ============================ */
+function hideLocationResults(){
+  el('location-results').classList.add('hidden');
+  el('location-status').classList.add('hidden');
+}
+function showLocationStatus(message, kind='muted'){
+  const box=el('location-status');
+  box.textContent=message;
+  box.className='absolute right-0 top-full mt-1 text-[11px] whitespace-nowrap '+(kind==='error'?'text-rose-600':kind==='ok'?'text-emerald-700':'text-slate-500');
+  box.classList.remove('hidden');
+  el('location-results').classList.add('hidden');
+}
+function renderLocationResults(results){
+  const box=el('location-results');
+  box.replaceChildren();
+  if(!results.length){ showLocationStatus('No matching towns or ZIP codes found.','error'); return; }
+  results.forEach(g=>{
+    const btn=document.createElement('button');
+    btn.type='button'; btn.setAttribute('role','option');
+    btn.className='w-full text-left px-3 py-2.5 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none border-b border-slate-100 last:border-0';
+    const title=document.createElement('div'); title.className='text-xs font-semibold text-slate-900'; title.textContent=locationDisplay(g);
+    const detail=document.createElement('div'); detail.className='text-[11px] text-slate-500 mt-0.5';
+    const bits=[g.admin2,g.country].filter(Boolean);
+    detail.textContent=`${bits.join(', ')} · ${Number(g.latitude).toFixed(2)}, ${Number(g.longitude).toFixed(2)}`;
+    btn.append(title,detail);
+    btn.addEventListener('click',()=>selectLocation(g));
+    box.appendChild(btn);
+  });
+  box.classList.remove('hidden');
+  el('location-status').classList.add('hidden');
+}
+async function searchLocation(query){
+  const q=String(query||'').trim();
+  if(q.length<2){ showLocationStatus('Enter a town name or ZIP code.','error'); return; }
+  const btn=el('location-submit');
+  btn.disabled=true; btn.textContent='Searching…';
+  el('location-results').classList.add('hidden');
+  try{
+    const zip=q.match(/^\d{5}(?:-\d{4})?$/);
+    const term=zip?q.slice(0,5):q;
+    const params=new URLSearchParams({name:term,count:'10',language:'en',format:'json'});
+    if(zip) params.set('countryCode','US');
+    const j=await getJSON(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`,{},14000);
+    const results=(j && j.results || []).filter(g=>Number.isFinite(Number(g.latitude)) && Number.isFinite(Number(g.longitude)) && g.timezone);
+    S.geo=results;
+    renderLocationResults(results);
+  }catch(e){ showLocationStatus('Location search failed. Check your connection and try again.','error'); }
+  finally{ btn.disabled=false; btn.textContent='Find'; }
+}
+async function selectLocation(g){
+  const lat=Number(g.latitude), lon=Number(g.longitude);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)) return;
+  SITE.name=locationDisplay(g);
+  SITE.lat=lat; SITE.lon=lon; SITE.tz=g.timezone||'UTC';
+  SITE.countryCode=g.country_code||null; SITE.country=g.country||''; SITE.admin1=g.admin1||'';
+  SITE.station=null; SITE.stationName='Nearby NWS station';
+  S.cacheKey=locationCacheKey();
+  saveSelectedLocation(); updateSiteLabels();
+  el('location-query').value=SITE.name;
+  hideLocationResults();
+  // Invalidate all in-flight requests from the previous location.
+  S.gen++; S.busy=false;
+  S.det=null; S.ensRaw={eps:null,gefs:null,blended:null}; S.obs=null; S.alerts=[];
+  S.meta={}; S.cycleSig=null; S.lastFetch=null; S.view=null; S.hover=null;
+  el('alerts-box').replaceChildren();
+  el('run-line').innerHTML='<span class="text-slate-400">Loading model runs for this location…</span>';
+  const cached=loadCache();
+  if(cached && cached.det){
+    hydrate(cached);
+    el('skeleton').classList.add('hidden'); el('error-box').classList.add('hidden'); el('app').classList.remove('hidden');
+    syncControls(); renderAll(); setFresh('warn');
+    banner(`Showing saved guidance for ${SITE.name} while live data loads…`,'info');
+  }else{
+    el('app').classList.add('hidden'); el('error-box').classList.add('hidden'); el('skeleton').classList.remove('hidden');
+    el('fetch-dot').className='h-2 w-2 rounded-full bg-slate-400';
+    el('fetch-stamp').textContent='Loading selected location…';
+  }
+  showLocationStatus(`Loading ${SITE.name}…`,'ok');
+  await load(true);
+  el('location-status').classList.add('hidden');
+}
+function bindLocationSearch(){
+  el('location-form').addEventListener('submit',e=>{ e.preventDefault(); searchLocation(el('location-query').value); });
+  el('location-query').addEventListener('keydown',e=>{ if(e.key==='Escape') hideLocationResults(); });
+  document.addEventListener('click',e=>{ if(!e.target.closest('#location-form')&&!e.target.closest('#location-results')) hideLocationResults(); });
 }
 
 /* ============================ CONTROLS ============================ */
@@ -1573,6 +1731,7 @@ function restoreState(){
 }
 function rerender(){ if(!S.det) return; syncControls(); renderAll(); }
 function bindControls(){
+  bindLocationSearch();
   [7,10,15].forEach(h=>el('btn-h-'+h).addEventListener('click',()=>{ S.horizon=h; S.hover=null; rerender(); }));
   [['blended','btn-ens-blended'],['eps','btn-ens-eps'],['gefs','btn-ens-gefs']].forEach(([k,id])=>{
     el(id).addEventListener('click',()=>{
@@ -1607,6 +1766,7 @@ function bindControls(){
   el('btn-export-csv').addEventListener('click',exportCSV);
   el('btn-export-json').addEventListener('click',exportJSON);
 }
+function siteFileSlug(){ return (SITE.name||'location').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'location'; }
 function download(name, text, type){
   const blob=new Blob([text],{type});
   const url=URL.createObjectURL(blob);
@@ -1627,7 +1787,7 @@ function exportCSV(){
       d.tAvg,d.slr,d.rainMean];
     lines.push(row.map(x=>x===null||x===undefined?'':(typeof x==='number'?Math.round(x*1000)/1000:x)).join(','));
   }
-  download(`clinton-snow-${new Date().toISOString().slice(0,10)}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
+  download(`${siteFileSlug()}-snow-${new Date().toISOString().slice(0,10)}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
   banner('CSV exported.','ok');
 }
 function exportJSON(){
@@ -1637,7 +1797,7 @@ function exportJSON(){
     storms:v.storms.map(s=>({ dates:s.dates, mean:s.dist?s.dist.mean:null, p10:s.dist?s.dist.p10:null, p90:s.dist?s.dist.p90:null,
       probs:s.probs, agreement:s.agree, mixRisk:s.mixRisk, members:s.members })),
     days:v.ens.days.slice(0,v.n).map(d=>({ date:d.date, stats:d.stats, probs:d.probs, meanTempF:d.tAvg, slr:d.slr, rain:d.rainMean })) };
-  download(`clinton-snow-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload,null,2), 'application/json');
+  download(`${siteFileSlug()}-snow-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload,null,2), 'application/json');
   banner('JSON exported.','ok');
 }
 
@@ -1662,6 +1822,8 @@ function startAuto(){
 }
 window.addEventListener('resize',onResize);
 window.addEventListener('DOMContentLoaded',()=>{
+  restoreSelectedLocation(); S.cacheKey=locationCacheKey(); updateSiteLabels();
+  el('location-query').value=SITE.name;
   restoreState(); bindControls(); syncControls();
   const cached=loadCache();
   if(cached && cached.det){
