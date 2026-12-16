@@ -664,10 +664,22 @@ if (e.name !== 'AbortError' && inp.value.trim() === val) renderLocationDropdown(
 }
 }, 240);
 });
-inp.addEventListener('keydown', e => {
+inp.addEventListener('keydown', async e => {
 if (e.key === 'Enter') {
 e.preventDefault();
-if (_geoLastResults.length) selectSearchResult(0);
+const val = inp.value.trim();
+if (!val) return;
+if (_geoLastResults.length) { selectSearchResult(0); return; }
+// Results haven't arrived yet: run the search now instead of silently doing nothing
+clearTimeout(_geoSearchTimer);
+try {
+const res = await queryOpenMeteoGeocode(val);
+if (inp.value.trim() !== val) return;
+renderLocationDropdown(res, false, val);
+if (res.length) selectSearchResult(0);
+} catch (err) {
+if (err.name !== 'AbortError' && inp.value.trim() === val) renderLocationDropdown([], false, val);
+}
 } else if (e.key === 'Escape') {
 dd.classList.add('hidden');
 inp.blur();
