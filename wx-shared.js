@@ -220,7 +220,7 @@
           const now = Date.now();
           for (const record of records) {
             const key = record?.key;
-            if (typeof key === 'string' && key.startsWith(API.RESPONSE_PREFIX) && Number(record.cacheUntil) <= now) {
+            if (typeof key === 'string' && (key.startsWith(API.RESPONSE_PREFIX) || key.startsWith(API.META_PREFIX)) && Number(record.cacheUntil) <= now) {
               if (await deleteRecord(key, 'expired-api-response')) removed++;
               continue;
             }
@@ -228,7 +228,7 @@
             if (!verdict.ok) {
               if (typeof key === 'string' && await deleteRecord(key, verdict.reason)) removed++;
               else log('unkeyed-corrupt-record-found', { reason: verdict.reason });
-            } else if (!key.startsWith(API.RESPONSE_PREFIX)) {
+            } else if (!key.startsWith(API.RESPONSE_PREFIX) && !key.startsWith(API.META_PREFIX)) {
               setMemory(key, record);
             }
           }
@@ -249,14 +249,17 @@
 
   /* Shared Open-Meteo request guard. It wraps the real fetch boundary so both
      dashboards (and their retry helpers) use the same lockout, daily budget,
-     short-lived response cache and cross-tab request lock. */
+     short-lived response cache, metadata run-tracking, and cross-tab lock. */
   const API = {
-    DAILY_LIMIT: 8000, WARNING_AT: 7000,
+    DAILY_LIMIT: 3000, WARNING_AT: 2200,
     DAILY_KEY: 'wx_shared_api_daily_usage_v1',
     LOCKOUT_KEY: 'wx_shared_api_lockout_v1',
+    RUN_STATE_KEY: 'wx_shared_meta_runs_v1',
     CHANNEL: 'wx_shared_api_guard_v1',
     RESPONSE_PREFIX: 'wx_api_response_v1_',
-    RESPONSE_TTL_MS: 60 * 1000,
+    META_PREFIX: 'wx_meta_response_v1_',
+    RESPONSE_TTL_MS: 5 * 60 * 1000,
+    META_TTL_MS: 10 * 60 * 1000,
     NON_DAILY_LOCKOUT_MS: 60 * 60 * 1000
   };
   const nativeFetch = window.fetch.bind(window);
@@ -285,13 +288,21 @@
     if (input && typeof input.url === 'string') return input.url;
     return String(input);
   }
+  function isOpenMeteoHost(host) {
+    return ['api.open-meteo.com', 'ensemble-api.open-meteo.com',
+      'single-runs-api.open-meteo.com', 'geocoding-api.open-meteo.com'].includes(host);
+  }
+  function isMetaUrl(input) {
+    try {
+      const u = new URL(extractUrl(input), location.href);
+      return isOpenMeteoHost(u.hostname.toLowerCase()) && u.pathname.endsWith('/static/meta.json');
+    } catch (_) { return false; }
+  }
   function quotaUrl(input) {
     try {
       const u = new URL(extractUrl(input), location.href);
       if (u.pathname.endsWith('/static/meta.json')) return false;
-      const host = u.hostname.toLowerCase();
-      return ['api.open-meteo.com', 'ensemble-api.open-meteo.com',
-        'single-runs-api.open-meteo.com', 'geocoding-api.open-meteo.com'].includes(host);
+      return isOpenMeteoHost(u.hostname.toLowerCase());
     } catch (_) { return false; }
   }
   function hashText(value) {
@@ -360,14 +371,62 @@
         headers: { 'Content-Type': 'application/json', 'X-Wx-Shared-Cache': 'hit' } });
     } catch (_) { return null; }
   }
-  async function saveApiResponse(cacheKey, url, body) {
+  async function saveApiResponse(cacheKey, url, body, ttlMs = API.RESPONSE_TTL_MS, prefix = API.RESPONSE_PREFIX) {
     const now = Date.now();
     await putRecord(cacheKey, { key: cacheKey, url, savedAt: now, updatedAt: now,
-      cacheUntil: now + API.RESPONSE_TTL_MS, apiBody: body }, API.RESPONSE_PREFIX);
+      cacheUntil: now + ttlMs, apiBody: body }, prefix);
+  }
+  function updateObservedMetaRun(metaUrl, body) {
+    if (!body || typeof body !== 'object') return;
+    const avail = Number(body.last_run_availability_time || 0);
+    const init = Number(body.last_run_initialisation_time || 0);
+    if (!avail && !init) return;
+    const runs = safeRead(API.RUN_STATE_KEY, {});
+    runs[metaUrl] = {
+      availabilityTime: avail,
+      initTime: init,
+      updateInterval: Number(body.update_interval_seconds || 0),
+      checkedAt: Date.now()
+    };
+    safeWrite(API.RUN_STATE_KEY, runs);
+  }
+  async function guardedMetaFetch(input, init) {
+    const url = new URL(extractUrl(input), location.href).href;
+    const key = API.META_PREFIX + hashText(url);
+    if (localInFlight.has(key)) {
+      const shared = await localInFlight.get(key);
+      return shared.clone();
+    }
+    const work = underLock('wx-shared-meta-request-' + hashText(url), async () => {
+      const cached = await cachedApiResponse(key, url);
+      if (cached) { log('shared-meta-cache-hit', { urlHash: hashText(url) }); return cached; }
+
+      let response;
+      try { response = await nativeFetch(input, init); }
+      catch (err) { log('shared-meta-network-error', { urlHash: hashText(url), error: String(err) }); throw err; }
+
+      let bodyText = '';
+      try { bodyText = await response.text(); } catch (_) {}
+      if (response.ok && bodyText) {
+        try {
+          const body = JSON.parse(bodyText);
+          if (body && typeof body === 'object') {
+            updateObservedMetaRun(url, body);
+            await saveApiResponse(key, url, body, API.META_TTL_MS, API.META_PREFIX);
+          }
+        } catch (_) {}
+      }
+      return makeBufferedResponse(bodyText, response);
+    });
+    localInFlight.set(key, work);
+    try { return (await work).clone(); }
+    finally { if (localInFlight.get(key) === work) localInFlight.delete(key); }
   }
   async function guardedApiFetch(input, init) {
     const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-    if (method !== 'GET' || !quotaUrl(input)) return nativeFetch(input, init);
+    if (method !== 'GET') return nativeFetch(input, init);
+    if (isMetaUrl(input)) return guardedMetaFetch(input, init);
+    if (!quotaUrl(input)) return nativeFetch(input, init);
 
     const url = new URL(extractUrl(input), location.href).href;
     const key = API.RESPONSE_PREFIX + hashText(url);
@@ -422,11 +481,35 @@
     finally { if (localInFlight.get(key) === work) localInFlight.delete(key); }
   }
 
-  // Use one interception point for both pages. Metadata requests are excluded;
-  // forecast, ensemble, single-run and geocoding GETs are counted conservatively.
+  // Use one interception point for both pages. Metadata requests are cached
+  // and deduplicated without counting against the daily quota; forecast,
+  // ensemble, single-run and geocoding GETs are counted conservatively.
   if (!window.__wxSharedFetchGuardInstalled) {
     window.__wxSharedFetchGuardInstalled = true;
     window.fetch = (input, init) => guardedApiFetch(input, init);
+  }
+
+  async function hasNewModelRun(metaUrl, knownAvailabilityTime = 0) {
+    try {
+      const res = await guardedMetaFetch(metaUrl);
+      if (!res.ok) return { hasNew: true, availabilityTime: 0, initTime: 0, error: `http-${res.status}` };
+      const body = await res.json();
+      const availabilityTime = Number(body?.last_run_availability_time || 0);
+      const initTime = Number(body?.last_run_initialisation_time || 0);
+      const known = Number(knownAvailabilityTime || 0);
+      return {
+        hasNew: !known || !availabilityTime || availabilityTime > known,
+        availabilityTime,
+        initTime,
+        updateInterval: Number(body?.update_interval_seconds || 0)
+      };
+    } catch (err) {
+      return { hasNew: true, availabilityTime: 0, initTime: 0, error: String(err) };
+    }
+  }
+
+  function observedMetaRuns() {
+    return safeRead(API.RUN_STATE_KEY, {});
   }
 
   function apiUsage() {
@@ -438,7 +521,7 @@
       hardLimit: API.DAILY_LIMIT, lockout: currentLockout() };
   }
   window.WxSharedApiGuard = { config: API, usage: apiUsage, lockout: currentLockout,
-    clearExpiredLockout: currentLockout, diagnostics };
+    clearExpiredLockout: currentLockout, hasNewModelRun, observedMetaRuns, diagnostics };
   if (apiChannel) apiChannel.onmessage = event => {
     const msg = event?.data;
     if (!msg || msg.from === TAB_ID) return;
