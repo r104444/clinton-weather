@@ -213,7 +213,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-base font-bold text-slate-900">Cumulative Snowfall</h2>
-        <p id="cum-note" class="text-xs text-slate-600 mb-2">Running storm-total depth by model, with the ensemble 10–90% envelope.</p>
+        <p id="cum-note" class="text-xs text-slate-600 mb-2">Running storm-total depth by model; ensemble percentiles are calculated from member-by-member running totals.</p>
         <div class="relative w-full h-64"><canvas id="cumChart"></canvas></div>
       </div>
       <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
@@ -244,6 +244,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm pt-mix"></span>Mix / FZRA / Sleet</span>
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm pt-rain"></span>Rain</span>
               <span class="inline-flex items-center gap-1 text-slate-500"><span class="w-2.5 h-2.5 rounded-sm pt-dry"></span>Dry</span>
+              <span class="inline-flex items-center gap-1 text-slate-500"><span class="w-2.5 h-2.5 rounded-sm pt-dry opacity-50"></span>Unavailable</span>
             </div>
           </div>
           <div id="phase-strip" class="h-4 w-full rounded overflow-hidden flex border border-slate-200 bg-slate-100" role="img" aria-label="Hourly precipitation phase"></div>
@@ -297,7 +298,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">How to read this page</h2>
         <ul class="mt-3 text-xs text-slate-600 space-y-1.5 list-disc pl-4">
-          <li><b>Depth vs liquid:</b> Open-Meteo snowfall is depth at a fixed 7:1 ratio. Liquid inches = cm ÷ 17.78; depth inches = cm ÷ 2.54.</li>
+          <li><b>Depth vs liquid:</b> Open-Meteo snowfall is depth at a fixed 7:1 ratio. Liquid inches = cm ÷ 17.78; depth inches = cm ÷ 2.54. Cumulative ensemble ranges are built from each member's running total, not from adding daily percentiles.</li>
           <li><b>Temp-adjusted depth</b> re-scales each member's snow liquid by a temperature-derived snow-to-liquid ratio, so cold storms grow and marginal events shrink.</li>
           <li><b>Threat index</b> is a heuristic blend of exceedance odds, event depth, breadth and member agreement — not an official NWS product.</li>
           <li><b>Mix risk</b> flags events where liquid rain or near-freezing temperatures could cut totals or change precipitation type.</li>
@@ -334,7 +335,7 @@ const S = {
   visible:{ ecmwf:true, gfs:true, rrfs:true },
   busy:false, gen:0, lastFetch:null, cycleSig:null, hourlyCollapsed:false,
   det:null, ensRaw:{ eps:null, gefs:null, blended:null }, obs:null, alerts:[], meta:{},
-  view:null, hover:null, geo:null, charts:{}, cacheKey:'clinton_snow_v1'
+  view:null, hover:null, geo:null, charts:{}, cacheKey:'clinton_snow_v2'
 };
 
 /* ============================ SMALL UTILITIES ============================ */
@@ -373,7 +374,11 @@ function hourLabel(iso){
   const [dp,tp]=iso.split('T'); const hr=Number((tp||'00:00').split(':')[0]);
   return `${shortDay(dp)} ${hr%12===0?12:hr%12}${hr>=12?'p':'a'}`;
 }
-function nowLocalHourISO(){ return new Date().toLocaleString('sv-SE',{timeZone:S.lat?SITE.tz:SITE.tz}).slice(0,13).replace(' ','T')+':00'; }
+function nowLocalHourISO(){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:SITE.tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+  const part=k=>(parts.find(p=>p.type===k)||{}).value||'00';
+  return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:00`;
+}
 let bannerTimer=null;
 function banner(msg, kind){
   const b=el('banner'); if(bannerTimer) clearTimeout(bannerTimer);
@@ -384,7 +389,10 @@ function banner(msg, kind){
 function setFresh(state){
   const d=el('fetch-dot');
   d.className='h-2 w-2 rounded-full '+(state==='ok'?'bg-emerald-600':state==='warn'?'bg-amber-500':'bg-rose-600');
-  if(S.lastFetch) el('fetch-stamp').textContent='Updated '+S.lastFetch.toLocaleTimeString('en-US',{timeZone:SITE.tz,hour:'numeric',minute:'2-digit'});
+  if(S.lastFetch){
+    const stamp=S.lastFetch.toLocaleTimeString('en-US',{timeZone:SITE.tz,hour:'numeric',minute:'2-digit'});
+    el('fetch-stamp').textContent=(state==='ok'?'Live · updated ':state==='warn'?'Cached · from ':'Last good update · ')+stamp;
+  } else if(state==='err') el('fetch-stamp').textContent='Live data unavailable';
 }
 
 /* ============================ SNOW PHYSICS HELPERS ============================ */
@@ -562,34 +570,58 @@ async function fetchAlerts(gen){
 
 /* ============================ ENSEMBLE PARSING ============================ */
 function memberKeys(daily, base){
-  const re=new RegExp('^'+base+'(?:_member(\\d+))?(?:_.+)?$');
+  // Open-Meteo member fields are named *_member01, *_member_01, etc.
+  // Match only actual member fields; summary fields such as *_mean must not
+  // accidentally become member zero.
+  const escaped=base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const re=new RegExp('^'+escaped+'_member_?(\\d+)$','i');
   const out=[];
-  Object.keys(daily).forEach(k=>{ const m=k.match(re); if(m) out.push({ key:k, idx:m[1]!==undefined?parseInt(m[1],10):0 }); });
-  out.sort((a,b)=>a.idx-b.idx);
-  return out;
+  Object.keys(daily||{}).forEach(key=>{
+    const m=key.match(re);
+    if(m) out.push({ key, id:String(parseInt(m[1],10)), idx:parseInt(m[1],10) });
+  });
+  if(out.length){
+    out.sort((a,b)=>a.idx-b.idx);
+    return out;
+  }
+  // A single-member/single-value payload may expose the plain variable name.
+  return Array.isArray(daily&&daily[base]) ? [{ key:base, id:'0', idx:0 }] : [];
 }
 function parseEns(json, system, maxDays){
   if(!json || !json.daily || !json.daily.time) return null;
   const dates=json.daily.time;
-  const kT=memberKeys(json.daily,'temperature_2m_max'), kN=memberKeys(json.daily,'temperature_2m_min'),
-        kS=memberKeys(json.daily,'snowfall_sum'), kR=memberKeys(json.daily,'rain_sum');
-  const M=Math.max(kT.length,kS.length); if(!M) return null;
-  const map=list=>{ const o={}; list.forEach(x=>o[x.idx]=x.key); return o; };
+  const kT=memberKeys(json.daily,'temperature_2m_max'),
+        kN=memberKeys(json.daily,'temperature_2m_min'),
+        kS=memberKeys(json.daily,'snowfall_sum'),
+        kR=memberKeys(json.daily,'rain_sum');
+  if(!kS.length) return null;
+
+  // Use the snowfall member IDs as the canonical member axis. Member IDs
+  // commonly start at 01, so looping from zero silently dropped/misaligned
+  // members in the old implementation.
+  const ids=kS.map(x=>x.id);
+  const map=list=>new Map(list.map(x=>[x.id,x.key]));
   const mT=map(kT), mN=map(kN), mS=map(kS), mR=map(kR);
+  const value=(source, id, i)=>{
+    let key=source.get(id);
+    // If an auxiliary variable is supplied only as a single aggregate field,
+    // reuse it rather than silently discarding that guidance for every member.
+    if(!key && source.size===1 && source.has('0')) key=source.get('0');
+    return key && Array.isArray(json.daily[key]) ? num(json.daily[key][i]) : null;
+  };
   const snowCm=[], tMean=[], rainIn=[];
   dates.forEach((_,i)=>{
     const sc=[], tm=[], rn=[];
-    for(let j=0;j<M;j++){
-      const s=num(json.daily[mS[j]] && json.daily[mS[j]][i]);
-      const hi=num(json.daily[mT[j]] && json.daily[mT[j]][i]);
-      const lo=num(json.daily[mN[j]] && json.daily[mN[j]][i]);
-      sc.push(s);
+    ids.forEach(id=>{
+      const snow=value(mS,id,i);
+      const hi=value(mT,id,i), lo=value(mN,id,i);
+      sc.push(snow);
       tm.push(hi!==null&&lo!==null ? (hi+lo)/2 : (hi!==null?hi:lo));
-      rn.push(num(json.daily[mR[j]] && json.daily[mR[j]][i]));
-    }
+      rn.push(value(mR,id,i));
+    });
     snowCm.push(sc); tMean.push(tm); rainIn.push(rn);
   });
-  return { system, systems:[system], memberSystem:new Array(M).fill(system), memberCount:M, dates, snowCm, tMean, rainIn, maxDays };
+  return { system, systems:[system], memberSystem:new Array(ids.length).fill(system), memberCount:ids.length, dates, snowCm, tMean, rainIn, maxDays };
 }
 function combineEns(a,b){
   if(!a) return b; if(!b) return a;
@@ -674,7 +706,8 @@ function detectStorms(ens, n, detMax){
     const iqr = d ? d.p75-d.p25 : null;
     const agree = iqr===null ? '—' : iqr<=2 ? 'High' : iqr<=5 ? 'Medium' : 'Low';
     return { start:g.start, end:g.end, idx, dates:idx.map(i=>days[i].date), dist:d, probs,
-      peak, peakVal, rainSum, mixRisk, agree, iqr, members:d?d.count:0 };
+      peak, peakVal, rainSum, mixRisk, agree, iqr, members:d?d.count:0,
+      coverage:ens.memberCount?((d?d.count:0)/ens.memberCount):null };
   }).sort((a,b)=>{
     const av=a.dist?a.dist.mean:0, bv=b.dist?b.dist.mean:0; return bv-av;
   });
@@ -742,7 +775,7 @@ function phaseFor(modelId, i){
 }
 function votePhase(list){
   const valid=list.filter(p=>p!=='unknown');
-  if(!valid.length) return 'dry';
+  if(!valid.length) return 'unknown';
   const wet=valid.filter(p=>p!=='dry');
   if(!wet.length) return 'dry';
   const c={ rain:0, snow:0, mix:0 }; wet.forEach(p=>c[p]++);
@@ -854,11 +887,13 @@ function renderHero(){
 
   const freezeNights=days.filter(d=>d.tAvg!==null&&d.tAvg<=32).length;
   const totalMean=days.reduce((a,d)=>a+(d.stats?d.stats.mean:0),0);
+  const coverageValues=days.map(d=>ens.memberCount?d.count/ens.memberCount:null).filter(x=>x!==null).sort((a,b)=>a-b);
+  const medianCoverage=coverageValues.length?quantile(coverageValues,0.5):null;
   const tileData=[
     { label:'Next snow', value: nextSnow>=0?when(nextSnow):'None', sub: nextSnow>=0?`${pct(days[nextSnow].probs['0.1'])}% ≥0.1 in`:'Below 30% odds', accent:'text-sky-700' },
-    { label:'Top storm total', value: top&&top.dist?`${r1(top.dist.mean).toFixed(1)} in`:'—', sub: top?`${top.dates.length} day${top.dates.length>1?'s':''} · ${top.agree} agreement`:'No window', accent:'text-blue-700' },
+    { label:'Top storm total', value: top&&top.dist?`${r1(top.dist.mean).toFixed(1)} in`:'—', sub: top?`${top.dates.length} day${top.dates.length>1?'s':''} · ${top.agree} agreement · ${pct(top.coverage)}% sample`:'No window', accent:'text-blue-700' },
     { label:'Max P(≥3 in)', value: `${pct(threat.maxP3)}%`, sub: top?`event ${pct(top.probs['3'])}%`:'daily peak', accent:'text-indigo-700' },
-    { label:`${n}-day mean total`, value: `${r1(totalMean).toFixed(1)} in`, sub: `${freezeNights} sub-freezing day${freezeNights===1?'':'s'}`, accent:'text-slate-700' }
+    { label:`${n}-day mean total`, value: `${r1(totalMean).toFixed(1)} in`, sub: `${freezeNights} sub-freezing day${freezeNights===1?'':'s'} · ${pct(medianCoverage)}% median member coverage`, accent:'text-slate-700' }
   ];
   tiles.innerHTML=tileData.map(t=>`<div class="rounded-lg border border-slate-200 bg-white/75 px-3 py-2">
     <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${t.label}</div>
@@ -893,7 +928,7 @@ function renderMeteogram(){
   ctx.save(); ctx.scale(dpr,dpr); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
   const mg={ top:20, right:14, bottom:10, left: W<520?42:54 };
   const pw=W-mg.left-mg.right, ph=H-mg.top-mg.bottom, colW=pw/n;
-  S.geo={ W,H,mg,pw,ph,colW,n,days,detSeries };
+  S.geo={ W,H,mg,pw,ph,colW,n,days,detSeries,ens };
 
   let peak=0;
   days.forEach(d=>{ if(d.stats) peak=Math.max(peak,d.stats.p90); });
@@ -1031,7 +1066,7 @@ function setHover(i){
   tip.innerHTML=`
   <div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2">
     <span class="font-bold text-slate-900">${dayLabel(d.date)}</span>
-    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${d.count}m</span></div>
+    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${d.count}/${g.ens.memberCount} members</span></div>
   <div class="space-y-1 font-mono text-[11px]">
     <div class="flex justify-between"><span class="text-slate-900">Mean / median</span><span class="font-bold">${f(st&&st.mean)} / ${f(st&&st.median)} in</span></div>
     <div class="flex justify-between"><span class="text-slate-600">25–75%</span><span>${f(st&&st.p25)}–${f(st&&st.p75)} in</span></div>
@@ -1104,7 +1139,7 @@ function renderEvents(){
       <div class="mt-2 space-y-1">${bars}</div>
       <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
         <span class="inline-flex items-center gap-1 text-slate-700"><span class="w-2 h-2 rounded-full ${agreeCls}"></span>${s.agree} agreement</span>
-        <span class="font-mono text-slate-500">${s.members}m</span>
+        <span class="font-mono text-slate-500">${s.members}/${ens.memberCount} members · ${pct(s.coverage)}% sample</span>
         <span class="font-mono text-slate-500">peak ${when(s.peak)} ${r1(s.peakVal).toFixed(1)} in</span>
         ${s.mixRisk?'<span class="px-1.5 py-0.5 rounded border bg-pink-100 text-pink-800 border-pink-200 font-semibold uppercase text-[10px]">Mix risk</span>':''}
       </div></article>`;
@@ -1115,22 +1150,40 @@ function renderEvents(){
 const GRID='rgba(15,23,42,0.07)', TICK='#475569';
 const baseTip={ backgroundColor:'#ffffff', titleColor:'#0f172a', bodyColor:'#1e293b', borderColor:'#cbd5e1', borderWidth:1 };
 function killChart(k){ if(S.charts[k]){ S.charts[k].destroy(); S.charts[k]=null; } }
+function cumulativeMemberStats(ens, n){
+  const memberCount=ens.memberCount||0;
+  const totals=new Array(memberCount).fill(0);
+  const complete=new Array(memberCount).fill(true);
+  const out=[];
+  for(let i=0;i<n;i++){
+    const day=ens.days[i];
+    for(let j=0;j<memberCount;j++){
+      const value=day && day.depthArr ? num(day.depthArr[j]) : null;
+      if(value===null) complete[j]=false;
+      else if(complete[j]) totals[j]+=value;
+    }
+    out.push(dist(totals.filter((_,j)=>complete[j])));
+  }
+  return out;
+}
 function renderCharts(){
   const v=S.view; if(!v) return;
   const { ens, n }=v;
   const days=ens.days.slice(0,n);
   const labels=days.map(d=>monthDay(d.date));
-  const running=arr=>{ let t=0; return arr.map(x=>{ if(x===null) return null; t+=x; return Math.round(t*100)/100; }); };
+  const running=arr=>{ let t=0; let complete=true; return arr.map(x=>{ if(x===null){ complete=false; return null; } if(!complete) return null; t+=x; return Math.round(t*100)/100; }); };
 
   killChart('cum');
   const cumSets=[];
-  const p10=running(days.map(d=>d.stats?d.stats.p10:null));
-  const p90=running(days.map(d=>d.stats?d.stats.p90:null));
-  cumSets.push({ label:'Ens 90th', data:p90, borderColor:'rgba(79,70,229,0.55)', backgroundColor:'rgba(99,102,241,0.14)',
+  const cumStats=cumulativeMemberStats(ens,n);
+  const p10=cumStats.map(d=>d?Math.round(d.p10*100)/100:null);
+  const p90=cumStats.map(d=>d?Math.round(d.p90*100)/100:null);
+  const cMean=cumStats.map(d=>d?Math.round(d.mean*100)/100:null);
+  cumSets.push({ label:'Ens 90th (member-wise)', data:p90, borderColor:'rgba(79,70,229,0.55)', backgroundColor:'rgba(99,102,241,0.14)',
     borderWidth:1, borderDash:[4,3], pointRadius:0, fill:'+1', tension:0.25, order:5 });
-  cumSets.push({ label:'Ens 10th', data:p10, borderColor:'rgba(79,70,229,0.55)', backgroundColor:'rgba(99,102,241,0.14)',
+  cumSets.push({ label:'Ens 10th (member-wise)', data:p10, borderColor:'rgba(79,70,229,0.55)', backgroundColor:'rgba(99,102,241,0.14)',
     borderWidth:1, borderDash:[4,3], pointRadius:0, fill:false, tension:0.25, order:5 });
-  cumSets.push({ label:'Ens mean', data:running(days.map(d=>d.stats?d.stats.mean:null)), borderColor:'#1d4ed8',
+  cumSets.push({ label:'Ens mean (member-wise)', data:cMean, borderColor:'#1d4ed8',
     backgroundColor:'#1d4ed8', borderWidth:2.6, pointRadius:2.4, tension:0.25, order:1 });
   MODELS.forEach(m=>{
     if(!S.visible[m.key]) return;
@@ -1141,7 +1194,10 @@ function renderCharts(){
     type:'line', data:{ labels, datasets:cumSets },
     options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
       plugins:{ legend:{ labels:{ color:'#334155', font:{family:'Inter',size:11}, usePointStyle:true, boxWidth:8 } },
-        tooltip:Object.assign({}, baseTip, { callbacks:{ label:c=>c.parsed.y===null?null:`${c.dataset.label}: ${c.parsed.y.toFixed(1)} in` } }) },
+        tooltip:Object.assign({}, baseTip, { callbacks:{
+          label:c=>c.parsed.y===null?null:`${c.dataset.label}: ${c.parsed.y.toFixed(1)} in`,
+          footer:items=>{ const i=items[0]&&items[0].dataIndex, d=cumStats[i]; return d?`Complete members: ${d.count}/${ens.memberCount}`:''; }
+        } }) },
       scales:{ x:{ grid:{color:GRID}, ticks:{color:TICK,font:{family:'Inter',size:10}} },
         y:{ beginAtZero:true, grid:{color:GRID}, title:{display:true,text:'Cumulative depth (in)',color:'#334155',font:{size:10}},
           ticks:{color:TICK,font:{family:'JetBrains Mono',size:10}} } } }
@@ -1170,17 +1226,20 @@ function renderCharts(){
 function renderHourly(){
   if(!S.det || !S.det.hourly) return;
   const h=hourlySlice();
-  const cls={ snow:'pt-snow', mix:'pt-mix', rain:'pt-rain', dry:'pt-dry' };
-  const names={ snow:'Snow', mix:'Wintry mix / FZRA / sleet', rain:'Rain', dry:'Dry' };
-  let snowH=0,mixH=0,rainH=0,total=0;
+  const cls={ snow:'pt-snow', mix:'pt-mix', rain:'pt-rain', dry:'pt-dry', unknown:'pt-dry opacity-50' };
+  const names={ snow:'Snow', mix:'Wintry mix / FZRA / sleet', rain:'Rain', dry:'Dry', unknown:'Phase unavailable' };
+  let snowH=0,mixH=0,rainH=0,unknownH=0,total=0;
   el('phase-strip').innerHTML=h.phases.map((p,i)=>{
-    if(p==='snow') snowH++; else if(p==='mix') mixH++; else if(p==='rain') rainH++;
+    if(p==='snow') snowH++; else if(p==='mix') mixH++; else if(p==='rain') rainH++; else if(p==='unknown') unknownH++;
     const d=h.depth[i]; if(d!==null && (p==='snow'||p==='mix')) total+=d;
-    return `<div class="flex-1 h-full ${cls[p]}" role="img" aria-label="${h.labels[i]}: ${names[p]}" title="${h.labels[i]}: ${names[p]}"></div>`;
+    return `<div class="flex-1 h-full ${cls[p]||cls.unknown}" role="img" aria-label="${h.labels[i]}: ${names[p]||names.unknown}" title="${h.labels[i]}: ${names[p]||names.unknown}"></div>`;
   }).join('');
-  el('phase-note').innerHTML = (snowH+mixH+rainH)===0
+  const wetHours=snowH+mixH+rainH;
+  el('phase-note').innerHTML = wetHours===0 && unknownH===0
     ? 'No measurable precipitation in the next 84 hours across the active models.'
-    : `Next 84h · <b class="text-blue-700">${snowH}h snow</b> · <b class="text-pink-700">${mixH}h mix</b> · <b class="text-emerald-700">${rainH}h rain</b> · blended frozen depth <b>${r1(total).toFixed(1)} in</b>.`;
+    : wetHours===0
+      ? `Phase data unavailable for <b>${unknownH}h</b>; no snow/rain phase is confirmed in the available model data.`
+      : `Next 84h · <b class="text-blue-700">${snowH}h snow</b> · <b class="text-pink-700">${mixH}h mix</b> · <b class="text-emerald-700">${rainH}h rain</b>${unknownH?` · <b>${unknownH}h unavailable</b>`:''} · blended frozen depth <b>${r1(total).toFixed(1)} in</b>.`;
 
   const slrVals=h.temp.map(t=>slrForTempF(t));
   const activeSlr=slrVals.filter((_,i)=>h.phases[i]==='snow'||h.phases[i]==='mix');
@@ -1231,8 +1290,9 @@ function renderHourly(){
   });
 
   const peakRate=Math.max(0,...snowRate.filter(v=>v!==null));
-  const minT=Math.min(...h.temp.filter(v=>v!==null));
-  el('hourly-summary').innerHTML=`Peak blended snow rate <b>${peakRate.toFixed(2)} in/hr</b> · coldest hour <b>${Number.isFinite(minT)?Math.round(minT)+'°F':'—'}</b> · 84h frozen accumulation <b>${r1(total).toFixed(1)} in</b> at ~${meanSlr}:1. Depth uses ${S.slrMode==='model'?'the source model 7:1 ratio':'a temperature-adjusted ratio'}.`;
+  const validTemps=h.temp.filter(v=>v!==null);
+  const minT=validTemps.length?Math.min(...validTemps):null;
+  el('hourly-summary').innerHTML=`Peak blended snow rate <b>${peakRate.toFixed(2)} in/hr</b> · coldest hour <b>${minT!==null&&Number.isFinite(minT)?Math.round(minT)+'°F':'—'}</b> · 84h frozen accumulation <b>${r1(total).toFixed(1)} in</b> at ~${meanSlr}:1. Depth uses ${S.slrMode==='model'?'the source model 7:1 ratio':'a temperature-adjusted ratio'}.`;
 }
 
 /* ============================ RENDER: TABLE ============================ */
@@ -1296,7 +1356,7 @@ function renderTable(){
 /* ============================ RUN-TO-RUN TREND ============================ */
 function updateTrend(){
   const v=S.view; if(!v) return;
-  const key='clinton_snow_trend_v1';
+  const key='clinton_snow_trend_v2';
   const meta=S.meta;
   const sig=`${(meta.EPS&&meta.EPS.init)||0}_${(meta.GEFS&&meta.GEFS.init)||0}`;
   const byDate={};
