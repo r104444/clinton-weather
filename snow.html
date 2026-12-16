@@ -79,7 +79,7 @@ tailwind.config = {
             <div id="location-status" class="sr-only" aria-live="polite"></div>
           </div>
 
-          <span class="hidden md:inline-block text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800">Snow &amp; Storm Tracker</span>
+          <a id="nav-general-link" href="index.html" title="Open General Temp, Rain & Snow Forecast for this location" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 transition-colors">🌦️ General Forecast</a>
           <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium">
             <span id="fetch-dot" class="h-2 w-2 rounded-full bg-slate-400"></span><span id="fetch-stamp">Loading forecast…</span>
           </span>
@@ -839,7 +839,7 @@ function restoreUrlState(){
     const url=new URL(window.location.href);
     const lat=num(url.searchParams.get('lat'));
     const lon=num(url.searchParams.get('lon'));
-    const loc=sanitizeLocName(url.searchParams.get('loc'));
+    const loc=sanitizeLocName(url.searchParams.get('loc') || url.searchParams.get('name'));
     const rawTz=url.searchParams.get('tz');
     const rawCc=url.searchParams.get('cc');
     if(lat!==null && lon!==null && lat>=-90 && lat<=90 && lon>=-180 && lon<=180 && loc){
@@ -912,6 +912,16 @@ function updateSiteLabels(){
   const isHome = Math.abs(SITE.lat-DEFAULT_SITE.lat)<0.01 && Math.abs(SITE.lon-DEFAULT_SITE.lon)<0.01;
   const homeBtn=el('btn-wl-home');
   if(homeBtn) homeBtn.classList.toggle('hidden', isHome);
+  const genLink=el('nav-general-link');
+  if(genLink){
+    const gp=new URLSearchParams();
+    gp.set('name', SITE.name);
+    gp.set('lat', Number(SITE.lat).toFixed(4));
+    gp.set('lon', Number(SITE.lon).toFixed(4));
+    gp.set('tz', SITE.tz);
+    if(SITE.countryCode) gp.set('cc', SITE.countryCode);
+    genLink.href=`index.html?${gp.toString()}`;
+  }
 }
 function saveSelectedLocation(){
   try{ localStorage.setItem('snow_selected_location_v1',JSON.stringify({name:SITE.name,lat:SITE.lat,lon:SITE.lon,tz:SITE.tz,countryCode:SITE.countryCode,country:SITE.country,admin1:SITE.admin1})); }catch(e){}
