@@ -58,8 +58,8 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
         <div class="relative">
           <form id="location-form" class="flex items-center gap-1.5" role="search" aria-label="Change forecast location">
             <label class="sr-only" for="location-query">Town or ZIP code</label>
-            <input id="location-query" type="search" value="Clinton, MA" autocomplete="off" spellcheck="false" placeholder="Town or ZIP code" class="w-36 sm:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-500" />
-            <button id="location-submit" type="submit" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold">Find</button>
+            <input id="location-query" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="location-results" aria-activedescendant="" value="Clinton, MA" autocomplete="off" spellcheck="false" placeholder="Town or ZIP code" class="w-36 sm:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-500" />
+            <button id="location-submit" type="submit" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold">Use best</button>
           </form>
           <div id="location-results" class="hidden absolute right-0 top-full mt-1 w-80 max-w-[90vw] max-h-72 overflow-y-auto wx-scroll rounded-xl border border-slate-200 bg-white shadow-xl z-50" role="listbox" aria-label="Location search results"></div>
           <div id="location-status" class="hidden absolute right-0 top-full mt-1 text-[11px] text-slate-500 whitespace-nowrap"></div>
@@ -98,9 +98,9 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
         <button id="btn-m-gfs" data-model="gfs" type="button" class="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md text-amber-700 border border-slate-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>GFS</button>
         <button id="btn-m-rrfs" data-model="rrfs" type="button" class="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md text-emerald-700 border border-slate-300"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>RRFS</button>
       </div>
-      <button id="btn-slr" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border bg-white text-slate-800 border-slate-300 hover:bg-slate-50">
-        <span class="w-2 h-2 rounded-full bg-indigo-500"></span><span id="slr-label">Depth: model 7:1</span>
-      </button>
+      <div id="snow-unit-chip" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border bg-white text-slate-700 border-slate-300" title="Snow totals use the model snowfall field, not liquid QPF.">
+        <span class="w-2 h-2 rounded-full bg-indigo-500"></span><span>Snowfall: model snow amount</span>
+      </div>
       <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">Storm sensitivity
         <input id="rng-sens" type="range" min="20" max="60" step="5" value="30" class="w-24 accent-blue-600" />
         <span id="lbl-sens" class="font-mono text-[11px] text-slate-600 w-9">30%</span>
@@ -208,7 +208,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       </div>
       <div class="mt-2 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 text-[11px] text-slate-500">
         <p>Each day is an independent member distribution. The range is the 10th–90th percentile; the inner band is 25th–75th. Model dots are deterministic guidance, not extra ensemble members.</p>
-        <p class="sm:text-right">Snowfall depth equivalent · <span id="meteo-depth-mode">7:1 model ratio</span> · units: inches</p>
+        <p class="sm:text-right">Snowfall uses the model snowfall field (not QPF) · values normalized to inches from API unit metadata</p>
       </div>
     </section>
 
@@ -335,8 +335,8 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">How to read this page</h2>
         <ul class="mt-3 text-xs text-slate-600 space-y-1.5 list-disc pl-4">
-          <li><b>Depth vs liquid:</b> Open-Meteo snowfall is depth at a fixed 7:1 ratio. Liquid inches = cm ÷ 17.78; depth inches = cm ÷ 2.54. The combined accumulation chart calculates ensemble running totals member by member, not by adding daily percentiles.</li>
-          <li><b>Temp-adjusted depth</b> re-scales each member's snow liquid by a temperature-derived snow-to-liquid ratio, so cold storms grow and marginal events shrink.</li>
+          <li><b>New snow vs QPF:</b> Daily and hourly snowfall use the dedicated model <code>snowfall_sum</code> / <code>snowfall</code> fields, not liquid <code>precipitation_sum</code> or QPF. The page honors the API-reported snowfall unit, converting centimeters to inches only when required; inch values are left unchanged.</li>
+          <li><b>Cumulative new snow:</b> Each ensemble member's daily snowfall is added first, then the ensemble percentiles are calculated. The dashed snowpack lines use the separate on-ground <code>snow_depth</code> field.</li>
           <li><b>Threat index</b> is a heuristic blend of exceedance odds, event depth, breadth and member agreement — not an official NWS product.</li>
           <li><b>Mix risk</b> flags events where liquid rain or near-freezing temperatures could cut totals or change precipitation type.</li>
           <li><b>RRFS</b> prefers the 00/06/12/18Z 84-hour cycle; short 18-hour updates are skipped when a full run is available.</li>
@@ -368,11 +368,11 @@ const HOURLY_VARS = 'temperature_2m,dew_point_2m,precipitation,rain,snowfall,sno
 const ENS_VARS = 'temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,precipitation_sum';
 
 const S = {
-  horizon:10, ens:'blended', threshold:1, slrMode:'model', sens:0.30,
+  horizon:10, ens:'blended', threshold:1, sens:0.30,
   visible:{ ecmwf:true, gfs:true, rrfs:true },
   busy:false, gen:0, lastFetch:null, cycleSig:null, hourlyCollapsed:false,
   det:null, ensRaw:{ eps:null, gefs:null, blended:null }, obs:null, alerts:[], meta:{},
-  view:null, hover:null, geo:null, meteoGeo:null, charts:{}, cacheKey:'snow_v3_42.417_-71.683'
+  view:null, hover:null, geo:null, geoQuery:'', geoActive:0, meteoGeo:null, charts:{}, cacheKey:'snow_v4_42.417_-71.683'
 };
 
 /* ============================ SMALL UTILITIES ============================ */
@@ -386,7 +386,7 @@ function locationDisplay(g){
   const suffix=g.admin1 || g.country || '';
   return suffix ? `${name}, ${suffix}` : name;
 }
-function locationCacheKey(){ return `snow_v3_${Number(SITE.lat).toFixed(3)}_${Number(SITE.lon).toFixed(3)}`; }
+function locationCacheKey(){ return `snow_v4_${Number(SITE.lat).toFixed(3)}_${Number(SITE.lon).toFixed(3)}`; }
 function updateSiteLabels(){
   const lat=`${Math.abs(SITE.lat).toFixed(4)}° ${SITE.lat>=0?'N':'S'}`;
   const lon=`${Math.abs(SITE.lon).toFixed(4)}° ${SITE.lon>=0?'E':'W'}`;
@@ -412,8 +412,31 @@ function restoreSelectedLocation(){
   }catch(e){}
 }
 const num = v => (v !== null && v !== undefined && Number.isFinite(Number(v))) ? Number(v) : null;
-const cmToDepthIn = cm => cm === null ? null : cm / 2.54;
-const cmToLiquidIn = cm => cm === null ? null : cm / 17.78;
+function snowfallToInches(value, unit){
+  const n=num(value); if(n===null) return null;
+  const u=String(unit||'inch').trim().toLowerCase();
+  if(u.includes('cm') || u.includes('centimeter')) return n/2.54;
+  // Millimeters here would represent a water-equivalent/liquid amount, not
+  // measurable snow depth. Never reinterpret that as inches of new snow.
+  if(u.includes('mm') || u.includes('millimeter')) return null;
+  // Requests explicitly ask Open-Meteo for inch precipitation units. Snowfall
+  // is a snow-depth field (not liquid QPF), so inch values remain unchanged.
+  return n;
+}
+function responseSnowUnit(unitMap, base, memberKeys){
+  const units=unitMap||{};
+  for(const item of (memberKeys||[])){
+    const key=typeof item==='string'?item:item.key;
+    if(key && units[key]) return units[key];
+  }
+  if(units[base]) return units[base];
+  const match=Object.keys(units).find(k=>k===base || k.startsWith(base+'_'));
+  // Open-Meteo defines daily snowfall_sum in centimeters. Hourly snowfall
+  // follows precipitation_unit, which this page explicitly requests as inches.
+  // Keep those defaults distinct so a missing unit map cannot inflate daily
+  // snowfall by treating raw centimeters as inches.
+  return match?units[match]:(base==='snowfall_sum'?'cm':'inch');
+}
 const mToIn = m => m === null ? null : m * 39.3701;
 const r1 = v => v === null ? null : Math.round(v * 10) / 10;
 const r2 = v => v === null ? null : Math.round(v * 100) / 100;
@@ -489,11 +512,6 @@ function rhFrom(tF,tdF){
   if(tF===null||tdF===null) return null;
   const t=(tF-32)*5/9, td=(tdF-32)*5/9;
   return Math.round(clamp(100*Math.exp((17.625*td)/(243.04+td)-(17.625*t)/(243.04+t)),1,100));
-}
-function depthFrom(snowCm, tempF){
-  if(snowCm === null) return null;
-  if(S.slrMode === 'model') return cmToDepthIn(snowCm);
-  return cmToLiquidIn(snowCm) * slrForTempF(tempF);
 }
 function snowColor(inches){
   if(inches === null) return { bg:'#f8fafc', fg:'#94a3b8' };
@@ -708,19 +726,20 @@ function parseEns(json, system, maxDays){
     if(!key && source.size===1 && source.has('0')) key=source.get('0');
     return key && Array.isArray(json.daily[key]) ? num(json.daily[key][i]) : null;
   };
-  const snowCm=[], tMean=[], rainIn=[];
+  const snowUnit=responseSnowUnit(json.daily_units,'snowfall_sum',kS);
+  const snowIn=[], tMean=[], rainIn=[];
   dates.forEach((_,i)=>{
-    const sc=[], tm=[], rn=[];
+    const sn=[], tm=[], rn=[];
     ids.forEach(id=>{
       const snow=value(mS,id,i);
       const hi=value(mT,id,i), lo=value(mN,id,i);
-      sc.push(snow);
+      sn.push(snowfallToInches(snow,snowUnit));
       tm.push(hi!==null&&lo!==null ? (hi+lo)/2 : (hi!==null?hi:lo));
       rn.push(value(mR,id,i));
     });
-    snowCm.push(sc); tMean.push(tm); rainIn.push(rn);
+    snowIn.push(sn); tMean.push(tm); rainIn.push(rn);
   });
-  return { system, systems:[system], memberSystem:new Array(ids.length).fill(system), memberCount:ids.length, dates, snowCm, tMean, rainIn, maxDays };
+  return { system, systems:[system], memberSystem:new Array(ids.length).fill(system), memberCount:ids.length, dates, snowIn, snowUnit:'inch', tMean, rainIn, maxDays };
 }
 function combineEns(a,b){
   if(!a) return b; if(!b) return a;
@@ -733,21 +752,22 @@ function combineEns(a,b){
     return ra.concat(rb);
   });
   return { system:'blended', systems:a.systems.concat(b.systems), memberSystem:a.memberSystem.concat(b.memberSystem),
-    memberCount:a.memberCount+b.memberCount, dates, snowCm:merge(a.snowCm,b.snowCm), tMean:merge(a.tMean,b.tMean),
+    memberCount:a.memberCount+b.memberCount, dates, snowIn:merge(a.snowIn,b.snowIn), snowUnit:'inch', tMean:merge(a.tMean,b.tMean),
     rainIn:merge(a.rainIn,b.rainIn), maxDays:Math.min(a.maxDays,b.maxDays) };
 }
 function buildEnsStats(raw){
   if(!raw) return null;
   const days=raw.dates.map((date,i)=>{
-    const depth=raw.snowCm[i].map((cm,j)=> cm===null?null:depthFrom(cm, raw.tMean[i][j]));
-    const liquid=raw.snowCm[i].map(cm=>cmToLiquidIn(cm));
-    const d=dist(depth);
+    // Ensemble values are already normalized to inches from snowfall_sum;
+    // no QPF conversion or temperature-based ratio is applied here.
+    const snowfall=raw.snowIn[i].map(v=>v===null?null:v);
+    const d=dist(snowfall);
     const temps=raw.tMean[i].filter(v=>v!==null);
     const tAvg=temps.length?temps.reduce((a,b)=>a+b,0)/temps.length:null;
     const slr=slrForTempF(tAvg);
-    const probs={}; THRESHOLDS.forEach(t=>{ probs[String(t)]=frac(depth,t); });
+    const probs={}; THRESHOLDS.forEach(t=>{ probs[String(t)]=frac(snowfall,t); });
     const rainD=dist(raw.rainIn[i]);
-    return { date, depthArr:depth, liquidArr:liquid, stats:d, probs, tAvg, slr,
+    return { date, depthArr:snowfall, stats:d, probs, tAvg, slr,
       rainMean:rainD?rainD.mean:0, count:d?d.count:0 };
   });
   return { memberCount:raw.memberCount, maxDays:raw.maxDays, dates:raw.dates, days, systems:raw.systems };
@@ -757,11 +777,8 @@ function buildEnsStats(raw){
 function detDaily(base, modelId){ const a=S.det && S.det.daily ? S.det.daily[`${base}_${modelId}`] : null; return Array.isArray(a)?a:[]; }
 function detHourly(base, modelId){ const a=S.det && S.det.hourly ? S.det.hourly[`${base}_${modelId}`] : null; return Array.isArray(a)?a:[]; }
 function detSnowIn(i, modelId){
-  const cm=num(detDaily('snowfall_sum',modelId)[i]);
-  if(cm===null) return null;
-  const hi=num(detDaily('temperature_2m_max',modelId)[i]), lo=num(detDaily('temperature_2m_min',modelId)[i]);
-  const t = hi!==null&&lo!==null ? (hi+lo)/2 : (hi!==null?hi:lo);
-  return depthFrom(cm,t);
+  const unit=responseSnowUnit(S.det&&S.det.daily_units,'snowfall_sum',[`snowfall_sum_${modelId}`]);
+  return snowfallToInches(detDaily('snowfall_sum',modelId)[i],unit);
 }
 function activeModels(){ const a=MODELS.filter(m=>S.visible[m.key]); return a.length?a:[MODELS[0]]; }
 
@@ -897,8 +914,15 @@ function hourlySlice(){
     return out;
   };
   const temp=blend('temperature_2m'), dew=blend('dew_point_2m'), qpf=blend('precipitation');
-  const snowCm=blend('snowfall');
-  const depth=snowCm.map((cm,k)=> cm===null?null:depthFrom(cm, temp[k]));
+  const snowUnitMap=S.det.hourly_units||{};
+  const depth=[];
+  for(let i=i0;i<i1;i++){
+    const vals=models.map(m=>{
+      const unit=responseSnowUnit(snowUnitMap,'snowfall',[`snowfall_${m.id}`]);
+      return snowfallToInches(detHourly('snowfall',m.id)[i],unit);
+    }).filter(v=>v!==null);
+    depth.push(vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null);
+  }
   const phases=[];
   for(let i=i0;i<i1;i++) phases.push(votePhase(models.map(m=>phaseFor(m.id,i))));
   return { i0, i1, times:times.slice(i0,i1), temp, dew, qpf, depth, phases,
@@ -1014,7 +1038,7 @@ function renderMeteogram(){
   const v=S.view, canvas=el('snowMeteogram'); if(!canvas) return;
   const srcName=S.ens==='eps'?'ECMWF EPS':S.ens==='gefs'?'NOAA GEFS':'Blended EPS+GEFS';
   el('meteo-title').textContent=`${srcName} — Daily New Snowfall [in]`;
-  el('meteo-depth-mode').textContent=S.slrMode==='model'?'7:1 model ratio':'temperature-adjusted ratio';
+  el('meteo-depth-mode').textContent='model snowfall field';
   if(!v){
     const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
     el('snow-strip').innerHTML=''; S.meteoGeo=null; return;
@@ -1428,7 +1452,7 @@ function renderHourly(){
   const activeSlr=slrVals.filter((_,i)=>h.phases[i]==='snow'||h.phases[i]==='mix');
   const meanSlr=activeSlr.length?Math.round(activeSlr.reduce((a,b)=>a+b,0)/activeSlr.length):10;
   const ch=characterFor(meanSlr);
-  el('slr-badge').textContent=`SLR ~${meanSlr}:1 · ${ch.label}`;
+  el('slr-badge').textContent=`Temperature-estimated SLR ~${meanSlr}:1 · ${ch.label} (context only)`;
 
   const snowRate=h.depth.map((d,i)=> (d===null)?null:(h.phases[i]==='snow'||h.phases[i]==='mix'?Math.round(d*1000)/1000:0));
   const mixRate=h.depth.map((d,i)=> (d===null)?null:(h.phases[i]==='mix'?Math.round(d*1000)/1000:0));
@@ -1452,7 +1476,7 @@ function renderHourly(){
           if(c.dataset.yAxisID==='yRate'){ if(c.parsed.y===0) return null; return `${c.dataset.label}: ${c.parsed.y.toFixed(2)} in/hr`; }
           return `${c.dataset.label}: ${c.parsed.y.toFixed(1)}°F`; } } }) },
       scales:{ x:{ stacked:true, grid:{color:GRID}, ticks:{color:TICK,maxTicksLimit:14,font:{family:'Inter',size:10}} },
-        yRate:{ position:'left', stacked:true, beginAtZero:true, grid:{color:GRID}, title:{display:true,text:'Snow depth rate (in/hr)',color:'#1d4ed8',font:{size:10}}, ticks:{color:TICK,font:{family:'JetBrains Mono',size:10}} },
+        yRate:{ position:'left', stacked:true, beginAtZero:true, grid:{color:GRID}, title:{display:true,text:'Snowfall rate (in/hr)',color:'#1d4ed8',font:{size:10}}, ticks:{color:TICK,font:{family:'JetBrains Mono',size:10}} },
         yT:{ position:'right', grid:{drawOnChartArea:false}, title:{display:true,text:'Temperature (°F)',color:'#b45309',font:{size:10}}, ticks:{color:TICK,font:{family:'JetBrains Mono',size:10},callback:x=>x+'°'} } } }
   });
 
@@ -1462,8 +1486,8 @@ function renderHourly(){
   S.charts.hcum=new Chart(el('hourlyCumChart').getContext('2d'), {
     type:'line',
     data:{ labels:h.labels, datasets:[
-      { label:'Cumulative snow depth (in)', data:cum, borderColor:'#1d4ed8', backgroundColor:'rgba(37,99,235,0.14)', borderWidth:2.4, pointRadius:0, fill:true, tension:0.2 },
-      { label:'Cumulative QPF liquid (in)', data:qpfRun, borderColor:'#0f766e', backgroundColor:'#0f766e', borderWidth:1.6, borderDash:[5,3], pointRadius:0, tension:0.2 }
+      { label:'Cumulative model snowfall (in)', data:cum, borderColor:'#1d4ed8', backgroundColor:'rgba(37,99,235,0.14)', borderWidth:2.4, pointRadius:0, fill:true, tension:0.2 },
+      { label:'Cumulative liquid precipitation (QPF, in)', data:qpfRun, borderColor:'#0f766e', backgroundColor:'#0f766e', borderWidth:1.6, borderDash:[5,3], pointRadius:0, tension:0.2 }
     ]},
     options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
       plugins:{ legend:{ labels:{color:'#334155',font:{family:'Inter',size:11},usePointStyle:true,boxWidth:8} },
@@ -1475,7 +1499,7 @@ function renderHourly(){
   const peakRate=Math.max(0,...snowRate.filter(v=>v!==null));
   const validTemps=h.temp.filter(v=>v!==null);
   const minT=validTemps.length?Math.min(...validTemps):null;
-  el('hourly-summary').innerHTML=`Peak blended snow rate <b>${peakRate.toFixed(2)} in/hr</b> · coldest hour <b>${minT!==null&&Number.isFinite(minT)?Math.round(minT)+'°F':'—'}</b> · 84h frozen accumulation <b>${r1(total).toFixed(1)} in</b> at ~${meanSlr}:1. Depth uses ${S.slrMode==='model'?'the source model 7:1 ratio':'a temperature-adjusted ratio'}.`;
+  el('hourly-summary').innerHTML=`Peak blended model snowfall rate <b>${peakRate.toFixed(2)} in/hr</b> · coldest hour <b>${minT!==null&&Number.isFinite(minT)?Math.round(minT)+'°F':'—'}</b> · 84h frozen accumulation <b>${r1(total).toFixed(1)} in</b>. Snow amounts use the model snowfall field; the temperature-estimated ratio is informational only.`;
 }
 
 /* ============================ RENDER: TABLE ============================ */
@@ -1539,7 +1563,7 @@ function renderTable(){
 /* ============================ RUN-TO-RUN TREND ============================ */
 function updateTrend(){
   const v=S.view; if(!v) return;
-  const key=`snow_trend_v2_${Number(SITE.lat).toFixed(3)}_${Number(SITE.lon).toFixed(3)}`;
+  const key=`snow_trend_v3_${Number(SITE.lat).toFixed(3)}_${Number(SITE.lon).toFixed(3)}`;
   const meta=S.meta;
   const sig=`${(meta.EPS&&meta.EPS.init)||0}_${(meta.GEFS&&meta.GEFS.init)||0}`;
   const byDate={};
@@ -1621,15 +1645,20 @@ function mergeRrfs(target, src){
   const id='ncep_rrfs_conus';
   const dMap=new Map((target.daily.time||[]).map((t,i)=>[t,i]));
   const hMap=new Map((target.hourly.time||[]).map((t,i)=>[t,i]));
+  target.daily_units=target.daily_units||{}; target.hourly_units=target.hourly_units||{};
   DAILY_VARS.split(',').forEach(v=>{
     const s=src.daily[`${v}_${id}`]||src.daily[v]; if(!s) return;
     const out=target.daily[`${v}_${id}`];
     src.daily.time.forEach((t,i)=>{ const k=dMap.get(t); if(k!==undefined) out[k]=s[i]; });
+    const unit=src.daily_units&&((src.daily_units[`${v}_${id}`])||src.daily_units[v]);
+    if(unit) target.daily_units[`${v}_${id}`]=unit;
   });
   HOURLY_VARS.split(',').forEach(v=>{
     const s=src.hourly[`${v}_${id}`]||src.hourly[v]; if(!s) return;
     const out=target.hourly[`${v}_${id}`];
     src.hourly.time.forEach((t,i)=>{ const k=hMap.get(t); if(k!==undefined) out[k]=s[i]; });
+    const unit=src.hourly_units&&((src.hourly_units[`${v}_${id}`])||src.hourly_units[v]);
+    if(unit) target.hourly_units[`${v}_${id}`]=unit;
   });
 }
 function saveCache(){
@@ -1702,9 +1731,14 @@ async function load(manual){
 }
 
 /* ============================ LOCATION SEARCH ============================ */
+let locationSearchTimer=null;
+let locationSearchToken=0;
 function hideLocationResults(){
   el('location-results').classList.add('hidden');
   el('location-status').classList.add('hidden');
+  el('location-query').setAttribute('aria-expanded','false');
+  el('location-query').setAttribute('aria-activedescendant','');
+  S.geoActive=0;
 }
 function showLocationStatus(message, kind='muted'){
   const box=el('location-status');
@@ -1712,79 +1746,115 @@ function showLocationStatus(message, kind='muted'){
   box.className='absolute right-0 top-full mt-1 text-[11px] whitespace-nowrap '+(kind==='error'?'text-rose-600':kind==='ok'?'text-emerald-700':'text-slate-500');
   box.classList.remove('hidden');
   el('location-results').classList.add('hidden');
+  el('location-query').setAttribute('aria-expanded','false');
 }
-function renderLocationResults(results){
+function showLocationLoading(query){
   const box=el('location-results');
   box.replaceChildren();
-  if(!results.length){ showLocationStatus('No matching towns or ZIP codes found.','error'); return; }
-  results.forEach(g=>{
+  const row=document.createElement('div');
+  row.className='px-3 py-2.5 text-xs text-slate-500';
+  row.textContent=`Finding best matches for “${query}”…`;
+  box.appendChild(row);
+  box.classList.remove('hidden');
+  el('location-status').classList.add('hidden');
+  el('location-query').setAttribute('aria-expanded','true');
+}
+function setActiveLocationResult(index){
+  const buttons=[...el('location-results').querySelectorAll('button[role="option"]')];
+  if(!buttons.length) return;
+  S.geoActive=(index+buttons.length)%buttons.length;
+  buttons.forEach((b,i)=>{
+    const active=i===S.geoActive;
+    b.classList.toggle('bg-blue-50',active);
+    b.setAttribute('aria-selected',String(active));
+  });
+  el('location-query').setAttribute('aria-activedescendant',buttons[S.geoActive].id);
+  buttons[S.geoActive].scrollIntoView({block:'nearest'});
+}
+function renderLocationResults(results, query){
+  const box=el('location-results');
+  box.replaceChildren();
+  S.geo=results; S.geoQuery=query; S.geoActive=0;
+  if(!results.length){
+    showLocationStatus('No matching towns or ZIP codes found. Keep typing or try a state/country.','error');
+    return;
+  }
+  results.forEach((g,i)=>{
     const btn=document.createElement('button');
-    btn.type='button'; btn.setAttribute('role','option');
-    btn.className='w-full text-left px-3 py-2.5 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none border-b border-slate-100 last:border-0';
+    btn.type='button'; btn.id=`location-option-${i}`; btn.setAttribute('role','option');
+    btn.setAttribute('aria-selected',String(i===0));
+    btn.className='w-full text-left px-3 py-2.5 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none border-b border-slate-100 last:border-0'+(i===0?' bg-blue-50':'');
+    const titleRow=document.createElement('div'); titleRow.className='flex items-center justify-between gap-2';
     const title=document.createElement('div'); title.className='text-xs font-semibold text-slate-900'; title.textContent=locationDisplay(g);
+    titleRow.appendChild(title);
+    if(i===0){
+      const best=document.createElement('span');
+      best.className='shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-blue-100 text-blue-800';
+      best.textContent='Best match'; titleRow.appendChild(best);
+    }
     const detail=document.createElement('div'); detail.className='text-[11px] text-slate-500 mt-0.5';
     const bits=[g.admin2,g.country].filter(Boolean);
     detail.textContent=`${bits.join(', ')} · ${Number(g.latitude).toFixed(2)}, ${Number(g.longitude).toFixed(2)}`;
-    btn.append(title,detail);
+    btn.append(titleRow,detail);
+    btn.addEventListener('mouseenter',()=>setActiveLocationResult(i));
     btn.addEventListener('click',()=>selectLocation(g));
     box.appendChild(btn);
   });
   box.classList.remove('hidden');
   el('location-status').classList.add('hidden');
+  el('location-query').setAttribute('aria-expanded','true');
+  el('location-query').setAttribute('aria-activedescendant','location-option-0');
 }
-async function searchLocation(query){
+async function searchLocation(query, token, selectBest=false){
   const q=String(query||'').trim();
-  if(q.length<2){ showLocationStatus('Enter a town name or ZIP code.','error'); return; }
-  const btn=el('location-submit');
-  btn.disabled=true; btn.textContent='Searching…';
-  el('location-results').classList.add('hidden');
+  if(q.length<2){ hideLocationResults(); return; }
+  const thisToken=token===undefined?++locationSearchToken:token;
+  if(thisToken!==locationSearchToken) return;
+  showLocationLoading(q);
   try{
     const zip=q.match(/^\d{5}(?:-\d{4})?$/);
     const term=zip?q.slice(0,5):q;
-    const params=new URLSearchParams({name:term,count:'10',language:'en',format:'json'});
+    const params=new URLSearchParams({name:term,count:'8',language:'en',format:'json'});
     if(zip) params.set('countryCode','US');
-    const j=await getJSON(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`,{},14000);
-    const results=(j && j.results || []).filter(g=>Number.isFinite(Number(g.latitude)) && Number.isFinite(Number(g.longitude)) && g.timezone);
-    S.geo=results;
-    renderLocationResults(results);
-  }catch(e){ showLocationStatus('Location search failed. Check your connection and try again.','error'); }
-  finally{ btn.disabled=false; btn.textContent='Find'; }
-}
-async function selectLocation(g){
-  const lat=Number(g.latitude), lon=Number(g.longitude);
-  if(!Number.isFinite(lat)||!Number.isFinite(lon)) return;
-  SITE.name=locationDisplay(g);
-  SITE.lat=lat; SITE.lon=lon; SITE.tz=g.timezone||'UTC';
-  SITE.countryCode=g.country_code||null; SITE.country=g.country||''; SITE.admin1=g.admin1||'';
-  SITE.station=null; SITE.stationName='Nearby NWS station';
-  S.cacheKey=locationCacheKey();
-  saveSelectedLocation(); updateSiteLabels();
-  el('location-query').value=SITE.name;
-  hideLocationResults();
-  // Invalidate all in-flight requests from the previous location.
-  S.gen++; S.busy=false;
-  S.det=null; S.ensRaw={eps:null,gefs:null,blended:null}; S.obs=null; S.alerts=[];
-  S.meta={}; S.cycleSig=null; S.lastFetch=null; S.view=null; S.hover=null;
-  el('alerts-box').replaceChildren();
-  el('run-line').innerHTML='<span class="text-slate-400">Loading model runs for this location…</span>';
-  const cached=loadCache();
-  if(cached && cached.det){
-    hydrate(cached);
-    el('skeleton').classList.add('hidden'); el('error-box').classList.add('hidden'); el('app').classList.remove('hidden');
-    syncControls(); renderAll(); setFresh('warn');
-    banner(`Showing saved guidance for ${SITE.name} while live data loads…`,'info');
-  }else{
-    el('app').classList.add('hidden'); el('error-box').classList.add('hidden'); el('skeleton').classList.remove('hidden');
-    el('fetch-dot').className='h-2 w-2 rounded-full bg-slate-400';
-    el('fetch-stamp').textContent='Loading selected location…';
+    const j=await getJSON(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`,{},10000);
+    if(thisToken!==locationSearchToken || el('location-query').value.trim()!==q) return;
+    const results=(j&&j.results||[]).filter(g=>Number.isFinite(Number(g.latitude))&&Number.isFinite(Number(g.longitude))&&g.timezone);
+    renderLocationResults(results,q);
+    if(selectBest && results.length) selectLocation(results[0]);
+  }catch(e){
+    if(thisToken!==locationSearchToken) return;
+    showLocationStatus('Location search failed. Check your connection and try again.','error');
   }
-  showLocationStatus(`Loading ${SITE.name}…`,'ok');
-  await load(true);
-  el('location-status').classList.add('hidden');
+}
+function queueLocationSearch(){
+  if(locationSearchTimer) clearTimeout(locationSearchTimer);
+  const q=el('location-query').value.trim();
+  const token=++locationSearchToken; // invalidates any older request immediately
+  S.geoQuery=''; S.geo=[]; S.geoActive=0;
+  if(q.length<2){ hideLocationResults(); return; }
+  locationSearchTimer=setTimeout(()=>searchLocation(q,token,false),260);
 }
 function bindLocationSearch(){
-  el('location-form').addEventListener('submit',e=>{ e.preventDefault(); searchLocation(el('location-query').value); });
-  el('location-query').addEventListener('keydown',e=>{ if(e.key==='Escape') hideLocationResults(); });
+  const input=el('location-query');
+  el('location-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(locationSearchTimer) clearTimeout(locationSearchTimer);
+    const q=input.value.trim();
+    if(S.geoQuery===q && S.geo && S.geo.length){ selectLocation(S.geo[Math.min(S.geoActive,S.geo.length-1)]); return; }
+    searchLocation(q,++locationSearchToken,true);
+  });
+  input.addEventListener('input',queueLocationSearch);
+  input.addEventListener('keydown',e=>{
+    const open=!el('location-results').classList.contains('hidden');
+    const count=el('location-results').querySelectorAll('button[role="option"]').length;
+    if(e.key==='ArrowDown' && open && count){ e.preventDefault(); setActiveLocationResult(S.geoActive+1); }
+    else if(e.key==='ArrowUp' && open && count){ e.preventDefault(); setActiveLocationResult(S.geoActive-1); }
+    else if(e.key==='Enter' && open && count){
+      e.preventDefault();
+      const g=S.geo[Math.min(S.geoActive,S.geo.length-1)]; if(g) selectLocation(g);
+    }
+    else if(e.key==='Escape'){ hideLocationResults(); }
+  });
   document.addEventListener('click',e=>{ if(!e.target.closest('#location-form')&&!e.target.closest('#location-results')) hideLocationResults(); });
 }
 
@@ -1815,18 +1885,13 @@ function syncControls(){
   el('sel-threshold').value=String(S.threshold);
   el('rng-sens').value=String(Math.round(S.sens*100));
   el('lbl-sens').textContent=Math.round(S.sens*100)+'%';
-  const slrBtn=el('btn-slr');
-  slrBtn.className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border '+
-    (S.slrMode==='slr'?'bg-indigo-50 text-indigo-800 border-indigo-300':'bg-white text-slate-800 border-slate-300 hover:bg-slate-50');
-  el('slr-label').textContent = S.slrMode==='slr'?'Depth: temp-adjusted':'Depth: model 7:1';
-  slrBtn.setAttribute('aria-pressed',String(S.slrMode==='slr'));
   el('btn-toggle-hourly').textContent=S.hourlyCollapsed?'Expand':'Collapse';
   el('btn-toggle-hourly').setAttribute('aria-expanded',String(!S.hourlyCollapsed));
   el('hourly-wrap').classList.toggle('hidden',S.hourlyCollapsed);
   saveState();
 }
 function saveState(){
-  try{ localStorage.setItem('clinton_snow_ui', JSON.stringify({ horizon:S.horizon, ens:S.ens, threshold:S.threshold, slrMode:S.slrMode, sens:S.sens, visible:S.visible })); }catch(e){}
+  try{ localStorage.setItem('clinton_snow_ui', JSON.stringify({ horizon:S.horizon, ens:S.ens, threshold:S.threshold, sens:S.sens, visible:S.visible })); }catch(e){}
 }
 function restoreState(){
   try{
@@ -1835,7 +1900,6 @@ function restoreState(){
     if([7,10,15].includes(u.horizon)) S.horizon=u.horizon;
     if(['blended','eps','gefs'].includes(u.ens)) S.ens=u.ens;
     if(THRESHOLDS.includes(Number(u.threshold))) S.threshold=Number(u.threshold);
-    if(['model','slr'].includes(u.slrMode)) S.slrMode=u.slrMode;
     if(typeof u.sens==='number') S.sens=clamp(u.sens,0.2,0.6);
     if(u.visible) S.visible={ ecmwf:!!u.visible.ecmwf, gfs:!!u.visible.gfs, rrfs:!!u.visible.rrfs };
     if(!Object.values(S.visible).some(Boolean)) S.visible.ecmwf=true;
@@ -1858,8 +1922,6 @@ function bindControls(){
     S.visible[m.key]=!S.visible[m.key]; rerender();
   }));
   el('sel-threshold').addEventListener('change',e=>{ S.threshold=Number(e.target.value); rerender(); });
-  el('btn-slr').addEventListener('click',()=>{ S.slrMode=S.slrMode==='model'?'slr':'model'; rerender();
-    banner(S.slrMode==='slr'?'Depth now uses temperature-adjusted snow-to-liquid ratios.':'Depth now uses the source model 7:1 ratio.','info'); });
   let sensTimer=null;
   el('rng-sens').addEventListener('input',e=>{
     S.sens=Number(e.target.value)/100;
@@ -1905,7 +1967,7 @@ function exportCSV(){
 function exportJSON(){
   const v=S.view; if(!v){ banner('Nothing to export yet.','warn'); return; }
   const payload={ site:SITE, generated:new Date().toISOString(), horizon:v.n, ensemble:S.ens,
-    members:v.ens.memberCount, depthMode:S.slrMode, sensitivity:S.sens, threat:v.threat.score,
+    members:v.ens.memberCount, snowfallSource:'model snowfall field; normalized to inches using API response units', sensitivity:S.sens, threat:v.threat.score,
     storms:v.storms.map(s=>({ dates:s.dates, mean:s.dist?s.dist.mean:null, p10:s.dist?s.dist.p10:null, p90:s.dist?s.dist.p90:null,
       probs:s.probs, agreement:s.agree, mixRisk:s.mixRisk, members:s.members })),
     days:v.ens.days.slice(0,v.n).map(d=>({ date:d.date, stats:d.stats, probs:d.probs, meanTempF:d.tAvg, slr:d.slr, rain:d.rainMean })) };
