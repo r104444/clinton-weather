@@ -3,30 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Snow &amp; Winter Conditions — Weather Core</title>
+  <title>Snow &amp; Storm Tracker — Weather Core</title>
   <style>
     :root {
-      --bg: #081324;
-      --surface: #10203a;
-      --surface-alt: #172b4d;
+      --bg: #071222;
+      --surface: #0e1e36;
+      --surface-2: #162b4a;
       --text: #f0f6ff;
-      --muted: #a6bbd9;
+      --muted: #a6bddc;
       --ice: #7dd3fc;
       --ice-soft: rgba(125, 211, 252, 0.14);
-      --border: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.12);
       --ok: #34d399;
       --warn: #fbbf24;
       --danger: #f87171;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #152d52 0%, var(--bg) 62%);
+      background: radial-gradient(circle at top, #132c52 0%, var(--bg) 62%);
       color: var(--text);
       min-height: 100vh;
       line-height: 1.5;
@@ -34,17 +32,17 @@
 
     header {
       border-bottom: 1px solid var(--border);
-      background: rgba(8, 19, 36, 0.86);
+      background: rgba(7, 18, 34, 0.88);
       backdrop-filter: blur(10px);
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
     }
 
     .nav-wrap {
-      max-width: 1080px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 0.9rem 1.25rem;
+      padding: 0.85rem 1.25rem;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -55,9 +53,6 @@
     .brand {
       font-weight: 700;
       font-size: 1.05rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
     }
 
     nav {
@@ -79,112 +74,161 @@
     nav a:hover {
       color: var(--text);
       background: var(--ice-soft);
-      border-color: rgba(125, 211, 252, 0.38);
+      border-color: rgba(125, 211, 252, 0.36);
     }
 
     main {
-      max-width: 1080px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 1.5rem 1.25rem 3rem;
+      padding: 1.4rem 1.25rem 3rem;
     }
 
-    .controls {
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.65rem;
-      margin-bottom: 1.5rem;
+      gap: 0.6rem;
       align-items: center;
+      margin-bottom: 1rem;
     }
 
-    input,
-    select,
-    button {
+    .search-box {
+      position: relative;
+      flex: 1 1 250px;
+      min-width: 220px;
+    }
+
+    input, select, button {
       font: inherit;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 0.55rem 0.85rem;
+      padding: 0.52rem 0.8rem;
     }
 
-    input {
-      min-width: 220px;
-      flex: 1 1 220px;
-    }
+    input { width: 100%; }
 
     button {
       cursor: pointer;
       background: var(--ice);
-      color: #051224;
+      color: #041122;
       font-weight: 600;
       border-color: transparent;
     }
 
     button.secondary {
-      background: var(--surface-alt);
+      background: var(--surface-2);
       color: var(--text);
       border-color: var(--border);
       font-weight: 500;
     }
 
-    button:hover {
-      filter: brightness(1.06);
+    button:hover { filter: brightness(1.07); }
+
+    .suggestions {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      z-index: 30;
+      display: none;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
 
-    .grid {
+    .suggestions.open { display: block; }
+
+    .suggestion-item {
+      padding: 0.55rem 0.8rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background: var(--ice-soft); }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .status-strip .err { color: var(--danger); }
+
+    .alerts-banner {
+      display: none;
+      margin-bottom: 1.1rem;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+      font-size: 0.9rem;
+    }
+
+    .alerts-banner.visible { display: block; }
+
+    .grid-4 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
       gap: 1rem;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 1.15rem 1.25rem;
+      padding: 1.1rem 1.2rem;
     }
 
     .card h2 {
-      margin: 0 0 0.5rem;
-      font-size: 0.95rem;
+      margin: 0 0 0.4rem;
+      font-size: 0.9rem;
       color: var(--muted);
       font-weight: 600;
     }
 
     .metric {
-      font-size: 2.05rem;
+      font-size: 1.95rem;
       font-weight: 700;
-      margin: 0.15rem 0;
+      margin: 0.1rem 0;
     }
 
     .sub {
       color: var(--muted);
-      font-size: 0.88rem;
-    }
-
-    .status-bar {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-bottom: 1rem;
-      min-height: 1.3em;
-    }
-
-    .status-bar.error {
-      color: var(--danger);
+      font-size: 0.86rem;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
     }
 
-    th,
-    td {
+    th, td {
       text-align: left;
-      padding: 0.65rem 0.5rem;
+      padding: 0.55rem 0.45rem;
       border-bottom: 1px solid var(--border);
+      white-space: nowrap;
     }
 
     th {
@@ -192,305 +236,483 @@
       font-weight: 600;
     }
 
-    .table-wrap {
-      overflow-x: auto;
-    }
+    .table-wrap { overflow-x: auto; }
   </style>
 </head>
 <body>
   <header>
     <div class="nav-wrap">
-      <div class="brand">Snow &amp; Winter Tracker</div>
+      <div class="brand">Snow &amp; Storm Tracker</div>
       <nav aria-label="Primary">
-        <a href="index.html">Overview</a>
-        <a href="snow.html" class="active">Snow &amp; Winter</a>
+        <a href="index.html">Dashboard</a>
+        <a href="snow.html" class="active">Snow &amp; Storm Tracker</a>
       </nav>
     </div>
   </header>
 
   <main>
-    <form class="controls" id="snow-form">
-      <input
-        type="text"
-        id="location-input"
-        placeholder="Search city or enter lat, lon (e.g. Clinton, MA)"
-        aria-label="Location or coordinates"
-      />
-      <select id="unit-select" aria-label="Measurement units">
-        <option value="imperial">°F / mph / in</option>
-        <option value="metric">°C / km/h / cm</option>
+    <div class="toolbar">
+      <button type="button" class="secondary" data-preset="clinton">Clinton, MA</button>
+      <button type="button" class="secondary" data-preset="apex">Apex, NC</button>
+
+      <div class="search-box">
+        <input
+          type="text"
+          id="loc-search"
+          placeholder="Search city or ZIP for snow outlook"
+          autocomplete="off"
+          aria-label="Search location"
+        />
+        <div class="suggestions" id="loc-suggestions" role="listbox"></div>
+      </div>
+
+      <select id="model-select" aria-label="Hourly winter model">
+        <option value="ecmwf_ifs025">ECMWF IFS (0.25°)</option>
+        <option value="gfs_seamless">GFS Seamless</option>
+        <option value="ncep_rrfs_conus">RRFS CONUS (Short-Range)</option>
       </select>
-      <button type="submit">Check Snow</button>
-      <button type="button" class="secondary" id="geo-btn">Use My Location</button>
-    </form>
 
-    <div class="status-bar" id="status-bar" role="status">Initializing snow telemetry…</div>
+      <button type="button" id="refresh-btn">Update Snow</button>
+    </div>
 
-    <section class="grid" aria-label="Snow and winter metrics">
+    <div class="status-strip">
+      <div id="status-text">Loading snow telemetry…</div>
+      <div id="obs-mini" class="sub"></div>
+    </div>
+
+    <div class="alerts-banner" id="alerts-banner" role="region" aria-label="Winter alerts"></div>
+
+    <section class="grid-4" aria-label="Snow and winter summary">
       <article class="card">
-        <h2>Current Snowfall</h2>
-        <div class="metric" id="snowfall-now">—</div>
-        <div class="sub" id="snow-depth">Snow depth: —</div>
+        <h2>Target Location</h2>
+        <div class="metric" id="loc-name" style="font-size: 1.35rem;">Clinton, MA</div>
+        <div class="sub" id="loc-meta">42.42° N, 71.68° W</div>
+        <div class="sub" id="thermal-status" style="margin-top: 0.35rem;">Thermal profile: —</div>
       </article>
+
       <article class="card">
-        <h2>Temperature &amp; Frost Risk</h2>
-        <div class="metric" id="temp-now">—</div>
-        <div class="sub" id="frost-risk">Surface status: —</div>
+        <h2>Day 1 Ensemble Snow</h2>
+        <div class="metric" id="ens-d1-med">—</div>
+        <div class="sub" id="ens-d1-range">P10–P90: —</div>
+        <div class="sub" id="ens-d1-probs" style="margin-top: 0.35rem;">Probabilities: —</div>
       </article>
+
       <article class="card">
-        <h2>Visibility &amp; Wind</h2>
-        <div class="metric" id="visibility-now">—</div>
-        <div class="sub" id="wind-now">Wind / gusts: —</div>
+        <h2>15-Day Deterministic Snow</h2>
+        <div class="metric" id="det-snow-sum" style="font-size: 1.5rem;">—</div>
+        <div class="sub" id="det-rain-sum">15d Rain: —</div>
+        <div class="sub" id="rrfs-snow-sum" style="margin-top: 0.35rem;">RRFS Snow: —</div>
       </article>
+
       <article class="card">
-        <h2>24h Projected Snow</h2>
-        <div class="metric" id="snow-24h">—</div>
-        <div class="sub" id="snow-peak">Peak rate: —</div>
+        <h2>Peak Hourly Snow &amp; Gusts</h2>
+        <div class="metric" id="peak-snow-hr" style="font-size: 1.5rem;">—</div>
+        <div class="sub" id="peak-gust-hr">Max gust: —</div>
+        <div class="sub" id="winter-hours-ct" style="margin-top: 0.35rem;">Snow / mix hours: —</div>
       </article>
     </section>
 
-    <section class="card">
-      <h2>Snowfall &amp; Winter Breakdown</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Period</th>
-              <th>Snowfall</th>
-              <th>Snow Depth</th>
-              <th>Temp</th>
-              <th>Wind</th>
-            </tr>
-          </thead>
-          <tbody id="snow-tbody">
-            <tr>
-              <td colspan="5" class="sub">No snow forecast intervals loaded yet.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <section class="grid-2">
+      <article class="card">
+        <h2>Daily Snowfall &amp; Ensemble Thresholds</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>ECMWF Snow</th>
+                <th>GFS Snow</th>
+                <th>RRFS Snow</th>
+                <th>Ens P50 (P10–P90)</th>
+                <th>P(≥1") / P(≥3")</th>
+              </tr>
+            </thead>
+            <tbody id="snow-daily-tbody">
+              <tr><td colspan="6" class="sub">No daily snow data loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Hourly Winter Precip, Wet Bulb &amp; Gusts</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hour</th>
+                <th>Temp / Tw</th>
+                <th>Phase</th>
+                <th>Snow</th>
+                <th>Rain</th>
+                <th>Wind / Gust</th>
+              </tr>
+            </thead>
+            <tbody id="snow-hourly-tbody">
+              <tr><td colspan="6" class="sub">No hourly winter data loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
     </section>
   </main>
 
   <script src="weather-core.js"></script>
   <script>
     (function () {
-      const WeatherCore = window.WeatherCore;
-      const form = document.getElementById("snow-form");
-      const input = document.getElementById("location-input");
-      const unitSelect = document.getElementById("unit-select");
-      const geoBtn = document.getElementById("geo-btn");
-      const statusEl = document.getElementById("status-bar");
-
-      const snowfallNowEl = document.getElementById("snowfall-now");
-      const snowDepthEl = document.getElementById("snow-depth");
-      const tempNowEl = document.getElementById("temp-now");
-      const frostRiskEl = document.getElementById("frost-risk");
-      const visibilityNowEl = document.getElementById("visibility-now");
-      const windNowEl = document.getElementById("wind-now");
-      const snow24hEl = document.getElementById("snow-24h");
-      const snowPeakEl = document.getElementById("snow-peak");
-      const snowTbody = document.getElementById("snow-tbody");
-
-      function setStatus(msg, isError) {
-        statusEl.textContent = msg;
-        statusEl.className = isError ? "status-bar error" : "status-bar";
+      const WC = window.WeatherCore;
+      if (!WC) {
+        document.getElementById("status-text").textContent = "weather-core.js failed to load.";
+        return;
       }
 
-      function escapeHtml(str) {
-        return str
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+      const state = {
+        loc: { ...WC.DEFAULT_LOCATION },
+        model: "ecmwf_ifs025",
+        controller: null
+      };
+
+      const el = {
+        search: document.getElementById("loc-search"),
+        suggestions: document.getElementById("loc-suggestions"),
+        modelSelect: document.getElementById("model-select"),
+        refreshBtn: document.getElementById("refresh-btn"),
+        statusText: document.getElementById("status-text"),
+        obsMini: document.getElementById("obs-mini"),
+        alertsBanner: document.getElementById("alerts-banner"),
+        locName: document.getElementById("loc-name"),
+        locMeta: document.getElementById("loc-meta"),
+        thermalStatus: document.getElementById("thermal-status"),
+        ensD1Med: document.getElementById("ens-d1-med"),
+        ensD1Range: document.getElementById("ens-d1-range"),
+        ensD1Probs: document.getElementById("ens-d1-probs"),
+        detSnowSum: document.getElementById("det-snow-sum"),
+        detRainSum: document.getElementById("det-rain-sum"),
+        rrfsSnowSum: document.getElementById("rrfs-snow-sum"),
+        peakSnowHr: document.getElementById("peak-snow-hr"),
+        peakGustHr: document.getElementById("peak-gust-hr"),
+        winterHoursCt: document.getElementById("winter-hours-ct"),
+        snowDailyTbody: document.getElementById("snow-daily-tbody"),
+        snowHourlyTbody: document.getElementById("snow-hourly-tbody")
+      };
+
+      function setStatus(msg, isErr) {
+        el.statusText.textContent = msg;
+        el.statusText.className = isErr ? "err" : "";
       }
 
-      function renderSnow(data) {
-        if (!data) return;
+      function renderObsSummary(obs) {
+        el.locName.textContent = state.loc.name;
+        el.locMeta.textContent = `${WC.formatCoords(state.loc.lat, state.loc.lon)} • ${state.loc.tz}`;
 
-        const current = data.current || data.now || {};
-        const snowBlock = data.snow || data.winter || {};
-        const units = data.units || (unitSelect.value === "metric" ? "metric" : "imperial");
-
-        const tempUnit = units === "metric" ? "°C" : "°F";
-        const speedUnit = units === "metric" ? "km/h" : "mph";
-        const snowUnit = units === "metric" ? "cm" : "in";
-        const visUnit = units === "metric" ? "km" : "mi";
-
-        const snowNow = current.snowfall ?? current.snow ?? snowBlock.current ?? 0;
-        snowfallNowEl.textContent = `${snowNow} ${snowUnit}`;
-
-        const depthVal = current.snow_depth ?? current.snowDepth ?? snowBlock.depth;
-        snowDepthEl.textContent =
-          depthVal !== undefined && depthVal !== null ? `Snow depth: ${depthVal} ${snowUnit}` : "Snow depth: —";
-
-        const tempVal = current.temperature ?? current.temp ?? current.temp_c ?? current.temp_f;
-        tempNowEl.textContent = tempVal !== undefined && tempVal !== null ? `${Math.round(tempVal)}${tempUnit}` : "—";
-
-        const freezingThreshold = units === "metric" ? 0 : 32;
-        if (tempVal !== undefined && tempVal !== null) {
-          frostRiskEl.textContent =
-            Number(tempVal) <= freezingThreshold
-              ? "At or below freezing — ice & snow accumulation possible"
-              : "Above freezing — rapid melt / slush risk";
-        } else {
-          frostRiskEl.textContent = "Surface status: —";
-        }
-
-        const visVal = current.visibility ?? snowBlock.visibility;
-        visibilityNowEl.textContent =
-          visVal !== undefined && visVal !== null ? `${visVal} ${visUnit}` : "—";
-
-        const windSpeed = current.wind_speed ?? current.windSpeed ?? current.wind_kph ?? current.wind_mph;
-        const windGust = current.wind_gust ?? current.windGust ?? current.gusts;
-        windNowEl.textContent =
-          windSpeed !== undefined && windSpeed !== null
-            ? `Wind ${Math.round(windSpeed)} ${speedUnit}${windGust ? ` (gusts ${Math.round(windGust)} ${speedUnit})` : ""}`
-            : "Wind / gusts: —";
-
-        const intervals = Array.isArray(data.hourly) && data.hourly.length
-          ? data.hourly.slice(0, 24)
-          : Array.isArray(data.daily)
-          ? data.daily.slice(0, 7)
-          : Array.isArray(data.forecast)
-          ? data.forecast.slice(0, 24)
-          : [];
-
-        let total24 = Number(snowBlock.total_24h ?? snowBlock.total24h ?? NaN);
-        let peakRate = Number(snowBlock.peak_rate ?? snowBlock.peakRate ?? NaN);
-
-        if (!Number.isFinite(total24) || !Number.isFinite(peakRate)) {
-          let sum = 0;
-          let maxVal = 0;
-          for (const row of intervals) {
-            const s = Number(row.snowfall ?? row.snow ?? 0) || 0;
-            sum += s;
-            if (s > maxVal) maxVal = s;
-          }
-          if (!Number.isFinite(total24)) total24 = sum;
-          if (!Number.isFinite(peakRate)) peakRate = maxVal;
-        }
-
-        snow24hEl.textContent = `${Number(total24.toFixed(1))} ${snowUnit}`;
-        snowPeakEl.textContent = `Peak interval: ${Number(peakRate.toFixed(1))} ${snowUnit}`;
-
-        if (!intervals.length) {
-          snowTbody.innerHTML = '<tr><td colspan="5" class="sub">No snow forecast intervals in payload.</td></tr>';
+        if (!obs || !obs.ok) {
+          el.obsMini.textContent = "";
+          el.thermalStatus.textContent = "Thermal profile: —";
           return;
         }
 
-        snowTbody.innerHTML = intervals
-          .slice(0, 16)
-          .map((item) => {
-            const period = item.time || item.label || item.date || "—";
-            const sVal = item.snowfall ?? item.snow ?? 0;
-            const dVal = item.snow_depth ?? item.snowDepth ?? "—";
-            const tVal =
-              item.temp !== undefined
-                ? `${Math.round(item.temp)}${tempUnit}`
-                : item.temp_min !== undefined && item.temp_max !== undefined
-                ? `${Math.round(item.temp_min)}${tempUnit} / ${Math.round(item.temp_max)}${tempUnit}`
-                : "—";
-            const wVal =
-              item.wind_speed !== undefined || item.windSpeed !== undefined
-                ? `${Math.round(item.wind_speed ?? item.windSpeed)} ${speedUnit}`
-                : "—";
+        const tF = obs.tempF;
+        const twF = WC.computeWetBulbF(obs.tempF, obs.dewF);
+        const appF = WC.computeApparentTempF(obs.tempF, obs.windMph, obs.dewF);
+
+        if (tF != null) {
+          const mode = tF <= 32 ? "Sub-freezing surface" : tF <= 36 ? "Marginal / wet-bulb sensitive" : "Above freezing";
+          el.thermalStatus.textContent = `${mode} (T ${Math.round(tF)}°F${twF != null ? `, Tw ${Math.round(twF)}°F` : ""})`;
+        }
+
+        el.obsMini.textContent = `Obs (${obs.st?.id || "Grid"}): ${tF != null ? Math.round(tF) + "°F" : "—"} • Feels ${appF != null ? Math.round(appF) + "°F" : "—"}`;
+      }
+
+      function renderAlerts(alertPayload) {
+        const winterFeatures = (alertPayload?.features || []).filter((f) => {
+          const ev = String(f.properties?.event || "").toLowerCase();
+          return ev.includes("snow") || ev.includes("winter") || ev.includes("ice") || ev.includes("blizzard") || ev.includes("freeze") || ev.includes("wind");
+        });
+        const list = winterFeatures.length ? winterFeatures : (alertPayload?.features || []);
+        if (!list.length) {
+          el.alertsBanner.className = "alerts-banner";
+          el.alertsBanner.innerHTML = "";
+          return;
+        }
+        el.alertsBanner.innerHTML = list.slice(0, 4).map((f) => {
+          const p = f.properties || {};
+          return `<div><strong>${WC.escapeHtml(p.event || "Advisory")}</strong> — ${WC.escapeHtml(p.headline || p.areaDesc || "")}</div>`;
+        }).join("");
+        el.alertsBanner.className = "alerts-banner visible";
+      }
+
+      function renderSnowData(det, rrfs, ens) {
+        const dTimes = det?.daily?.time || [];
+        const dUnits = det?.daily_units || {};
+        const rrfsClean = rrfs?.daily && rrfs?.hourly ? WC.buildCleanRrfsDaily(rrfs) : null;
+
+        let eTotalSnow = 0, gTotalSnow = 0, eTotalRain = 0, rTotalSnow = 0, hasRrfsSnow = false;
+
+        dTimes.forEach((iso, i) => {
+          const es = WC.formatSnowIn(det.daily.snowfall_sum_ecmwf_ifs025?.[i], dUnits.snowfall_sum_ecmwf_ifs025);
+          const gs = WC.formatSnowIn(det.daily.snowfall_sum_gfs_seamless?.[i], dUnits.snowfall_sum_gfs_seamless);
+          const er = WC.formatRainIn(det.daily.rain_sum_ecmwf_ifs025?.[i]);
+          if (es != null) eTotalSnow += es;
+          if (gs != null) gTotalSnow += gs;
+          if (er != null) eTotalRain += er;
+
+          const rsRaw = rrfsClean?.snow?.[i];
+          if (rsRaw != null) {
+            const rs = WC.formatSnowIn(rsRaw, rrfs?.daily_units?.snowfall_sum_ncep_rrfs_conus || "cm");
+            if (rs != null) { rTotalSnow += rs; hasRrfsSnow = true; }
+          }
+        });
+
+        el.detSnowSum.textContent = `ECMWF ${eTotalSnow.toFixed(1)}" • GFS ${gTotalSnow.toFixed(1)}"`;
+        el.detRainSum.textContent = `15d ECMWF Rain: ${eTotalRain.toFixed(2)}"`;
+        el.rrfsSnowSum.textContent = hasRrfsSnow ? `RRFS Short-Range Snow: ${rTotalSnow.toFixed(1)}"` : "RRFS Short-Range Snow: —";
+
+        const d0 = ens?.days?.[0];
+        if (d0?.snow) {
+          el.ensD1Med.textContent = `${d0.snow.median.toFixed(1)}"`;
+          el.ensD1Range.textContent = `P10–P90: ${d0.snow.p10.toFixed(1)}" – ${d0.snow.p90.toFixed(1)}" (Max ${d0.snow.max.toFixed(1)}")`;
+          const p1 = d0.probs?.snow1 != null ? `${Math.round(d0.probs.snow1 * 100)}%` : "—";
+          const p3 = d0.probs?.snow3 != null ? `${Math.round(d0.probs.snow3 * 100)}%` : "—";
+          const p6 = d0.probs?.snow6 != null ? `${Math.round(d0.probs.snow6 * 100)}%` : "—";
+          el.ensD1Probs.textContent = `P(≥1"): ${p1} • P(≥3"): ${p3} • P(≥6"): ${p6}`;
+        } else {
+          el.ensD1Med.textContent = "0.0"";
+          el.ensD1Range.textContent = "P10–P90: —";
+          el.ensD1Probs.textContent = "Probabilities: —";
+        }
+
+        const ensByDate = new Map((ens?.days || []).map((d) => [d.date, d]));
+        if (!dTimes.length) {
+          el.snowDailyTbody.innerHTML = '<tr><td colspan="6" class="sub">No daily snow rows available.</td></tr>';
+        } else {
+          el.snowDailyTbody.innerHTML = dTimes.slice(0, 15).map((iso, i) => {
+            const es = WC.formatSnowIn(det.daily.snowfall_sum_ecmwf_ifs025?.[i], dUnits.snowfall_sum_ecmwf_ifs025);
+            const gs = WC.formatSnowIn(det.daily.snowfall_sum_gfs_seamless?.[i], dUnits.snowfall_sum_gfs_seamless);
+            const rsRaw = rrfsClean?.snow?.[i];
+            const rs = rsRaw != null ? WC.formatSnowIn(rsRaw, rrfs?.daily_units?.snowfall_sum_ncep_rrfs_conus || "cm") : null;
+
+            const ed = ensByDate.get(iso);
+            const ensTxt = ed?.snow
+              ? `${ed.snow.median.toFixed(1)}" (${ed.snow.p10.toFixed(1)}–${ed.snow.p90.toFixed(1)}")`
+              : "—";
+            const probTxt = ed?.probs
+              ? `${Math.round((ed.probs.snow1 ?? 0) * 100)}% / ${Math.round((ed.probs.snow3 ?? 0) * 100)}%`
+              : "—";
 
             return `<tr>
-              <td>${escapeHtml(String(period))}</td>
-              <td>${escapeHtml(`${sVal} ${snowUnit}`)}</td>
-              <td>${escapeHtml(dVal === "—" ? "—" : `${dVal} ${snowUnit}`)}</td>
-              <td>${escapeHtml(String(tVal))}</td>
-              <td>${escapeHtml(String(wVal))}</td>
+              <td>${WC.escapeHtml(WC.formatDayLabel(iso))}</td>
+              <td>${es != null ? `${es.toFixed(1)}"` : "—"}</td>
+              <td>${gs != null ? `${gs.toFixed(1)}"` : "—"}</td>
+              <td>${rs != null ? `${rs.toFixed(1)}"` : "—"}</td>
+              <td>${WC.escapeHtml(ensTxt)}</td>
+              <td>${WC.escapeHtml(probTxt)}</td>
             </tr>`;
-          })
-          .join("");
-      }
+          }).join("");
+        }
 
-      async function loadSnow(queryOrCoords) {
-        if (!WeatherCore) {
-          setStatus("weather-core.js failed to load. Ensure weather-core.js is in the same folder.", true);
+        const hTimes = det?.hourly?.time || [];
+        const modelKey = state.model;
+        const nowHour = WC.getLocationNowIsoHour(state.loc.tz);
+        let startIdx = hTimes.findIndex((t) => t >= nowHour);
+        if (startIdx < 0) startIdx = 0;
+
+        const windowSlice = hTimes.slice(startIdx, startIdx + 48);
+        let maxSnowHr = 0, maxGustHr = 0, winterCount = 0;
+
+        const hourlyRows = windowSlice.map((iso, offset) => {
+          const idx = startIdx + offset;
+          const h = det.hourly;
+          const tempF = WC.formatTempF(h[`temperature_2m_${modelKey}`]?.[idx] ?? h.temperature_2m?.[idx]);
+          const dewF = WC.formatTempF(h[`dewpoint_2m_${modelKey}`]?.[idx] ?? h.dewpoint_2m?.[idx]);
+          const precip = WC.formatRainIn(h[`precipitation_${modelKey}`]?.[idx] ?? h.precipitation?.[idx]);
+          const rain = WC.formatRainIn(h[`rain_${modelKey}`]?.[idx] ?? h.rain?.[idx]);
+          const showers = WC.formatRainIn(h[`showers_${modelKey}`]?.[idx] ?? h.showers?.[idx]);
+          const snowIn = WC.formatSnowIn(h[`snowfall_${modelKey}`]?.[idx] ?? h.snowfall?.[idx], det.hourly_units?.[`snowfall_${modelKey}`] || "cm");
+          const windMph = WC.formatWindMph(h[`wind_speed_10m_${modelKey}`]?.[idx] ?? h.wind_speed_10m?.[idx]);
+          const gustMph = WC.formatWindMph(h[`wind_gusts_10m_${modelKey}`]?.[idx] ?? h.wind_gusts_10m?.[idx]);
+
+          if (snowIn != null && snowIn > maxSnowHr) maxSnowHr = snowIn;
+          if (gustMph != null && gustMph > maxGustHr) maxGustHr = gustMph;
+
+          const phaseInfo = WC.classifyHourlyPrecipPhase(precip, rain, showers, snowIn, tempF, dewF);
+          if (phaseInfo.phase === "snow" || phaseInfo.phase === "mix") winterCount += 1;
+
+          const twTxt = phaseInfo.twF != null ? `${Math.round(phaseInfo.twF)}°` : "—";
+          const windTxt = windMph != null
+            ? `${Math.round(windMph)}${gustMph != null ? ` / G${Math.round(gustMph)}` : ""} mph`
+            : "—";
+
+          return {
+            iso,
+            tempF,
+            twTxt,
+            phaseInfo,
+            snowIn,
+            rain,
+            windTxt
+          };
+        });
+
+        el.peakSnowHr.textContent = `${maxSnowHr.toFixed(1)}" / hr`;
+        el.peakGustHr.textContent = `Max 48h gust: ${Math.round(maxGustHr)} mph`;
+        el.winterHoursCt.textContent = `Snow / mix hours (48h): ${winterCount}`;
+
+        const visibleRows = hourlyRows.slice(0, 24);
+        if (!visibleRows.length) {
+          el.snowHourlyTbody.innerHTML = '<tr><td colspan="6" class="sub">No hourly winter rows available.</td></tr>';
           return;
         }
 
-        const units = unitSelect.value;
-        setStatus("Loading snow and winter telemetry…", false);
+        el.snowHourlyTbody.innerHTML = visibleRows.map((r) =>
+          `<tr>
+            <td>${WC.escapeHtml(WC.formatHourlyLabel(r.iso))}</td>
+            <td>${r.tempF != null ? `${Math.round(r.tempF)}° / ${r.twTxt}` : "—"}</td>
+            <td><span style="color:${WC.escapeHtml(r.phaseInfo.color)};font-weight:600;">${WC.escapeHtml(r.phaseInfo.label)}</span></td>
+            <td>${r.snowIn != null ? `${r.snowIn.toFixed(1)}"` : "—"}</td>
+            <td>${r.rain != null ? `${r.rain.toFixed(2)}"` : "—"}</td>
+            <td>${WC.escapeHtml(r.windTxt)}</td>
+          </tr>`
+        ).join("");
+      }
+
+      async function loadSnowAll() {
+        if (state.controller) {
+          try { state.controller.abort(); } catch (e) {}
+        }
+        const ctrl = new AbortController();
+        state.controller = ctrl;
+        const signal = ctrl.signal;
+
+        setStatus(`Loading snow telemetry for ${state.loc.name}…`, false);
+
+        const urls = WC.buildApiUrls(state.loc);
+        const ts = `&_=${Date.now()}`;
+
+        const obsPromise = WC.fetchObservationForPoint(state.loc, signal);
+        const alertsPromise = WC.fetchActiveAlertsForPoint(state.loc, signal).catch(() => ({ features: [] }));
+        const detPromise = (async () => {
+          try {
+            return await WC.fetchJson(urls.combined + ts, { signal }, 18000);
+          } catch (e) {
+            if (e.name === "AbortError" && signal.aborted) throw e;
+            return await WC.fetchDetSeparately(urls, ts, signal);
+          }
+        })();
+        const rrfsPromise = WC.fetchRrfs84h(state.loc, signal).catch(() => null);
+
+        const slug = state.loc.key || `${state.loc.lat.toFixed(3)}_${state.loc.lon.toFixed(3)}`;
+        const cached = WC.loadEnsembleCache(slug);
+        let epsParsed = WC.hydrateCachedEnsemble(cached.eps);
+        let gefsParsed = WC.hydrateCachedEnsemble(cached.gefs);
+
+        const epsPromise = WC.fetchEnsembleWithRetry(urls.eps + ts, { signal }, 0)
+          .then((j) => {
+            const p = WC.parseEnsemblePayload(j);
+            if (p) { epsParsed = p; WC.saveEnsembleCache(slug, epsParsed, gefsParsed); }
+            return p;
+          })
+          .catch(() => epsParsed);
+
+        const gefsPromise = WC.fetchEnsembleWithRetry(urls.gefs + ts, { signal }, 350)
+          .then((j) => {
+            const p = WC.parseEnsemblePayload(j);
+            if (p) { gefsParsed = p; WC.saveEnsembleCache(slug, epsParsed, gefsParsed); }
+            return p;
+          })
+          .catch(() => gefsParsed);
 
         try {
-          let data;
-          if (queryOrCoords && typeof queryOrCoords === "object" && "lat" in queryOrCoords && "lon" in queryOrCoords) {
-            if (typeof WeatherCore.getSnowByCoords === "function") {
-              data = await WeatherCore.getSnowByCoords(queryOrCoords.lat, queryOrCoords.lon, { units });
-            } else if (typeof WeatherCore.getWeatherByCoords === "function") {
-              data = await WeatherCore.getWeatherByCoords(queryOrCoords.lat, queryOrCoords.lon, { units, includeSnow: true });
-            } else if (typeof WeatherCore.fetchWeather === "function") {
-              data = await WeatherCore.fetchWeather({ ...queryOrCoords, units, includeSnow: true });
-            }
-          } else {
-            const q = typeof queryOrCoords === "string" && queryOrCoords.trim()
-              ? queryOrCoords.trim()
-              : input.value.trim() || "Clinton, MA";
-            if (typeof WeatherCore.getSnow === "function") {
-              data = await WeatherCore.getSnow(q, { units });
-            } else if (typeof WeatherCore.getWeather === "function") {
-              data = await WeatherCore.getWeather(q, { units, includeSnow: true });
-            } else if (typeof WeatherCore.fetchWeather === "function") {
-              data = await WeatherCore.fetchWeather({ query: q, units, includeSnow: true });
-            } else if (typeof WeatherCore.loadWeather === "function") {
-              data = await WeatherCore.loadWeather(q, { units });
-            }
-          }
+          const [obs, alerts, det, rrfs] = await Promise.all([obsPromise, alertsPromise, detPromise, rrfsPromise]);
+          if (signal.aborted) return;
 
-          if (!data) {
-            throw new Error("WeatherCore returned no snow/weather data.");
-          }
+          WC.ensureModelArrays(det);
+          if (rrfs) WC.mergeRrfsPayload(det, rrfs);
 
-          renderSnow(data);
-          setStatus(`Snow data updated (${units}) at ${new Date().toLocaleTimeString()}`, false);
+          renderObsSummary(obs);
+          renderAlerts(alerts);
+
+          const [eRes, gRes] = await Promise.all([epsPromise, gefsPromise]);
+          if (signal.aborted) return;
+
+          const combinedEns = WC.combineParsedEnsembles(eRes || epsParsed, gRes || gefsParsed);
+          renderSnowData(det, rrfs, combinedEns);
+
+          setStatus(`Snow telemetry updated for ${state.loc.name} at ${new Date().toLocaleTimeString()}`, false);
         } catch (err) {
-          setStatus(err && err.message ? err.message : "Could not load snow data.", true);
+          if (err.name === "AbortError" && signal.aborted) return;
+          setStatus(err.message || "Failed to load snow data.", true);
         }
       }
 
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        loadSnow(input.value);
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-preset");
+          if (WC.PRESET_LOCATIONS[key]) {
+            state.loc = { ...WC.PRESET_LOCATIONS[key] };
+            loadSnowAll();
+          }
+        });
       });
 
-      unitSelect.addEventListener("change", () => {
-        loadSnow(input.value);
-      });
-
-      geoBtn.addEventListener("click", () => {
-        if (!navigator.geolocation) {
-          setStatus("Geolocation is not supported by this browser.", true);
+      let searchTimer = null;
+      el.search.addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        const val = el.search.value.trim();
+        if (val.length < 2) {
+          el.suggestions.className = "suggestions";
+          el.suggestions.innerHTML = "";
           return;
         }
-        setStatus("Requesting device location…", false);
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const lat = pos.coords.latitude;
-            const lon = pos.coords.longitude;
-            input.value = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-            loadSnow({ lat, lon });
-          },
-          (err) => {
-            setStatus(`Location access denied or unavailable: ${err.message}`, true);
-          }
-        );
+        searchTimer = setTimeout(async () => {
+          try {
+            const results = await WC.queryOpenMeteoGeocode(val);
+            if (!results.length) {
+              el.suggestions.className = "suggestions";
+              return;
+            }
+            el.suggestions.innerHTML = results.map((r, i) =>
+              `<div class="suggestion-item" data-idx="${i}">
+                <span>${WC.escapeHtml(r.name)}</span>
+                <span class="sub">${r.lat.toFixed(2)}, ${r.lon.toFixed(2)}</span>
+              </div>`
+            ).join("");
+            el.suggestions.className = "suggestions open";
+            el.suggestions.querySelectorAll(".suggestion-item").forEach((item) => {
+              item.addEventListener("click", () => {
+                const chosen = results[Number(item.getAttribute("data-idx"))];
+                if (chosen) {
+                  state.loc = chosen;
+                  el.search.value = chosen.name;
+                  el.suggestions.className = "suggestions";
+                  loadSnowAll();
+                }
+              });
+            });
+          } catch (e) {}
+        }, 220);
       });
 
-      if (WeatherCore && typeof WeatherCore.subscribe === "function") {
-        WeatherCore.subscribe((updatedData) => {
-          renderSnow(updatedData);
-          setStatus(`Synced from WeatherCore at ${new Date().toLocaleTimeString()}`, false);
-        });
-      }
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".search-box")) {
+          el.suggestions.className = "suggestions";
+        }
+      });
 
-      const initialQuery =
-        (WeatherCore && (WeatherCore.defaultLocation || WeatherCore.initialQuery)) || "Clinton, MA";
-      input.value = initialQuery;
-      loadSnow(initialQuery);
+      el.modelSelect.addEventListener("change", () => {
+        state.model = el.modelSelect.value;
+        loadSnowAll();
+      });
+
+      el.refreshBtn.addEventListener("click", () => loadSnowAll());
+
+      WC.registerPageAdapter({
+        page: "snow",
+        getLocation: () => ({ ...state.loc }),
+        setLocation: (loc) => { state.loc = { ...loc }; loadSnowAll(); },
+        refresh: () => loadSnowAll()
+      });
+
+      loadSnowAll();
     })();
   </script>
 </body>
