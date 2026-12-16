@@ -178,32 +178,38 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       </div>
     </section>
 
-    <!-- SNOW METEOGRAM -->
+    <!-- DAILY NEW SNOWFALL: ENSEMBLE DISTRIBUTION -->
     <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 pb-3 border-b border-slate-200">
-        <div>
+      <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3 pb-3 border-b border-slate-200">
+        <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <h2 id="meteo-title" class="text-base sm:text-lg font-bold text-slate-900">Daily New Snowfall — Ensemble Plume [in]</h2>
+            <h2 id="meteo-title" class="text-base sm:text-lg font-bold text-slate-900">Daily New Snowfall — Ensemble Distribution [in]</h2>
             <span id="meteo-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">82 members</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600">New accumulation, not snowpack</span>
           </div>
-          <p id="meteo-sub" class="text-xs text-slate-600 mt-0.5"></p>
+          <p id="meteo-sub" class="text-xs text-slate-600 mt-1"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3.5 bg-blue-200 border border-slate-900 inline-block"></span>25–75%</span>
-          <span class="inline-flex items-center gap-1.5"><span class="inline-flex flex-col items-center justify-between h-3.5 w-3"><span class="w-2.5 h-[2px] bg-blue-600"></span><span class="w-[2px] h-full bg-blue-600"></span><span class="w-2.5 h-[2px] bg-blue-600"></span></span>10–90%</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-[2px] bg-slate-900 relative inline-flex items-center justify-center"><span class="w-2 h-2 border-2 border-slate-900 bg-white inline-block"></span></span>Mean</span>
-          <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-4 border-t border-dashed border-indigo-500 inline-block"></span>Thresholds</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow"></span>ECMWF</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white shadow"></span>GFS</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow"></span>RRFS</span>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-slate-700 xl:justify-end">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-sky-100 border border-sky-500 inline-block"></span>10–90% range</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-300 border border-blue-700 inline-block"></span>25–75% core</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-[2px] bg-slate-900 inline-block"></span>Median</span>
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rotate-45 bg-slate-900"></span>Mean</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-1 ring-white shadow"></span>ECMWF</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-1 ring-white shadow"></span>GFS</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-1 ring-white shadow"></span>RRFS</span>
         </div>
       </div>
-      <div class="relative rounded-lg overflow-hidden border border-slate-300 bg-white mt-3">
-        <div class="relative w-full h-[300px] sm:h-[340px]"><canvas id="snowMeteogram" class="w-full h-full block cursor-crosshair" role="img" aria-label="Daily snowfall ensemble box and whisker plume"></canvas></div>
-        <div id="snow-strip" class="border-t border-slate-400 bg-white select-none" role="group" aria-label="Daily snow mean and probability strip"></div>
+      <div class="relative rounded-xl overflow-hidden border border-slate-300 bg-white mt-3">
+        <div class="relative w-full h-[340px] sm:h-[390px]">
+          <canvas id="snowMeteogram" class="w-full h-full block cursor-crosshair" role="img" aria-label="Daily new snowfall ensemble distribution, with 10th to 90th percentile range, 25th to 75th percentile core, median, mean, and deterministic model values"></canvas>
+        </div>
+        <div id="snow-strip" class="border-t border-slate-300 bg-white select-none" role="group" aria-label="Daily snowfall mean, 90th percentile, and selected-threshold probability"></div>
         <div id="snow-tip" class="hidden pointer-events-none absolute z-20 w-72 rounded-lg bg-white border border-slate-300 p-3 shadow-lg text-xs"></div>
       </div>
-      <p class="text-[11px] text-slate-500 mt-2">Boxes are member percentiles, not calibrated probabilities. Blended view is capped at 10 days because GEFS 0.25° runs to 10 days while EPS runs to 15.</p>
+      <div class="mt-2 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 text-[11px] text-slate-500">
+        <p>Each day is an independent member distribution. The range is the 10th–90th percentile; the inner band is 25th–75th. Model dots are deterministic guidance, not extra ensemble members.</p>
+        <p class="sm:text-right">Snowfall depth equivalent · <span id="meteo-depth-mode">7:1 model ratio</span> · units: inches</p>
+      </div>
     </section>
 
     <!-- STORM WINDOWS -->
@@ -358,7 +364,7 @@ const S = {
   visible:{ ecmwf:true, gfs:true, rrfs:true },
   busy:false, gen:0, lastFetch:null, cycleSig:null, hourlyCollapsed:false,
   det:null, ensRaw:{ eps:null, gefs:null, blended:null }, obs:null, alerts:[], meta:{},
-  view:null, hover:null, geo:null, charts:{}, cacheKey:'snow_v3_42.417_-71.683'
+  view:null, hover:null, geo:null, meteoGeo:null, charts:{}, cacheKey:'snow_v3_42.417_-71.683'
 };
 
 /* ============================ SMALL UTILITIES ============================ */
@@ -986,197 +992,222 @@ function renderHero(){
     <div class="text-[11px] text-slate-500 mt-0.5">${t.sub}</div></div>`).join('');
 }
 
-/* ============================ RENDER: METEOGRAM ============================ */
+/* ============================ RENDER: DAILY SNOWFALL DISTRIBUTION ============================ */
+function niceSnowStep(maxValue){
+  const target=Math.max(0.05,maxValue/5);
+  const steps=[0.1,0.2,0.25,0.5,1,2,2.5,5,10,20,25,50,100];
+  return steps.find(v=>v>=target) || Math.pow(10,Math.ceil(Math.log10(target)));
+}
+function drawDiamond(ctx,x,y,size,fill,stroke){
+  ctx.beginPath(); ctx.moveTo(x,y-size); ctx.lineTo(x+size,y); ctx.lineTo(x,y+size); ctx.lineTo(x-size,y); ctx.closePath();
+  ctx.fillStyle=fill; ctx.fill(); ctx.strokeStyle=stroke; ctx.lineWidth=1.2; ctx.stroke();
+}
 function renderMeteogram(){
-  const v=S.view; const canvas=el('snowMeteogram'); if(!canvas) return;
-  const srcName = S.ens==='eps'?'ECMWF EPS':S.ens==='gefs'?'NOAA GEFS':'Blended EPS+GEFS';
+  const v=S.view, canvas=el('snowMeteogram'); if(!canvas) return;
+  const srcName=S.ens==='eps'?'ECMWF EPS':S.ens==='gefs'?'NOAA GEFS':'Blended EPS+GEFS';
   el('meteo-title').textContent=`${srcName} — Daily New Snowfall [in]`;
-  if(!v){ const c=canvas.getContext('2d'); c.clearRect(0,0,canvas.width,canvas.height); el('snow-strip').innerHTML=''; return; }
-  const { ens, n, detMax } = v;
-  const days=ens.days.slice(0,n);
+  el('meteo-depth-mode').textContent=S.slrMode==='model'?'7:1 model ratio':'temperature-adjusted ratio';
+  if(!v){
+    const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+    el('snow-strip').innerHTML=''; S.meteoGeo=null; return;
+  }
+  const {ens,n}=v, days=ens.days.slice(0,n);
   el('meteo-badge').textContent=`${ens.memberCount} members`;
-  const capped = n < S.horizon ? ` · capped at ${n}d (GEFS 10-day horizon)` : '';
-  const stamp = (()=>{ const m=S.meta; const f=k=>{ if(!m[k]||!m[k].init) return null;
-      const d=new Date(m[k].init*1000); const z=String(d.getUTCHours()).padStart(2,'0')+'Z';
+  const capped=n<S.horizon?` · capped at ${n} days (GEFS horizon)`:'';
+  const stamp=(()=>{
+    const m=S.meta;
+    const f=k=>{
+      if(!m[k]||!m[k].init) return null;
+      const d=new Date(m[k].init*1000), z=String(d.getUTCHours()).padStart(2,'0')+'Z';
       const same=d.toLocaleDateString('en-US',{timeZone:'UTC'})===new Date().toLocaleDateString('en-US',{timeZone:'UTC'});
-      return same?z:d.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})+' '+z; };
+      return same?z:d.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})+' '+z;
+    };
     if(S.ens==='eps') return f('EPS')?`EPS ${f('EPS')} run`:'run time unavailable';
     if(S.ens==='gefs') return f('GEFS')?`GEFS ${f('GEFS')} run`:'run time unavailable';
-    const a=f('EPS'), b=f('GEFS'); return (a||b)?`EPS ${a||'—'} + GEFS ${b||'—'} runs`:'run times unavailable'; })();
-  el('meteo-sub').textContent=`${n}-day snow plume · ${stamp} · ${S.slrMode==='model'?'model 7:1 depth':'temperature-adjusted depth'}${capped}`;
+    const a=f('EPS'),b=f('GEFS'); return (a||b)?`EPS ${a||'—'} + GEFS ${b||'—'} runs`:'run times unavailable';
+  })();
+  el('meteo-sub').textContent=`${n}-day member-by-member snowfall distribution · ${stamp}${capped}`;
 
-  const detSeries=MODELS.map(m=>({ m, vals: S.visible[m.key] ? days.map((_,i)=>detSnowIn(i,m.id)) : days.map(()=>null) }));
+  const detSeries=MODELS.map(m=>({m,vals:days.map((_,i)=>S.visible[m.key]?detSnowIn(i,m.id):null)}));
   const rect=canvas.parentElement.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
-  const W=Math.max(320,rect.width), H=Math.max(260,rect.height);
+  const W=Math.max(320,rect.width), H=Math.max(280,rect.height);
   canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
   const ctx=canvas.getContext('2d');
-  ctx.save(); ctx.scale(dpr,dpr); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
-  const mg={ top:20, right:14, bottom:10, left: W<520?42:54 };
-  const pw=W-mg.left-mg.right, ph=H-mg.top-mg.bottom, colW=pw/n;
-  S.geo={ W,H,mg,pw,ph,colW,n,days,detSeries,ens };
+  ctx.save(); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
 
-  let peak=0;
-  days.forEach(d=>{ if(d.stats) peak=Math.max(peak,d.stats.p90); });
-  detSeries.forEach(s=>s.vals.forEach(v=>{ if(v!==null) peak=Math.max(peak,v); }));
-  const thr=S.threshold;
-  peak=Math.max(peak, thr*1.15, 1.2);
-  const step = peak<=3?0.5 : peak<=8?1 : peak<=16?2 : 5;
-  const yMax=Math.ceil(peak/step)*step, yMin=0;
-  const yPx=val=>mg.top+ph-((val-yMin)/Math.max(0.001,yMax-yMin))*ph;
+  const mg={top:28,right:16,bottom:50,left:W<520?48:62};
+  const pw=Math.max(20,W-mg.left-mg.right), ph=Math.max(20,H-mg.top-mg.bottom), colW=pw/Math.max(1,n);
+  const maxData=[];
+  days.forEach(d=>{ if(d.stats){ maxData.push(d.stats.p90||0); maxData.push(d.stats.mean||0); } });
+  detSeries.forEach(s=>s.vals.forEach(x=>{if(x!==null) maxData.push(x);}));
+  const peak=Math.max(0,...maxData);
+  const step=niceSnowStep(Math.max(1.25,peak*1.12));
+  const yMax=Math.max(step,Math.ceil(Math.max(1.15,peak*1.14)/step)*step);
+  const yPx=value=>mg.top+ph-(clamp(value,0,yMax)/yMax)*ph;
+  const fmtAxis=value=>value<1?value.toFixed(1):Number.isInteger(value)?String(value):value.toFixed(1);
+  S.meteoGeo={W,H,mg,pw,ph,colW,n,days,detSeries,ens,yMax};
 
-  if(S.hover!==null && S.hover>=0 && S.hover<n){
-    ctx.fillStyle='rgba(37,99,235,0.07)'; ctx.fillRect(mg.left+S.hover*colW, mg.top, colW, ph);
+  // Plot background and hover lane.
+  if(S.hover!==null&&S.hover>=0&&S.hover<n){
+    ctx.fillStyle='rgba(37,99,235,.065)'; ctx.fillRect(mg.left+S.hover*colW,mg.top,colW,ph);
   }
-  ctx.font='600 11px "JetBrains Mono", monospace'; ctx.textAlign='right'; ctx.textBaseline='middle';
-  for(let val=yMin; val<=yMax+1e-6; val+=step){
-    const y=yPx(val);
-    ctx.save(); ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1; ctx.setLineDash([1.5,3.5]);
-    ctx.beginPath(); ctx.moveTo(mg.left,y); ctx.lineTo(mg.left+pw,y); ctx.stroke(); ctx.restore();
-    ctx.fillStyle='#475569'; ctx.fillText(val.toFixed(step<1?1:0), mg.left-7, y);
+
+  // Horizontal scale and threshold reference.
+  ctx.font='600 10px "JetBrains Mono", monospace'; ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let value=0;value<=yMax+step*.001;value+=step){
+    const y=yPx(value);
+    ctx.beginPath(); ctx.moveTo(mg.left,y); ctx.lineTo(mg.left+pw,y);
+    ctx.strokeStyle=value===0?'#94a3b8':'#e2e8f0'; ctx.lineWidth=value===0?1.3:1;
+    ctx.setLineDash(value===0?[]:[2,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#475569'; ctx.fillText(fmtAxis(value),mg.left-8,y);
   }
-  [1,3,6,10].forEach(t=>{
-    if(t>yMax) return;
-    const y=yPx(t); const on = Math.abs(t-thr)<1e-9;
-    ctx.save(); ctx.strokeStyle= on?'#4f46e5':'#c7d2fe'; ctx.lineWidth= on?1.6:1; ctx.setLineDash(on?[6,3]:[3,4]);
-    ctx.beginPath(); ctx.moveTo(mg.left,y); ctx.lineTo(mg.left+pw,y); ctx.stroke();
-    if(on){ ctx.setLineDash([]); ctx.fillStyle='#4f46e5'; ctx.font='700 10px "JetBrains Mono", monospace'; ctx.textAlign='left';
-      ctx.fillText(`${t} in`, mg.left+4, y-7); }
-    ctx.restore();
-  });
-  for(let i=0;i<n;i++){
-    const cx=mg.left+(i+0.5)*colW;
-    ctx.save(); ctx.strokeStyle='#f1f5f9'; ctx.lineWidth=1; ctx.beginPath();
-    ctx.moveTo(cx,mg.top); ctx.lineTo(cx,mg.top+ph); ctx.stroke(); ctx.restore();
+  const threshold=S.threshold;
+  if(threshold<=yMax){
+    const ty=yPx(threshold); ctx.save(); ctx.strokeStyle='#4f46e5'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(mg.left,ty); ctx.lineTo(mg.left+pw,ty); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#4338ca'; ctx.font='700 10px "JetBrains Mono", monospace'; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    ctx.fillText(`P≥${threshold} in`,mg.left+5,Math.max(mg.top+12,ty-4)); ctx.restore();
   }
-  const boxW=Math.min(26,Math.max(9,colW*0.46)), capW=Math.min(18,boxW*0.7), pts=[];
+
+  // Day separators and distribution marks. No connected line: daily totals are independent forecasts.
+  const bandW=Math.min(30,Math.max(10,colW*.46));
+  const coreW=Math.min(24,Math.max(7,colW*.34));
   days.forEach((d,i)=>{
-    const st=d.stats; if(!st) return;
-    const cx=mg.left+(i+0.5)*colW;
-    const y10=yPx(st.p10), y25=yPx(st.p25), yM=yPx(st.mean), y75=yPx(st.p75), y90=yPx(st.p90);
-    pts.push({x:cx,y:yM});
-    ctx.save(); ctx.strokeStyle='#2563eb'; ctx.lineWidth=1.5; ctx.beginPath();
-    ctx.moveTo(cx,y75); ctx.lineTo(cx,y90); ctx.moveTo(cx-capW/2,y90); ctx.lineTo(cx+capW/2,y90);
-    ctx.moveTo(cx,y25); ctx.lineTo(cx,y10); ctx.moveTo(cx-capW/2,y10); ctx.lineTo(cx+capW/2,y10);
-    ctx.stroke(); ctx.restore();
-    const top=Math.min(y75,y25), h=Math.max(2.5,Math.abs(y25-y75));
-    ctx.save(); ctx.fillStyle='#bfdbfe'; ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.3;
-    ctx.beginPath(); ctx.rect(cx-boxW/2,top,boxW,h); ctx.fill(); ctx.stroke(); ctx.restore();
-  });
-  if(pts.length>1){
-    ctx.save(); ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.3; ctx.lineJoin='round'; ctx.beginPath();
-    ctx.moveTo(pts[0].x,pts[0].y);
-    for(let q=0;q<pts.length-1;q++){
-      const p0=pts[q-1]||pts[q], p1=pts[q], p2=pts[q+1], p3=pts[q+2]||pts[q+1];
-      ctx.bezierCurveTo(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6,p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6,p2.x,p2.y);
+    const cx=mg.left+(i+.5)*colW;
+    ctx.save(); ctx.strokeStyle='#f1f5f9'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(cx,mg.top); ctx.lineTo(cx,mg.top+ph); ctx.stroke(); ctx.restore();
+    const st=d.stats;
+    if(st){
+      const y10=yPx(st.p10||0), y25=yPx(st.p25||0), y50=yPx(st.median||0), y75=yPx(st.p75||0), y90=yPx(st.p90||0), yMean=yPx(st.mean||0);
+      // 10–90% outer range.
+      ctx.save(); ctx.fillStyle='#e0f2fe'; ctx.strokeStyle='#60a5fa'; ctx.lineWidth=1.25;
+      const outerTop=Math.min(y90,y10), outerH=Math.max(2,Math.abs(y10-y90));
+      ctx.fillRect(cx-bandW/2,outerTop,bandW,outerH); ctx.strokeRect(cx-bandW/2,outerTop,bandW,outerH);
+      // 25–75% central distribution.
+      const coreTop=Math.min(y75,y25), coreH=Math.max(3,Math.abs(y25-y75));
+      ctx.fillStyle='#93c5fd'; ctx.strokeStyle='#1d4ed8'; ctx.lineWidth=1.35;
+      ctx.fillRect(cx-coreW/2,coreTop,coreW,coreH); ctx.strokeRect(cx-coreW/2,coreTop,coreW,coreH);
+      // Median is a dark horizontal tick.
+      ctx.strokeStyle='#0f172a'; ctx.lineWidth=2.4; ctx.beginPath();
+      ctx.moveTo(cx-Math.max(5,coreW*.62),y50); ctx.lineTo(cx+Math.max(5,coreW*.62),y50); ctx.stroke();
+      // Mean is a diamond, distinct from the median.
+      drawDiamond(ctx,cx,yMean,4.2,'#0f172a','#ffffff');
+      ctx.restore();
     }
-    ctx.stroke(); ctx.restore();
-  }
-  pts.forEach(p=>{ ctx.save(); ctx.fillStyle='#ffffff'; ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.3;
-    ctx.fillRect(p.x-3,p.y-3,6,6); ctx.strokeRect(p.x-3,p.y-3,6,6); ctx.restore(); });
-  const jit=Math.min(7,colW*0.14);
-  detSeries.forEach((s,si)=>{
-    s.vals.forEach((val,i)=>{
-      if(val===null) return;
-      const cx=mg.left+(i+0.5)*colW+(si-1)*jit, cy=yPx(val);
-      ctx.save(); ctx.shadowColor='rgba(15,23,42,.3)'; ctx.shadowBlur=3;
-      ctx.fillStyle=s.m.color; ctx.strokeStyle='#ffffff'; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.arc(cx,cy,4.1,0,Math.PI*2); ctx.stroke(); ctx.fill(); ctx.restore();
+
+    // Deterministic guidance sits beside the ensemble mark, never included in ensemble statistics.
+    const offsets={ecmwf:-Math.min(9,colW*.18),gfs:0,rrfs:Math.min(9,colW*.18)};
+    detSeries.forEach(series=>{
+      const value=series.vals[i]; if(value===null||!Number.isFinite(value)) return;
+      const x=cx+(offsets[series.m.key]||0), y=yPx(value);
+      ctx.save(); ctx.fillStyle=series.m.color; ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.arc(x,y,4.2,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
     });
+
+    // Compact, readable date labels.
+    ctx.fillStyle=S.hover===i?'#1d4ed8':'#334155'; ctx.font='700 10px "Inter", sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillText(monthDay(d.date),cx,mg.top+ph+10);
+    ctx.fillStyle='#64748b'; ctx.font='10px "Inter", sans-serif';
+    ctx.fillText(shortDay(d.date),cx,mg.top+ph+24);
   });
-  ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.3; ctx.strokeRect(mg.left,mg.top,pw,ph);
-  ctx.fillStyle='#0f172a'; ctx.font='700 11px "Inter", sans-serif'; ctx.textAlign='left'; ctx.textBaseline='top';
-  ctx.fillText('SNOW DEPTH (in)', mg.left+8, mg.top+6);
+
+  // Axis title makes the measurement explicit and avoids the old snow-depth ambiguity.
+  ctx.save(); ctx.translate(13,mg.top+ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='#334155'; ctx.font='700 10px "Inter", sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('NEW SNOWFALL (in)',0,0); ctx.restore();
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=1; ctx.strokeRect(mg.left,mg.top,pw,ph);
   ctx.restore();
   renderStrip(days,mg,n);
 }
 function renderStrip(days,mg,n){
   const c=el('snow-strip'); if(!c) return;
-  const lp=mg.left+'px', rp=mg.right+'px';
-  const dateCells=days.map((d,i)=>`<button type="button" data-i="${i}" aria-label="${dayLabel(d.date)} snow details"
-    class="strip-col strip-date text-center py-1 border-r last:border-r-0 border-slate-300 ${S.hover===i?'bg-blue-50':'bg-white'}">
+  const lp=mg.left+'px',rp=mg.right+'px';
+  const dateCells=days.map((d,i)=>`<button type="button" data-i="${i}" aria-label="${dayLabel(d.date)} snowfall details"
+    class="strip-col strip-date text-center py-1 border-r last:border-r-0 border-slate-300 ${S.hover===i?'bg-blue-50':'bg-white'} focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500">
     <div class="text-[11px] font-bold text-slate-900 leading-tight">${monthDay(d.date)}</div>
     <div class="text-[10px] text-slate-600 leading-tight">${shortDay(d.date)}</div></button>`).join('');
   const meanCells=days.map((d,i)=>{
-    const m=d.stats?d.stats.mean:null; const col=snowColor(m);
-    return `<div data-i="${i}" style="background:${col.bg};color:${col.fg}" class="strip-col strip-val text-center py-1.5 font-mono font-bold text-sm border-r last:border-r-0 border-slate-400/60 ${S.hover===i?'ring-2 ring-inset ring-slate-900':''}">${m!==null?r1(m).toFixed(1):'—'}</div>`;
+    const value=d.stats?d.stats.mean:null, col=snowColor(value);
+    return `<div data-i="${i}" style="background:${col.bg};color:${col.fg}" class="strip-col strip-val text-center py-1.5 font-mono font-bold text-sm border-r last:border-r-0 border-slate-300 ${S.hover===i?'ring-2 ring-inset ring-slate-900':''}">${value!==null?r1(value).toFixed(1):'—'}</div>`;
+  }).join('');
+  const p90Cells=days.map((d,i)=>{
+    const value=d.stats?d.stats.p90:null, col=snowColor(value);
+    return `<div data-i="${i}" style="background:${col.bg};color:${col.fg}" class="strip-col strip-val text-center py-1 font-mono text-[11px] border-r last:border-r-0 border-slate-300 ${S.hover===i?'ring-2 ring-inset ring-slate-900':''}">${value!==null?r1(value).toFixed(1):'—'}</div>`;
   }).join('');
   const probCells=days.map((d,i)=>{
-    const p=d.probs[String(S.threshold)];
-    const bg = p===null?'#f8fafc': p>=0.6?'#1d4ed8': p>=0.35?'#60a5fa': p>=0.15?'#bfdbfe':'#f1f5f9';
-    const fg = p!==null&&p>=0.6?'#ffffff':'#0f172a';
-    return `<div data-i="${i}" style="background:${bg};color:${fg}" class="strip-col strip-val text-center py-1 font-mono text-[11px] border-r last:border-r-0 border-slate-400/60 ${S.hover===i?'ring-2 ring-inset ring-slate-900':''}">${pct(p)}%</div>`;
+    const probability=d.probs[String(S.threshold)];
+    const bg=probability===null?'#f8fafc':probability>=.6?'#1d4ed8':probability>=.35?'#60a5fa':probability>=.15?'#bfdbfe':'#f1f5f9';
+    const fg=probability!==null&&probability>=.6?'#ffffff':'#0f172a';
+    return `<div data-i="${i}" style="background:${bg};color:${fg}" class="strip-col strip-val text-center py-1 font-mono text-[11px] border-r last:border-r-0 border-slate-300 ${S.hover===i?'ring-2 ring-inset ring-slate-900':''}">${pct(probability)}%</div>`;
   }).join('');
+  const row=(label,cells,extra='')=>`<div style="padding-left:${lp};padding-right:${rp}" class="relative ${extra}">
+    <span style="width:${lp}" class="absolute left-0 inset-y-0 flex items-center justify-end pr-1.5 text-[9px] font-bold uppercase tracking-wide text-slate-600">${label}</span>
+    <div class="grid border-x border-slate-300" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${cells}</div></div>`;
   c.innerHTML=`
-  <div style="padding-left:${lp};padding-right:${rp}" class="border-b border-slate-400 bg-white"><div class="grid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${dateCells}</div></div>
-  <div style="padding-left:${lp};padding-right:${rp}" class="relative border-b border-slate-400 bg-slate-50">
-    <span style="width:${lp}" class="absolute left-0 inset-y-0 flex items-center justify-end pr-1.5 text-[10px] font-bold uppercase text-slate-600">Mean</span>
-    <div class="grid border-x border-slate-900" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${meanCells}</div></div>
-  <div style="padding-left:${lp};padding-right:${rp}" class="relative bg-slate-50">
-    <span style="width:${lp}" class="absolute left-0 inset-y-0 flex items-center justify-end pr-1.5 text-[10px] font-bold uppercase text-slate-600">P≥${S.threshold}</span>
-    <div class="grid border-x border-b border-slate-900" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${probCells}</div></div>`;
+    <div style="padding-left:${lp};padding-right:${rp}" class="border-b border-slate-300 bg-white"><div class="grid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${dateCells}</div></div>
+    ${row('Mean',meanCells,'border-b border-slate-300 bg-slate-50')}
+    ${row('P90',p90Cells,'border-b border-slate-300 bg-slate-50')}
+    <div style="padding-left:${lp};padding-right:${rp}" class="relative bg-slate-50">
+      <span style="width:${lp}" class="absolute left-0 inset-y-0 flex items-center justify-end pr-1.5 text-[9px] font-bold uppercase tracking-wide text-slate-600">P≥${S.threshold}</span>
+      <div class="grid border-x border-b border-slate-300" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${probCells}</div></div>`;
 }
 function bindMeteogram(){
-  const canvas=el('snowMeteogram'), strip=el('snow-strip');
-  if(!canvas || canvas.dataset.bound==='1') return;
+  const canvas=el('snowMeteogram'),strip=el('snow-strip');
+  if(!canvas||canvas.dataset.bound==='1') return;
   canvas.dataset.bound='1';
   const hit=x=>{
-    const g=S.geo; if(!g) return;
-    const r=canvas.getBoundingClientRect();
-    const i=Math.floor((x-r.left-g.mg.left)/g.colW);
-    if(i>=0&&i<g.n) setHover(i); else clearHover();
+    const g=S.meteoGeo; if(!g) return;
+    const rect=canvas.getBoundingClientRect(),localX=x-rect.left;
+    const relative=localX-g.mg.left;
+    const index=Math.floor(relative/g.colW);
+    if(relative>=0&&relative<g.pw&&index>=0&&index<g.n) setHover(index); else clearHover();
   };
   canvas.addEventListener('mousemove',e=>hit(e.clientX));
   canvas.addEventListener('mouseleave',clearHover);
-  canvas.addEventListener('touchstart',e=>{ if(e.touches[0]) hit(e.touches[0].clientX); },{passive:true});
-  canvas.addEventListener('touchmove',e=>{ if(e.touches[0]) hit(e.touches[0].clientX); },{passive:true});
-  strip.addEventListener('mouseover',e=>{ const c=e.target.closest('.strip-col'); if(c) setHover(Number(c.dataset.i)); });
+  canvas.addEventListener('touchstart',e=>{if(e.touches[0]) hit(e.touches[0].clientX);},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(e.touches[0]) hit(e.touches[0].clientX);},{passive:true});
+  strip.addEventListener('mouseover',e=>{const col=e.target.closest('.strip-col');if(col) setHover(Number(col.dataset.i));});
   strip.addEventListener('mouseleave',clearHover);
-  strip.addEventListener('focusin',e=>{ const c=e.target.closest('.strip-date'); if(c) setHover(Number(c.dataset.i)); });
+  strip.addEventListener('focusin',e=>{const col=e.target.closest('.strip-date');if(col) setHover(Number(col.dataset.i));});
 }
 function setHover(i){
-  const g=S.geo; if(!g||i<0||i>=g.n) return;
+  const g=S.meteoGeo; if(!g||i<0||i>=g.n) return;
   if(S.hover!==i){
     S.hover=i;
-    document.querySelectorAll('#snow-strip .strip-col').forEach(node=>{
-      const k=Number(node.dataset.i);
-      if(node.classList.contains('strip-date')){ node.classList.toggle('bg-blue-50',k===i); node.classList.toggle('bg-white',k!==i); }
-      else { node.classList.toggle('ring-2',k===i); node.classList.toggle('ring-inset',k===i); node.classList.toggle('ring-slate-900',k===i); }
-    });
     renderMeteogram();
   }
-  const d=g.days[i], tip=el('snow-tip'), st=d.stats;
-  const f=v=>v===null||v===undefined?'—':r1(v).toFixed(1);
-  const detRows=g.detSeries.filter(s=>S.visible[s.m.key]).map(s=>
-    `<div class="flex justify-between"><span style="color:${s.m.color}">${s.m.label}</span><span>${s.vals[i]!==null?f(s.vals[i])+' in':'—'}</span></div>`).join('');
+  const d=g.days[i],tip=el('snow-tip'),st=d.stats;
+  const f=value=>value===null||value===undefined||!Number.isFinite(value)?'—':r1(value).toFixed(1);
+  const deterministic=g.detSeries.filter(series=>S.visible[series.m.key]).map(series=>
+    `<div class="flex justify-between"><span style="color:${series.m.color}" class="font-semibold">${series.m.label}</span><span>${series.vals[i]!==null?f(series.vals[i])+' in':'—'}</span></div>`).join('');
+  const odds=[0.1,1,3,6,10].map(threshold=>`<div class="rounded bg-slate-50 px-2 py-1 text-center"><div class="text-[9px] text-slate-500">≥${threshold} in</div><div class="font-bold text-slate-800">${pct(d.probs[String(threshold)])}%</div></div>`).join('');
   tip.innerHTML=`
-  <div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2">
-    <span class="font-bold text-slate-900">${dayLabel(d.date)}</span>
-    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${d.count}/${g.ens.memberCount} members</span></div>
-  <div class="space-y-1 font-mono text-[11px]">
-    <div class="flex justify-between"><span class="text-slate-900">Mean / median</span><span class="font-bold">${f(st&&st.mean)} / ${f(st&&st.median)} in</span></div>
-    <div class="flex justify-between"><span class="text-slate-600">25–75%</span><span>${f(st&&st.p25)}–${f(st&&st.p75)} in</span></div>
-    <div class="flex justify-between"><span class="text-blue-700">10–90%</span><span>${f(st&&st.p10)}–${f(st&&st.p90)} in</span></div>
-    <div class="flex justify-between border-t border-slate-200 pt-1"><span>P≥1 / 3 / 6</span><span>${pct(d.probs['1'])}/${pct(d.probs['3'])}/${pct(d.probs['6'])}%</span></div>
-    <div class="flex justify-between"><span>Rain liquid</span><span>${r2(d.rainMean).toFixed(2)} in</span></div>
-    <div class="flex justify-between"><span>Mean temp / SLR</span><span>${d.tAvg!==null?Math.round(d.tAvg)+'°F':'—'} · ${d.slr}:1</span></div>
-    <div class="border-t border-slate-200 pt-1 space-y-0.5">${detRows}</div>
-  </div>`;
+    <div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2">
+      <span class="font-bold text-slate-900">${dayLabel(d.date)}</span>
+      <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${d.count}/${g.ens.memberCount} members</span>
+    </div>
+    <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px]">
+      <div class="flex justify-between col-span-2"><span>Mean</span><b>${f(st&&st.mean)} in</b></div>
+      <div class="flex justify-between col-span-2"><span>Median</span><b>${f(st&&st.median)} in</b></div>
+      <div class="flex justify-between col-span-2"><span>10–90%</span><b>${f(st&&st.p10)}–${f(st&&st.p90)} in</b></div>
+      <div class="flex justify-between col-span-2"><span>25–75%</span><b>${f(st&&st.p25)}–${f(st&&st.p75)} in</b></div>
+    </div>
+    <div class="grid grid-cols-5 gap-1 mt-2">${odds}</div>
+    <div class="border-t border-slate-200 mt-2 pt-2 space-y-1 font-mono text-[11px]">
+      ${deterministic}
+      <div class="flex justify-between"><span>Rain liquid</span><span>${d.rainMean!==null&&Number.isFinite(d.rainMean)?r2(d.rainMean).toFixed(2):'—'} in</span></div>
+      <div class="flex justify-between"><span>Mean temp / SLR</span><span>${d.tAvg!==null?Math.round(d.tAvg)+'°F':'—'} · ${d.slr}:1</span></div>
+    </div>`;
   tip.classList.remove('hidden');
-  const host=tip.parentElement.getBoundingClientRect();
-  const cx=g.mg.left+(i+0.5)*g.colW;
-  let left=cx+12; if(left+292>host.width) left=Math.max(8,cx-296);
+  const host=tip.parentElement.getBoundingClientRect(),layout=S.meteoGeo;
+  const center=layout.mg.left+(i+.5)*layout.colW;
+  let left=center+12; if(left+292>host.width) left=Math.max(8,center-296);
   tip.style.left=left+'px'; tip.style.top='10px';
 }
 function clearHover(){
   const tip=el('snow-tip'); if(tip) tip.classList.add('hidden');
-  if(S.hover!==null){
-    S.hover=null;
-    document.querySelectorAll('#snow-strip .strip-col').forEach(node=>{
-      if(node.classList.contains('strip-date')){ node.classList.add('bg-white'); node.classList.remove('bg-blue-50'); }
-      else node.classList.remove('ring-2','ring-inset','ring-slate-900');
-    });
-    renderMeteogram();
-  }
+  if(S.hover!==null){ S.hover=null; renderMeteogram(); }
 }
 
 /* ============================ RENDER: EVENTS ============================ */
