@@ -1,1018 +1,1115 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUN//SHIFT · Model Trend Console — Clinton, MA</title>
-<meta name="description" content="Run-to-run model trend engine: multi-cycle history, auto-refresh, snow/rain trend narratives.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Local ensemble temperature, rain and snow forecast dashboard with live ASOS observations, model agreement, and precipitation type diagnostics" />
+<meta name="theme-color" content="#f8fafc" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🌦%3C/text%3E%3C/svg%3E" />
+<title>Clinton, MA — Temp, Rain &amp; Snow Model &amp; Ensemble View</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>
+tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui','sans-serif'], mono: ['JetBrains Mono','monospace'] } } } };
+</script>
 <style>
-:root{
-  --bg:#060B18; --bg2:#0A1322; --sur:#0D1830; --sur2:#122142; --line:#1D3054; --line2:#2A4372;
-  --ink:#E9F1FF; --mut:#8FA3C8; --dim:#5C7099;
-  --ice:#A5ECFF; --ice2:#7DD3FC; --rain:#4D8DFF; --rain2:#2E6BFF;
-  --warm:#FF8A3D; --amber:#FFB020; --tan:#E4C97E; --cold:#7DA2FF;
-  --mag:#FF3D9A; --ok:#34D399; --bad:#FF4D6D;
-  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
-  --disp:'Space Grotesk',system-ui,-apple-system,Segoe UI,sans-serif;
-  --topH:60px;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font-family:var(--disp);font-size:15px;line-height:1.5;min-height:100vh;overflow-x:hidden}
-::selection{background:rgba(77,141,255,.4);color:#fff}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-track{background:var(--bg2)}
-::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--rain2),var(--ice2));border-radius:8px;border:2px solid var(--bg2)}
-::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--rain),var(--ice))}
-*{scrollbar-width:thin;scrollbar-color:var(--rain2) var(--bg2)}
-button,input,select{font-family:inherit;font-size:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ice2);outline-offset:2px;border-radius:4px}
-
-/* ---------- atmosphere ---------- */
-.bg-aurora,.bg-iso,.bg-grain{position:fixed;inset:0;pointer-events:none;z-index:0}
-.bg-aurora::before,.bg-aurora::after{content:"";position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:.5}
-.bg-aurora::before{background:radial-gradient(circle,rgba(46,107,255,.28),rgba(125,211,252,.10) 45%,transparent 70%);top:-25vmax;left:-15vmax;animation:drift1 44s ease-in-out infinite alternate}
-.bg-aurora::after{background:radial-gradient(circle,rgba(255,61,154,.12),rgba(124,162,255,.10) 45%,transparent 70%);bottom:-28vmax;right:-18vmax;animation:drift2 52s ease-in-out infinite alternate}
-@keyframes drift1{to{transform:translate(9vmax,7vmax) scale(1.12)}}
-@keyframes drift2{to{transform:translate(-8vmax,-6vmax) scale(1.08)}}
-.bg-iso{background:
-  repeating-radial-gradient(circle at 18% -12%,transparent 0 52px,rgba(125,211,252,.045) 52px 53px),
-  repeating-radial-gradient(circle at 88% 112%,transparent 0 64px,rgba(255,61,154,.035) 64px 65px);
-  animation:isoDrift 90s linear infinite alternate}
-@keyframes isoDrift{to{background-position:120px 60px,-100px -40px}}
-.bg-grain{opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
-
-/* ---------- topbar ---------- */
-.topbar{position:fixed;top:0;left:0;right:0;height:var(--topH);z-index:50;display:flex;align-items:center;gap:14px;padding:0 18px;
-  background:rgba(7,12,26,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em;font-size:16px;white-space:nowrap}
-.brand svg{flex:none}
-.brand .slash{color:var(--ice2)}
-.top-loc{font-family:var(--mono);font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top-spacer{flex:1}
-.chip{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--mut);white-space:nowrap;background:rgba(18,33,66,.5)}
-.chip.live{color:var(--ice);border-color:rgba(165,236,255,.4);box-shadow:0 0 12px rgba(125,211,252,.15)}
-.chip.warn{color:var(--amber);border-color:rgba(255,176,32,.4)}
-.chip.ok{color:var(--ok);border-color:rgba(52,211,153,.4)}
-#clock{font-family:var(--mono);font-size:12px;color:var(--mut);min-width:86px;text-align:right}
-.auto-pill{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--line2);border-radius:99px;background:rgba(18,33,66,.5)}
-.auto-pill svg{flex:none}
-#autoText{font-family:var(--mono);font-size:11px;color:var(--mut);min-width:74px}
-.switch{position:relative;display:inline-block;width:34px;height:19px;flex:none}
-.switch input{opacity:0;width:0;height:0;position:absolute}
-.switch .tr{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.2s;cursor:pointer}
-.switch .tr::before{content:"";position:absolute;width:13px;height:13px;left:3px;top:3px;border-radius:50%;background:var(--dim);transition:.2s}
-.switch input:checked + .tr{background:linear-gradient(90deg,var(--rain2),var(--ice2))}
-.switch input:checked + .tr::before{transform:translateX(15px);background:#fff}
-.switch input:focus-visible + .tr{outline:2px solid var(--ice2);outline-offset:2px}
-.btn{cursor:pointer;border:1px solid var(--line2);background:linear-gradient(180deg,var(--sur2),var(--sur));color:var(--ink);
-  padding:8px 14px;border-radius:9px;font-weight:500;font-size:13px;transition:.18s;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.btn:hover{border-color:var(--ice2);box-shadow:0 0 16px rgba(125,211,252,.22);transform:translateY(-1px)}
-.btn:active{transform:translateY(0)}
-.btn.primary{background:linear-gradient(135deg,var(--rain2),#1E4FD6);border-color:rgba(125,211,252,.5)}
-.btn.danger:hover{border-color:var(--bad);box-shadow:0 0 14px rgba(255,77,109,.25)}
-.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
-.btn[disabled]{opacity:.45;pointer-events:none}
-.btn .spin{display:none;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite}
-.btn.loading .spin{display:inline-block}
-.btn.loading .ico{display:none}
-@keyframes rot{to{transform:rotate(360deg)}}
-#progress{position:fixed;top:var(--topH);left:0;right:0;height:2px;z-index:51;overflow:hidden;opacity:0;transition:opacity .2s}
-#progress.on{opacity:1}
-#progress::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--ice2),var(--rain),var(--mag),transparent);
-  animation:sweep 1.2s linear infinite;transform:translateX(-100%)}
-@keyframes sweep{to{transform:translateX(100%)}}
-
-/* ---------- layout ---------- */
-main{position:relative;z-index:1;max-width:1460px;margin:0 auto;padding:calc(var(--topH) + 26px) 20px 40px}
-.hero{margin-bottom:22px;animation:rise .6s ease both}
-.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--ice2);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:10px}
-.eyebrow::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--ice2),transparent)}
-#headline{font-size:clamp(21px,3.1vw,34px);font-weight:700;line-height:1.28;letter-spacing:-.01em;max-width:1050px}
-#headline .hl-snow{color:var(--ice);text-shadow:0 0 22px rgba(165,236,255,.35)}
-#headline .hl-rain{color:var(--rain);text-shadow:0 0 22px rgba(77,141,255,.35)}
-#headline .hl-warm{color:var(--warm)}
-#headline .hl-cold{color:var(--cold)}
-#headline .hl-mag{color:var(--mag)}
-#headline .hl-num{font-family:var(--mono);font-weight:600}
-#headlineSub{margin-top:10px;color:var(--mut);font-size:14px;max-width:900px}
-#chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.layout{display:grid;grid-template-columns:302px minmax(0,1fr);gap:22px;align-items:start}
-
-/* ---------- rail ---------- */
-.rail{position:sticky;top:calc(var(--topH) + 16px);max-height:calc(100vh - var(--topH) - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px}
-.panel{background:linear-gradient(180deg,rgba(18,33,66,.55),rgba(13,24,48,.75));border:1px solid var(--line);border-radius:14px;padding:15px 16px;animation:rise .6s ease both}
-.panel h3{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ice2);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ctl{margin-bottom:12px}
-.ctl:last-child{margin-bottom:0}
-.ctl label{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mut);margin-bottom:5px}
-.ctl label output{font-family:var(--mono);color:var(--ice);font-size:12px}
-select{width:100%;appearance:none;-webkit-appearance:none;background:var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237DD3FC' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center;
-  border:1px solid var(--line2);border-radius:8px;padding:8px 30px 8px 11px;font-size:13px;cursor:pointer;transition:.15s}
-select:hover{border-color:var(--ice2)}
-input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:5px;border-radius:99px;background:linear-gradient(90deg,var(--rain2),var(--ice2));cursor:pointer}
-input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--rain2);box-shadow:0 0 10px rgba(125,211,252,.5);transition:.15s}
-input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
-input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--rain2)}
-.ctl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mut)}
-.btn-row{display:flex;flex-wrap:wrap;gap:8px}
-.btn-row .btn{flex:1;justify-content:center}
-.store-meter{height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);overflow:hidden;margin:9px 0 7px}
-#storeBar{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--rain2),var(--ice2),var(--ice));transition:width .6s ease;box-shadow:0 0 10px rgba(125,211,252,.4)}
-.store-line{font-family:var(--mono);font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
-.store-line b{color:var(--ice);font-weight:600}
-.store-note{font-size:11.5px;color:var(--dim);margin-top:9px;line-height:1.5}
-#histList{display:flex;flex-direction:column;gap:6px;max-height:250px;overflow-y:auto;padding-right:2px}
-.run-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(10,19,34,.6);font-family:var(--mono);font-size:11.5px;transition:.15s}
-.run-row:hover{border-color:var(--line2);background:rgba(18,33,66,.6)}
-.run-row .rc{color:var(--ink);flex:1;white-space:nowrap}
-.run-row .rt{color:var(--dim);white-space:nowrap}
-.src{font-size:9px;letter-spacing:.1em;padding:2px 6px;border-radius:99px;text-transform:uppercase;flex:none}
-.src.live{color:var(--ice);border:1px solid rgba(165,236,255,.35)}
-.src.bf{color:var(--tan);border:1px solid rgba(228,201,126,.35)}
-.src.rev{color:var(--amber);border:1px solid rgba(255,176,32,.35)}
-.run-x{cursor:pointer;background:none;border:none;color:var(--dim);font-size:14px;line-height:1;padding:2px 5px;border-radius:5px;transition:.15s}
-.run-x:hover{color:var(--bad);background:rgba(255,77,109,.12)}
-.run-x[disabled]{opacity:.25;pointer-events:none}
-.hist-empty{font-size:12px;color:var(--dim);font-family:var(--mono)}
-
-/* ---------- content ---------- */
-.content{min-width:0;display:flex;flex-direction:column;gap:18px}
-.note{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:11px;font-size:13px;border:1px solid;animation:rise .4s ease both}
-.note.info{border-color:rgba(125,211,252,.3);background:rgba(46,107,255,.08);color:var(--ice)}
-.note.warn{border-color:rgba(255,176,32,.35);background:rgba(255,176,32,.07);color:var(--amber)}
-.note.err{border-color:rgba(255,77,109,.4);background:rgba(255,77,109,.08);color:#FFB3C2}
-.note.ok{border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.07);color:var(--ok)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(305px,1fr));gap:14px}
-.card{--ac:var(--ice2);position:relative;border:1px solid var(--line);border-left:3px solid var(--ac);border-radius:14px;
-  background:linear-gradient(180deg,rgba(18,33,66,.5),rgba(11,20,38,.85));padding:15px 16px 13px;overflow:hidden;
-  animation:rise .55s ease both;animation-delay:calc(var(--i)*60ms);transition:transform .18s,box-shadow .18s,border-color .18s}
-.card::before{content:"";position:absolute;inset:0;background:radial-gradient(420px 130px at 0% 0%,color-mix(in srgb,var(--ac) 11%,transparent),transparent 70%);pointer-events:none}
-@supports not (background:color-mix(in srgb,red 10%,blue)){.card::before{background:rgba(255,255,255,.03)}}
-.card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,.45),0 0 22px color-mix(in srgb,var(--ac) 16%,transparent);border-color:var(--line2)}
-.card.quiet{--ac:var(--dim);opacity:.82}
-.card.quiet:hover{opacity:1}
-.card-head{display:flex;align-items:baseline;gap:9px;margin-bottom:3px}
-.card-date{font-weight:700;font-size:16.5px}
-.card-when{font-family:var(--mono);font-size:11px;color:var(--mut)}
-.card-didx{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--dim);border:1px solid var(--line);padding:2px 7px;border-radius:99px}
-.card-dir{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin:5px 0 11px;display:flex;align-items:center;gap:7px}
-.card-dir::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 9px var(--ac)}
-.metrics{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:9px;margin-bottom:11px}
-.met{background:rgba(6,11,24,.55);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.met .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
-.met .v{font-family:var(--mono);font-size:17px;font-weight:600;line-height:1.15}
-.met .v small{font-size:11px;color:var(--mut);font-weight:400}
-.delta{font-family:var(--mono);font-size:10.5px;padding:1px 6px;border-radius:99px;display:inline-block;margin-top:4px}
-.delta.up-ice{color:var(--ice);background:rgba(165,236,255,.12)}
-.delta.dn-amber{color:var(--amber);background:rgba(255,176,32,.12)}
-.delta.up-rain{color:var(--rain);background:rgba(77,141,255,.14)}
-.delta.dn-tan{color:var(--tan);background:rgba(228,201,126,.12)}
-.delta.up-warm{color:var(--warm);background:rgba(255,138,61,.13)}
-.delta.dn-cold{color:var(--cold);background:rgba(125,162,255,.14)}
-.delta.flat{color:var(--dim);background:rgba(92,112,153,.12)}
-.vs-line{font-family:var(--mono);font-size:11.5px;color:var(--mut);margin-bottom:10px}
-.vs-line b{color:var(--ink);font-weight:600}
-.ens-row{margin-bottom:10px}
-.ens-lab{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-bottom:4px}
-.ens-lab b{color:var(--ice)}
-.ens-bar{height:6px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
-.ens-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--rain2),var(--ice2),var(--ice));transition:width .7s ease;box-shadow:0 0 8px rgba(125,211,252,.45)}
-.spark-wrap{margin:2px -4px 8px}
-.spark-wrap svg{display:block;width:100%;height:auto}
-.spark-cap{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
-.card-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.conf{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px}
-.conf.hi{color:var(--ok);border:1px solid rgba(52,211,153,.45);box-shadow:0 0 10px rgba(52,211,153,.12)}
-.conf.med{color:var(--amber);border:1px solid rgba(255,176,32,.4)}
-.conf.lo{color:var(--dim);border:1px solid var(--line2)}
-.foot-note{font-family:var(--mono);font-size:10.5px;color:var(--dim)}
-.flip-tag{font-family:var(--mono);font-size:10px;color:var(--mag);border:1px solid rgba(255,61,154,.45);padding:3px 9px;border-radius:99px;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 10px rgba(255,61,154,.15)}
-
-/* ---------- matrix ---------- */
-.matrix-panel{background:linear-gradient(180deg,rgba(18,33,66,.4),rgba(11,20,38,.7));border:1px solid var(--line);border-radius:14px;padding:16px 16px 8px;animation:rise .6s ease both}
-.matrix-panel h2{font-size:16px;font-weight:700;margin-bottom:2px}
-.matrix-panel .sub{font-size:12.5px;color:var(--mut);margin-bottom:12px}
-.matrix-scroll{overflow-x:auto;padding-bottom:8px}
-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;min-width:760px}
-th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
-td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
-tr:last-child td{border-bottom:none}
-tbody tr{transition:background .15s}
-tbody tr:hover{background:rgba(46,107,255,.06)}
-td .dcell{display:flex;align-items:center;gap:7px}
-.tag{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--mut)}
-.tag.snow{color:var(--ice);border-color:rgba(165,236,255,.4)}
-.tag.rain{color:var(--rain);border-color:rgba(77,141,255,.4)}
-.tag.warm{color:var(--warm);border-color:rgba(255,138,61,.4)}
-.tag.cold{color:var(--cold);border-color:rgba(125,162,255,.4)}
-.tag.flip{color:var(--mag);border-color:rgba(255,61,154,.45)}
-.tag.stable{color:var(--ok);border-color:rgba(52,211,153,.35)}
-
-/* ---------- states ---------- */
-.state-panel{border:1px dashed var(--line2);border-radius:16px;padding:44px 28px;text-align:center;background:rgba(13,24,48,.4);animation:rise .5s ease both}
-.state-panel .big{font-size:38px;margin-bottom:12px;filter:drop-shadow(0 0 18px rgba(125,211,252,.4))}
-.state-panel h2{font-size:19px;margin-bottom:8px}
-.state-panel p{color:var(--mut);font-size:13.5px;max-width:560px;margin:0 auto 18px}
-.state-panel .btn{margin:0 auto}
-
-/* ---------- footer / toasts / loader ---------- */
-footer{position:relative;z-index:1;max-width:1460px;margin:0 auto;padding:8px 20px 34px;color:var(--dim);font-size:11.5px;line-height:1.7;border-top:1px solid var(--line)}
-footer b{color:var(--mut)}
-#toasts{position:fixed;bottom:18px;right:18px;z-index:90;display:flex;flex-direction:column;gap:9px;max-width:min(360px,calc(100vw - 36px))}
-.toast{display:flex;align-items:center;gap:11px;background:linear-gradient(180deg,var(--sur2),var(--sur));border:1px solid var(--line2);border-left:3px solid var(--ice2);
-  border-radius:11px;padding:11px 14px;font-size:13px;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:toastIn .3s ease both}
-.toast.warn{border-left-color:var(--amber)}
-.toast.err{border-left-color:var(--bad)}
-.toast.ok{border-left-color:var(--ok)}
-.toast .tmsg{flex:1}
-.toast .undo{cursor:pointer;background:none;border:1px solid var(--line2);color:var(--ice);font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:7px;transition:.15s}
-.toast .undo:hover{border-color:var(--ice2);box-shadow:0 0 10px rgba(125,211,252,.25)}
-.toast.out{animation:toastOut .3s ease both}
-@keyframes toastIn{from{opacity:0;transform:translateX(30px)}}
-@keyframes toastOut{to{opacity:0;transform:translateX(30px)}}
-#loader{position:fixed;inset:0;z-index:100;background:radial-gradient(1000px 600px at 50% 30%,#0E1B38,var(--bg));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .5s}
-#loader.hide{opacity:0;pointer-events:none}
-#loader .rings{position:relative;width:110px;height:110px}
-#loader .rings svg{position:absolute;inset:0}
-#loader .r1{animation:rot 7s linear infinite}
-#loader .r2{animation:rot 11s linear infinite reverse}
-#loader .r3{animation:rot 16s linear infinite}
-#loader .lt{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--ice2)}
-#loader .ls{font-size:12.5px;color:var(--dim)}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.pulse{animation:pulse 1.6s ease infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
-
-/* ---------- responsive ---------- */
-@media (max-width:1020px){
-  .layout{grid-template-columns:1fr}
-  .rail{position:static;max-height:none;overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-right:0}
-  .rail .panel{margin:0}
-  #histList{max-height:180px}
-}
-@media (max-width:680px){
-  .rail{grid-template-columns:1fr}
-  .top-loc,#clock{display:none}
-  .brand span.txt{display:none}
-  main{padding-left:13px;padding-right:13px}
-  .cards{grid-template-columns:1fr}
-  .auto-pill #autoText{min-width:0}
-  .chip.hide-m{display:none}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
-}
+.wx-scroll::-webkit-scrollbar{height:8px}
+.wx-scroll::-webkit-scrollbar-track{background:#e2e8f0;border-radius:9999px}
+.wx-scroll::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:9999px}
+.wx-scroll::-webkit-scrollbar-thumb:hover{background:#64748b}
+.wx-scroll{scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
 </style>
 </head>
-<body>
-<div class="bg-aurora"></div><div class="bg-iso"></div><div class="bg-grain"></div>
-
-<header class="topbar">
-  <div class="brand">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M3 14c3-6 6 2 9-4s6 2 9-4" stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M3 19c3-6 6 2 9-4s6 2 9-4" stroke="#FF3D9A" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
-      <circle cx="19" cy="5" r="2" fill="#A5ECFF"/>
-    </svg>
-    <span class="txt">RUN<span class="slash">//</span>SHIFT</span>
-  </div>
-  <div class="top-loc" id="locName">Clinton, MA</div>
-  <div class="top-spacer"></div>
-  <span class="chip live" id="cycleChip">— · fetching</span>
-  <span id="clock">--:--:--</span>
-  <div class="auto-pill" title="Auto-refresh: checks for new model cycles on a timer and when this tab regains focus">
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-      <circle cx="11" cy="11" r="9" fill="none" stroke="#1D3054" stroke-width="2.4"/>
-      <circle id="autoRing" cx="11" cy="11" r="9" fill="none" stroke="#7DD3FC" stroke-width="2.4" stroke-linecap="round"
-        stroke-dasharray="56.55" stroke-dashoffset="0" transform="rotate(-90 11 11)"/>
-    </svg>
-    <span id="autoText">auto · --:--</span>
-    <label class="switch" title="Toggle auto-refresh"><input type="checkbox" id="autoToggle" checked aria-label="Auto-refresh"><span class="tr"></span></label>
-  </div>
-  <button class="btn primary" id="refreshBtn" title="Fetch the latest cycle now">
-    <span class="ico">↻</span><span class="spin"></span>Refresh
-  </button>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
+<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+<div class="flex flex-col sm:flex-row sm:items-center gap-3">
+<div>
+<div class="flex flex-wrap items-center gap-2">
+<h1 id="location-title" class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Clinton, MA</h1>
+<label class="sr-only" for="location-select">Forecast location</label>
+<select id="location-select" aria-label="Forecast location" class="text-xs rounded-md border border-slate-300 bg-white px-2 py-1" onchange="changeLocation(this.value)">
+<option value="clinton">Clinton, MA</option>
+<option value="apex">Apex, NC</option>
+</select>
+<span id="fresh-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
+<span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+<span id="fetch-timestamp">Fetching latest cycles...</span>
+</span>
+</div>
+<p class="text-xs text-slate-600 mt-0.5">ECMWF EPS (51-Mem) · GEFS (31-Mem) · Deterministic IFS / GFS / RRFS 3km (84h cycles) — Imperial (°F, in, mph)</p>
+<div id="model-runs" class="flex items-center gap-x-3 mt-1.5 text-[10px] font-mono text-slate-600 whitespace-nowrap overflow-x-auto pb-0.5"><span class="text-slate-400">Loading model runs…</span></div>
+<p class="text-[10px] text-slate-500 mt-1">RRFS uses only the 00/06/12/18Z 84-hour cycles; 18-hour hourly updates are skipped. State syncs to URL.</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<div class="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Toggle Deterministic Models">
+<button id="btn-model-ecmwf" type="button" onclick="toggleModel('ecmwf')" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF</button>
+<button id="btn-model-gfs" type="button" onclick="toggleModel('gfs')" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-amber-600"></span> GFS</button>
+<button id="btn-model-rrfs" type="button" onclick="toggleModel('rrfs')" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS 3km</button>
+</div>
+<div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Forecast Horizon">
+<button id="btn-horizon-15" type="button" onclick="setHorizon(15)" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">15-Day</button>
+<button id="btn-horizon-10" type="button" onclick="setHorizon(10)" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">10-Day</button>
+</div>
+<button id="btn-refresh" type="button" onclick="fetchWeatherData(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors">
+<svg id="refresh-icon" class="w-3.5 h-3.5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+<span>Refresh</span>
+</button>
+</div>
+</div>
+</div>
 </header>
-<div id="progress"></div>
 
-<main>
-  <section class="hero">
-    <div class="eyebrow">Run-to-Run Trend Engine · EPS + GEFS + IFS / GFS</div>
-    <h1 id="headline" aria-live="polite">Fetching latest cycles…</h1>
-    <p id="headlineSub">Comparing the newest model run against recent runs, day by day.</p>
-    <div id="chips"></div>
-  </section>
-
-  <div class="layout">
-    <aside class="rail">
-      <div class="panel">
-        <h3>Console</h3>
-        <div class="ctl"><label for="locSel">Location</label>
-          <select id="locSel"><option value="clinton">Clinton, MA</option><option value="apex">Apex, NC</option></select></div>
-        <div class="ctl"><label for="cmpSel">Compare latest against</label>
-          <select id="cmpSel">
-            <option value="prev">Previous run</option>
-            <option value="avg3">Previous 3-run average</option>
-            <option value="24h">Run ≈24 h earlier</option>
-          </select></div>
-        <div class="ctl"><label for="sensRange">Trend sensitivity <output id="sensVal">×1.0</output></label>
-          <input type="range" id="sensRange" min="0.5" max="2" step="0.25" value="1"></div>
-        <div class="ctl"><label for="intSel">Auto-check every</label>
-          <select id="intSel"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select></div>
-        <div class="ctl"><label for="sparkSel">Sparkline depth</label>
-          <select id="sparkSel"><option value="4">Last 4 runs</option><option value="6">Last 6 runs</option><option value="8" selected>Last 8 runs</option><option value="12">Last 12 runs</option></select></div>
-        <div class="ctl ctl-row"><span>Show quiet days as cards</span>
-          <label class="switch"><input type="checkbox" id="allDaysTgl" aria-label="Show all days"><span class="tr"></span></label></div>
-        <div class="btn-row">
-          <button class="btn sm" id="exportBtn" title="Download full run history as JSON">⭳ Export</button>
-          <button class="btn sm" id="copyBtn" title="Copy the trend summary as text">⧉ Summary</button>
-          <button class="btn sm danger" id="clearBtn" title="Clear stored history (undo available)">✕ Clear</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3>Storage <span class="chip ok" id="storeMode" style="font-size:9px">local</span></h3>
-        <div class="store-line"><span><b id="storeBytes">0 KB</b> used</span><span id="storeRuns">0 runs</span></div>
-        <div class="store-meter"><div id="storeBar"></div></div>
-        <div class="store-line"><span id="storePct">0% of ~5 MB</span><span id="storeAvg">—</span></div>
-        <div class="store-note" id="quotaNote">Each run ≈ 1 KB. localStorage keeps ~5 MB per site — this history has years of headroom. Survives reloads; cleared if you wipe site data.</div>
-      </div>
-
-      <div class="panel">
-        <h3>Run History <span class="chip" id="histCount" style="font-size:9px">0</span></h3>
-        <div id="histList"><div class="hist-empty">No runs stored yet.</div></div>
-      </div>
-    </aside>
-
-    <section class="content">
-      <div id="banner"></div>
-      <div class="cards" id="cards"></div>
-      <div class="matrix-panel" id="matrixWrap" hidden>
-        <h2>10-Day Shift Matrix</h2>
-        <div class="sub" id="matrixSub">Latest cycle vs. previous run · Δ values are run-to-run shifts</div>
-        <div class="matrix-scroll">
-          <table>
-            <thead><tr><th>Date</th><th>Hi / Lo</th><th>Δ High</th><th>Rain</th><th>Δ Rain</th><th>Snow</th><th>Δ Snow</th><th>≥1″ Snow</th><th>Signal</th></tr></thead>
-            <tbody id="matrixBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </div>
-</main>
-
-<footer>
-  <b>Data:</b> Open-Meteo Forecast &amp; Ensemble APIs (ECMWF IFS 0.25° + EPS 51-mem, NOAA GFS + GEFS 31-mem) · Previous Runs API for backfill · °F / inches.<br>
-  <b>Cycle stamp:</b> latest 6-hourly GFS init expected ingested (~5 h publish lag); ECMWF deterministic/EPS refresh on 00Z &amp; 12Z. A refetch with identical values never creates a duplicate run.<br>
-  <b>Refresh:</b> new cycles are captured only while this page is open — up to 2 missed days are backfilled from the Previous Runs API on arrival, so trends are current even after the tab was closed.
-</footer>
-
-<div id="toasts" aria-live="polite"></div>
-
-<div id="loader">
-  <div class="rings">
-    <svg class="r1" viewBox="0 0 110 110"><circle cx="55" cy="55" r="50" fill="none" stroke="#2E6BFF" stroke-width="1.5" stroke-dasharray="10 14" opacity=".8"/></svg>
-    <svg class="r2" viewBox="0 0 110 110"><circle cx="55" cy="55" r="38" fill="none" stroke="#7DD3FC" stroke-width="1.5" stroke-dasharray="6 10" opacity=".8"/></svg>
-    <svg class="r3" viewBox="0 0 110 110"><circle cx="55" cy="55" r="26" fill="none" stroke="#FF3D9A" stroke-width="1.5" stroke-dasharray="4 9" opacity=".7"/></svg>
-  </div>
-  <div class="lt">Contacting Open-Meteo</div>
-  <div class="ls">Fetching latest deterministic + 82-member ensemble cycles…</div>
+<main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+<div id="status-banner" class="hidden rounded-lg border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3"><span id="status-banner-text"></span><button onclick="hideBanner()" class="text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded">Dismiss</button></div>
+<div id="error-state" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-6 text-center space-y-3">
+<h2 class="text-base font-semibold text-rose-900">Unable to Load Live Model Data</h2>
+<p id="error-message" class="text-sm text-rose-700 max-w-md mx-auto">Network error while contacting Open-Meteo API.</p>
+<button onclick="fetchWeatherData(true)" class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition">Retry Fetch</button>
+</div>
+<div id="loading-skeleton" class="space-y-6">
+<div class="h-[430px] rounded-xl bg-slate-100 border border-slate-200 animate-pulse"></div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><div class="h-28 rounded-xl bg-slate-100 border border-slate-200 animate-pulse"></div><div class="h-28 rounded-xl bg-slate-100 border border-slate-200 animate-pulse"></div><div class="h-28 rounded-xl bg-slate-100 border border-slate-200 animate-pulse"></div></div>
+<div class="h-72 rounded-xl bg-slate-100 border border-slate-200 animate-pulse"></div>
 </div>
 
+<div id="dashboard-content" class="hidden space-y-6">
+<div id="nws-alerts" class="space-y-2"></div>
+
+<section class="rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-5 sm:p-6">
+<div class="flex flex-col md:flex-row md:items-center gap-5 md:gap-8">
+<div class="flex items-end gap-4">
+<div>
+<div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600"><span id="kfit-status-dot" class="h-2 w-2 rounded-full bg-emerald-500"></span><span>Current Conditions · <span id="hero-station-id">KFIT</span></span></div>
+<div id="hero-temp" class="text-6xl font-bold tracking-tight text-slate-900 tabular-nums mt-0.5">--°F</div>
+</div>
+<div class="pb-1.5 font-mono text-xs sm:text-sm text-slate-700 space-y-1">
+<div id="hero-condition" class="font-sans font-semibold text-sm text-slate-900">Loading observation…</div>
+<div id="hero-dew-rh" class="text-xs text-slate-600">Dew Pt: --°F · RH: --%</div>
+<div id="hero-wind" class="text-xs text-slate-600">Wind: -- mph</div>
+<div id="hero-obs-time" class="text-[11px] text-slate-500">Local ASOS Station</div>
+</div>
+</div>
+<div class="md:border-l md:border-slate-200 md:pl-8 flex-1">
+<div id="hero-headline" class="text-lg sm:text-xl font-bold text-slate-900">Loading outlook…</div>
+<div id="hero-sub" class="text-sm text-slate-600 mt-1"></div>
+<div class="mt-3 flex flex-wrap items-center gap-2">
+<div id="nws-chip" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Checking NWS alerts…</div>
+<div id="run-trend-chip" class="hidden inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700"></div>
+</div>
+<div id="hero-outlook-stats" class="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+</div>
+</div>
+</section>
+
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200">
+<div>
+<div class="flex flex-wrap items-center gap-2">
+<h2 id="ens-meteogram-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+GEFS | Daily High Temperature [°F]</h2>
+<span id="ens-member-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">82-Member Plume Active</span>
+</div>
+<p id="ens-meteogram-subtitle" class="text-xs text-slate-600 mt-0.5">15-day Ensemble Probability Meteogram · Clinton, MA</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Model Source">
+<button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Blended (82)</button>
+<button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">ECMWF EPS (51)</button>
+<button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">NOAA GEFS (31)</button>
+</div>
+<div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Meteogram Mode">
+<button id="btn-ens-mode-high" type="button" onclick="setEnsembleTempMode('high')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 border border-slate-300">Daily High</button>
+<button id="btn-ens-mode-low" type="button" onclick="setEnsembleTempMode('low')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">Daily Low</button>
+<button id="btn-ens-mode-both" type="button" onclick="setEnsembleTempMode('both')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">High + Low</button>
+</div>
+<button id="btn-ens-det-overlay" type="button" onclick="toggleEnsembleDetOverlay()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Det. Overlay: ON</span></button>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs text-slate-700">
+<div class="flex flex-wrap items-center gap-4">
+<span class="inline-flex items-center gap-1.5 font-medium"><span class="w-3 h-3.5 bg-slate-300 border border-slate-900 inline-block"></span>25–75% IQR</span>
+<span class="inline-flex items-center gap-1.5 font-medium"><span class="inline-flex flex-col items-center justify-between h-3.5 w-3"><span class="w-2.5 h-[2px] bg-blue-600"></span><span class="w-[2px] h-full bg-blue-600"></span><span class="w-2.5 h-[2px] bg-blue-600"></span></span>10–90%</span>
+<span class="inline-flex items-center gap-1.5 font-medium"><span class="w-4 h-[2px] bg-black relative inline-flex items-center justify-center"><span class="w-2 h-2 border-2 border-black bg-white inline-block"></span></span>Ensemble Mean</span>
+<span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-4 border-t border-dashed border-slate-800 inline-block"></span>32°F Freezing</span>
+<span class="inline-flex items-center gap-1.5 text-rose-600"><span class="w-4 h-[1.5px] bg-rose-600 inline-block"></span>Period Avg</span>
+</div>
+<div id="ens-det-legend" class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-700">
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow"></span> ECMWF Det</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white shadow"></span> GFS Det</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow"></span> RRFS 3km</span>
+</div>
+</div>
+<div class="relative rounded-lg overflow-hidden border border-slate-300 bg-white text-slate-900">
+<div class="relative w-full h-[320px] sm:h-[355px]"><canvas id="ensembleMeteogramCanvas" class="w-full h-full block cursor-crosshair" role="img" aria-label="Ensemble Temperature Box-and-Whisker Meteogram"></canvas></div>
+<div id="ensemble-strip-container" class="border-t border-slate-400 bg-white select-none" role="group" aria-label="Daily Ensemble Mean Strip"></div>
+<div id="ens-tooltip" class="hidden pointer-events-none absolute z-20 w-72 rounded-lg bg-white text-slate-900 border border-slate-300 p-3 shadow-lg text-xs"></div>
+</div>
+</section>
+
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+<div><h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Chances &amp; Model Agreement</h2><p id="chances-sub" class="text-xs text-slate-600">Share of ensemble members showing rain or snow each day.</p></div>
+<div class="flex items-center gap-3 text-[11px] text-slate-600">
+<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>High agreement</span>
+<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Medium</span>
+<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Low</span>
+</div>
+</div>
+<div id="chances-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4"></div>
+<div class="wx-scroll overflow-x-auto pb-1">
+<div id="chances-strip" class="grid grid-cols-5 lg:grid-cols-10 gap-2 min-w-[560px] lg:min-w-0"></div>
+</div>
+</section>
+
+<section aria-label="Temperature, Rain, Snow and Run-to-Run Summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span class="text-xs font-bold uppercase tracking-wider text-slate-700">Day 1 High / Low</span><span class="text-[11px] font-mono text-slate-500">Model Temps</span></div>
+<div class="mt-3 space-y-1.5 text-sm">
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF Det</span><span id="kpi-temp-ecmwf" class="font-mono font-semibold text-slate-900">-- / --</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span> GFS Det</span><span id="kpi-temp-gfs" class="font-mono font-semibold text-slate-900">-- / --</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-emerald-700 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS 3km</span><span id="kpi-temp-rrfs" class="font-mono font-semibold text-slate-900">-- / --</span></div>
+</div>
+<p id="kpi-temp-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Peak High IQR: --</p>
+</div>
+<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-rain-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">10-Day Rain</span><span class="text-[11px] font-mono text-emerald-700">Rain Only (in)</span></div>
+<div class="mt-3 space-y-1.5 text-sm">
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF Det</span><span id="kpi-rain-ecmwf" class="font-mono font-semibold text-slate-900">--</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span> GFS Det</span><span id="kpi-rain-gfs" class="font-mono font-semibold text-slate-900">--</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-emerald-700 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS (84h)</span><span id="kpi-rain-rrfs" class="font-mono font-semibold text-slate-900">--</span></div>
+</div>
+<p id="kpi-rain-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Liquid rain excluding modeled snowfall</p>
+</div>
+<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-snow-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">10-Day Snow</span><span class="text-[11px] font-mono text-blue-700">Snowfall (in)</span></div>
+<div class="mt-3 space-y-1.5 text-sm">
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF Det</span><span id="kpi-snow-ecmwf" class="font-mono font-semibold text-slate-900">--</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span> GFS Det</span><span id="kpi-snow-gfs" class="font-mono font-semibold text-slate-900">--</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-emerald-700 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS (84h)</span><span id="kpi-snow-rrfs" class="font-mono font-semibold text-slate-900">--</span></div>
+</div>
+<p id="kpi-snow-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Modeled snow accumulation (in)</p>
+</div>
+<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span class="text-xs font-bold uppercase tracking-wider text-slate-700">Run-to-Run Shift</span><span id="kpi-shift-cycle" class="text-[11px] font-mono text-slate-500">Baseline Saved</span></div>
+<div id="kpi-shift-body" class="mt-3 space-y-1.5 text-xs"><p class="text-slate-500">Baseline saved for this location. Refresh on a newer model cycle to track warmer/colder or wetter/drier trends.</p></div>
+<p id="kpi-shift-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Compares vs. previous cached cycle</p>
+</div>
+</section>
+
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
+<div>
+<div class="flex flex-wrap items-center gap-2"><h2 class="text-base sm:text-lg font-bold text-slate-900">84-Hour Hourly Trace — Temp, P-Type, QPF &amp; Wind</h2><span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">84-hour forecast window</span></div>
+<p class="text-xs text-slate-600 mt-0.5">Top: active deterministic models + blended temperature (°F) &amp; 32°F freezing threshold. Middle: hourly precipitation phase (<span class="font-semibold text-green-600">Rain</span>, <span class="font-semibold text-pink-600">Mix</span>, <span class="font-semibold text-blue-600">Snow</span>) &amp; cumulative QPF (in).</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button id="btn-toggle-wind" type="button" onclick="toggleWindLayer()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors"><span class="w-2 h-2 rounded-full bg-teal-600"></span><span>Wind &amp; Dew Point: OFF</span></button>
+<button id="btn-toggle-hourly" type="button" onclick="toggleHourlySection()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium border border-slate-300 transition-colors">Collapse</button>
+</div>
+</div>
+<div id="hourly-chart-wrapper" class="space-y-4">
+<div>
+<div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">84h Precipitation Type &amp; Marginal Temp Diagnostics</span>
+<div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700 font-medium">
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background-color:#22c55e;"></span>Rain</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background-color:#ec4899;"></span>Wintry Mix / Freezing Rain / Sleet</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background-color:#3b82f6;"></span>Snow</span>
+<span class="inline-flex items-center gap-1 text-slate-500"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200"></span>Dry</span>
+</div>
+</div>
+<div id="ptype-timeline-bar" class="h-4 w-full rounded overflow-hidden flex border border-slate-200 bg-slate-100" title="Hourly precipitation phase across next 84 hours"></div>
+<p id="ptype-summary-note" class="text-[11px] text-slate-600 mt-1"></p>
+</div>
+<div class="relative w-full h-56"><canvas id="hourlyChart"></canvas></div>
+<div class="relative w-full h-60"><canvas id="hourlyPrecipChart"></canvas></div>
+<div id="wind-dew-wrapper" class="hidden pt-2 border-t border-slate-200">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5"><span class="text-xs font-bold text-slate-800">Blended Wind Speed, Gusts (mph) &amp; Dew Point (°F)</span><span id="wind-summary-badge" class="text-[11px] font-mono text-slate-600"></span></div>
+<div class="relative w-full h-52"><canvas id="hourlyWindChart"></canvas></div>
+</div>
+</div>
+</section>
+
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3"><div><h2 id="chart2-title" class="text-base sm:text-lg font-bold text-slate-900">15-Day Rain &amp; Snow Forecast by Model (in)</h2><p id="chart2-sub" class="text-xs text-slate-600">Daily totals in inches from each active model, with the model average in black. Rain on top, snow below.</p></div></div>
+<div class="flex items-center justify-between mb-1.5"><h3 class="text-sm font-bold text-emerald-700">Rain (in)</h3><span id="rs-rain-avg" class="text-[11px] font-mono text-slate-600"></span></div>
+<div class="relative w-full h-56"><canvas id="rainChart"></canvas></div>
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-6 mb-1.5"><h3 class="text-sm font-bold text-blue-700">Snow (in)</h3><span id="rs-snow-avg" class="text-[11px] font-mono text-slate-600"></span></div>
+<div class="relative w-full h-56"><canvas id="rainSnowChart"></canvas></div>
+<p id="snow-mode-note" class="text-[11px] text-slate-500 mt-1.5"></p>
+</section>
+
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+<div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+<div><h2 class="text-base sm:text-lg font-bold text-slate-900">Day-by-Day Temperature, Rain &amp; Snow</h2><p class="text-xs text-slate-600">Deterministic highs/lows (°F) and daily rain vs. snow totals (in). Tags flag notable weather states &amp; events.</p></div>
+<span id="table-horizon-tag" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-center">Showing 15 Days</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 shadow-sm">
+<tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+<th class="py-3 px-4 sticky left-0 bg-slate-50 z-20">Date</th>
+<th class="py-3 px-4 text-sky-700">ECMWF Hi/Lo</th>
+<th class="py-3 px-4 text-amber-700">GFS Hi/Lo</th>
+<th class="py-3 px-4 text-emerald-700">RRFS 3km Hi/Lo</th>
+<th class="py-3 px-4 text-emerald-700">Rain (ECMWF / GFS / RRFS)</th>
+<th class="py-3 px-4 text-blue-700">Snow (ECMWF / GFS / RRFS)</th>
+</tr>
+</thead>
+<tbody id="comparison-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm font-mono tabular-nums text-slate-800"></tbody>
+</table>
+</div>
+</section>
+
+<footer id="dashboard-footer" class="text-center text-xs text-slate-500 pb-6">Open-Meteo Weather &amp; Ensemble APIs &amp; NWS ASOS Observations · Clinton, MA (42.4168° N, 71.6828° W)</footer>
+</div>
+</main>
+
 <script>
-'use strict';
-/* ================= constants & state ================= */
-const LOCS={
-  clinton:{name:'Clinton, MA',lat:42.4168,lon:-71.6828,tz:'America/New_York'},
-  apex:{name:'Apex, NC',lat:35.7327,lon:-78.8503,tz:'America/New_York'}
+const LOCATIONS = {
+clinton: { name: 'Clinton, MA', lat: 42.4168, lon: -71.6828, tz: 'America/New_York', station: 'KFIT', stationName: 'Fitchburg Municipal Airport (KFIT)' },
+apex: { name: 'Apex, NC', lat: 35.7327, lon: -78.8503, tz: 'America/New_York', station: 'KRDU', stationName: 'Raleigh-Durham International Airport (KRDU)' }
 };
-const LS_SET='rtr.settings.v2', LS_HIST=l=>'rtr.hist.v2:'+l, LS_LOC='rtr.loc.v2';
-const MAX_RUNS=60, LS_BUDGET=5*1024*1024;
-const $=s=>document.querySelector(s);
-const S={loc:'clinton',settings:{auto:true,interval:10,compare:'prev',sens:1,spark:8,allDays:false},
-  hist:[],live:null,fetching:false,lastFetch:0,nextAt:0,memOnly:false,err:null,ensOk:true,
-  backfilled:0,bfProxy:false,revNote:null,seq:0,booted:false};
-
-/* ================= utils ================= */
-const r1=v=>Math.round(v*10)/10, r2=v=>Math.round(v*100)/100;
-const isNum=v=>typeof v==='number'&&Number.isFinite(v);
-const avg=a=>{const v=a.filter(isNum);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null;};
-const sub=(a,b)=>(isNum(a)&&isNum(b))?a-b:null;
-const fT=v=>isNum(v)?Math.round(v)+'°':'—';
-const fIn=v=>isNum(v)?v.toFixed(2)+'″':'—';
-const fDIn=v=>isNum(v)?(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'″':'—';
-const fDT=v=>isNum(v)?(v>=0?'+':'−')+Math.abs(Math.round(v))+'°':'—';
-const fPct=v=>isNum(v)?Math.round(v)+'%':'—';
-const fDPt=v=>isNum(v)?(v>=0?'+':'−')+Math.abs(Math.round(v))+' pts':'—';
-const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function cycLabel(t){const d=new Date(t);return MONTHS[d.getUTCMonth()]+' '+d.getUTCDate()+' · '+String(d.getUTCHours()).padStart(2,'0')+'Z';}
-function cycKey(t){return new Date(t).toISOString().slice(0,13);}
-function inferCycle(ms=Date.now()){
-  const d=new Date(ms), init=Math.floor(d.getUTCHours()/6)*6;
-  let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),init);
-  if(ms-t<5*3600e3)t-=6*3600e3;
-  return t;
+const STATE = {
+lat: 42.4168, lon: -71.6828, tz: 'America/New_York', locationKey: 'clinton', locationName: 'Clinton, MA',
+snowUnit: 'cm', snowUnits: { ecmwf: 'cm', gfs: 'cm', rrfs: 'cm' },
+activeFetch: false, horizon: 15, hourlyCollapsed: false, showWindLayer: false,
+visibleModels: { ecmwf: true, gfs: true, rrfs: true },
+ensembleModel: 'blended', ensembleTempMode: 'high', showDetOverlay: true,
+hoverDayIdx: null, meteogramGeometry: null, rrfsAvailable: false, rrfs84hUsed: false,
+rawData: null, kfitObs: null, modelRunsMeta: {}, runShiftComparison: null, activeAlerts: [],
+ensembleData: { ecmwf_eps: null, gefs: null, blended: null }, lastFetchTime: null,
+charts: { rain: null, rainSnow: null, hourly: null, hourlyPrecip: null, hourlyWind: null }
+};
+const BASE_DAILY = 'temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum';
+const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowfall,wind_speed_10m,wind_gusts_10m';
+function buildApiUrls() {
+const tzEnc = encodeURIComponent(STATE.tz);
+const q = `latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=15`;
+return {
+combined: `https://api.open-meteo.com/v1/forecast?${q}&models=ecmwf_ifs025,gfs_seamless`,
+fallback: `https://api.open-meteo.com/v1/forecast?${q}&models=ecmwf_ifs025,gfs_seamless`,
+rrfsSeamless: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_rrfs_conus&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=4`,
+eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum&models=ecmwf_ifs025&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=${tzEnc}&forecast_days=15`,
+gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum&models=gfs025&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=${tzEnc}&forecast_days=15`
+};
 }
-function nextCycleInfo(){
-  const t=inferCycle()+6*3600e3, avail=t+5*3600e3;
-  return {label:cycLabel(t),ms:Math.max(0,avail-Date.now())};
+async function fetchRrfs84h() {
+const now = Date.now();
+const t = new Date(now);
+const base = Math.floor(t.getUTCHours() / 6) * 6;
+let init = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), base);
+if (now - init < 4 * 3600 * 1000) init -= 6 * 3600 * 1000;
+const tzEnc = encodeURIComponent(STATE.tz);
+for (let attempt = 0; attempt < 3; attempt++) {
+const iso = new Date(init).toISOString().slice(0, 16);
+const url = `https://single-runs-api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_rrfs_conus&run=${iso}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=4`;
+try {
+const j = await fetchJson(url, {}, 15000);
+const temps = (j.hourly?.temperature_2m_ncep_rrfs_conus || j.hourly?.temperature_2m || []);
+if (temps.filter(v => v != null).length >= 24) return j;
+} catch (e) {}
+init -= 6 * 3600 * 1000;
 }
-function fmtDur(ms){
-  const m=Math.max(0,Math.round(ms/60000));
-  if(m<60)return m+'m';
-  return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
+return null;
 }
-function todayIn(tz){return new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
-function fmtDate(dt){return new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:LOCS[S.loc].tz}).format(new Date(dt+'T12:00:00Z'));}
-function dayIdx(dt){return Math.round((Date.parse(dt+'T00:00:00Z')-Date.parse(todayIn(LOCS[S.loc].tz)+'T00:00:00Z'))/864e5);}
-function whenLabel(dt){const i=dayIdx(dt);return i<=0?'today':i===1?'tomorrow':'in '+i+' days';}
-function fmtBytes(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB';}
-
-/* ================= persistence ================= */
-function lsGet(k){try{return localStorage.getItem(k);}catch(e){S.memOnly=true;return null;}}
-function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
-function loadSettings(){
-  try{const raw=lsGet(LS_SET);if(raw){const o=JSON.parse(raw);Object.assign(S.settings,o);}}catch(e){}
-  const l=lsGet(LS_LOC);if(l&&LOCS[l])S.loc=l;
+async function fetchDetSeparately(urls, ts) {
+const parts = [];
+for (const m of ['ecmwf_ifs025', 'gfs_seamless']) {
+try {
+const j = await fetchJson(urls.combined.replace('models=ecmwf_ifs025,gfs_seamless', `models=${m}`) + ts);
+['daily', 'hourly', 'daily_units', 'hourly_units'].forEach(sec => { const o = {}; Object.entries(j[sec] || {}).forEach(([k, v]) => { o[(k === 'time' || k.endsWith(`_${m}`)) ? k : `${k}_${m}`] = v; }); j[sec] = o; });
+parts.push(j);
+} catch (e) {}
 }
-function saveSettings(){lsSet(LS_SET,JSON.stringify(S.settings));lsSet(LS_LOC,S.loc);}
-function loadHist(){
-  S.hist=[];
-  try{const raw=lsGet(LS_HIST(S.loc));if(raw){const a=JSON.parse(raw);
-    if(Array.isArray(a))S.hist=a.filter(r=>r&&r.c&&isNum(r.t)&&Array.isArray(r.d));}}catch(e){}
-  S.hist.sort((a,b)=>a.t-b.t);
+if (!parts.length) throw new Error('Deterministic forecast unavailable (ECMWF and GFS both failed).');
+const base = parts[0];
+parts.slice(1).forEach(j => ['daily', 'hourly', 'daily_units', 'hourly_units'].forEach(sec => { Object.entries(j[sec]).forEach(([k, v]) => { if (k !== 'time') base[sec][k] = v; }); }));
+return base;
 }
-function saveHist(){
-  if(S.memOnly)return;
-  if(lsSet(LS_HIST(S.loc),JSON.stringify(S.hist)))return;
-  if(S.hist.length>4){
-    S.hist=S.hist.slice(Math.ceil(S.hist.length/2));
-    if(lsSet(LS_HIST(S.loc),JSON.stringify(S.hist))){toast('Storage tight — oldest runs trimmed.','warn');return;}
-  }
-  S.memOnly=true;toast('Storage unavailable — history is session-only.','warn');
+function syncUrlState() {
+try {
+const p = new URLSearchParams();
+p.set('loc', STATE.locationKey); p.set('h', String(STATE.horizon)); p.set('ens', STATE.ensembleModel); p.set('emode', STATE.ensembleTempMode);
+if (!STATE.showDetOverlay) p.set('det', '0'); if (STATE.showWindLayer) p.set('wind', '1');
+p.set('m', Object.entries(STATE.visibleModels).filter(([, v]) => v).map(([k]) => k).join(','));
+window.history.replaceState(null, '', `${window.location.pathname}?${p.toString()}`);
+} catch (e) {}
 }
-function storageBytes(){
-  let b=0;
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
-    if(k&&k.startsWith('rtr.')){b+=(k.length+(localStorage.getItem(k)||'').length)*2;}}}catch(e){}
-  return b;
+function loadUrlState() {
+try {
+const p = new URLSearchParams(window.location.search);
+const loc = p.get('loc');
+if (loc && LOCATIONS[loc]) { STATE.locationKey = loc; STATE.locationName = LOCATIONS[loc].name; STATE.lat = LOCATIONS[loc].lat; STATE.lon = LOCATIONS[loc].lon; STATE.tz = LOCATIONS[loc].tz; }
+const h = Number(p.get('h')); if (h === 10 || h === 15) STATE.horizon = h;
+const ens = p.get('ens'); if (ens === 'ecmwf_eps' || ens === 'gefs' || ens === 'blended') STATE.ensembleModel = ens;
+const em = p.get('emode'); if (em === 'high' || em === 'low' || em === 'both') STATE.ensembleTempMode = em;
+if (p.get('det') === '0') STATE.showDetOverlay = false;
+if (p.get('wind') === '1') STATE.showWindLayer = true;
+const m = p.get('m');
+if (m) { const list = m.split(',').filter(k => ['ecmwf', 'gfs', 'rrfs'].includes(k)); if (list.length) STATE.visibleModels = { ecmwf: list.includes('ecmwf'), gfs: list.includes('gfs'), rrfs: list.includes('rrfs') }; }
+} catch (e) {}
 }
-
-/* ================= fetch ================= */
-async function getJSON(url){
-  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),15000);
-  try{const r=await fetch(url,{signal:ctl.signal});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    return await r.json();}
-  finally{clearTimeout(to);}
+function applyInitialControlUI() {
+const loc = LOCATIONS[STATE.locationKey] || LOCATIONS.clinton;
+document.getElementById('location-select').value = STATE.locationKey;
+document.title = `${loc.name} — Temp, Rain & Snow Model & Ensemble View`;
+document.getElementById('location-title').textContent = loc.name;
+document.getElementById('hero-station-id').textContent = loc.station;
+document.getElementById('dashboard-footer').textContent = `Open-Meteo Weather & Ensemble APIs & NWS ${loc.station} Observations · ${loc.name} (${formatCoords(loc.lat, loc.lon, 4)})`;
+updateModelToggleButtons(); updateEnsembleButtons();
+document.getElementById('btn-horizon-10').className = STATE.horizon === 10 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+document.getElementById('btn-horizon-15').className = STATE.horizon === 15 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+['high', 'low', 'both'].forEach(m => { const b = document.getElementById(`btn-ens-mode-${m}`); if (b) b.className = (m === STATE.ensembleTempMode) ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 border border-slate-300' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900'; });
+const detBtn = document.getElementById('btn-ens-det-overlay'), detLeg = document.getElementById('ens-det-legend');
+if (STATE.showDetOverlay) { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50'; detBtn.querySelector('span:last-child').textContent = 'Det. Overlay: ON'; detLeg.classList.remove('hidden'); }
+else { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-slate-100 text-slate-500 border-slate-200'; detBtn.querySelector('span:last-child').textContent = 'Det. Overlay: OFF'; detLeg.classList.add('hidden'); }
+if (STATE.showWindLayer) { document.getElementById('wind-dew-wrapper').classList.remove('hidden'); const wb = document.getElementById('btn-toggle-wind'); wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors'; wb.querySelector('span:last-child').textContent = 'Wind & Dew Point: ON'; }
 }
-function members(ed,base){
-  const out=[];if(!ed)return out;
-  for(const k of Object.keys(ed)){
-    if(k===base||k.startsWith(base+'_')){const a=ed[k];if(Array.isArray(a))out.push(a);}
-  }
-  return out;
+function formatCoords(lat, lon, d = 2) { return `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? 'E' : 'W'}`; }
+function formatTempF(v) { if (v === null || v === undefined || Number.isNaN(v)) return null; return Math.round(Number(v) * 10) / 10; }
+function formatRainIn(v) { if (v === null || v === undefined || Number.isNaN(v)) return null; return Math.round(Number(v) * 100) / 100; }
+function snowValueToInches(value, unit = 'cm') { if (value === null || value === undefined || !Number.isFinite(Number(value))) return null; const v = Number(value); return unit.toLowerCase().includes('inch') || unit.toLowerCase() === 'in' ? v : v / 2.54; }
+function formatSnowIn(val, unit = STATE.snowUnit) { const i = snowValueToInches(val, unit); if (i === null) return null; return Math.round(i * 10) / 10; }
+function formatWindMph(v) { if (v === null || v === undefined || Number.isNaN(v)) return null; return Math.round(Number(v) * 10) / 10; }
+function nwsTempToF(p) { if (!p || p.value === null || p.value === undefined || !Number.isFinite(Number(p.value))) return null; const v = Number(p.value); return String(p.unitCode || '').includes('degF') ? Math.round(v * 10) / 10 : Math.round((v * 9 / 5 + 32) * 10) / 10; }
+function nwsWindToMph(p) { if (!p || p.value === null || p.value === undefined || !Number.isFinite(Number(p.value))) return null; const v = Number(p.value); const u = String(p.unitCode || ''); if (u.includes('mi_h-1') || u.includes('mph')) return Math.round(v); if (u.includes('m_s-1')) return Math.round(v * 2.23694); if (u.includes('kt') || u.includes('kn')) return Math.round(v * 1.15078); return Math.round(v * 0.621371); }
+function degreesToCardinal(deg) { if (deg === null || deg === undefined || !Number.isFinite(Number(deg))) return ''; const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; return dirs[Math.round(((Number(deg) % 360) / 22.5)) % 16]; }
+function computeWetBulbF(tempF, dewF) {
+if (tempF == null || dewF == null) return null;
+const tC = (tempF - 32) * 5 / 9, tdC = (dewF - 32) * 5 / 9;
+const rh = Math.max(1, Math.min(100, 100 * Math.exp((17.625 * tdC) / (243.04 + tdC) - (17.625 * tC) / (243.04 + tC))));
+const tw = tC * Math.atan(0.151977 * Math.pow(rh + 8.313659, 0.5)) + Math.atan(tC + rh) - Math.atan(rh - 1.676331) + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+return tw * 9 / 5 + 32;
 }
-function ensStats(vals){
-  const v=vals.filter(isNum);if(!v.length)return null;
-  const sorted=[...v].sort((a,b)=>a-b);
-  const q=p=>sorted[Math.min(sorted.length-1,Math.floor(p*(sorted.length-1)))];
-  return {ms:r2(avg(v)),p01:r1(100*v.filter(x=>x>=0.1).length/v.length),
-    p1:r1(100*v.filter(x=>x>=1).length/v.length),q25:r2(q(.25)),q75:r2(q(.75)),n:v.length};
+function getLocationNowIsoHour() { return new Date().toLocaleString('sv-SE', { timeZone: STATE.tz }).slice(0, 13).replace(' ', 'T') + ':00'; }
+function computeQuantile(s, q) { if (!s || !s.length) return null; if (s.length === 1) return s[0]; const pos = (s.length - 1) * q, b = Math.floor(pos), r = pos - b; return s[b + 1] !== undefined ? s[b] + r * (s[b + 1] - s[b]) : s[b]; }
+function combineRawEnsembleJsons(epsJson, gefsJson) {
+if (!epsJson && !gefsJson) return null; if (!epsJson) return gefsJson; if (!gefsJson) return epsJson;
+const eMap = new Map(epsJson.daily.time.map((t, i) => [t, i])), gMap = new Map(gefsJson.daily.time.map((t, i) => [t, i]));
+const allDates = Array.from(new Set([...epsJson.daily.time, ...gefsJson.daily.time])).sort();
+const combined = { daily: { time: allDates }, daily_units: epsJson.daily_units || gefsJson.daily_units };
+for (const v of ['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum']) {
+let mi = 0;
+for (const k of Object.keys(epsJson.daily).filter(k => k === v || k.startsWith(v + '_member'))) { combined.daily[`${v}_member_${mi}`] = allDates.map(d => { const i = eMap.get(d); return i !== undefined ? epsJson.daily[k][i] : null; }); mi++; }
+for (const k of Object.keys(gefsJson.daily).filter(k => k === v || k.startsWith(v + '_member'))) { combined.daily[`${v}_member_${mi}`] = allDates.map(d => { const i = gMap.get(d); return i !== undefined ? gefsJson.daily[k][i] : null; }); mi++; }
 }
-function fingerprint(days){return JSON.stringify(days.map(d=>[d.hi,d.lo,d.r,d.s]));}
-
-async function fetchLive(){
-  const L=LOCS[S.loc];
-  const base=`latitude=${L.lat}&longitude=${L.lon}&timezone=${encodeURIComponent(L.tz)}&forecast_days=10&temperature_unit=fahrenheit&precipitation_unit=inch`;
-  const furl=`https://api.open-meteo.com/v1/forecast?${base}&daily=temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum&models=ecmwf_ifs025,gfs_seamless`;
-  const eurl=`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&daily=rain_sum,snowfall_sum&models=gfs_seamless,ecmwf_ifs025`;
-  const [fR,eR]=await Promise.allSettled([getJSON(furl),getJSON(eurl)]);
-  if(fR.status!=='fulfilled')throw fR.reason;
-  const f=fR.value;
-  if(!f||!f.daily||!Array.isArray(f.daily.time)||!f.daily.time.length)throw new Error('Malformed forecast payload');
-  const e=(eR.status==='fulfilled'&&eR.value&&eR.value.daily)?eR.value:null;
-  S.ensOk=!!e;
-  const D=f.daily,ED=e?e.daily:null;
-  const mv=(b,m,i)=>{const a=D[b+'_'+m]??D[b];return Array.isArray(a)&&isNum(a[i])?a[i]:null;};
-  const snowM=members(ED,'snowfall_sum'),rainM=members(ED,'rain_sum');
-  const t=inferCycle();
-  const days=D.time.map((dt,i)=>{
-    const eHi=mv('temperature_2m_max','ecmwf_ifs025',i),eLo=mv('temperature_2m_min','ecmwf_ifs025',i),
-          eRn=mv('rain_sum','ecmwf_ifs025',i),eSn=mv('snowfall_sum','ecmwf_ifs025',i);
-    const gHi=mv('temperature_2m_max','gfs_seamless',i),gLo=mv('temperature_2m_min','gfs_seamless',i),
-          gRn=mv('rain_sum','gfs_seamless',i),gSn=mv('snowfall_sum','gfs_seamless',i);
-    const st=ensStats(snowM.map(a=>a[i]));
-    const rn=rainM.map(a=>a[i]).filter(isNum);
-    const en=st?{...st,mr:rn.length?r2(avg(rn)):null,pr:rn.length?r1(100*rn.filter(x=>x>=0.01).length/rn.length):null}:null;
-    const hi=avg([eHi,gHi]),lo=avg([eLo,gLo]),rn2=avg([eRn,gRn]),sn2=avg([eSn,gSn]);
-    return {dt,hi:isNum(hi)?r1(hi):null,lo:isNum(lo)?r1(lo):null,r:isNum(rn2)?r2(rn2):null,s:isNum(sn2)?r2(sn2):null,
-      e:(isNum(eHi)||isNum(eSn))?{h:eHi,l:eLo,r:eRn,s:eSn}:null,
-      g:(isNum(gHi)||isNum(gSn))?{h:gHi,l:gLo,r:gRn,s:gSn}:null,en};
-  });
-  const snap={c:cycKey(t),t,src:'live',rev:0,d:days};
-  snap.fp=fingerprint(days);
-  return snap;
+return combined;
 }
-
-function upsert(snap){
-  const i=S.hist.findIndex(r=>r.c===snap.c);
-  if(i>=0){
-    if(S.hist[i].fp===snap.fp){S.revNote='unchanged';return false;}
-    snap.rev=(S.hist[i].rev||0)+1;S.hist[i]=snap;S.revNote='revised';
-  }else{S.hist.push(snap);S.revNote='new';}
-  S.hist.sort((a,b)=>a.t-b.t);
-  if(S.hist.length>MAX_RUNS)S.hist=S.hist.slice(-MAX_RUNS);
-  saveHist();return true;
+function parseEnsemblePayload(json) {
+if (!json || !json.daily || !json.daily.time) return null;
+const dates = json.daily.time, keys = Object.keys(json.daily);
+const maxKeys = keys.filter(k => k === 'temperature_2m_max' || k.startsWith('temperature_2m_max_member'));
+const minKeys = keys.filter(k => k === 'temperature_2m_min' || k.startsWith('temperature_2m_min_member'));
+const rainKeys = keys.filter(k => k === 'rain_sum' || k.startsWith('rain_sum_member'));
+const snowKeys = keys.filter(k => k === 'snowfall_sum' || k.startsWith('snowfall_sum_member'));
+const memberCount = Math.max(maxKeys.length, minKeys.length);
+const sUnitKey = Object.keys(json.daily_units || {}).find(k => k.startsWith('snowfall_sum'));
+const snowUnit = String(json.daily_units?.[sUnitKey] || 'cm');
+const snowIn = snowUnit.toLowerCase().includes('inch') || snowUnit.toLowerCase() === 'in' ? 1 : 1 / 2.54;
+const valid = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+const frac = (arr, thr) => { const a = arr.filter(valid); return a.length ? a.filter(v => v >= thr).length / a.length : null; };
+const snowM = dates.map((_, i) => snowKeys.map(k => valid(json.daily[k]?.[i]) ? Number(json.daily[k][i]) * snowIn : null));
+const rainM = dates.map((_, i) => rainKeys.map(k => valid(json.daily[k]?.[i]) ? Number(json.daily[k][i]) : null));
+const dailyStats = dates.map((dateStr, di) => {
+const collect = (kl) => kl.map(k => json.daily[k]?.[di]).filter(v => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number).sort((a, b) => a - b);
+const maxVals = collect(maxKeys), minVals = collect(minKeys), rainVals = collect(rainKeys), snowVals = collect(snowKeys);
+const qpfVals = rainKeys.map((k, idx) => { const r = valid(json.daily[k]?.[di]) ? Number(json.daily[k][di]) : 0; const sk = snowKeys[idx]; const s = valid(json.daily[sk]?.[di]) ? Number(json.daily[sk][di]) * snowIn : 0; return r + s / 10; });
+const dist = (arr) => { if (!arr.length) return null; const sum = arr.reduce((a, b) => a + b, 0); return { count: arr.length, min: arr[0], p10: computeQuantile(arr, 0.10), p25: computeQuantile(arr, 0.25), median: computeQuantile(arr, 0.5), mean: sum / arr.length, p75: computeQuantile(arr, 0.75), p90: computeQuantile(arr, 0.90), max: arr[arr.length - 1] }; };
+const snowInSorted = snowVals.map(v => v * snowIn);
+return { date: dateStr, max: dist(maxVals), min: dist(minVals), rain: dist(rainVals), snow: dist(snowInSorted), probs: { rain10: frac(rainVals, 0.1), snow01: frac(snowInSorted, 0.1), snow1: frac(snowInSorted, 1), snow3: frac(snowInSorted, 3), snow6: frac(snowInSorted, 6), qpf01: frac(qpfVals, 0.1), qpf05: frac(qpfVals, 0.5), qpf1: frac(qpfVals, 1) } };
+});
+return { memberCount, snowUnit, dates, snowM, rainM, days: dailyStats };
 }
-
-/* ---- backfill missed cycles from Previous Runs API ---- */
-async function tryBackfill(){
-  if(S.hist.length>=2||!S.live)return;
-  const L=LOCS[S.loc];
-  const mk=v=>[v,v+'_previous_day1',v+'_previous_day2'].join(',');
-  const base=`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&models=gfs_seamless&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=${encodeURIComponent(L.tz)}&forecast_days=10`;
-  let j=null,proxy=false;
-  try{j=await getJSON(base+'&hourly='+mk('temperature_2m')+','+mk('rain')+','+mk('snowfall'));}
-  catch(e1){
-    try{j=await getJSON(base+'&hourly='+mk('temperature_2m')+','+mk('precipitation')+','+mk('snowfall'));proxy=true;}
-    catch(e2){return;}
-  }
-  const H=j&&j.hourly;if(!H||!Array.isArray(H.time))return;
-  const pick=(b,n)=>{const suf=n?('_previous_day'+n):'';const a=H[b+suf+'_gfs_seamless']??H[b+suf];return Array.isArray(a)?a:null;};
-  const liveDates=new Set(S.live.d.map(x=>x.dt));
-  const rainKey=proxy?'precipitation':'rain';
-  for(const n of [1,2]){
-    const T=pick('temperature_2m',n),R=pick(rainKey,n),Sn=pick('snowfall',n);
-    if(!T||!R||!Sn)continue;
-    const by={};
-    H.time.forEach((ts,i)=>{
-      const dt=ts.slice(0,10);
-      const o=by[dt]||(by[dt]={hi:-1e9,lo:1e9,r:0,s:0,hasT:false});
-      if(isNum(T[i])){o.hi=Math.max(o.hi,T[i]);o.lo=Math.min(o.lo,T[i]);o.hasT=true;}
-      if(isNum(R[i]))o.r+=R[i];
-      if(isNum(Sn[i]))o.s+=Sn[i];
-    });
-    const days=Object.keys(by).filter(dt=>liveDates.has(dt)).sort().map(dt=>{
-      const o=by[dt];
-      return {dt,hi:o.hasT?r1(o.hi):null,lo:o.hasT?r1(o.lo):null,r:r2(o.r),s:r2(o.s),e:null,g:null,en:null};
-    });
-    if(days.length<3)continue;
-    const t=S.live.t-n*864e5,c=cycKey(t);
-    if(S.hist.some(x=>x.c===c))continue;
-    S.hist.push({c,t,src:'backfill',rev:0,d:days,fp:'bf'+n});
-    S.backfilled++;
-  }
-  if(S.backfilled){S.bfProxy=proxy;S.hist.sort((a,b)=>a.t-b.t);if(S.hist.length>MAX_RUNS)S.hist=S.hist.slice(-MAX_RUNS);saveHist();}
+function buildCleanRrfsDaily(data) {
+const dailyTimes = data.daily.time || [], hourlyTimes = data.hourly.time || [];
+const hT = data.hourly.temperature_2m_ncep_rrfs_conus || [];
+const dMax = data.daily.temperature_2m_max_ncep_rrfs_conus || [], dMin = data.daily.temperature_2m_min_ncep_rrfs_conus || [], dRain = data.daily.rain_sum_ncep_rrfs_conus || [], dSnow = data.daily.snowfall_sum_ncep_rrfs_conus || [];
+const valid = {};
+hourlyTimes.forEach((ts, i) => { const dk = ts.slice(0, 10); if (hT[i] !== null && hT[i] !== undefined) valid[dk] = (valid[dk] || 0) + 1; });
+const clean = { max: [], min: [], rain: [], snow: [], validHours: [], hasAnyData: hT.some(v => v !== null && v !== undefined) };
+dailyTimes.forEach((ds, i) => { const hrs = valid[ds] || 0; clean.validHours.push(hrs);
+if (hrs >= 6 && dMax[i] !== null && dMax[i] !== undefined) { clean.max.push(dMax[i]); clean.min.push(dMin[i]); clean.rain.push(dRain[i] ?? 0); clean.snow.push(dSnow[i] ?? 0); }
+else { clean.max.push(null); clean.min.push(null); clean.rain.push(null); clean.snow.push(null); } });
+return clean;
 }
-
-/* ================= trend engine ================= */
-function seriesFor(dt){
-  return S.hist.map(r=>({c:r.c,t:r.t,src:r.src,d:r.d.find(x=>x.dt===dt)})).filter(x=>x.d);
+function formatDayLabel(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }); }
+function formatShortMonthDay(iso) { const [y, m, d] = iso.split('-').map(Number); return `${new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short' }).toUpperCase()} ${d}`; }
+function formatWeekdayShort(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short' }); }
+function formatHourlyLabel(iso) { const [dp, tp] = iso.split('T'); const [y, m, d] = dp.split('-').map(Number); const hr = Number((tp || '00:00').split(':')[0]); const day = new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short' }); return `${day} ${hr % 12 === 0 ? 12 : hr % 12} ${hr >= 12 ? 'PM' : 'AM'}`; }
+function formatRunInitStamp(entry) {
+if (!entry || !entry.init) return null;
+const d = new Date(entry.init * 1000); const z = String(d.getUTCHours()).padStart(2, '0') + 'Z';
+if (d.toLocaleDateString('en-US', { timeZone: 'UTC' }) === new Date().toLocaleDateString('en-US', { timeZone: 'UTC' })) return z;
+return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) + ' ' + z;
 }
-function getBase(series){
-  const prior=series.slice(0,-1);if(!prior.length)return null;
-  const m=S.settings.compare;
-  if(m==='avg3'){
-    const sel=prior.slice(-3);
-    return {label:sel.length>1?('previous '+sel.length+'-run avg'):'previous run',vals:sel.map(x=>x.d),runs:sel};
-  }
-  if(m==='24h'){
-    const tt=series[series.length-1].t-864e5;
-    let best=prior[0];for(const p of prior)if(Math.abs(p.t-tt)<Math.abs(best.t-tt))best=p;
-    if(Math.abs(best.t-tt)<=36*3600e3)return {label:'≈24 h earlier run',vals:[best.d],runs:[best]};
-  }
-  const p=prior[prior.length-1];
-  return {label:'previous run',vals:[p.d],runs:[p]};
+function buildEnsembleRunStamp() {
+const meta = STATE.modelRunsMeta || {}; const eps = formatRunInitStamp(meta.EPS), gefs = formatRunInitStamp(meta.GEFS);
+if (STATE.ensembleModel === 'ecmwf_eps') return eps ? `Data from EPS ${eps} run` : 'EPS run time unavailable';
+if (STATE.ensembleModel === 'gefs') return gefs ? `Data from GEFS ${gefs} run` : 'GEFS run time unavailable';
+if (!eps && !gefs) return 'Model run times unavailable';
+return `Data from EPS ${eps || '—'} + GEFS ${gefs || '—'} runs`;
 }
-function baseMetric(base,k){return avg(base.vals.map(d=>d[k]));}
-function analyze(dt){
-  const series=seriesFor(dt);if(!series.length)return null;
-  const cur=series[series.length-1],d=cur.d;
-  const out={dt,series,cur:d,base:null,flags:[],primary:null,conf:null,notable:false,score:0,
-    event:(isNum(d.s)&&d.s>=0.3)||((d.en&&d.en.p01>=30))||(isNum(d.r)&&d.r>=0.15),
-    dS:null,dR:null,dH:null,dP1:null,dP01:null,flip:null};
-  const base=getBase(series);if(!base)return out;
-  out.base=base;
-  const bS=baseMetric(base,'s'),bR=baseMetric(base,'r'),bH=baseMetric(base,'hi');
-  const dS=sub(d.s,bS),dR=sub(d.r,bR),dH=sub(d.hi,bH);
-  out.dS=dS;out.dR=dR;out.dH=dH;
-  const bP1=avg(base.runs.map(x=>x.d.en?x.d.en.p1:null)),bP01=avg(base.runs.map(x=>x.d.en?x.d.en.p01:null));
-  out.dP1=(d.en&&isNum(bP1))?d.en.p1-bP1:null;
-  out.dP01=(d.en&&isNum(bP01))?d.en.p01-bP01:null;
-  const s=S.settings.sens;
-  if(isNum(dS)&&Math.abs(dS)>=0.2*s&&Math.max(d.s||0,bS||0)>=0.2)
-    out.flags.push({k:'snow',label:dS>0?'Snowier':'Less snowy',dir:dS>0?'up':'down'});
-  if(isNum(dR)&&Math.abs(dR)>=0.08*s&&Math.max(d.r||0,bR||0)>=0.08)
-    out.flags.push({k:'rain',label:dR>0?'Wetter':'Drier',dir:dR>0?'up':'down'});
-  if(isNum(dH)&&Math.abs(dH)>=2*s)
-    out.flags.push({k:'temp',label:dH>0?'Warmer':'Colder',dir:dH>0?'up':'down'});
-  if(isNum(bH)&&isNum(d.hi)&&((d.r||0)+(d.s||0))>=0.05){
-    if(bH>34&&d.hi<=33)out.flip='Rain → snow trend';
-    else if(bH<=33&&d.hi>35)out.flip='Snow → rain trend';
-  }
-  out.primary=out.flags.find(f=>f.k==='snow')||out.flags.find(f=>f.k==='rain')||out.flags.find(f=>f.k==='temp')||null;
-  const priorN=series.length-1;
-  const prev=series[series.length-2];
-  let agree=null;
-  if(prev&&d.e&&d.g&&prev.d.e&&prev.d.g){
-    const de=sub(d.e.s,prev.d.e.s),dg=sub(d.g.s,prev.d.g.s);
-    if(isNum(de)&&isNum(dg))agree=(de>=0)===(dg>=0);
-  }
-  const spread=d.en?(d.en.q75-d.en.q25):null;
-  const strong=(isNum(dS)&&spread!=null&&Math.abs(dS)>spread*0.5)||(isNum(out.dP1)&&Math.abs(out.dP1)>=20);
-  if(priorN>=3&&agree===true&&strong)out.conf='hi';
-  else if(priorN>=2&&(agree!==false||strong||(isNum(out.dP1)&&Math.abs(out.dP1)>=10)))out.conf='med';
-  else out.conf='lo';
-  out.score=(Math.abs(dS||0)*3+Math.abs(dR||0)*1.2+Math.abs(dH||0)*0.15)+(out.event?0.5:0)+(out.flip?0.8:0);
-  out.notable=out.flags.length>0&&(out.event||Math.abs(dH||0)>=3*s||!!out.flip)||!!out.flip;
-  return out;
+function showBanner(msg, type = 'info') {
+const b = document.getElementById('status-banner'), t = document.getElementById('status-banner-text');
+b.classList.remove('hidden', 'bg-sky-50', 'border-sky-200', 'text-sky-900', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+if (type === 'success') b.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900'); else b.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-900');
+t.textContent = msg; clearTimeout(window._bannerT); window._bannerT = setTimeout(hideBanner, 5000);
 }
-function allAnalyses(){return S.live?S.live.d.map(x=>analyze(x.dt)).filter(Boolean):[];}
-
-/* ================= rendering ================= */
-const DIR_COLORS={snow:'var(--ice)',rain:'var(--rain)',temp:'var(--warm)'};
-function acFor(a){
-  if(a.flip)return 'var(--mag)';
-  if(!a.primary)return 'var(--dim)';
-  if(a.primary.k==='snow')return a.primary.dir==='up'?'#A5ECFF':'#FFB020';
-  if(a.primary.k==='rain')return a.primary.dir==='up'?'#4D8DFF':'#E4C97E';
-  return a.primary.dir==='up'?'#FF8A3D':'#7DA2FF';
+function hideBanner() { document.getElementById('status-banner').classList.add('hidden'); }
+function changeLocation(key) {
+const loc = LOCATIONS[key]; if (!loc) return;
+STATE.locationKey = key; STATE.locationName = loc.name; STATE.lat = loc.lat; STATE.lon = loc.lon; STATE.tz = loc.tz; STATE.hoverDayIdx = null;
+document.getElementById('location-select').value = key;
+document.title = `${loc.name} — Temp, Rain & Snow Model & Ensemble View`;
+document.getElementById('location-title').textContent = loc.name;
+document.getElementById('hero-station-id').textContent = loc.station;
+document.getElementById('dashboard-footer').textContent = `Open-Meteo Weather & Ensemble APIs & NWS ${loc.station} Observations · ${loc.name} (${formatCoords(loc.lat, loc.lon, 4)})`;
+STATE.rawData = null; STATE.ensembleData = { ecmwf_eps: null, gefs: null, blended: null }; STATE.runShiftComparison = null; STATE.kfitObs = null; STATE.activeAlerts = []; STATE.modelRunsMeta = {};
+syncUrlState(); fetchWeatherData(true);
 }
-function deltaChip(v,kind){
-  if(!isNum(v))return '<span class="delta flat">—</span>';
-  const eps=kind==='temp'?0.5:0.005;
-  if(Math.abs(v)<eps)return '<span class="delta flat">±0</span>';
-  const up=v>0;
-  const cls=kind==='snow'?(up?'up-ice':'dn-amber'):kind==='rain'?(up?'up-rain':'dn-tan'):(up?'up-warm':'dn-cold');
-  return '<span class="delta '+cls+'">'+(kind==='temp'?fDT(v):fDIn(v))+'</span>';
+async function fetchJson(url, options = {}, timeoutMs = 18000) {
+const c = new AbortController(); const timer = setTimeout(() => c.abort(), timeoutMs);
+try { const r = await fetch(url, { ...options, signal: c.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json(); }
+finally { clearTimeout(timer); }
 }
-function sparkSVG(a,key,ac,id){
-  const pts=a.series.slice(-S.settings.spark);
-  if(pts.length<2)return '<div class="foot-note" style="padding:6px 4px">Sparkline unlocks with the next stored run.</div>';
-  const W=248,H=62,P=9;
-  const vs=pts.map(p=>isNum(p.d[key])?p.d[key]:0);
-  const mx=Math.max(...vs,0.1),mn=Math.min(...vs,0),rng=(mx-mn)||1;
-  const X=i=>P+i*(W-2*P)/(pts.length-1);
-  const Y=v=>H-P-((v-mn)/rng)*(H-2*P);
-  const line=pts.map((p,i)=>X(i).toFixed(1)+','+Y(vs[i]).toFixed(1)).join(' ');
-  const area='M'+X(0).toFixed(1)+','+(H-P)+' L'+line.split(' ').join(' L')+' L'+X(pts.length-1).toFixed(1)+','+(H-P)+' Z';
-  const dots=pts.map((p,i)=>{
-    const last=i===pts.length-1;
-    const val=isNum(p.d[key])?p.d[key].toFixed(2)+'″':'—';
-    return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(vs[i]).toFixed(1)+'" r="'+(last?3.6:2.4)+'" fill="'+(last?ac:'#5C7099')+'"'+(last?' class="pulse"':'')+'><title>'+cycLabel(p.t)+(p.src==='backfill'?' (backfill)':'')+' · '+val+'</title></circle>';
-  }).join('');
-  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Recent run history sparkline">'
-    +'<defs><linearGradient id="sg'+id+'" x1="0" y1="0" x2="0" y2="1">'
-    +'<stop offset="0" stop-color="'+ac+'" stop-opacity=".28"/><stop offset="1" stop-color="'+ac+'" stop-opacity="0"/></linearGradient></defs>'
-    +'<path d="'+area+'" fill="url(#sg'+id+')"/>'
-    +'<polyline points="'+line+'" fill="none" stroke="'+ac+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'
-    +dots+'</svg>';
+async function fetchKfitObservation() {
+const stationId = LOCATIONS[STATE.locationKey].station;
+try {
+const json = await fetchJson(`https://api.weather.gov/stations/${stationId}/observations/latest`, { headers: { Accept: 'application/geo+json' } }, 12000);
+const p = json?.properties; if (!p) throw new Error(`Missing ${stationId} observation properties`);
+STATE.kfitObs = { ok: true, tempF: nwsTempToF(p.temperature), dewF: nwsTempToF(p.dewpoint), rh: p.relativeHumidity?.value != null ? Math.round(Number(p.relativeHumidity.value)) : null, windMph: nwsWindToMph(p.windSpeed), gustMph: nwsWindToMph(p.windGust), windDirDeg: p.windDirection?.value ?? null, description: p.textDescription || 'Observed', timestamp: p.timestamp || null };
+} catch (e) { STATE.kfitObs = { ok: false, error: e.message || `Unable to reach NWS ${stationId} station` }; }
+renderHero();
 }
-function confPill(c){
-  if(!c)return '';
-  const map={hi:['hi','High confidence'],med:['med','Medium'],lo:['lo','Low confidence']};
-  const m=map[c];return '<span class="conf '+m[0]+'">'+m[1]+'</span>';
+function evaluateRunToRunShift(data, runsMeta) {
+const key = `wx_run_snapshot_imp_v1_${STATE.locationKey}`;
+const d = data.daily, wd = Math.min(10, d.time.length), dates = d.time.slice(0, wd);
+const snap = () => {
+const eI = runsMeta.ECMWF?.init || 0, gI = runsMeta.GFS?.init || 0;
+const mean = a => { const v = (a || []).slice(0, wd).filter(x => x != null && Number.isFinite(x)); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+const sum = (a, snow = false, u = 'cm') => (a || []).slice(0, wd).reduce((acc, v) => { if (v == null || !Number.isFinite(v)) return acc; return acc + (snow ? snowValueToInches(v, u) : Number(v)); }, 0);
+return { cycleSig: `${eI}_${gI}`, ecmwfInit: eI, gfsInit: gI, savedAt: Date.now(), dates, ecmwfAvgHi: mean(d.temperature_2m_max_ecmwf_ifs025), gfsAvgHi: mean(d.temperature_2m_max_gfs_seamless), ecmwfRain10d: sum(d.rain_sum_ecmwf_ifs025), gfsRain10d: sum(d.rain_sum_gfs_seamless), ecmwfSnow10d: sum(d.snowfall_sum_ecmwf_ifs025, true, STATE.snowUnits.ecmwf), gfsSnow10d: sum(d.snowfall_sum_gfs_seamless, true, STATE.snowUnits.gfs) };
+};
+const cur = snap();
+let prev = null; try { const r = localStorage.getItem(key); if (r) prev = JSON.parse(r); } catch (e) {}
+if (!prev || (cur.cycleSig !== '0_0' && prev.cycleSig !== cur.cycleSig)) { try { if (prev && prev.cycleSig !== cur.cycleSig) localStorage.setItem(key + '_prev', JSON.stringify(prev)); localStorage.setItem(key, JSON.stringify(cur)); } catch (e) {} }
+let base = prev;
+if (base && base.cycleSig === cur.cycleSig) { try { const o = localStorage.getItem(key + '_prev'); if (o) base = JSON.parse(o); } catch (e) {} }
+if (!base || base.cycleSig === cur.cycleSig) STATE.runShiftComparison = { hasDelta: false, current: cur };
+else STATE.runShiftComparison = { hasDelta: true, current: cur, previous: base, dEcmwfHiF: (cur.ecmwfAvgHi != null && base.ecmwfAvgHi != null) ? cur.ecmwfAvgHi - base.ecmwfAvgHi : null, dGfsHiF: (cur.gfsAvgHi != null && base.gfsAvgHi != null) ? cur.gfsAvgHi - base.gfsAvgHi : null, dEcmwfRainIn: cur.ecmwfRain10d - base.ecmwfRain10d, dGfsRainIn: cur.gfsRain10d - base.gfsRain10d, dEcmwfSnowIn: cur.ecmwfSnow10d - base.ecmwfSnow10d, dGfsSnowIn: cur.gfsSnow10d - base.gfsSnow10d };
+renderRunShiftCard();
 }
-function renderCards(A){
-  const el=$('#cards');
-  if(!S.live){el.innerHTML='';return;}
-  if(S.hist.length<2&&!S.backfilled){
-    const nx=nextCycleInfo();
-    el.innerHTML='<div class="state-panel" style="grid-column:1/-1"><div class="big">❄</div>'
-      +'<h2>Baseline recorded — '+cycLabel(S.live.t)+'</h2>'
-      +'<p>10 days of highs, rain, snow and 82-member ensemble odds are stored locally. Trends unlock the moment a newer cycle lands — next expected <b style="color:var(--ice)">'+nx.label+'</b> (≈'+fmtDur(nx.ms)+' from now). Auto-refresh will capture it, or missed runs backfill on your next visit.</p>'
-      +'<button class="btn primary" onclick="fetchAll(\'manual\')"><span class="ico">↻</span> Check for a newer cycle</button></div>';
-    return;
-  }
-  const show=A.filter(a=>S.settings.allDays||a.notable||(!a.base&&a.event));
-  if(!show.length){
-    el.innerHTML='<div class="state-panel" style="grid-column:1/-1"><div class="big">◎</div>'
-      +'<h2>No significant run-to-run shifts</h2>'
-      +'<p>The latest '+cycLabel(S.live.t)+' cycle is close to recent model behavior across all 10 days. Flip on “Show quiet days” in the console to inspect every day, or lower the sensitivity threshold.</p></div>';
-    return;
-  }
-  el.innerHTML=show.map((a,i)=>{
-    const d=a.cur,ac=acFor(a);
-    const dirLabel=a.flip?a.flip:(a.primary?a.primary.label:(a.base?'Little change':'New in window'));
-    const sparkKey=(a.primary&&a.primary.k==='rain')?'r':'s';
-    const bS=a.base?baseMetric(a.base,'s'):null;
-    const vsLine=a.base
-      ?'vs '+a.base.label+': <b>'+fIn(bS)+'</b> → <b>'+fIn(d.s)+'</b> snow'
-      :'Awaiting a second run for this date';
-    const ens=d.en
-      ?'<div class="ens-row"><div class="ens-lab"><span>≥0.1″ snow · '+d.en.n+' members</span><b>'+fPct(d.en.p01)+(isNum(a.dP01)?' ('+fDPt(a.dP01)+')':'')+'</b></div>'
-        +'<div class="ens-bar"><div class="ens-fill" style="width:'+Math.min(100,d.en.p01)+'%"></div></div>'
-        +'<div class="ens-lab" style="margin-top:5px"><span>≥1″ snow</span><b>'+fPct(d.en.p1)+(isNum(a.dP1)?' ('+fDPt(a.dP1)+')':'')+'</b></div></div>'
-      :'';
-    const priorN=a.series.length-1;
-    const bfUsed=a.series.some(x=>x.src==='backfill');
-    return '<article class="card'+(a.notable?'':' quiet')+'" style="--ac:'+ac+';--i:'+i+'">'
-      +'<div class="card-head"><span class="card-date">'+fmtDate(a.dt)+'</span><span class="card-when">'+whenLabel(a.dt)+'</span><span class="card-didx">D'+(dayIdx(a.dt)+1)+'</span></div>'
-      +'<div class="card-dir">'+dirLabel+'</div>'
-      +'<div class="metrics">'
-      +'<div class="met"><div class="k">Snow</div><div class="v">'+fIn(d.s)+'</div>'+deltaChip(a.dS,'snow')+'</div>'
-      +'<div class="met"><div class="k">Rain</div><div class="v">'+fIn(d.r)+'</div>'+deltaChip(a.dR,'rain')+'</div>'
-      +'<div class="met"><div class="k">High</div><div class="v">'+fT(d.hi)+'<small> / '+fT(d.lo)+'</small></div>'+deltaChip(a.dH,'temp')+'</div>'
-      +'</div>'
-      +'<div class="vs-line">'+vsLine+'</div>'
-      +ens
-      +'<div class="spark-wrap"><div class="spark-cap">'+(sparkKey==='s'?'Snowfall':'Rainfall')+' · last '+Math.min(S.settings.spark,a.series.length)+' runs</div>'+sparkSVG(a,sparkKey,ac,i)+'</div>'
-      +'<div class="card-foot">'+confPill(a.conf)
-      +(a.flip?'<span class="flip-tag">'+a.flip+'</span>':'')
-      +'<span class="foot-note">'+priorN+' prior run'+(priorN===1?'':'s')+(bfUsed?' · incl. backfill':'')+'</span></div>'
-      +'</article>';
-  }).join('');
+function renderRunShiftCard() {
+const body = document.getElementById('kpi-shift-body'), cyc = document.getElementById('kpi-shift-cycle'), note = document.getElementById('kpi-shift-note'), chip = document.getElementById('run-trend-chip');
+const c = STATE.runShiftComparison; if (!body || !c) return;
+const fz = ts => ts ? `${String(new Date(ts * 1000).getUTCHours()).padStart(2, '0')}Z` : '—';
+const curZ = `${fz(c.current.ecmwfInit)} / ${fz(c.current.gfsInit)}`;
+if (!c.hasDelta) { cyc.textContent = curZ; body.innerHTML = `<p class="text-slate-600 leading-relaxed">Saved <b>${curZ}</b> baseline for 10-day highs, rain &amp; snow. Next model cycle will display run-to-run shifts here.</p>`; note.textContent = '10-day window baseline stored locally'; chip.classList.add('hidden'); return; }
+const prevZ = `${fz(c.previous.ecmwfInit)} / ${fz(c.previous.gfsInit)}`;
+cyc.textContent = `${prevZ} → ${curZ}`;
+const fT = d => { if (d == null) return '—'; const s = d > 0.05 ? '+' : ''; const cl = d > 0.3 ? 'text-rose-700' : (d < -0.3 ? 'text-sky-700' : 'text-slate-700'); return `<span class="font-mono font-semibold ${cl}">${s}${d.toFixed(1)}°F</span>`; };
+const fS = d => { const s = d > 0.05 ? '+' : ''; const cl = d > 0.1 ? 'text-blue-700' : (d < -0.1 ? 'text-slate-600' : 'text-slate-700'); return `<span class="font-mono font-semibold ${cl}">${s}${d.toFixed(1)} in</span>`; };
+const fR = d => `<span class="font-mono font-semibold text-emerald-700">${d > 0.01 ? '+' : ''}${d.toFixed(2)} in</span>`;
+body.innerHTML = `
+<div class="flex items-center justify-between"><span class="text-slate-600">10d Avg High (IFS/GFS)</span><span>${fT(c.dEcmwfHiF)} / ${fT(c.dGfsHiF)}</span></div>
+<div class="flex items-center justify-between"><span class="text-slate-600">10d Snow (IFS/GFS)</span><span>${fS(c.dEcmwfSnowIn)} / ${fS(c.dGfsSnowIn)}</span></div>
+<div class="flex items-center justify-between"><span class="text-slate-600">10d Rain (IFS/GFS)</span><span>${fR(c.dEcmwfRainIn)} / ${fR(c.dGfsRainIn)}</span></div>`;
+note.textContent = `Comparing current (${curZ}) vs prior (${prevZ})`;
+const aT = ((c.dEcmwfHiF || 0) + (c.dGfsHiF || 0)) / 2, aS = (c.dEcmwfSnowIn + c.dGfsSnowIn) / 2;
+if (Math.abs(aT) >= 0.8 || Math.abs(aS) >= 0.3) { const parts = [];
+if (Math.abs(aT) >= 0.8) parts.push(`${aT > 0 ? 'Warmer' : 'Colder'} (${aT > 0 ? '+' : ''}${aT.toFixed(1)}°F)`);
+if (Math.abs(aS) >= 0.3) parts.push(`${aS > 0 ? '+' : ''}${aS.toFixed(1)} in snow`);
+chip.textContent = `Cycle trend (${prevZ}→${curZ}): ${parts.join(' · ')}`; chip.classList.remove('hidden'); }
+else chip.classList.add('hidden');
 }
-function renderMatrix(A){
-  const wrap=$('#matrixWrap');
-  if(!S.live||S.hist.length<2){wrap.hidden=true;return;}
-  wrap.hidden=false;
-  $('#matrixSub').textContent='Latest '+cycLabel(S.live.t)+' vs. '+(S.settings.compare==='avg3'?'previous 3-run average':S.settings.compare==='24h'?'run ≈24 h earlier':'previous run')+' · Δ values are run-to-run shifts';
-  $('#matrixBody').innerHTML=A.map(a=>{
-    const d=a.cur;
-    let tag='<span class="tag stable">stable</span>';
-    if(a.flip)tag='<span class="tag flip">'+a.flip+'</span>';
-    else if(a.primary&&a.notable){
-      const k=a.primary.k,cls=k==='snow'?(a.primary.dir==='up'?'snow':'warm'):k==='rain'?(a.primary.dir==='up'?'rain':'warm'):(a.primary.dir==='up'?'warm':'cold');
-      tag='<span class="tag '+cls+'">'+a.primary.label+'</span>';
-    }
-    return '<tr><td><div class="dcell"><b>'+fmtDate(a.dt)+'</b><span style="color:var(--dim)">'+whenLabel(a.dt)+'</span></div></td>'
-      +'<td>'+fT(d.hi)+' / '+fT(d.lo)+'</td><td>'+deltaChip(a.dH,'temp')+'</td>'
-      +'<td>'+fIn(d.r)+'</td><td>'+deltaChip(a.dR,'rain')+'</td>'
-      +'<td>'+fIn(d.s)+'</td><td>'+deltaChip(a.dS,'snow')+'</td>'
-      +'<td>'+(d.en?fPct(d.en.p1)+(isNum(a.dP1)?' <span style="color:var(--dim)">('+fDPt(a.dP1)+')</span>':''):'—')+'</td>'
-      +'<td>'+tag+'</td></tr>';
-  }).join('');
+async function fetchWeatherData(isManualRefresh = false) {
+if (STATE.activeFetch) { STATE.pendingRefetch = true; return; } STATE.activeFetch = true;
+const icon = document.getElementById('refresh-icon'), err = document.getElementById('error-state'), sk = document.getElementById('loading-skeleton'), content = document.getElementById('dashboard-content');
+icon.classList.add('animate-spin'); err.classList.add('hidden');
+if (!STATE.rawData) { sk.classList.remove('hidden'); content.classList.add('hidden'); }
+const fetchLoc = STATE.locationKey; const urls = buildApiUrls(); const ts = isManualRefresh ? `&_ts=${Date.now()}` : '';
+try {
+const [detR, epsR, gefsR, runsMeta] = await Promise.all([
+fetchJson(urls.combined + ts).then(v => ({ status: 'fulfilled', value: v })).catch(e => ({ status: 'rejected', reason: e })),
+fetchJson(urls.eps + ts).then(v => ({ status: 'fulfilled', value: v })).catch(e => ({ status: 'rejected', reason: e })),
+fetchJson(urls.gefs + ts).then(v => ({ status: 'fulfilled', value: v })).catch(e => ({ status: 'rejected', reason: e })),
+fetchModelRuns(), fetchKfitObservation()
+]);
+let data = detR.status === 'fulfilled' ? detR.value : null;
+if (!data) data = await fetchDetSeparately(urls, ts);
+if (STATE.locationKey !== fetchLoc) return;
+if (!data?.daily?.time?.length || !data?.hourly?.time?.length) throw new Error('Incomplete deterministic forecast payload.');
+ensureModelArrays(data);
+STATE.rrfs84hUsed = false;
+let rr = await fetchRrfs84h();
+if (rr) STATE.rrfs84hUsed = true;
+else { try { rr = await fetchJson(urls.rrfsSeamless + ts); } catch (e) { rr = null; } }
+if (STATE.locationKey !== fetchLoc) return;
+if (rr) mergeRrfsPayload(data, rr);
+data._cleanRrfs = buildCleanRrfsDaily(data);
+STATE.rrfsAvailable = data._cleanRrfs.hasAnyData; STATE.rawData = data;
+const sKey = Object.keys(data.daily_units || {}).find(k => k.startsWith('snowfall_sum'));
+STATE.snowUnit = String(data.daily_units?.[sKey] || 'cm');
+STATE.snowUnits = { ecmwf: String(data.daily_units?.snowfall_sum_ecmwf_ifs025 || STATE.snowUnit), gfs: String(data.daily_units?.snowfall_sum_gfs_seamless || STATE.snowUnit), rrfs: String(data.daily_units?.snowfall_sum_ncep_rrfs_conus || STATE.snowUnit) };
+if (epsR.status === 'fulfilled') STATE.ensembleData.ecmwf_eps = parseEnsemblePayload(epsR.value);
+if (gefsR.status === 'fulfilled') STATE.ensembleData.gefs = parseEnsemblePayload(gefsR.value);
+const comb = combineRawEnsembleJsons(epsR.value, gefsR.value);
+if (comb) STATE.ensembleData.blended = parseEnsemblePayload(comb);
+if (!STATE.ensembleData[STATE.ensembleModel]) STATE.ensembleModel = STATE.ensembleData.blended ? 'blended' : (STATE.ensembleData.ecmwf_eps ? 'ecmwf_eps' : 'gefs');
+updateEnsembleButtons(); syncUrlState();
+STATE.lastFetchTime = new Date(); updateFreshBadge();
+evaluateRunToRunShift(data, runsMeta || {}); fetchAlerts();
+sk.classList.add('hidden'); content.classList.remove('hidden'); renderDashboard();
+const failed = [];
+if (epsR.status !== 'fulfilled') failed.push('ECMWF EPS');
+if (gefsR.status !== 'fulfilled') failed.push('GEFS');
+if (STATE.kfitObs && !STATE.kfitObs.ok) failed.push('ASOS Obs');
+if (isManualRefresh) showBanner(failed.length ? `Forecast refreshed; ${failed.join(', ')} temporarily unavailable.` : 'All forecast feeds and station observations refreshed.', 'success');
+} catch (e) {
+console.error('Model fetch failed:', e); sk.classList.add('hidden');
+if (!STATE.rawData) { err.classList.remove('hidden'); document.getElementById('error-message').textContent = e.name === 'AbortError' ? 'The forecast request timed out. Please retry.' : (e.message || 'Unable to connect to Open-Meteo.'); }
+else showBanner(`Refresh failed: ${e.message}. Showing the last successful forecast.`, 'info');
+} finally { STATE.activeFetch = false; icon.classList.remove('animate-spin'); if (STATE.pendingRefetch) { STATE.pendingRefetch = false; setTimeout(() => fetchWeatherData(true), 0); } }
 }
-function headlineText(A){
-  const withBase=A.filter(a=>a.base);
-  if(S.hist.length<2&&!S.backfilled){
-    const nx=nextCycleInfo();
-    return {html:'Baseline captured for the next 10 days — trends unlock on the next cycle.',
-      sub:'Stored '+cycLabel(S.live?S.live.t:Date.now())+' locally. Next expected cycle '+nx.label+' (≈'+fmtDur(nx.ms)+'). Auto-refresh is '+(S.settings.auto?'on and watching':'off — enable it in the top bar')+'.',plain:'Baseline captured. Next cycle '+nx.label+'.'};
-  }
-  const notable=withBase.filter(a=>a.notable).sort((x,y)=>y.score-x.score);
-  if(!notable.length){
-    return {html:'No significant shifts — the latest <span class="hl-num">'+cycLabel(S.live.t)+'</span> cycle tracks close to recent runs.',
-      sub:'All 10 days are within noise of the '+ (S.settings.compare==='avg3'?'previous 3-run average':'previous run')+'. The matrix below shows every micro-shift.',plain:'No significant run-to-run shifts in the next 10 days.'};
-  }
-  const a=notable[0],d=a.cur;
-  const dateStr=fmtDate(a.dt)+' ('+whenLabel(a.dt)+')';
-  const cmp=a.base.label;
-  let html='',plain='';
-  if(a.flip){
-    html='The storm on <span class="hl-mag">'+dateStr+'</span> is flipping phase — <span class="hl-mag">'+a.flip.toLowerCase()+'</span> as highs shift from '+fT(baseMetric(a.base,'hi'))+' to <span class="hl-num">'+fT(d.hi)+'</span>.';
-    plain='Storm '+dateStr+': '+a.flip+'.';
-  }else if(a.primary&&a.primary.k==='snow'){
-    const up=a.primary.dir==='up';
-    const bS=baseMetric(a.base,'s');
-    html='The storm on <span class="hl-snow">'+dateStr+'</span> is trending <span class="hl-snow">'+(up?'snowier':'less snowy')+'</span> than '+cmp+' — latest blend <span class="hl-num">'+fIn(d.s)+'</span> vs <span class="hl-num">'+fIn(bS)+'</span> (<span class="hl-num">'+fDIn(a.dS)+'</span>).';
-    plain='Storm '+dateStr+' trending '+(up?'snowier':'less snowy')+': '+fIn(d.s)+' vs '+fIn(bS)+' ('+fDIn(a.dS)+').';
-    if(isNum(a.dP1))html+=' Chance of ≥1″ is now <span class="hl-num">'+fPct(d.en.p1)+'</span> (<span class="hl-num">'+fDPt(a.dP1)+'</span>).';
-  }else if(a.primary&&a.primary.k==='rain'){
-    const up=a.primary.dir==='up';
-    html='<span class="hl-rain">'+dateStr+'</span> is trending <span class="hl-rain">'+(up?'wetter':'drier')+'</span> — latest rain <span class="hl-num">'+fIn(d.r)+'</span> vs <span class="hl-num">'+fIn(baseMetric(a.base,'r'))+'</span> across the '+cmp+' (<span class="hl-num">'+fDIn(a.dR)+'</span>).';
-    plain=dateStr+' trending '+(up?'wetter':'drier')+': '+fIn(d.r)+' rain ('+fDIn(a.dR)+').';
-  }else{
-    const up=a.primary.dir==='up';
-    html='<span class="'+(up?'hl-warm':'hl-cold')+'">'+dateStr+'</span> is trending <span class="'+(up?'hl-warm':'hl-cold')+'">'+(up?'warmer':'colder')+'</span> — high <span class="hl-num">'+fT(d.hi)+'</span> vs <span class="hl-num">'+fT(baseMetric(a.base,'hi'))+'</span> ('+fDT(a.dH)+').';
-    plain=dateStr+' trending '+(up?'warmer':'colder')+' ('+fDT(a.dH)+').';
-  }
-  const others=notable.slice(1,3).map(x=>fmtDate(x.dt)+': '+(x.flip||((x.primary&&x.primary.label)||'shift'))).join(' · ');
-  return {html,sub:(others?'Also shifting — '+others+'. ':'')+a.series.length+' runs compared for this date · confidence '+(a.conf==='hi'?'high':a.conf==='med'?'medium':'low')+'.',plain};
+function mergeRrfsPayload(target, rrfsData) {
+if (!rrfsData || !rrfsData.daily || !rrfsData.hourly) return;
+if (rrfsData.daily_units) { target.daily_units = target.daily_units || {}; const su = rrfsData.daily_units.snowfall_sum_ncep_rrfs_conus || rrfsData.daily_units.snowfall_sum; if (su) target.daily_units.snowfall_sum_ncep_rrfs_conus = su; }
+const dLen = target.daily.time.length, hLen = target.hourly.time.length;
+const mapD = src => { const out = new Array(dLen).fill(null); if (!src) return out; rrfsData.daily.time.forEach((t, i) => { const ti = target.daily.time.indexOf(t); if (ti !== -1) out[ti] = src[i]; }); return out; };
+const hMap = new Map(target.hourly.time.map((t, i) => [t, i]));
+const mapH = src => { const out = new Array(hLen).fill(null); if (!src) return out; rrfsData.hourly.time.forEach((t, i) => { const ti = hMap.get(t); if (ti !== undefined) out[ti] = src[i]; }); return out; };
+const id = 'ncep_rrfs_conus';
+['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'].forEach(v => { target.daily[`${v}_${id}`] = mapD(rrfsData.daily[`${v}_${id}`] || rrfsData.daily[v]); });
+['temperature_2m', 'dewpoint_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'wind_speed_10m', 'wind_gusts_10m'].forEach(v => { target.hourly[`${v}_${id}`] = mapH(rrfsData.hourly[`${v}_${id}`] || rrfsData.hourly[v]); });
 }
-function renderHero(A){
-  if(!S.live){
-    $('#headline').textContent=S.fetching?'Fetching latest cycles…':'Live model data unavailable.';
-    $('#headlineSub').textContent=S.fetching?'Contacting Open-Meteo deterministic + ensemble endpoints.':'History below is from stored runs. Retry to reconnect.';
-    return;
-  }
-  const h=headlineText(A);
-  $('#headline').innerHTML=h.html;
-  $('#headlineSub').textContent=h.sub;
+function ensureModelArrays(data) {
+const dLen = data.daily.time.length, hLen = data.hourly.time.length;
+['ecmwf_ifs025', 'gfs_seamless', 'ncep_rrfs_conus'].forEach(id => {
+['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'].forEach(v => { const k = `${v}_${id}`; if (!Array.isArray(data.daily[k])) data.daily[k] = new Array(dLen).fill(null); });
+['temperature_2m', 'dewpoint_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'wind_speed_10m', 'wind_gusts_10m'].forEach(v => { const k = `${v}_${id}`; if (!Array.isArray(data.hourly[k])) data.hourly[k] = new Array(hLen).fill(null); });
+});
+['temperature_2m_max_ncep_rrfs_conus', 'temperature_2m_min_ncep_rrfs_conus', 'rain_sum_ncep_rrfs_conus', 'snowfall_sum_ncep_rrfs_conus'].forEach(k => { if (!Array.isArray(data.daily[k])) data.daily[k] = new Array(dLen).fill(null); });
+['temperature_2m_ncep_rrfs_conus', 'dewpoint_2m_ncep_rrfs_conus', 'precipitation_ncep_rrfs_conus', 'rain_ncep_rrfs_conus', 'snowfall_ncep_rrfs_conus', 'wind_speed_10m_ncep_rrfs_conus', 'wind_gusts_10m_ncep_rrfs_conus'].forEach(k => { if (!Array.isArray(data.hourly[k])) data.hourly[k] = new Array(hLen).fill(null); });
 }
-function renderChips(){
-  const c=[];
-  if(S.live)c.push('<span class="chip live">Latest '+cycLabel(S.live.t)+'</span>');
-  if(S.live&&S.live.d[0]&&S.live.d[0].en)c.push('<span class="chip hide-m">'+S.live.d[0].en.n+' ensemble members</span>');
-  c.push('<span class="chip">'+S.hist.length+' runs stored</span>');
-  const nx=nextCycleInfo();
-  c.push('<span class="chip hide-m">Next cycle '+nx.label+' · ≈'+fmtDur(nx.ms)+'</span>');
-  if(S.backfilled)c.push('<span class="chip ok">+'+S.backfilled+' backfilled run'+(S.backfilled>1?'s':'')+'</span>');
-  if(S.lastFetch)c.push('<span class="chip hide-m">fetched '+new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:LOCS[S.loc].tz}).format(new Date(S.lastFetch))+'</span>');
-  $('#chips').innerHTML=c.join('');
+const MODEL_RUNS = [
+{ label: 'ECMWF', dot: 'bg-sky-600', domains: ['ecmwf_ifs025'] },
+{ label: 'GFS', dot: 'bg-amber-500', domains: ['ncep_gfs025', 'ncep_gfs013'] },
+{ label: 'RRFS', dot: 'bg-emerald-600', domains: ['ncep_rrfs_conus'] },
+{ label: 'EPS', dot: 'bg-sky-400', domains: ['ecmwf_ifs025_ensemble'] },
+{ label: 'GEFS', dot: 'bg-amber-400', domains: ['ncep_gefs025'] }
+];
+async function fetchModelRuns() {
+const box = document.getElementById('model-runs');
+const results = await Promise.all(MODEL_RUNS.map(async m => {
+for (const dom of m.domains) { try { const r = await fetch(`https://api.open-meteo.com/data/${dom}/static/meta.json?_=${Math.floor(Date.now() / 60000)}`); if (!r.ok) continue; const j = await r.json(); if (j.last_run_initialisation_time) return { m, j }; } catch (e) {} }
+return { m, j: null };
+}));
+const meta = {};
+results.forEach(({ m, j }) => { if (j) meta[m.label] = { init: j.last_run_initialisation_time, avail: j.last_run_availability_time || j.last_run_modification_time }; });
+STATE.modelRunsMeta = meta;
+const fmt = ts => { const d = new Date(ts * 1000); const same = d.toLocaleDateString('en-US', { timeZone: STATE.tz }) === new Date().toLocaleDateString('en-US', { timeZone: STATE.tz }); return d.toLocaleString('en-US', same ? { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' } : { timeZone: STATE.tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+const stamp = r => r.j ? (r.j.last_run_availability_time || r.j.last_run_modification_time || r.j.last_run_initialisation_time) : -1;
+results.sort((x, y) => stamp(y) - stamp(x));
+box.innerHTML = '<span class="text-slate-400 uppercase tracking-wider font-sans font-semibold">Latest runs</span>' + results.map(({ m, j }) => {
+if (!j) return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.label} —</span>`;
+const z = String(new Date(j.last_run_initialisation_time * 1000).getUTCHours()).padStart(2, '0');
+const avail = j.last_run_availability_time || j.last_run_modification_time;
+return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span><b class="text-slate-800">${m.label}</b> ${z}Z · ${avail ? fmt(avail) : '—'}</span>`;
+}).join('');
+return meta;
 }
-function renderHist(){
-  const el=$('#histList');
-  $('#histCount').textContent=S.hist.length;
-  if(!S.hist.length){el.innerHTML='<div class="hist-empty">No runs stored yet.</div>';return;}
-  const newest=S.hist[S.hist.length-1].c;
-  el.innerHTML=[...S.hist].reverse().map(r=>{
-    const ts=r.d.reduce((s,d)=>s+(d.s||0),0),tr=r.d.reduce((s,d)=>s+(d.r||0),0);
-    const src=r.src==='backfill'?'<span class="src bf">bf</span>':(r.rev?'<span class="src rev">rev'+r.rev+'</span>':'<span class="src live">live</span>');
-    return '<div class="run-row" title="'+r.d.length+' days · '+ts.toFixed(2)+'″ snow · '+tr.toFixed(2)+'″ rain total">'
-      +'<span class="rc">'+cycLabel(r.t)+'</span>'+src
-      +'<span class="rt">'+ts.toFixed(1)+'″❄</span>'
-      +'<button class="run-x" data-c="'+r.c+'" '+(r.c===newest?'disabled title="Current run — refresh to replace"':'title="Delete this run (undo available)"')+' aria-label="Delete run '+cycLabel(r.t)+'">×</button></div>';
-  }).join('');
-  el.querySelectorAll('.run-x:not([disabled])').forEach(b=>b.addEventListener('click',()=>deleteRun(b.dataset.c)));
+function renderHero() {
+const obs = STATE.kfitObs, stationName = LOCATIONS[STATE.locationKey].stationName;
+const dot = document.getElementById('kfit-status-dot'), temp = document.getElementById('hero-temp'), cond = document.getElementById('hero-condition'), dewRh = document.getElementById('hero-dew-rh'), wind = document.getElementById('hero-wind'), time = document.getElementById('hero-obs-time');
+if (obs && obs.ok) {
+dot.className = 'h-2 w-2 rounded-full bg-emerald-500';
+temp.textContent = obs.tempF != null ? `${Math.round(obs.tempF)}°F` : '--°F';
+cond.textContent = obs.description || 'Clear / Reported';
+dewRh.textContent = `Dew Pt: ${obs.dewF != null ? Math.round(obs.dewF) + '°F' : '--°F'} · RH: ${obs.rh != null ? obs.rh + '%' : '--%'}`;
+const card = degreesToCardinal(obs.windDirDeg), pre = card ? card + ' ' : '';
+if (obs.windMph == null || obs.windMph === 0) wind.textContent = 'Wind: Calm';
+else if (obs.gustMph != null && obs.gustMph > obs.windMph) wind.textContent = `Wind: ${pre}${obs.windMph} mph (Gusts ${obs.gustMph} mph)`;
+else wind.textContent = `Wind: ${pre}${obs.windMph} mph`;
+time.textContent = obs.timestamp ? `Observed ${new Date(obs.timestamp).toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' })} at ${stationName}` : `Observed at ${stationName}`;
+} else {
+dot.className = 'h-2 w-2 rounded-full bg-amber-500'; temp.textContent = '--°F'; cond.textContent = 'Station Observation Unavailable';
+dewRh.textContent = 'Dew Pt: --°F · RH: --%'; wind.textContent = 'Wind: -- mph';
+time.textContent = obs?.error ? `Status: ${obs.error}` : `Waiting for NWS ${LOCATIONS[STATE.locationKey].station} station response`;
 }
-function renderStorage(){
-  const b=storageBytes();
-  const pct=Math.min(100,b/LS_BUDGET*100);
-  $('#storeBytes').textContent=fmtBytes(b);
-  $('#storeRuns').textContent=S.hist.length+' / '+MAX_RUNS+' runs';
-  $('#storeBar').style.width=Math.max(pct,b>0?1.5:0)+'%';
-  $('#storePct').textContent=(pct<0.1&&b>0?'<0.1':pct.toFixed(1))+'% of ~5 MB';
-  $('#storeAvg').textContent=S.hist.length?('≈'+fmtBytes(Math.round(b/Math.max(1,S.hist.length)))+'/run'):'—';
-  const mode=$('#storeMode');
-  if(S.memOnly){mode.textContent='session';mode.className='chip warn';mode.style.fontSize='9px';
-    $('#quotaNote').textContent='Persistent storage is blocked (private mode or file:// restriction) — history lives in memory for this session only.';}
-  else{mode.textContent='local';mode.className='chip ok';mode.style.fontSize='9px';}
+const ens = STATE.ensembleData[STATE.ensembleModel];
+const hd = document.getElementById('hero-headline'), sub = document.getElementById('hero-sub'), stats = document.getElementById('hero-outlook-stats');
+const severe = (STATE.activeAlerts || []).find(a => a.severity === 'Extreme' || a.severity === 'Severe');
+if (!ens || !ens.days[0]?.probs) { hd.textContent = severe ? `⚠️ ${severe.event || 'Severe Weather Alert'}` : 'Ensemble Outlook'; sub.textContent = severe ? (severe.headline || '') : 'Ensemble data unavailable right now.'; if (stats) stats.innerHTML = ''; return; }
+const days = ens.days.slice(0, STATE.horizon), n = days.length;
+const pct = v => v == null ? 0 : Math.round(v * 100);
+const when = i => i === 0 ? 'Today' : formatWeekdayShort(days[i].date);
+const snowAmt = d => d.snow ? formatSnowIn(d.snow.mean, 'inch') : 0;
+const rainAmt = d => d.rain ? formatRainIn(d.rain.mean) : 0;
+let nextIdx = -1, nextType = 'Rain', nextProb = 0;
+for (let i = 0; i < n; i++) { const p = days[i].probs, sp = p.snow01 || 0, rp = p.rain10 || 0; if (sp >= 0.2 || rp >= 0.4) { nextIdx = i; nextProb = Math.max(sp, rp); nextType = (sp >= 0.2 && rp >= 0.3) ? 'Mix' : (sp > rp ? 'Snow' : 'Rain'); break; } }
+let bestSnow = -1, bestSnowAmt = 0;
+days.forEach((d, i) => { if (d.snow && (d.probs.snow01 || 0) >= 0.15 && d.snow.mean > bestSnowAmt) { bestSnowAmt = d.snow.mean; bestSnow = i; } });
+const freezeNights = days.filter(d => d.min && d.min.mean <= 32).length;
+const hiMean = d => d.max ? d.max.mean : null;
+const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+const a3 = avg(days.slice(0, 3).map(hiMean)), b3 = avg(days.slice(3, 6).map(hiMean));
+let trend = 'steady', trendVal = '—', arrow = '→';
+if (a3 != null && b3 != null) { const dl = b3 - a3; trend = dl > 2 ? 'warming' : dl < -2 ? 'cooling' : 'steady'; arrow = dl > 2 ? '↑' : dl < -2 ? '↓' : '→'; trendVal = `${Math.round(a3)}→${Math.round(b3)}°F`; }
+const highImpact = days.findIndex(d => d.probs && d.probs.snow3 >= 0.60);
+if (severe) { hd.textContent = `⚠️ ${severe.event || 'Severe Weather Alert'}`; const h = severe.headline || ''; sub.textContent = h.length > 140 ? h.substring(0, 137) + '...' : h; }
+else if (highImpact >= 0) { const d = days[highImpact]; hd.textContent = `🌨️ High-impact snow ${when(highImpact)}`; sub.textContent = `${pct(d.probs.snow3)}% of members ≥3 in · avg ${snowAmt(d)} in. ${freezeNights} freezing night${freezeNights === 1 ? '' : 's'} ahead · highs ${trendVal} (${trend}).`; }
+else if (bestSnow >= 0 && (days[bestSnow].probs.snow01 || 0) >= 0.3) { const d = days[bestSnow]; hd.textContent = `🌨️ Snow chance ${when(bestSnow)} · ${pct(d.probs.snow01)}% of members`; const np = nextIdx >= 0 && nextIdx !== bestSnow ? ` Next ${nextType.toLowerCase()} ${when(nextIdx)} (${pct(nextProb)}%).` : ''; sub.textContent = `Avg ${snowAmt(d)} in that day.${np} ${freezeNights} freezing night${freezeNights === 1 ? '' : 's'} · highs ${trendVal}.`; }
+else if (nextIdx >= 0) { const d = days[nextIdx], amt = nextType === 'Snow' ? snowAmt(d) : rainAmt(d); hd.textContent = `🌧️ ${nextType} likely ${when(nextIdx)} · ${pct(nextProb)}%`; sub.textContent = `About ${amt} in expected. ${freezeNights ? freezeNights + ' freezing night' + (freezeNights === 1 ? '' : 's') + ' · ' : ''}highs ${trendVal} (${trend}).`; }
+else { hd.textContent = `☀️ Mostly dry next ${n} days`; sub.textContent = `${freezeNights ? freezeNights + ' freezing night' + (freezeNights === 1 ? '' : 's') + ' · ' : ''}highs ${trendVal} (${trend}). No strong rain/snow signal.`; }
+if (stats) {
+const nextAmt = nextIdx >= 0 ? (nextType === 'Snow' ? snowAmt(days[nextIdx]) : rainAmt(days[nextIdx])) : 0;
+const tiles = [
+{ label: 'Next precip', value: nextIdx >= 0 ? `${when(nextIdx)} · ${nextType}` : 'None', sub: nextIdx >= 0 ? `${pct(nextProb)}% · ${nextAmt} in` : 'Dry stretch', accent: 'text-sky-700' },
+{ label: 'Peak snow', value: bestSnow >= 0 ? when(bestSnow) : '—', sub: bestSnow >= 0 ? `${formatSnowIn(bestSnowAmt, 'inch')} in · ${pct(days[bestSnow].probs.snow01)}%` : 'No signal', accent: 'text-blue-700' },
+{ label: 'Freeze nights', value: `${freezeNights}`, sub: `of ${n} nights ≤32°F`, accent: 'text-cyan-700' },
+{ label: 'Highs trend', value: trendVal, sub: `${arrow} ${trend}`, accent: trend === 'warming' ? 'text-amber-700' : trend === 'cooling' ? 'text-sky-700' : 'text-slate-600' }
+];
+stats.innerHTML = tiles.map(t => `<div class="rounded-lg border border-slate-200 bg-white/70 px-3 py-2"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${t.label}</div><div class="text-sm font-bold ${t.accent} leading-tight mt-0.5">${t.value}</div><div class="text-[11px] text-slate-500 mt-0.5">${t.sub}</div></div>`).join('');
 }
-function renderNotes(){
-  const n=[];
-  if(S.err)n.push('<div class="note err">⚠ '+S.err+' — showing stored history. <button class="btn sm" style="margin-left:auto" onclick="fetchAll(\'manual\')">Retry</button></div>');
-  if(!S.ensOk&&S.live)n.push('<div class="note warn">Ensemble endpoint unavailable — trends are deterministic-only (probability rows hidden).</div>');
-  if(S.backfilled)n.push('<div class="note info">⤓ Backfilled '+S.backfilled+' prior GFS run'+(S.backfilled>1?'s':'')+' from the Previous Runs API'+(S.bfProxy?' (precipitation used as rain proxy)':'')+' — trends work immediately, even for cycles missed while this tab was closed.</div>');
-  $('#banner').innerHTML=n.join('');
 }
-function renderTop(){
-  $('#locName').textContent=LOCS[S.loc].name+' · trend console';
-  const chip=$('#cycleChip');
-  if(S.fetching){chip.textContent='fetching…';chip.className='chip live pulse';}
-  else if(S.live){chip.textContent=cycLabel(S.live.t);chip.className='chip live';}
-  else{chip.textContent='offline';chip.className='chip warn';}
-  $('#refreshBtn').classList.toggle('loading',S.fetching);
-  $('#refreshBtn').disabled=S.fetching;
-  $('#progress').classList.toggle('on',S.fetching);
+function renderChances() {
+const strip = document.getElementById('chances-strip'), cards = document.getElementById('chances-cards');
+if (!strip) return;
+const ens = STATE.ensembleData[STATE.ensembleModel];
+if (!ens || !ens.days[0]?.probs) { strip.innerHTML = '<p class="text-xs text-slate-500">Ensemble data unavailable.</p>'; cards.innerHTML = ''; return; }
+const n = Math.min(STATE.horizon, 10, ens.days.length);
+const pct = v => v == null ? '—' : Math.round(v * 100);
+const bar = (v, c) => `<div class="h-1.5 rounded bg-slate-100 overflow-hidden"><div class="h-1.5 ${c}" style="width:${v == null ? 0 : pct(v)}%"></div></div>`;
+const ensName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'GEFS' : 'Blended EPS+GEFS');
+document.getElementById('chances-sub').textContent = `Share of ${ens.memberCount} ${ensName} members · rain ≥ 0.1 in, snow ≥ 0.1 in per day.`;
+strip.innerHTML = ens.days.slice(0, n).map(day => {
+const iqr = day.max ? day.max.p75 - day.max.p25 : null;
+const [ac, al] = iqr === null ? ['bg-slate-300', '—'] : iqr <= 3 ? ['bg-emerald-500', 'High'] : iqr <= 6 ? ['bg-amber-500', 'Med'] : ['bg-rose-500', 'Low'];
+return `<div class="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 text-xs">
+<div class="font-bold text-slate-900">${formatWeekdayShort(day.date)}</div>
+<div class="text-[10px] text-slate-500 mb-1.5">${formatShortMonthDay(day.date)}</div>
+<div class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-700 mb-2"><span class="w-2 h-2 rounded-full ${ac}"></span>${al}</div>
+<div class="flex justify-between text-emerald-700 font-mono mb-0.5"><span>Rain</span><span>${pct(day.probs.rain10)}%</span></div>${bar(day.probs.rain10, 'bg-emerald-500')}
+<div class="flex justify-between text-blue-700 font-mono mt-1.5 mb-0.5"><span>Snow</span><span>${pct(day.probs.snow01)}%</span></div>${bar(day.probs.snow01, 'bg-blue-500')}
+<div class="mt-1 space-y-0.5 font-mono text-[9px] sm:text-[10px] text-slate-500">
+<div class="flex justify-between gap-1 whitespace-nowrap"><span>≥0.1 QPF:</span><span>${pct(day.probs.qpf01)}%</span></div>
+<div class="flex justify-between gap-1 whitespace-nowrap"><span>≥0.5 QPF:</span><span>${pct(day.probs.qpf05)}%</span></div>
+<div class="flex justify-between gap-1 whitespace-nowrap"><span>≥1.0 QPF:</span><span>${pct(day.probs.qpf1)}%</span></div>
+</div></div>`;
+}).join('');
+const total = (m, thr) => { const k = m[0]?.length || 0; if (!k) return null; let vm = 0, hits = 0;
+for (let j = 0; j < k; j++) { let t = 0, ok = true; for (let i = 0; i < n; i++) { const v = m[i]?.[j]; if (v == null || !Number.isFinite(v)) { ok = false; break; } t += v; } if (ok) { vm++; if (t >= thr) hits++; } }
+return vm ? hits / vm : null; };
+const card = (title, color, bc, thr, m, note) => `<div class="rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-bold uppercase tracking-wider ${color} mb-2">${title}</div><div class="space-y-2">${thr.map(x => `<div><div class="flex justify-between text-xs font-mono text-slate-700 mb-0.5"><span>≥ ${x} in</span><span class="font-semibold text-slate-900">${pct(total(m, x))}%</span></div>${bar(total(m, x), bc)}</div>`).join('')}</div><p class="text-[11px] text-slate-500 mt-2">${note}</p></div>`;
+const sn = ens.days.slice(0, n).map((d, i) => [i, d.probs.snow01]).sort((a, b) => b[1] - a[1])[0];
+const wide = ens.days.slice(0, n).filter(d => d.max && d.max.p75 - d.max.p25 > 6).length;
+cards.innerHTML = card(`${n}-day snow total`, 'text-blue-700', 'bg-blue-500', [1, 3, 6], ens.snowM, 'Chance the combined snowfall reaches each threshold.') +
+card(`${n}-day rain total`, 'text-emerald-700', 'bg-emerald-500', [0.5, 1, 2], ens.rainM, 'Chance the combined rainfall reaches each threshold.') +
+`<div class="rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2">Outlook confidence</div><div class="text-2xl font-bold text-slate-900">${wide === 0 ? 'Solid' : wide <= n / 3 ? 'Mixed' : 'Shaky'}</div><p class="text-xs text-slate-600 mt-1">${wide} of ${n} days have a wide high-temp spread (low agreement).</p><p class="text-xs text-slate-600 mt-2">${sn[1] >= 0.1 ? `Best snow chance: <b>${formatWeekdayShort(ens.days[sn[0]].date)}</b> (${pct(sn[1])}%).` : 'No day shows a real snow signal.'}</p></div>`;
 }
-function renderAll(){
-  const A=allAnalyses();
-  renderTop();renderHero(A);renderChips();renderNotes();renderCards(A);renderMatrix(A);renderHist();renderStorage();
+async function fetchAlerts() {
+const box = document.getElementById('nws-alerts'), chip = document.getElementById('nws-chip');
+try {
+const r = await fetch(`https://api.weather.gov/alerts/active?point=${STATE.lat},${STATE.lon}`, { headers: { Accept: 'application/geo+json' } });
+if (!r.ok) throw new Error(r.status);
+const feats = (await r.json()).features || [];
+STATE.activeAlerts = feats.map(f => f.properties || {});
+if (!feats.length) { box.innerHTML = ''; chip.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800'; chip.textContent = `No active NWS alerts for ${STATE.locationName}`; renderHero(); return; }
+const tone = s => s === 'Extreme' || s === 'Severe' ? 'bg-rose-50 border-rose-300 text-rose-900' : s === 'Moderate' ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-sky-50 border-sky-300 text-sky-900';
+box.replaceChildren();
+feats.forEach(f => { const p = f.properties || {}; const card = document.createElement('div'); card.className = `rounded-xl border px-4 py-3 text-sm ${tone(p.severity)}`;
+const h = document.createElement('div'); h.className = 'font-bold';
+const until = p.expires ? new Date(p.expires).toLocaleString('en-US', { timeZone: STATE.tz, weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+h.textContent = `⚠ ${p.event || 'Alert'}${until ? ` · until ${until}` : ''}`;
+const d = document.createElement('div'); d.className = 'text-xs mt-0.5 opacity-90'; d.textContent = p.headline || '';
+card.append(h, d); box.append(card); });
+chip.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800';
+chip.textContent = `${feats.length} active NWS alert${feats.length > 1 ? 's' : ''}`; renderHero();
+} catch (e) { box.innerHTML = ''; chip.textContent = 'NWS alerts unavailable'; STATE.activeAlerts = []; renderHero(); }
 }
-
-/* ================= toasts & actions ================= */
-function toast(msg,kind,undoFn){
-  const box=$('#toasts');
-  while(box.children.length>=3)box.firstChild.remove();
-  const t=document.createElement('div');
-  t.className='toast'+(kind?' '+kind:'');
-  t.innerHTML='<span class="tmsg">'+msg+'</span>'+(undoFn?'<button class="undo">Undo</button>':'');
-  box.appendChild(t);
-  const kill=()=>{t.classList.add('out');setTimeout(()=>t.remove(),300);};
-  const timer=setTimeout(kill,6000);
-  if(undoFn)t.querySelector('.undo').addEventListener('click',()=>{clearTimeout(timer);undoFn();kill();});
+function updateFreshBadge() { if (!STATE.lastFetchTime) return; document.getElementById('fetch-timestamp').textContent = `Updated ${STATE.lastFetchTime.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' })}`; }
+function getActiveModelIds() { const ids = []; if (STATE.visibleModels.ecmwf) ids.push('ecmwf_ifs025'); if (STATE.visibleModels.gfs) ids.push('gfs_seamless'); if (STATE.visibleModels.rrfs) ids.push('ncep_rrfs_conus'); return ids.length ? ids : ['ecmwf_ifs025']; }
+function setEnsembleModel(k) { if (!STATE.ensembleData[k]) { showBanner(`Ensemble feed (${k}) is currently unavailable.`, 'info'); return; } STATE.ensembleModel = k; updateEnsembleButtons(); syncUrlState(); if (STATE.rawData) renderDashboard(); }
+function updateEnsembleButtons() {
+const on = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white', off = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+document.getElementById('btn-ens-blended').className = STATE.ensembleModel === 'blended' ? on : off;
+document.getElementById('btn-ens-ecmwf').className = STATE.ensembleModel === 'ecmwf_eps' ? on : off;
+document.getElementById('btn-ens-gefs').className = STATE.ensembleModel === 'gefs' ? on : off;
+if (STATE.ensembleData.blended) document.getElementById('btn-ens-blended').textContent = `Blended (${STATE.ensembleData.blended.memberCount})`;
 }
-function deleteRun(c){
-  const i=S.hist.findIndex(r=>r.c===c);if(i<0)return;
-  const removed=S.hist.splice(i,1)[0];
-  saveHist();renderAll();
-  toast('Run '+cycLabel(removed.t)+' deleted.','warn',()=>{S.hist.push(removed);S.hist.sort((a,b)=>a.t-b.t);saveHist();renderAll();toast('Run restored.','ok');});
+function setEnsembleTempMode(mode) { STATE.ensembleTempMode = mode;
+['high', 'low', 'both'].forEach(m => { const b = document.getElementById(`btn-ens-mode-${m}`); if (b) b.className = (m === mode) ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 border border-slate-300' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900'; });
+syncUrlState(); if (STATE.rawData) renderEnsembleMeteogram(true); }
+function toggleEnsembleDetOverlay() { STATE.showDetOverlay = !STATE.showDetOverlay;
+const b = document.getElementById('btn-ens-det-overlay'), leg = document.getElementById('ens-det-legend');
+if (STATE.showDetOverlay) { b.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50'; b.querySelector('span:last-child').textContent = 'Det. Overlay: ON'; leg.classList.remove('hidden'); }
+else { b.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-slate-100 text-slate-500 border-slate-200'; b.querySelector('span:last-child').textContent = 'Det. Overlay: OFF'; leg.classList.add('hidden'); }
+syncUrlState(); if (STATE.rawData) renderEnsembleMeteogram(true); }
+function toggleModel(k) { const active = Object.values(STATE.visibleModels).filter(Boolean).length;
+if (STATE.visibleModels[k] && active === 1) { showBanner('At least one deterministic model must remain active.', 'info'); return; }
+STATE.visibleModels[k] = !STATE.visibleModels[k]; updateModelToggleButtons(); syncUrlState(); if (STATE.rawData) renderDashboard(); }
+function updateModelToggleButtons() {
+const st = {
+ecmwf: { active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-sm', inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 border border-transparent hover:text-slate-700' },
+gfs: { active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-sm', inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 border border-transparent hover:text-slate-700' },
+rrfs: { active: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-sm', inactive: 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 border border-transparent hover:text-slate-700' }
+};
+['ecmwf', 'gfs', 'rrfs'].forEach(k => { const b = document.getElementById(`btn-model-${k}`); if (b) b.className = STATE.visibleModels[k] ? st[k].active : st[k].inactive; });
+const lg = document.getElementById('ens-det-legend'); if (lg) ['ecmwf', 'gfs', 'rrfs'].forEach((k, i) => { if (lg.children[i]) lg.children[i].classList.toggle('hidden', !STATE.visibleModels[k]); });
 }
-function clearHist(){
-  if(!S.hist.length){toast('Nothing to clear.');return;}
-  const copy=[...S.hist];
-  S.hist=[];S.backfilled=0;saveHist();renderAll();
-  toast('History cleared ('+copy.length+' runs).','warn',()=>{S.hist=copy;saveHist();renderAll();toast('History restored.','ok');});
+function setHorizon(days) { STATE.horizon = days;
+const on = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white', off = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+document.getElementById('btn-horizon-10').className = days === 10 ? on : off;
+document.getElementById('btn-horizon-15').className = days === 15 ? on : off;
+syncUrlState(); if (STATE.rawData) renderDashboard(); }
+function toggleWindLayer() { STATE.showWindLayer = !STATE.showWindLayer;
+const w = document.getElementById('wind-dew-wrapper'), b = document.getElementById('btn-toggle-wind');
+if (STATE.showWindLayer) { w.classList.remove('hidden'); b.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors'; b.querySelector('span:last-child').textContent = 'Wind & Dew Point: ON'; if (STATE.rawData) renderHourlyChart(); }
+else { w.classList.add('hidden'); b.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; b.querySelector('span:last-child').textContent = 'Wind & Dew Point: OFF'; }
+syncUrlState(); }
+function toggleHourlySection() { STATE.hourlyCollapsed = !STATE.hourlyCollapsed;
+const w = document.getElementById('hourly-chart-wrapper'), b = document.getElementById('btn-toggle-hourly');
+if (STATE.hourlyCollapsed) { w.classList.add('hidden'); b.textContent = 'Expand'; }
+else { w.classList.remove('hidden'); b.textContent = 'Collapse'; if (STATE.charts.hourly) STATE.charts.hourly.resize(); if (STATE.charts.hourlyPrecip) STATE.charts.hourlyPrecip.resize(); if (STATE.charts.hourlyWind && STATE.showWindLayer) STATE.charts.hourlyWind.resize(); } }
+function getTempStripStyle(t) {
+if (t === null || t === undefined || Number.isNaN(t)) return { bg: '#f8fafc', fg: '#64748b' };
+if (t < 15) return { bg: '#4c1d95', fg: '#ffffff' }; if (t < 25) return { bg: '#6d28d9', fg: '#ffffff' };
+if (t < 30) return { bg: '#d8b4fe', fg: '#1e1b4b' }; if (t < 34) return { bg: '#e9d5ff', fg: '#1e293b' };
+if (t < 38) return { bg: '#bae6fd', fg: '#0f172a' }; if (t < 44) return { bg: '#cffafe', fg: '#0f172a' };
+if (t < 50) return { bg: '#60a5fa', fg: '#0f172a' }; if (t < 56) return { bg: '#cbd5e1', fg: '#0f172a' };
+if (t < 62) return { bg: '#fef08a', fg: '#1e293b' }; if (t < 70) return { bg: '#fde047', fg: '#1e293b' };
+if (t < 78) return { bg: '#fb923c', fg: '#0f172a' }; if (t < 86) return { bg: '#f97316', fg: '#ffffff' };
+return { bg: '#dc2626', fg: '#ffffff' };
 }
-function exportJSON(){
-  const payload={location:LOCS[S.loc].name,exported:new Date().toISOString(),runs:S.hist};
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='runshift-'+S.loc+'-'+new Date().toISOString().slice(0,10)+'.json';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  toast('History exported as JSON.','ok');
+function renderEnsembleMeteogram(rebuildStrip = true) {
+if (rebuildStrip) renderChances();
+const canvas = document.getElementById('ensembleMeteogramCanvas'); if (!canvas) return;
+const activeEns = STATE.ensembleData[STATE.ensembleModel]; if (!activeEns) return;
+const d = STATE.rawData.daily;
+const count = Math.min(STATE.horizon, activeEns.days.length, d.time.length);
+const days = activeEns.days.slice(0, count);
+const modelLabel = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+GEFS');
+const modeLabel = STATE.ensembleTempMode === 'high' ? 'Daily High Temperature' : (STATE.ensembleTempMode === 'low' ? 'Daily Low Temperature' : 'Daily Temperature High+Low');
+document.getElementById('ens-meteogram-title').textContent = `${modelLabel} | ${modeLabel} [°F]`;
+document.getElementById('ens-member-badge').textContent = `${activeEns.memberCount}-Member Plume Active`;
+document.getElementById('ens-meteogram-subtitle').textContent = `${count}-Day Forecast · ${buildEnsembleRunStamp()} · ${STATE.locationName}`;
+const detEcmwfMax = STATE.visibleModels.ecmwf ? d.temperature_2m_max_ecmwf_ifs025.slice(0, count).map(formatTempF) : new Array(count).fill(null);
+const detEcmwfMin = STATE.visibleModels.ecmwf ? d.temperature_2m_min_ecmwf_ifs025.slice(0, count).map(formatTempF) : new Array(count).fill(null);
+const detGfsMax = STATE.visibleModels.gfs ? d.temperature_2m_max_gfs_seamless.slice(0, count).map(formatTempF) : new Array(count).fill(null);
+const detGfsMin = STATE.visibleModels.gfs ? d.temperature_2m_min_gfs_seamless.slice(0, count).map(formatTempF) : new Array(count).fill(null);
+const cleanRrfs = STATE.rawData._cleanRrfs;
+const detRrfsMax = STATE.visibleModels.rrfs ? cleanRrfs.max.slice(0, count).map(formatTempF) : new Array(count).fill(null);
+const detRrfsMin = STATE.visibleModels.rrfs ? cleanRrfs.min.slice(0, count).map(formatTempF) : new Array(count).fill(null);
+const rect = canvas.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+const width = Math.max(320, rect.width), height = Math.max(270, rect.height);
+canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+const ctx = canvas.getContext('2d');
+ctx.save(); ctx.scale(dpr, dpr); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+const margin = { top: 22, right: 14, bottom: 10, left: width < 520 ? 40 : 52 };
+const plotW = width - margin.left - margin.right, plotH = height - margin.top - margin.bottom, colW = plotW / count;
+STATE.meteogramGeometry = { width, height, margin, plotW, plotH, colW, count, days, det: { detEcmwfMax, detEcmwfMin, detGfsMax, detGfsMin, detRrfsMax, detRrfsMin } };
+const allVals = [];
+const includeHigh = STATE.ensembleTempMode === 'high' || STATE.ensembleTempMode === 'both';
+const includeLow = STATE.ensembleTempMode === 'low' || STATE.ensembleTempMode === 'both';
+days.forEach((day, i) => {
+if (includeHigh && day.max) { allVals.push(formatTempF(day.max.p10), formatTempF(day.max.p90)); if (STATE.showDetOverlay) { if (detEcmwfMax[i] !== null) allVals.push(detEcmwfMax[i]); if (detGfsMax[i] !== null) allVals.push(detGfsMax[i]); if (detRrfsMax[i] !== null) allVals.push(detRrfsMax[i]); } }
+if (includeLow && day.min) { allVals.push(formatTempF(day.min.p10), formatTempF(day.min.p90)); if (STATE.showDetOverlay) { if (detEcmwfMin[i] !== null) allVals.push(detEcmwfMin[i]); if (detGfsMin[i] !== null) allVals.push(detGfsMin[i]); if (detRrfsMin[i] !== null) allVals.push(detRrfsMin[i]); } }
+});
+allVals.push(32);
+const rawMin = Math.min(...allVals), rawMax = Math.max(...allVals), step = 5;
+const yMin = Math.floor((rawMin - step * 0.6) / step) * step, yMax = Math.ceil((rawMax + step * 0.6) / step) * step;
+const yToPx = v => margin.top + plotH - ((v - yMin) / Math.max(0.001, (yMax - yMin))) * plotH;
+if (STATE.hoverDayIdx !== null && STATE.hoverDayIdx >= 0 && STATE.hoverDayIdx < count) { ctx.fillStyle = 'rgba(2,132,199,0.08)'; ctx.fillRect(margin.left + STATE.hoverDayIdx * colW, margin.top, colW, plotH); }
+ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+for (let v = yMin; v <= yMax + 0.001; v += step) { const y = yToPx(v); ctx.save(); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.setLineDash([1.5, 3.5]); ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(margin.left + plotW, y); ctx.stroke(); ctx.restore(); ctx.fillStyle = '#1e293b'; ctx.fillText(`${Math.round(v)}°`, margin.left - 7, y); }
+for (let i = 0; i < count; i++) { const cx = margin.left + (i + 0.5) * colW; ctx.save(); ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1; ctx.setLineDash([1.5, 4]); ctx.beginPath(); ctx.moveTo(cx, margin.top); ctx.lineTo(cx, margin.top + plotH); ctx.stroke(); ctx.restore(); }
+if (32 >= yMin && 32 <= yMax) { const fy = yToPx(32); ctx.save(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.25; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(margin.left, fy); ctx.lineTo(margin.left + plotW, fy); ctx.stroke(); ctx.restore(); }
+const periodMeans = days.map(day => { if (STATE.ensembleTempMode === 'high' && day.max) return formatTempF(day.max.mean); if (STATE.ensembleTempMode === 'low' && day.min) return formatTempF(day.min.mean); if (day.max && day.min) return (formatTempF(day.max.mean) + formatTempF(day.min.mean)) / 2; return null; }).filter(v => v !== null);
+if (periodMeans.length) { const ny = yToPx(periodMeans.reduce((a, b) => a + b, 0) / periodMeans.length); ctx.save(); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(margin.left + colW * 0.25, ny); ctx.lineTo(margin.left + plotW - colW * 0.25, ny); ctx.stroke(); ctx.restore(); }
+const drawWhisker = (key, cfg) => {
+const boxW = Math.min(24, Math.max(10, colW * cfg.boxRatio)), capW = Math.min(18, boxW * 0.72), pts = [];
+days.forEach((day, i) => { const dist = day[key]; if (!dist) return;
+const cx = margin.left + (i + 0.5) * colW + cfg.xOffset;
+const y10 = yToPx(formatTempF(dist.p10)), y25 = yToPx(formatTempF(dist.p25)), yMean = yToPx(formatTempF(dist.mean)), y75 = yToPx(formatTempF(dist.p75)), y90 = yToPx(formatTempF(dist.p90));
+pts.push({ x: cx, y: yMean });
+ctx.save(); ctx.strokeStyle = cfg.whiskerColor; ctx.lineWidth = 1.6; ctx.beginPath();
+ctx.moveTo(cx, y75); ctx.lineTo(cx, y90); ctx.moveTo(cx - capW / 2, y90); ctx.lineTo(cx + capW / 2, y90);
+ctx.moveTo(cx, y25); ctx.lineTo(cx, y10); ctx.moveTo(cx - capW / 2, y10); ctx.lineTo(cx + capW / 2, y10); ctx.stroke(); ctx.restore();
+const top = Math.min(y75, y25), h = Math.max(3, Math.abs(y25 - y75));
+ctx.save(); ctx.fillStyle = cfg.boxFill; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.rect(cx - boxW / 2, top, boxW, h); ctx.fill(); ctx.stroke(); ctx.restore(); });
+if (pts.length) { ctx.save(); ctx.strokeStyle = cfg.meanLineColor; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+ctx.moveTo(pts[0].x, pts[0].y);
+for (let q = 0; q < pts.length - 1; q++) { const p0 = pts[q - 1] || pts[q], p1 = pts[q], p2 = pts[q + 1], p3 = pts[q + 2] || pts[q + 1]; ctx.bezierCurveTo(p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6, p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6, p2.x, p2.y); }
+ctx.stroke();
+pts.forEach(pt => { ctx.fillStyle = '#ffffff'; ctx.strokeStyle = cfg.meanLineColor; ctx.lineWidth = 1.3; ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6); ctx.strokeRect(pt.x - 3, pt.y - 3, 6, 6); });
+ctx.restore(); }
+};
+if (STATE.ensembleTempMode === 'high') drawWhisker('max', { boxRatio: 0.44, xOffset: 0, whiskerColor: '#2563eb', boxFill: '#cbd5e1', meanLineColor: '#000000' });
+else if (STATE.ensembleTempMode === 'low') drawWhisker('min', { boxRatio: 0.44, xOffset: 0, whiskerColor: '#0284c7', boxFill: '#bfdbfe', meanLineColor: '#000000' });
+else { const off = Math.min(9, colW * 0.17);
+drawWhisker('max', { boxRatio: 0.28, xOffset: -off, whiskerColor: '#2563eb', boxFill: '#cbd5e1', meanLineColor: '#000000' });
+drawWhisker('min', { boxRatio: 0.28, xOffset: off, whiskerColor: '#0284c7', boxFill: '#dbeafe', meanLineColor: '#000000' }); }
+if (STATE.showDetOverlay) {
+const plotDet = (vals, offset, color) => { vals.forEach((val, i) => { if (val === null || val === undefined) return; const cx = margin.left + (i + 0.5) * colW + offset, cy = yToPx(val); ctx.save(); ctx.shadowColor = 'rgba(15,23,42,0.35)'; ctx.shadowBlur = 3; ctx.fillStyle = color; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.stroke(); ctx.fill(); ctx.restore(); }); };
+const jit = Math.min(6, colW * 0.12), mo = STATE.ensembleTempMode === 'both' ? -Math.min(9, colW * 0.17) : 0, lo = STATE.ensembleTempMode === 'both' ? Math.min(9, colW * 0.17) : 0;
+if (includeHigh) { plotDet(detEcmwfMax, mo - jit, '#0284c7'); plotDet(detGfsMax, mo, '#f59e0b'); plotDet(detRrfsMax, mo + jit, '#16a34a'); }
+if (includeLow) { plotDet(detEcmwfMin, lo - jit, '#0284c7'); plotDet(detGfsMin, lo, '#f59e0b'); plotDet(detRrfsMin, lo + jit, '#16a34a'); }
 }
-function copySummary(){
-  const A=allAnalyses();
-  const h=S.live?headlineText(A):{plain:'No data.'};
-  const lines=[ 'RUN//SHIFT — '+LOCS[S.loc].name+' · latest '+cycLabel(S.live?S.live.t:Date.now()),h.plain];
-  A.filter(a=>a.notable).forEach(a=>{
-    lines.push('• '+fmtDate(a.dt)+' ('+whenLabel(a.dt)+'): '+(a.flip||((a.primary&&a.primary.label)||''))+' — snow '+fIn(a.cur.s)+' ('+fDIn(a.dS)+'), rain '+fIn(a.cur.r)+' ('+fDIn(a.dR)+'), high '+fT(a.cur.hi)+' ('+fDT(a.dH)+')');
-  });
-  const txt=lines.join('\n');
-  const done=()=>toast('Trend summary copied.','ok');
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));}
-  else fallbackCopy(txt,done);
+ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.strokeRect(margin.left, margin.top, plotW, plotH);
+ctx.fillStyle = '#0f172a'; ctx.font = '700 12px "Inter", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+ctx.fillText(STATE.ensembleTempMode === 'high' ? 'HIGH' : (STATE.ensembleTempMode === 'low' ? 'LOW' : 'HIGH + LOW'), margin.left + 10, margin.top + 8);
+ctx.restore();
+if (rebuildStrip) renderEnsembleBottomStrip(days, margin, count); else updateStripHighlightOnly();
 }
-function fallbackCopy(txt,done){
-  const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
-  document.body.appendChild(ta);ta.select();
-  try{document.execCommand('copy');done();}catch(e){toast('Copy failed — clipboard blocked.','err');}
-  ta.remove();
+function updateStripHighlightOnly() {
+const c = document.getElementById('ensemble-strip-container'); if (!c) return;
+c.querySelectorAll('.ens-strip-date').forEach(el => { const i = Number(el.getAttribute('data-day-idx')); el.classList.toggle('bg-sky-100', i === STATE.hoverDayIdx); el.classList.toggle('bg-white', i !== STATE.hoverDayIdx); });
+c.querySelectorAll('.ens-strip-val').forEach(el => { const i = Number(el.getAttribute('data-day-idx')); el.classList.toggle('ring-2', i === STATE.hoverDayIdx); el.classList.toggle('ring-inset', i === STATE.hoverDayIdx); el.classList.toggle('ring-slate-900', i === STATE.hoverDayIdx); });
 }
-
-/* ================= fetch orchestration ================= */
-async function fetchAll(trigger){
-  if(S.fetching)return;
-  const seq=++S.seq;
-  S.fetching=true;S.err=null;renderTop();
-  try{
-    const snap=await fetchLive();
-    if(seq!==S.seq)return;
-    const changed=upsert(snap);
-    S.live=snap;S.lastFetch=Date.now();
-    await tryBackfill();
-    if(seq!==S.seq)return;
-    if(trigger==='manual'){
-      if(S.revNote==='unchanged')toast('Already on the latest '+cycLabel(snap.t)+' cycle — data unchanged since last check.');
-      else if(S.revNote==='revised')toast(cycLabel(snap.t)+' data was revised by the provider — snapshot updated.','ok');
-      else toast('New cycle captured: '+cycLabel(snap.t)+' — trends updated.','ok');
-    }else if(changed&&S.booted){
-      toast(S.revNote==='new'?('New cycle captured: '+cycLabel(snap.t)):('Cycle '+cycLabel(snap.t)+' revised — trends updated.'),'ok');
-    }
-  }catch(e){
-    if(seq!==S.seq)return;
-    S.err=(e&&e.name==='AbortError')?'Request timed out':'Network error while contacting Open-Meteo';
-    if(!S.live&&S.hist.length)S.live=S.hist[S.hist.length-1];
-    if(trigger==='manual')toast('Fetch failed — '+S.err.toLowerCase()+'.','err');
-  }finally{
-    if(seq===S.seq){
-      S.fetching=false;scheduleNext();renderAll();
-      if(!S.booted){S.booted=true;$('#loader').classList.add('hide');setTimeout(()=>{const l=$('#loader');if(l)l.remove();},600);}
-    }
-  }
+function renderEnsembleBottomStrip(days, margin, count) {
+const c = document.getElementById('ensemble-strip-container'); if (!c) return;
+const lp = `${margin.left}px`, rp = `${margin.right}px`;
+const dateCells = days.map((day, i) => `<button type="button" data-day-idx="${i}" aria-label="${formatDayLabel(day.date)} ensemble details" class="ens-strip-col ens-strip-date text-center py-1 border-r last:border-r-0 border-slate-300 cursor-pointer focus:outline-none focus:bg-sky-100 ${STATE.hoverDayIdx === i ? 'bg-sky-100' : 'bg-white'}"><span class="block text-[10px] sm:text-[11px] font-bold text-slate-900 leading-tight">${formatShortMonthDay(day.date)}</span><span class="block text-[10px] text-slate-600 leading-tight mt-0.5">${formatWeekdayShort(day.date)}</span></button>`).join('');
+const valCells = key => days.map((day, i) => { const meanF = day[key] ? day[key].mean : null; const disp = meanF !== null ? Math.round(formatTempF(meanF)) : '--'; const st = getTempStripStyle(meanF); return `<div data-day-idx="${i}" style="background-color:${st.bg};color:${st.fg};" class="ens-strip-col ens-strip-val text-center py-1.5 font-mono font-bold text-sm sm:text-base border-r last:border-r-0 border-slate-400/60 cursor-pointer ${STATE.hoverDayIdx === i ? 'ring-2 ring-inset ring-slate-900' : ''}">${disp}</div>`; }).join('');
+c.innerHTML = `
+<div style="padding-left:${lp};padding-right:${rp};" class="border-b border-slate-400 bg-white"><div class="grid" style="grid-template-columns:repeat(${count},minmax(0,1fr));">${dateCells}</div></div>
+<div style="padding-left:${lp};padding-right:${rp};" class="relative border-b border-slate-400 bg-slate-50"><span style="width:${lp};" class="absolute left-0 inset-y-0 flex items-center justify-end pr-1.5 text-[10px] font-bold uppercase text-slate-600">Hi</span><div class="grid border-x border-slate-900" style="grid-template-columns:repeat(${count},minmax(0,1fr));">${valCells('max')}</div></div>
+<div style="padding-left:${lp};padding-right:${rp};" class="relative bg-slate-50"><span style="width:${lp};" class="absolute left-0 inset-y-0 flex items-center justify-end pr-1.5 text-[10px] font-bold uppercase text-slate-600">Lo</span><div class="grid border-x border-b border-slate-900" style="grid-template-columns:repeat(${count},minmax(0,1fr));">${valCells('min')}</div></div>`;
 }
-function scheduleNext(){S.nextAt=Date.now()+S.settings.interval*60000;}
-function tick(){
-  const L=LOCS[S.loc];
-  $('#clock').textContent=new Intl.DateTimeFormat('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:L.tz}).format(new Date())+' ET';
-  const ring=$('#autoRing'),txt=$('#autoText'),C=56.55;
-  if(!S.settings.auto){ring.style.strokeDashoffset=C;ring.style.stroke='#5C7099';txt.textContent='auto off';}
-  else{
-    const total=S.settings.interval*60000;
-    const rem=Math.max(0,S.nextAt-Date.now());
-    ring.style.stroke=S.fetching?'#FF3D9A':'#7DD3FC';
-    ring.style.strokeDashoffset=(C*(1-Math.min(1,rem/total))).toFixed(2);
-    const m=Math.floor(rem/60000),s=Math.floor(rem%60000/1000);
-    txt.textContent=S.fetching?'fetching…':('check '+m+':'+String(s).padStart(2,'0'));
-    if(!S.fetching&&Date.now()>=S.nextAt){
-      const due=inferCycle()!==(S.live?S.live.t:0);
-      const stale=Date.now()-S.lastFetch>30*60000;
-      if(due||stale)fetchAll('auto');
-      else scheduleNext();
-    }
-  }
+function initMeteogramInteractions() {
+const canvas = document.getElementById('ensembleMeteogramCanvas'), strip = document.getElementById('ensemble-strip-container');
+if (!canvas || canvas.dataset.bound === '1') return; canvas.dataset.bound = '1';
+const handle = x => { const g = STATE.meteogramGeometry; if (!g) return; const rect = canvas.getBoundingClientRect(); const i = Math.floor((x - rect.left - g.margin.left) / g.colW); if (i >= 0 && i < g.count) setHoveredMeteogramDay(i); else clearHoveredMeteogramDay(); };
+canvas.addEventListener('mousemove', e => handle(e.clientX));
+canvas.addEventListener('mouseleave', () => clearHoveredMeteogramDay());
+canvas.addEventListener('touchstart', e => { if (e.touches && e.touches[0]) handle(e.touches[0].clientX); }, { passive: true });
+canvas.addEventListener('touchmove', e => { if (e.touches && e.touches[0]) handle(e.touches[0].clientX); }, { passive: true });
+if (strip) {
+strip.addEventListener('mouseover', e => { const col = e.target.closest('.ens-strip-col'); if (col) setHoveredMeteogramDay(Number(col.getAttribute('data-day-idx'))); });
+strip.addEventListener('mouseleave', () => clearHoveredMeteogramDay());
+strip.addEventListener('focusin', e => { const col = e.target.closest('.ens-strip-date'); if (col) setHoveredMeteogramDay(Number(col.getAttribute('data-day-idx'))); });
 }
-
-/* ================= init ================= */
-function syncControls(){
-  $('#locSel').value=S.loc;
-  $('#cmpSel').value=S.settings.compare;
-  $('#sensRange').value=S.settings.sens;
-  $('#sensVal').textContent='×'+(+S.settings.sens).toFixed(2).replace(/0$/,'');
-  $('#intSel').value=String(S.settings.interval);
-  $('#sparkSel').value=String(S.settings.spark);
-  $('#allDaysTgl').checked=!!S.settings.allDays;
-  $('#autoToggle').checked=!!S.settings.auto;
+document.addEventListener('touchstart', e => { if (!canvas.contains(e.target) && (!strip || !strip.contains(e.target))) clearHoveredMeteogramDay(); }, { passive: true });
 }
-function init(){
-  loadSettings();loadHist();syncControls();
-  if(S.hist.length)S.live=S.hist[S.hist.length-1];
-  renderAll();
-  $('#locSel').addEventListener('change',e=>{
-    S.loc=e.target.value;S.seq++;S.fetching=false;S.live=null;S.backfilled=0;S.err=null;S.ensOk=true;
-    saveSettings();loadHist();
-    if(S.hist.length)S.live=S.hist[S.hist.length-1];
-    renderAll();fetchAll('loc');
-  });
-  $('#cmpSel').addEventListener('change',e=>{S.settings.compare=e.target.value;saveSettings();renderAll();});
-  $('#sensRange').addEventListener('input',e=>{S.settings.sens=+e.target.value;$('#sensVal').textContent='×'+(+e.target.value).toFixed(2).replace(/0$/,'');saveSettings();renderAll();});
-  $('#intSel').addEventListener('change',e=>{S.settings.interval=+e.target.value;saveSettings();scheduleNext();});
-  $('#sparkSel').addEventListener('change',e=>{S.settings.spark=+e.target.value;saveSettings();renderAll();});
-  $('#allDaysTgl').addEventListener('change',e=>{S.settings.allDays=e.target.checked;saveSettings();renderAll();});
-  $('#autoToggle').addEventListener('change',e=>{S.settings.auto=e.target.checked;saveSettings();if(S.settings.auto)scheduleNext();renderChips();});
-  $('#refreshBtn').addEventListener('click',()=>fetchAll('manual'));
-  $('#exportBtn').addEventListener('click',exportJSON);
-  $('#copyBtn').addEventListener('click',copySummary);
-  $('#clearBtn').addEventListener('click',clearHist);
-  document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible'&&S.settings.auto&&!S.fetching&&S.booted&&Date.now()-S.lastFetch>5*60000)fetchAll('focus');
-  });
-  window.addEventListener('focus',()=>{
-    if(S.settings.auto&&!S.fetching&&S.booted&&Date.now()-S.lastFetch>5*60000)fetchAll('focus');
-  });
-  if(navigator.storage&&navigator.storage.estimate){
-    navigator.storage.estimate().then(est=>{
-      if(est&&est.quota&&!S.memOnly){
-        $('#quotaNote').textContent+=' Origin-wide browser quota (incl. IndexedDB): ~'+(est.quota/1073741824).toFixed(1)+' GB available if you ever outgrow localStorage.';
-      }
-    }).catch(()=>{});
-  }
-  scheduleNext();
-  setInterval(tick,1000);tick();
-  fetchAll('boot');
+function setHoveredMeteogramDay(idx) {
+const g = STATE.meteogramGeometry; if (!g || idx < 0 || idx >= g.count) return;
+if (STATE.hoverDayIdx !== idx) { STATE.hoverDayIdx = idx; renderEnsembleMeteogram(false); }
+const tooltip = document.getElementById('ens-tooltip'), day = g.days[idx];
+const fmtT = v => (v !== null && v !== undefined) ? `${Math.round(formatTempF(v) * 10) / 10}°F` : '--';
+const maxD = day.max, minD = day.min;
+const iqrHigh = maxD ? Math.round((formatTempF(maxD.p75) - formatTempF(maxD.p25)) * 10) / 10 : null;
+const rainVal = day.rain ? formatRainIn(day.rain.mean).toFixed(2) : '0.00';
+const snowVal = day.snow ? formatSnowIn(day.snow.mean, 'inch').toFixed(1) : '0.0';
+const snowProb = day.probs?.snow01 != null ? `${Math.round(day.probs.snow01 * 100)}%` : '—';
+const rainProb = day.probs?.rain10 != null ? `${Math.round(day.probs.rain10 * 100)}%` : '—';
+tooltip.innerHTML = `
+<div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2"><span class="font-bold text-slate-900">${formatDayLabel(day.date)}</span><span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${maxD?.count || 0}m</span></div>
+<div class="space-y-1.5 font-mono text-[11px]">
+<div class="flex justify-between"><span class="text-slate-900">Hi Mean:</span><span class="font-bold">${fmtT(maxD?.mean)}</span></div>
+<div class="flex justify-between"><span class="text-slate-600">Hi 25–75%:</span><span>${fmtT(maxD?.p25)}–${fmtT(maxD?.p75)} (Δ${iqrHigh ?? '--'}°F)</span></div>
+<div class="flex justify-between"><span class="text-blue-700">Hi 10–90%:</span><span>${fmtT(maxD?.p10)}–${fmtT(maxD?.p90)}</span></div>
+<div class="flex justify-between border-t border-slate-200 pt-1"><span class="text-sky-700">Lo Mean (IQR):</span><span>${fmtT(minD?.mean)} (${fmtT(minD?.p25)}–${fmtT(minD?.p75)})</span></div>
+<div class="flex justify-between border-t border-slate-200 pt-1 text-slate-700"><span>Rain (${rainProb}): <b>${rainVal} in</b></span><span>Snow (${snowProb}): <b>${snowVal} in</b></span></div></div>`;
+tooltip.classList.remove('hidden');
+const cardRect = tooltip.parentElement.getBoundingClientRect(), cx = g.margin.left + (idx + 0.5) * g.colW;
+let left = cx + 12; if (left + 292 > cardRect.width) left = Math.max(8, cx - 296);
+tooltip.style.left = `${left}px`; tooltip.style.top = '10px';
 }
-window.fetchAll=fetchAll;
-init();
+function clearHoveredMeteogramDay() { const t = document.getElementById('ens-tooltip'); if (t) t.classList.add('hidden'); if (STATE.hoverDayIdx !== null) { STATE.hoverDayIdx = null; renderEnsembleMeteogram(false); } }
+function renderDashboard() {
+const d = STATE.rawData.daily, count = Math.min(STATE.horizon, d.time.length), dates = d.time.slice(0, count), labels = dates.map(formatDayLabel);
+const ecmwfMax = (d.temperature_2m_max_ecmwf_ifs025 || []).slice(0, count).map(formatTempF);
+const ecmwfMin = (d.temperature_2m_min_ecmwf_ifs025 || []).slice(0, count).map(formatTempF);
+const gfsMax = (d.temperature_2m_max_gfs_seamless || []).slice(0, count).map(formatTempF);
+const gfsMin = (d.temperature_2m_min_gfs_seamless || []).slice(0, count).map(formatTempF);
+const ecmwfRain = (d.rain_sum_ecmwf_ifs025 || []).slice(0, count).map(formatRainIn);
+const gfsRain = (d.rain_sum_gfs_seamless || []).slice(0, count).map(formatRainIn);
+const ecmwfSnow = (d.snowfall_sum_ecmwf_ifs025 || []).slice(0, count).map(v => formatSnowIn(v, STATE.snowUnits.ecmwf));
+const gfsSnow = (d.snowfall_sum_gfs_seamless || []).slice(0, count).map(v => formatSnowIn(v, STATE.snowUnits.gfs));
+const clean = STATE.rawData._cleanRrfs;
+const rrfsMax = clean.max.slice(0, count).map(formatTempF), rrfsMin = clean.min.slice(0, count).map(formatTempF);
+const rrfsRain = clean.rain.slice(0, count).map(formatRainIn), rrfsSnow = clean.snow.slice(0, count).map(v => formatSnowIn(v, STATE.snowUnits.rrfs));
+updateChart2Title();
+document.getElementById('table-horizon-tag').textContent = `Showing ${count} Days`;
+initMeteogramInteractions(); renderEnsembleMeteogram(true);
+updateKpis({ count, ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow });
+renderHourlyChart();
+renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow);
+renderHero(); renderRunShiftCard();
+renderTable(dates, labels, { ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow });
+}
+function rdT(v) { return (v == null || !Number.isFinite(Number(v))) ? '--' : Math.round(v); }
+function updateKpis(m) {
+document.getElementById('kpi-temp-ecmwf').textContent = `${rdT(m.ecmwfMax[0])}°F / ${rdT(m.ecmwfMin[0])}°F`;
+document.getElementById('kpi-temp-gfs').textContent = `${rdT(m.gfsMax[0])}°F / ${rdT(m.gfsMin[0])}°F`;
+document.getElementById('kpi-temp-rrfs').textContent = (m.rrfsMax[0] !== null && m.rrfsMin[0] !== null) ? `${Math.round(m.rrfsMax[0])}°F / ${Math.round(m.rrfsMin[0])}°F` : 'N/A';
+const activeEns = STATE.ensembleData[STATE.ensembleModel];
+let peak = '';
+if (activeEns) { let mi = 0, md = ''; activeEns.days.slice(0, m.count).forEach(day => { if (day.max) { const iqr = formatTempF(day.max.p75) - formatTempF(day.max.p25); if (iqr > mi) { mi = iqr; md = formatShortMonthDay(day.date); } } }); peak = `Peak High 25–75% spread: ${(Math.round(mi * 10) / 10)}°F (${md})`; }
+document.getElementById('kpi-temp-note').textContent = peak || 'Comparing 24-hour temperatures';
+const pd = Math.min(10, m.count);
+document.getElementById('kpi-rain-label').textContent = '10-Day Rain';
+document.getElementById('kpi-rain-ecmwf').textContent = `${m.ecmwfRain.slice(0, pd).reduce((a, v) => a + (v || 0), 0).toFixed(2)} in`;
+document.getElementById('kpi-rain-gfs').textContent = `${m.gfsRain.slice(0, pd).reduce((a, v) => a + (v || 0), 0).toFixed(2)} in`;
+const hR = (STATE.rawData.hourly.rain_ncep_rrfs_conus || []).filter(v => v !== null && v !== undefined);
+document.getElementById('kpi-rain-rrfs').textContent = hR.length ? `${formatRainIn(hR.reduce((a, v) => a + v, 0)).toFixed(2)} in` : 'N/A';
+document.getElementById('kpi-snow-label').textContent = '10-Day Snow';
+const sE = m.ecmwfSnow.slice(0, pd).reduce((a, v) => a + (v || 0), 0), sG = m.gfsSnow.slice(0, pd).reduce((a, v) => a + (v || 0), 0);
+document.getElementById('kpi-snow-ecmwf').textContent = `${sE.toFixed(1)} in`;
+document.getElementById('kpi-snow-gfs').textContent = `${sG.toFixed(1)} in`;
+const vS = m.rrfsSnow.filter(v => v !== null);
+document.getElementById('kpi-snow-rrfs').textContent = vS.length ? `${vS.reduce((a, v) => a + v, 0).toFixed(1)} in` : 'N/A';
+document.getElementById('kpi-snow-note').textContent = (sE === 0 && sG === 0) ? 'No snowfall modeled in selected window' : `ECMWF vs GFS snow diff: ${Math.abs(sE - sG).toFixed(1)} in`;
+}
+const GRID_COLOR = 'rgba(15,23,42,0.08)', TICK_COLOR = '#475569';
+function renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow) {
+const datasets = [];
+if (STATE.visibleModels.ecmwf) datasets.push({ label: 'ECMWF Rain (in)', data: ecmwfRain, backgroundColor: 'rgba(2,132,199,0.82)', borderColor: '#0369a1', borderWidth: 1, borderRadius: 3, stack: 'eR' }, { label: 'ECMWF Snow (in)', data: ecmwfSnow, backgroundColor: 'rgba(59,130,246,0.82)', borderColor: '#1d4ed8', borderWidth: 1, borderRadius: 3, stack: 'eS' });
+if (STATE.visibleModels.gfs) datasets.push({ label: 'GFS Rain (in)', data: gfsRain, backgroundColor: 'rgba(245,158,11,0.82)', borderColor: '#b45309', borderWidth: 1, borderRadius: 3, stack: 'gR' }, { label: 'GFS Snow (in)', data: gfsSnow, backgroundColor: 'rgba(245,158,11,0.82)', borderColor: '#b45309', borderWidth: 1, borderRadius: 3, stack: 'gS' });
+if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) datasets.push({ label: 'RRFS 3km Rain (in)', data: rrfsRain, backgroundColor: 'rgba(22,163,74,0.85)', borderColor: '#15803d', borderWidth: 1, borderRadius: 3, stack: 'rR' }, { label: 'RRFS 3km Snow (in)', data: rrfsSnow, backgroundColor: 'rgba(22,163,74,0.85)', borderColor: '#15803d', borderWidth: 1, borderRadius: 3, stack: 'rS' });
+const MC = { ECMWF: ['rgba(2,132,199,0.85)', '#0369a1'], GFS: ['rgba(245,158,11,0.85)', '#b45309'], RRFS: ['rgba(22,163,74,0.85)', '#15803d'] };
+document.getElementById('snow-mode-note').textContent = 'Modeled snowfall depth in inches from each active forecast model; toggle models in the top bar to update bars and averages.';
+const build = (view, canvasId, key, avgId) => {
+const isRain = view === 'rain', dec = isRain ? 2 : 1;
+if (STATE.charts[key]) STATE.charts[key].destroy();
+const shown = datasets.filter(x => x.label.includes(isRain ? 'Rain' : 'Snow')).map(x => { const c = MC[x.label.split(' ')[0]]; return { ...x, label: x.label.replace(/ (Rain|Snow)/, ''), backgroundColor: c[0], borderColor: c[1] }; });
+const avgEl = document.getElementById(avgId);
+if (shown.length) {
+const avg = labels.map((_, i) => { const v = shown.map(d => d.data[i]).filter(q => q !== null && q !== undefined && !Number.isNaN(q)); return v.length ? Math.round(v.reduce((p, q) => p + q, 0) / v.length * 100) / 100 : null; });
+const total = avg.reduce((p, q) => p + (q || 0), 0), wet = avg.filter(v => v !== null && v >= (isRain ? 0.05 : 0.1)).length;
+avgEl.textContent = `Avg total ${total.toFixed(dec)} in · ${wet} ${isRain ? 'wet' : 'snow'} day${wet === 1 ? '' : 's'}`;
+shown.push({ type: 'line', label: 'Model avg', data: avg, borderColor: '#000000', backgroundColor: '#ffffff', borderWidth: 1.4, pointRadius: 2.6, pointBorderWidth: 1.2, tension: 0.4, spanGaps: true, order: 0 });
+} else avgEl.textContent = '';
+STATE.charts[key] = new Chart(document.getElementById(canvasId).getContext('2d'), { type: 'bar', data: { labels, datasets: shown }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { color: '#334155', font: { family: 'Inter', size: 11 }, usePointStyle: true } }, tooltip: { backgroundColor: '#ffffff', titleColor: '#0f172a', bodyColor: '#1e293b', borderColor: '#cbd5e1', borderWidth: 1, callbacks: { label: c => (c.parsed.y === null || c.parsed.y === undefined) ? null : `${c.dataset.label}: ${c.parsed.y.toFixed(dec)} in` } } }, scales: { x: { grid: { color: GRID_COLOR }, ticks: { color: TICK_COLOR, font: { family: 'Inter', size: 11 } } }, y: { beginAtZero: true, grid: { color: GRID_COLOR }, title: { display: true, text: `${isRain ? 'Rain' : 'Snowfall'} (in)`, color: '#334155', font: { size: 11, weight: '600' } }, ticks: { color: TICK_COLOR, font: { family: 'JetBrains Mono', size: 11 } } } } } });
+};
+build('rain', 'rainChart', 'rain', 'rs-rain-avg');
+build('snow', 'rainSnowChart', 'rainSnow', 'rs-snow-avg');
+}
+function updateChart2Title() { const n = Math.min(STATE.horizon, STATE.rawData.daily.time.length); document.getElementById('chart2-title').textContent = `${n}-Day Rain & Snow Forecast by Model (in)`; }
+function renderHourlyChart() {
+const h = STATE.rawData.hourly, now = getLocationNowIsoHour();
+let i0 = h.time.findIndex(t => t >= now); if (i0 < 0) i0 = 0;
+const i1 = Math.min(i0 + 84, h.time.length), sliceTimes = h.time.slice(i0, i1), labels = sliceTimes.map(formatHourlyLabel);
+const modelIds = getActiveModelIds();
+const blend = (prefix, conv) => sliceTimes.map((_, idx) => { const si = i0 + idx; const vals = modelIds.map(id => h[`${prefix}_${id}`]?.[si]).filter(v => v !== null && v !== undefined && Number.isFinite(Number(v))).map(v => conv(Number(v))).filter(v => v !== null && Number.isFinite(v)); return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null; });
+const series = (prefix, id, conv) => sliceTimes.map((_, idx) => { const v = h[`${prefix}_${id}`]?.[i0 + idx]; return (v !== null && v !== undefined && Number.isFinite(Number(v))) ? conv(Number(v)) : null; });
+const tempBlend = blend('temperature_2m', formatTempF), tempBlendF = blend('temperature_2m', v => v), dewBlendF = blend('dewpoint_2m', v => v), dewBlend = blend('dewpoint_2m', formatTempF);
+const qpfBlend = blend('precipitation', v => v), rainBlendRaw = blend('rain', v => v), showersBlend = blend('showers', v => v), windBlend = blend('wind_speed_10m', formatWindMph), gustBlend = blend('wind_gusts_10m', formatWindMph);
+const rainBars = new Array(sliceTimes.length).fill(0), mixBars = new Array(sliceTimes.length).fill(0), snowBars = new Array(sliceTimes.length).fill(0);
+const ptypeBar = document.getElementById('ptype-timeline-bar'), ptypeNote = document.getElementById('ptype-summary-note');
+let rainHrs = 0, mixHrs = 0, snowHrs = 0;
+ptypeBar.innerHTML = sliceTimes.map((ts, idx) => {
+const q = qpfBlend[idx] || 0, r = (rainBlendRaw[idx] || 0) + (showersBlend[idx] || 0), sLiq = Math.max(0, Math.round((q - r) * 100) / 100);
+const tF = tempBlendF[idx], tdF = dewBlendF[idx], twF = computeWetBulbF(tF, tdF);
+let bg = 'background-color:#f1f5f9;', phase = 'Dry';
+if (q >= 0.004) {
+const marginal = twF != null && twF >= 30.5 && twF <= 34.5, mixed = r > 0 && sLiq > 0;
+if (mixed || (marginal && (sLiq > 0 || (tF != null && tF <= 36)))) { bg = 'background-color:#ec4899;'; phase = `Wintry Mix / Freezing Rain / Sleet (Tw ${twF != null ? Math.round(twF) + '°F' : '--'})`; mixBars[idx] = q; mixHrs++; }
+else if (sLiq > r || (twF != null && twF < 30.5)) { bg = 'background-color:#3b82f6;'; phase = 'Snow'; snowBars[idx] = q; snowHrs++; }
+else { bg = 'background-color:#22c55e;'; phase = 'Rain'; rainBars[idx] = q; rainHrs++; }
+}
+return `<div class="flex-1 h-full border-r border-white/20 last:border-r-0" style="${bg}" title="${labels[idx]}: ${phase}"></div>`;
+}).join('');
+if (rainHrs + mixHrs + snowHrs === 0) ptypeNote.textContent = 'No measurable precipitation expected across active models in the next 84 hours.';
+else ptypeNote.innerHTML = `Next 84h active model blend: <span class="font-semibold" style="color:#16a34a;">${rainHrs}h rain</span> · <span class="font-semibold" style="color:#db2777;">${mixHrs}h wintry mix</span> · <span class="font-semibold" style="color:#2563eb;">${snowHrs}h snow</span>.`;
+const font = { family: 'Inter', size: 11 };
+const legend = { labels: { color: '#334155', font, usePointStyle: true, boxWidth: 8 } };
+const tip = { backgroundColor: '#ffffff', titleColor: '#0f172a', bodyColor: '#1e293b', borderColor: '#cbd5e1', borderWidth: 1 };
+const xAxis = { grid: { color: GRID_COLOR }, ticks: { color: TICK_COLOR, maxTicksLimit: 14, font: { family: 'Inter', size: 10 } } };
+const mono = sz => ({ color: TICK_COLOR, font: { family: 'JetBrains Mono', size: sz } });
+if (STATE.charts.hourly) STATE.charts.hourly.destroy();
+const tempDatasets = [{ label: 'Active blend (°F)', data: tempBlend, borderColor: '#0f172a', backgroundColor: '#0f172a', borderWidth: 2.6, pointRadius: 0, tension: 0.25, spanGaps: false, order: 1 }];
+if (STATE.visibleModels.ecmwf) tempDatasets.push({ label: 'ECMWF (°F)', data: series('temperature_2m', 'ecmwf_ifs025', formatTempF), borderColor: 'rgba(2,132,199,0.75)', borderWidth: 1.5, pointRadius: 0, tension: 0.25, order: 2 });
+if (STATE.visibleModels.gfs) tempDatasets.push({ label: 'GFS (°F)', data: series('temperature_2m', 'gfs_seamless', formatTempF), borderColor: 'rgba(245,158,11,0.8)', borderWidth: 1.5, pointRadius: 0, tension: 0.25, order: 2 });
+if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) tempDatasets.push({ label: 'RRFS 3km (°F)', data: series('temperature_2m', 'ncep_rrfs_conus', formatTempF), borderColor: 'rgba(22,163,74,0.8)', borderWidth: 1.5, pointRadius: 0, tension: 0.25, order: 2 });
+tempDatasets.push({ label: 'Freezing (32°F)', data: labels.map(() => 32), borderColor: '#64748b', borderDash: [5, 4], borderWidth: 1, pointRadius: 0, order: 3 });
+STATE.charts.hourly = new Chart(document.getElementById('hourlyChart').getContext('2d'), { type: 'line', data: { labels, datasets: tempDatasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend, tooltip: { ...tip, callbacks: { label: c => c.parsed.y == null ? null : `${c.dataset.label}: ${Number(c.parsed.y).toFixed(1)}°F` } } }, scales: { x: xAxis, y: { grid: { color: GRID_COLOR }, ticks: { ...mono(11), callback: v => `${v}°` } } } } });
+if (STATE.charts.hourlyPrecip) STATE.charts.hourlyPrecip.destroy();
+let running = 0;
+const cum = qpfBlend.map(v => { if (v == null) return null; running += v; return Math.round(running * 100) / 100; });
+STATE.charts.hourlyPrecip = new Chart(document.getElementById('hourlyPrecipChart').getContext('2d'), { type: 'bar', data: { labels, datasets: [
+{ type: 'bar', label: 'Hourly Rain (in)', data: rainBars, backgroundColor: 'rgba(34,197,94,0.82)', borderColor: '#16a34a', borderWidth: 1, stack: 'qpfStack', yAxisID: 'yHr', order: 2 },
+{ type: 'bar', label: 'Hourly Wintry Mix (in)', data: mixBars, backgroundColor: 'rgba(236,72,153,0.85)', borderColor: '#db2777', borderWidth: 1, stack: 'qpfStack', yAxisID: 'yHr', order: 2 },
+{ type: 'bar', label: 'Hourly Snow SWE (in)', data: snowBars, backgroundColor: 'rgba(59,130,246,0.85)', borderColor: '#2563eb', borderWidth: 1, stack: 'qpfStack', yAxisID: 'yHr', order: 2 },
+{ type: 'line', label: 'Cumulative QPF (in)', data: cum, borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.08)', borderWidth: 2.4, pointRadius: 0, tension: 0.2, fill: false, yAxisID: 'yCum', order: 1 }] },
+options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend, title: { display: true, color: '#334155', font: { family: 'Inter', size: 11, weight: '600' }, text: 'Active model blend: hourly Rain (green), Wintry Mix (pink), Snow liquid-equivalent (blue), cumulative QPF (in)' }, tooltip: { ...tip, callbacks: { label: c => { if (c.parsed.y == null) return null; if (c.dataset.type === 'bar' && c.parsed.y === 0) return null; return `${c.dataset.label}: ${Number(c.parsed.y).toFixed(2)} in`; } } } }, scales: { x: { ...xAxis, stacked: true }, yCum: { position: 'left', beginAtZero: true, grid: { color: GRID_COLOR }, title: { display: true, text: 'Cumulative QPF (in)', color: '#334155', font: { size: 10 } }, ticks: mono(10) }, yHr: { position: 'right', stacked: true, beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Hourly QPF (in)', color: '#334155', font: { size: 10 } }, ticks: mono(10) } } } });
+if (STATE.showWindLayer) {
+const vg = gustBlend.filter(v => v != null), peak = vg.length ? Math.max(...vg) : null;
+document.getElementById('wind-summary-badge').textContent = peak != null ? `84h Peak Gust: ${Math.round(peak)} mph` : '';
+if (STATE.charts.hourlyWind) STATE.charts.hourlyWind.destroy();
+STATE.charts.hourlyWind = new Chart(document.getElementById('hourlyWindChart').getContext('2d'), { type: 'line', data: { labels, datasets: [
+{ label: 'Wind gusts (mph)', data: gustBlend, borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,0.12)', borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25, yAxisID: 'yWind' },
+{ label: 'Sustained wind (mph)', data: windBlend, borderColor: '#0f766e', borderDash: [4, 3], borderWidth: 1.6, pointRadius: 0, tension: 0.25, yAxisID: 'yWind' },
+{ label: 'Dew point (°F)', data: dewBlend, borderColor: '#6366f1', borderWidth: 1.8, pointRadius: 0, tension: 0.25, yAxisID: 'yDew' }] },
+options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend, tooltip: { ...tip, callbacks: { label: c => { if (c.parsed.y == null) return null; const u = c.dataset.yAxisID === 'yWind' ? 'mph' : '°F'; return `${c.dataset.label}: ${Number(c.parsed.y).toFixed(1)} ${u}`; } } } }, scales: { x: xAxis, yWind: { position: 'left', beginAtZero: true, grid: { color: GRID_COLOR }, title: { display: true, text: 'Wind (mph)', color: '#0f766e', font: { size: 10 } }, ticks: mono(10) }, yDew: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Dew Point (°F)', color: '#4338ca', font: { size: 10 } }, ticks: { ...mono(10), callback: v => `${v}°` } } } } });
+}
+}
+function buildDayTags(i, m) {
+const snow = Math.max(m.ecmwfSnow[i] || 0, m.gfsSnow[i] || 0, m.rrfsSnow[i] || 0);
+const rain = Math.max(m.ecmwfRain[i] || 0, m.gfsRain[i] || 0, m.rrfsRain[i] || 0);
+const highs = [m.ecmwfMax[i], m.gfsMax[i], m.rrfsMax[i]].filter(v => v != null);
+const lows = [m.ecmwfMin[i], m.gfsMin[i], m.rrfsMin[i]].filter(v => v != null);
+const hi = highs.length ? Math.max(...highs) : null, lo = lows.length ? Math.min(...lows) : null;
+const hasPrecip = rain > 0.02 || snow > 0.02;
+const straddle = hi != null && lo != null && hi >= 33 && lo <= 32;
+const iceRisk = hasPrecip && hi != null && hi <= 33 && rain > 0.02;
+const pill = (label, cls) => `<span class="ml-1.5 text-[10px] uppercase px-1.5 py-0.5 rounded font-semibold border ${cls}">${label}</span>`;
+const tags = [];
+if (snow >= 8) tags.push(pill('Major Storm', 'bg-indigo-600 text-white border-indigo-700'));
+else if (snow >= 6) tags.push(pill('Big Snow', 'bg-blue-600 text-white border-blue-700'));
+else if (snow >= 3) tags.push(pill('Heavy Snow', 'bg-blue-600 text-white border-blue-700'));
+else if (snow >= 1) tags.push(pill('Snow', 'bg-blue-100 text-blue-800 border-blue-200'));
+else if (snow > 0.02) tags.push(pill('Flurries', 'bg-sky-100 text-sky-800 border-sky-200'));
+if (iceRisk) tags.push(pill('Ice Risk', 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200'));
+else if (hasPrecip && straddle) tags.push(pill('Wintry Mix', 'bg-pink-100 text-pink-800 border-pink-200'));
+if (rain >= 2) tags.push(pill('Soaker', 'bg-emerald-600 text-white border-emerald-700'));
+else if (rain >= 1) tags.push(pill('Heavy Rain', 'bg-emerald-600 text-white border-emerald-700'));
+else if (rain >= 0.5) tags.push(pill('Rain', 'bg-emerald-100 text-emerald-800 border-emerald-200'));
+else if (rain >= 0.1) tags.push(pill('Showers', 'bg-teal-100 text-teal-800 border-teal-200'));
+else if (rain > 0.02) tags.push(pill('Drizzle', 'bg-cyan-100 text-cyan-800 border-cyan-200'));
+if (lo != null && lo <= 10) tags.push(pill('Deep Cold', 'bg-violet-100 text-violet-800 border-violet-200'));
+else if (hi != null && hi <= 20) tags.push(pill('Very Cold', 'bg-indigo-100 text-indigo-800 border-indigo-200'));
+else if (hi != null && hi <= 32) tags.push(pill('Below Freezing', 'bg-sky-100 text-sky-800 border-sky-200'));
+if (hi != null && hi >= 90) tags.push(pill('Hot', 'bg-orange-600 text-white border-orange-700'));
+else if (hi != null && hi >= 85) tags.push(pill('Warm', 'bg-amber-100 text-amber-800 border-amber-200'));
+return { html: tags.slice(0, 4).join(''), snow, rain, iceRisk };
+}
+function renderTable(dates, labels, m) {
+const tbody = document.getElementById('comparison-table-body');
+tbody.innerHTML = dates.map((dateStr, i) => {
+const eMax = m.ecmwfMax[i] == null ? '—' : Math.round(m.ecmwfMax[i]);
+const eMin = m.ecmwfMin[i] == null ? '—' : Math.round(m.ecmwfMin[i]);
+const gMax = m.gfsMax[i] == null ? '—' : Math.round(m.gfsMax[i]);
+const gMin = m.gfsMin[i] == null ? '—' : Math.round(m.gfsMin[i]);
+const rrfsTemp = (m.rrfsMax[i] !== null && m.rrfsMin[i] !== null) ? `<span class="text-emerald-700 font-semibold">${Math.round(m.rrfsMax[i])}°F/${Math.round(m.rrfsMin[i])}°F</span>` : `<span class="text-slate-400">—</span>`;
+const eR = (m.ecmwfRain[i] || 0).toFixed(2), gR = (m.gfsRain[i] || 0).toFixed(2), rR = m.rrfsRain[i] !== null ? (m.rrfsRain[i] || 0).toFixed(2) : '—';
+const eS = (m.ecmwfSnow[i] || 0).toFixed(1), gS = (m.gfsSnow[i] || 0).toFixed(1), rS = m.rrfsSnow[i] !== null ? (m.rrfsSnow[i] || 0).toFixed(1) : '—';
+const t = buildDayTags(i, m);
+let rowBase, rowHover, sticky;
+if (t.snow >= 3) { rowBase = 'bg-blue-100/60'; rowHover = 'hover:bg-blue-100'; sticky = 'bg-blue-100'; }
+else if (t.snow >= 1) { rowBase = 'bg-blue-50'; rowHover = 'hover:bg-blue-100'; sticky = 'bg-blue-50'; }
+else if (t.rain >= 1) { rowBase = 'bg-emerald-100/60'; rowHover = 'hover:bg-emerald-100'; sticky = 'bg-emerald-100'; }
+else if (t.rain >= 0.5) { rowBase = 'bg-emerald-50'; rowHover = 'hover:bg-emerald-100'; sticky = 'bg-emerald-50'; }
+else if (t.iceRisk) { rowBase = 'bg-pink-50'; rowHover = 'hover:bg-pink-100'; sticky = 'bg-pink-50'; }
+else { rowBase = i % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'; rowHover = i % 2 === 0 ? 'hover:bg-slate-50' : 'hover:bg-slate-100'; sticky = i % 2 === 0 ? 'bg-white' : 'bg-slate-50'; }
+return `
+<tr class="${rowBase} ${rowHover} transition-colors">
+<td class="py-2.5 px-4 font-sans font-medium text-slate-900 whitespace-nowrap sticky left-0 ${sticky} z-10"><div class="flex items-center flex-wrap gap-1">${labels[i]}${t.html}</div></td>
+<td class="py-2.5 px-4 whitespace-nowrap font-semibold text-slate-900">${eMax === '—' && eMin === '—' ? '—' : `${eMax}°F / ${eMin}°F`}</td>
+<td class="py-2.5 px-4 whitespace-nowrap font-semibold text-slate-900">${gMax === '—' && gMin === '—' ? '—' : `${gMax}°F / ${gMin}°F`}</td>
+<td class="py-2.5 px-4 whitespace-nowrap">${rrfsTemp}</td>
+<td class="py-2.5 px-4 whitespace-nowrap text-emerald-800">${eR} / ${gR} / ${rR} in</td>
+<td class="py-2.5 px-4 whitespace-nowrap text-blue-800">${eS} / ${gS} / ${rS} in</td></tr>`;
+}).join('');
+}
+let _rsT; window.addEventListener('resize', () => { clearTimeout(_rsT); _rsT = setTimeout(() => { if (STATE.rawData) renderEnsembleMeteogram(true); }, 150); });
+window.addEventListener('DOMContentLoaded', () => { loadUrlState(); applyInitialControlUI(); fetchWeatherData(false); });
 </script>
 </body>
 </html>
