@@ -42,7 +42,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 </span>
 </div>
 <p class="text-xs text-slate-600 mt-0.5">ECMWF EPS (51-Mem) · GEFS (31-Mem) · Deterministic IFS / GFS / RRFS 3km (84h cycles) — Imperial (°F, in, mph)</p>
-<div id="model-runs" class="flex items-center gap-x-3 mt-1.5 text-[10px] font-mono text-slate-600 whitespace-nowrap overflow-x-auto pb-0.5"><span class="text-slate-400">Loading model runs…</span></div>
+<div id="model-runs" class="flex items-center gap-x-2.5 mt-1.5 text-[10px] font-mono text-slate-600 whitespace-nowrap overflow-x-auto pb-0.5"><span class="text-slate-400">Loading model runs…</span></div>
 <p class="text-[10px] text-slate-500 mt-1">RRFS uses only the 00/06/12/18Z 84-hour cycles; 18-hour hourly updates are skipped. State syncs to URL.</p>
 </div>
 </div>
@@ -186,10 +186,10 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 </div>
 <p id="kpi-snow-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Modeled snow accumulation (in)</p>
 </div>
-<div class="md:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm p-5">
-<div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100"><div><div class="text-base font-bold text-slate-900">Run-to-Run Shift</div><div class="text-xs text-slate-500">How the newest ECMWF and GFS runs changed vs. the previous run</div></div><span id="kpi-shift-cycle" class="text-xs font-mono px-2 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200">Baseline Saved</span></div>
-<div id="kpi-shift-body" class="mt-4"><p class="text-sm text-slate-500">Loading model runs…</p></div>
-<p id="kpi-shift-note" class="mt-4 text-[11px] text-slate-500 border-t border-slate-100 pt-2"></p>
+<div class="md:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100"><span class="text-sm font-bold text-slate-900">Run-to-Run Shift <span class="font-normal text-xs text-slate-500">· newest vs. previous run, next 10 days</span></span><span id="kpi-shift-cycle" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Baseline Saved</span></div>
+<div id="kpi-shift-body" class="mt-3"><p class="text-sm text-slate-500">Loading model runs…</p></div>
+<p id="kpi-shift-note" class="mt-2 text-[11px] text-slate-500"></p>
 </div>
 </section>
 
@@ -197,7 +197,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
 <div>
 <div class="flex flex-wrap items-center gap-2"><h2 class="text-base sm:text-lg font-bold text-slate-900">84-Hour Hourly Trace — Temp, P-Type, QPF &amp; Wind</h2><span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">84-hour forecast window</span></div>
-<p class="text-xs text-slate-600 mt-0.5">Top: active deterministic models + blended temperature (°F) &amp; 32°F freezing threshold. Middle: hourly precipitation phase (<span class="font-semibold text-green-600">Rain</span>, <span class="font-semibold text-pink-600">Mix</span>, <span class="font-semibold text-blue-600">Snow</span>) &amp; cumulative QPF (in).</p>
+<p class="text-xs text-slate-600 mt-0.5">Blend of the active models for the next 84 hours. Dashed line = 32°F.</p>
 </div>
 <div class="flex flex-wrap items-center gap-2">
 <button id="btn-toggle-wind" type="button" onclick="toggleWindLayer()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors"><span class="w-2 h-2 rounded-full bg-teal-600"></span><span>Wind &amp; Dew Point: OFF</span></button>
@@ -205,6 +205,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 </div>
 </div>
 <div id="hourly-chart-wrapper" class="space-y-4">
+<div id="hourly-tiles" class="grid grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
 <div>
 <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">84h Precipitation Type &amp; Marginal Temp Diagnostics</span>
@@ -216,28 +217,16 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 </div>
 </div>
 <div id="ptype-timeline-bar" class="h-4 w-full rounded overflow-hidden flex border border-slate-200 bg-slate-100" title="Hourly precipitation phase across next 84 hours"></div>
+<div id="ptype-days" class="relative h-4 text-[10px] font-semibold text-slate-500 mt-0.5"></div>
 <p id="ptype-summary-note" class="text-[11px] text-slate-600 mt-1"></p>
 </div>
-<div class="relative w-full h-56"><canvas id="hourlyChart"></canvas></div>
-<div class="relative w-full h-60"><canvas id="hourlyPrecipChart"></canvas></div>
+<div><div class="text-xs font-bold text-slate-700 mb-1">Temperature (°F) <span class="font-normal text-slate-500">· black = blend, colors = models</span></div><div class="relative w-full h-48"><canvas id="hourlyChart"></canvas></div></div>
+<div><div class="text-xs font-bold text-slate-700 mb-1">Precipitation (in) <span class="font-normal text-slate-500">· bars = per hour, line = running total</span></div><div class="relative w-full h-48"><canvas id="hourlyPrecipChart"></canvas></div></div>
 <div id="wind-dew-wrapper" class="hidden pt-2 border-t border-slate-200">
 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5"><span class="text-xs font-bold text-slate-800">Blended Wind Speed, Gusts (mph) &amp; Dew Point (°F)</span><span id="wind-summary-badge" class="text-[11px] font-mono text-slate-600"></span></div>
-<div class="relative w-full h-52"><canvas id="hourlyWindChart"></canvas></div>
+<div class="relative w-full h-44"><canvas id="hourlyWindChart"></canvas></div>
 </div>
 </div>
-</section>
-
-<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-<div class="mb-4"><h2 id="chart2-title" class="text-base sm:text-lg font-bold text-slate-900">15-Day Rain &amp; Snow Forecast by Model (in)</h2><p id="chart2-sub" class="text-xs text-slate-600 mt-0.5">One row per day. The big number is the average of the active models; each thin bar is one model, so bars that line up mean the models agree.</p></div>
-<div id="precip-tiles" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4"></div>
-<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 mb-3">
-<span class="inline-flex items-center gap-1"><span class="w-4 h-1.5 rounded-full bg-sky-600"></span>ECMWF</span>
-<span class="inline-flex items-center gap-1"><span class="w-4 h-1.5 rounded-full bg-amber-500"></span>GFS</span>
-<span class="inline-flex items-center gap-1"><span class="w-4 h-1.5 rounded-full bg-emerald-600"></span>RRFS 3km (first ~3.5 days only)</span>
-<span class="inline-flex items-center gap-3 sm:ml-auto"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Agree</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Vary</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Disagree</span></span>
-</div>
-<div id="precip-head" class="hidden md:grid grid-cols-[150px_1fr_1fr] gap-x-8 pl-4 pr-3 pb-1 text-xs font-semibold text-slate-500"></div>
-<div id="precip-days" class="space-y-1.5"></div>
 </section>
 
 <section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
@@ -274,7 +263,7 @@ apex: { name: 'Apex, NC', lat: 35.7327, lon: -78.8503, tz: 'America/New_York', s
 const STATE = {
 lat: 42.4168, lon: -71.6828, tz: 'America/New_York', locationKey: 'clinton', locationName: 'Clinton, MA',
 snowUnit: 'cm', snowUnits: { ecmwf: 'cm', gfs: 'cm', rrfs: 'cm' },
-activeFetch: false, horizon: 15, hourlyCollapsed: false, showWindLayer: false,
+activeFetch: false, horizon: 15, hourlyCollapsed: false, showWindLayer: true,
 visibleModels: { ecmwf: true, gfs: true, rrfs: true },
 ensembleModel: 'blended', ensembleTempMode: 'high', showDetOverlay: true,
 hoverDayIdx: null, meteogramGeometry: null, rrfsAvailable: false, rrfs84hUsed: false,
@@ -332,7 +321,7 @@ function syncUrlState() {
 try {
 const p = new URLSearchParams();
 p.set('loc', STATE.locationKey); p.set('h', String(STATE.horizon)); p.set('ens', STATE.ensembleModel); p.set('emode', STATE.ensembleTempMode);
-if (!STATE.showDetOverlay) p.set('det', '0'); if (STATE.showWindLayer) p.set('wind', '1');
+if (!STATE.showDetOverlay) p.set('det', '0'); if (!STATE.showWindLayer) p.set('wind', '0');
 p.set('m', Object.entries(STATE.visibleModels).filter(([, v]) => v).map(([k]) => k).join(','));
 window.history.replaceState(null, '', `${window.location.pathname}?${p.toString()}`);
 } catch (e) {}
@@ -346,7 +335,7 @@ const h = Number(p.get('h')); if (h === 10 || h === 15) STATE.horizon = h;
 const ens = p.get('ens'); if (ens === 'ecmwf_eps' || ens === 'gefs' || ens === 'blended') STATE.ensembleModel = ens;
 const em = p.get('emode'); if (em === 'high' || em === 'low' || em === 'both') STATE.ensembleTempMode = em;
 if (p.get('det') === '0') STATE.showDetOverlay = false;
-if (p.get('wind') === '1') STATE.showWindLayer = true;
+if (p.get('wind') === '0') STATE.showWindLayer = false;
 const m = p.get('m');
 if (m) { const list = m.split(',').filter(k => ['ecmwf', 'gfs', 'rrfs'].includes(k)); if (list.length) STATE.visibleModels = { ecmwf: list.includes('ecmwf'), gfs: list.includes('gfs'), rrfs: list.includes('rrfs') }; }
 } catch (e) {}
@@ -532,34 +521,31 @@ const cur = c.current, prev = c.hasDelta ? c.previous : null;
 const fz = ts => ts ? `${String(new Date(ts * 1000).getUTCHours()).padStart(2, '0')}Z` : '—';
 const MODELS = [{ n: 'ECMWF', dot: 'bg-sky-600', i: 'ecmwfInit', p: 'ecmwf' }, { n: 'GFS', dot: 'bg-amber-500', i: 'gfsInit', p: 'gfs' }];
 const METRICS = [
-{ t: 'Average high', sub: 'next 10 days', u: '°F', dec: 1, th: 0.3, vth: 0.8, f: m => `${m.p}AvgHi`, up: ['warmer', 'text-rose-700 bg-rose-50 border-rose-200'], dn: ['colder', 'text-sky-700 bg-sky-50 border-sky-200'] },
-{ t: 'Snow total', sub: 'next 10 days', u: ' in', dec: 1, th: 0.1, vth: 0.3, f: m => `${m.p}Snow10d`, up: ['more snow', 'text-blue-700 bg-blue-50 border-blue-200'], dn: ['less snow', 'text-slate-700 bg-slate-100 border-slate-200'] },
-{ t: 'Rain total', sub: 'next 10 days', u: ' in', dec: 2, th: 0.03, vth: 0.1, f: m => `${m.p}Rain10d`, up: ['wetter', 'text-emerald-700 bg-emerald-50 border-emerald-200'], dn: ['drier', 'text-amber-700 bg-amber-50 border-amber-200'] }
+{ t: 'Avg high', u: '°F', dec: 1, th: 0.3, vth: 0.8, f: m => `${m.p}AvgHi`, up: ['warmer', 'text-rose-700 bg-rose-50 border-rose-200'], dn: ['colder', 'text-sky-700 bg-sky-50 border-sky-200'] },
+{ t: 'Snow', u: ' in', dec: 1, th: 0.1, vth: 0.3, f: m => `${m.p}Snow10d`, up: ['more', 'text-blue-700 bg-blue-50 border-blue-200'], dn: ['less', 'text-slate-700 bg-slate-100 border-slate-200'] },
+{ t: 'Rain', u: ' in', dec: 2, th: 0.03, vth: 0.1, f: m => `${m.p}Rain10d`, up: ['wetter', 'text-emerald-700 bg-emerald-50 border-emerald-200'], dn: ['drier', 'text-amber-700 bg-amber-50 border-amber-200'] }
 ];
 const changed = m => !!prev && !!prev[m.i] && !!cur[m.i] && prev[m.i] !== cur[m.i];
 const dOf = (mt, m) => (changed(m) && cur[mt.f(m)] != null && prev[mt.f(m)] != null) ? cur[mt.f(m)] - prev[mt.f(m)] : null;
 const sgn = (d, th) => d == null ? null : Math.abs(d) < th ? 0 : Math.sign(d);
 const val = (v, mt) => v == null ? '—' : `${v.toFixed(mt.dec)}${mt.u}`;
-const pill = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-semibold text-xs';
-const chg = (d, mt, m) => { if (!prev) return '<span class="text-xs text-slate-400">Waiting for next run</span>'; if (!changed(m)) return '<span class="text-xs text-slate-400">Same run · no update yet</span>'; if (d == null) return '—'; const s = sgn(d, mt.th); if (!s) return `<span class="${pill} text-slate-600 bg-slate-50 border-slate-200">≈ No change</span>`; const [w, cl] = s > 0 ? mt.up : mt.dn; return `<span class="${pill} ${cl}">${s > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(mt.dec)}${mt.u} ${w}</span>`; };
-const GR = 'grid grid-cols-[64px_1fr_1fr_1.7fr] sm:grid-cols-[84px_1fr_1fr_1.7fr] items-center gap-2 px-3';
-const blocks = METRICS.map(mt => { const ds = MODELS.map(m => dOf(mt, m));
-const tag = ds.every(d => d != null) ? (sgn(ds[0], mt.th) === sgn(ds[1], mt.th) ? '<span class="text-[11px] font-semibold text-emerald-700">✓ Both models agree</span>' : '<span class="text-[11px] font-semibold text-amber-700">Models disagree</span>') : '';
-const rows = MODELS.map((m, k) => `<div class="${GR} py-2 text-sm"><span class="flex items-center gap-1.5 font-medium text-slate-800"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.n}</span><span class="font-mono text-slate-500">${prev ? val(prev[mt.f(m)], mt) : '—'}</span><span class="font-mono font-bold text-slate-900">${val(cur[mt.f(m)], mt)}</span><span>${chg(ds[k], mt, m)}</span></div>`).join('');
-return `<div class="rounded-xl border border-slate-200 overflow-hidden"><div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 border-b border-slate-200"><span class="text-sm font-bold text-slate-900">${mt.t} <span class="font-normal text-xs text-slate-500">· ${mt.sub}</span></span>${tag}</div><div class="${GR} pt-1.5 text-[11px] text-slate-500"><span>Model</span><span>Before</span><span>Now</span><span>Change</span></div><div class="divide-y divide-slate-100">${rows}</div></div>`; }).join('');
+const pill = 'inline-flex items-center px-1.5 py-0.5 rounded-full border font-semibold text-[11px]';
+const cell = (d, mt, m) => { const now = val(cur[mt.f(m)], mt); if (!prev) return `<span class="font-mono font-semibold text-slate-900">${now}</span>`; if (!changed(m)) return `<span class="font-mono font-semibold text-slate-900">${now}</span> <span class="text-[11px] text-slate-400">same run</span>`; const s = sgn(d, mt.th), b = prev[mt.f(m)] != null ? prev[mt.f(m)].toFixed(mt.dec) : '—';
+const ch = d == null ? '' : !s ? `<span class="${pill} text-slate-600 bg-slate-50 border-slate-200">no change</span>` : `<span class="${pill} ${(s > 0 ? mt.up : mt.dn)[1]}">${s > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(mt.dec)} ${(s > 0 ? mt.up : mt.dn)[0]}</span>`;
+return `<span class="font-mono text-xs text-slate-500">${b}→<b class="text-slate-900 text-sm">${now}</b></span> ${ch}`; };
+const GR = 'grid grid-cols-[62px_1fr_1fr] sm:grid-cols-[80px_1fr_1fr_64px] items-center gap-x-3 px-3';
+const rows = METRICS.map(mt => { const ds = MODELS.map(m => dOf(mt, m)), both = ds.every(d => d != null), agree = both && sgn(ds[0], mt.th) === sgn(ds[1], mt.th);
+return `<div class="${GR} py-1.5 text-sm"><span class="font-medium text-slate-700">${mt.t}</span>${MODELS.map((m, k) => `<span class="flex flex-wrap items-center gap-x-1.5">${cell(ds[k], mt, m)}</span>`).join('')}<span class="hidden sm:block text-[11px] font-semibold text-right ${agree ? 'text-emerald-700' : 'text-amber-700'}">${both ? (agree ? '✓ agree' : 'split') : ''}</span></div>`; }).join('');
 const avgD = mt => { const v = MODELS.map(m => dOf(mt, m)).filter(d => d != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 const [aT, aS, aR] = METRICS.map(avgD), words = [];
 if (aT != null && Math.abs(aT) >= METRICS[0].vth) words.push(aT > 0 ? 'warmer' : 'colder');
 if (aS != null && Math.abs(aS) >= METRICS[1].vth) words.push(aS > 0 ? 'snowier' : 'less snow');
 if (aR != null && Math.abs(aR) >= METRICS[2].vth) words.push(aR > 0 ? 'wetter' : 'drier');
 const sg = (v, dec, u) => v == null ? '—' : `${v > 0.0005 ? '+' : v < -0.0005 ? '−' : ''}${Math.abs(v).toFixed(dec)}${u}`;
-let ban;
-if (!prev) ban = ['bg-slate-50 border-slate-200 text-slate-800', 'Baseline saved', 'These are the latest runs. When ECMWF or GFS publishes a newer run, reload and this card will show exactly what changed.'];
-else if (!words.length) ban = ['bg-slate-50 border-slate-200 text-slate-800', 'Little change', `Newest runs are holding steady · high ${sg(aT, 1, '°F')} · snow ${sg(aS, 1, ' in')} · rain ${sg(aR, 2, ' in')}`];
-else ban = ['bg-sky-50 border-sky-200 text-sky-900', words.join(', ').replace(/^./, ch => ch.toUpperCase()) + ' than the last run', `Average change · high ${sg(aT, 1, '°F')} · snow ${sg(aS, 1, ' in')} · rain ${sg(aR, 2, ' in')}`];
-body.innerHTML = `<div class="rounded-xl border px-4 py-3 ${ban[0]}"><div class="text-lg font-bold leading-tight">${ban[1]}</div><div class="text-sm mt-0.5 opacity-90">${ban[2]}</div></div><div class="mt-3 space-y-3">${blocks}</div>`;
+const head = !prev ? ['Baseline saved', 'reload after the next model run to see changes'] : !words.length ? ['Little change', `high ${sg(aT, 1, '°F')} · snow ${sg(aS, 1, ' in')} · rain ${sg(aR, 2, ' in')}`] : [words.join(', ').replace(/^./, ch => ch.toUpperCase()) + ' than last run', `avg change: high ${sg(aT, 1, '°F')} · snow ${sg(aS, 1, ' in')} · rain ${sg(aR, 2, ' in')}`];
+body.innerHTML = `<div class="flex flex-wrap items-baseline gap-x-2 mb-2"><span class="text-base font-bold text-slate-900">${head[0]}</span><span class="text-xs text-slate-500">${head[1]}</span></div><div class="rounded-lg border border-slate-200 divide-y divide-slate-100"><div class="${GR} py-1 text-[11px] font-semibold bg-slate-50 rounded-t-lg"><span></span>${MODELS.map(m => `<span class="flex items-center gap-1.5 text-slate-700"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.n}</span>`).join('')}<span class="hidden sm:block"></span></div>${rows}</div>`;
 cyc.textContent = MODELS.map(m => changed(m) ? `${m.n} ${fz(prev[m.i])}→${fz(cur[m.i])}` : `${m.n} ${fz(cur[m.i])}`).join(' · ');
-note.textContent = prev ? 'Compared with the previous model run saved in this browser. A model marked "same run" has not published a new cycle yet.' : '10-day baseline saved in this browser for the next comparison.';
+note.textContent = prev ? 'Format: before→now. "Same run" = that model has no newer cycle yet. Saved in this browser.' : '';
 if (words.length) { chip.textContent = `Newer runs: ${words.join(', ')}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
 }
 async function fetchWeatherData(isManualRefresh = false) {
@@ -648,13 +634,14 @@ const meta = {};
 results.forEach(({ m, j }) => { if (j) meta[m.label] = { init: j.last_run_initialisation_time, avail: j.last_run_availability_time || j.last_run_modification_time }; });
 STATE.modelRunsMeta = meta;
 const fmt = ts => { const d = new Date(ts * 1000); const same = d.toLocaleDateString('en-US', { timeZone: STATE.tz }) === new Date().toLocaleDateString('en-US', { timeZone: STATE.tz }); return d.toLocaleString('en-US', same ? { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' } : { timeZone: STATE.tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+const fmtC = ts => { const d = new Date(ts * 1000), same = d.toLocaleDateString('en-US', { timeZone: STATE.tz }) === new Date().toLocaleDateString('en-US', { timeZone: STATE.tz }); const t = d.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' }).replace(' AM', 'a').replace(' PM', 'p'); return same ? t : `${d.toLocaleDateString('en-US', { timeZone: STATE.tz, month: 'numeric', day: 'numeric' })} ${t}`; };
 const stamp = r => r.j ? (r.j.last_run_availability_time || r.j.last_run_modification_time || r.j.last_run_initialisation_time) : -1;
 results.sort((x, y) => stamp(y) - stamp(x));
-box.innerHTML = '<span class="text-slate-400 uppercase tracking-wider font-sans font-semibold">Latest runs</span>' + results.map(({ m, j }) => {
+box.innerHTML = '<span class="text-slate-400 font-sans font-semibold">Runs</span>' + results.map(({ m, j }) => {
 if (!j) return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.label} —</span>`;
 const z = String(new Date(j.last_run_initialisation_time * 1000).getUTCHours()).padStart(2, '0');
 const avail = j.last_run_availability_time || j.last_run_modification_time;
-return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span><b class="text-slate-800">${m.label}</b> ${z}Z · ${avail ? fmt(avail) : '—'}</span>`;
+return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span><b class="text-slate-800">${m.label}</b> ${z}Z <span class="text-slate-400">${avail ? fmtC(avail) : '—'}</span></span>`;
 }).join('');
 return meta;
 }
@@ -976,12 +963,10 @@ const gfsSnow = (d.snowfall_sum_gfs_seamless || []).slice(0, count).map(v => for
 const clean = STATE.rawData._cleanRrfs;
 const rrfsMax = clean.max.slice(0, count).map(formatTempF), rrfsMin = clean.min.slice(0, count).map(formatTempF);
 const rrfsRain = clean.rain.slice(0, count).map(formatRainIn), rrfsSnow = clean.snow.slice(0, count).map(v => formatSnowIn(v, STATE.snowUnits.rrfs));
-updateChart2Title();
 document.getElementById('table-horizon-tag').textContent = `Showing ${count} Days`;
 initMeteogramInteractions(); renderEnsembleMeteogram(true);
 updateKpis({ count, ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow });
 renderHourlyChart();
-renderPrecipOutlook(dates, { ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow });
 renderHero(); renderRunShiftCard();
 renderTable(dates, labels, { ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow });
 }
@@ -1002,43 +987,6 @@ document.getElementById('kpi-snow-rrfs').textContent = vS.length ? `${vS.reduce(
 document.getElementById('kpi-snow-note').textContent = (sE === 0 && sG === 0) ? 'No snowfall modeled in selected window' : `ECMWF vs GFS snow diff: ${Math.abs(sE - sG).toFixed(1)} in`;
 }
 const GRID_COLOR = 'rgba(15,23,42,0.08)', TICK_COLOR = '#475569';
-function renderPrecipOutlook(dates, m) {
-const MODELS = [{ k: 'ecmwf', n: 'ECMWF', bar: 'bg-sky-600' }, { k: 'gfs', n: 'GFS', bar: 'bg-amber-500' }, { k: 'rrfs', n: 'RRFS 3km', bar: 'bg-emerald-600' }];
-const active = MODELS.filter(x => STATE.visibleModels[x.k] && (x.k !== 'rrfs' || STATE.rrfsAvailable));
-const T = { rain: { dec: 2, wet: 0.05, min: 0.5, ag: [0.08, 0.2] }, snow: { dec: 1, wet: 0.1, min: 2, ag: [0.5, 1] } };
-const ok = v => v != null && Number.isFinite(v), src = (x, t) => m[x.k + (t === 'rain' ? 'Rain' : 'Snow')];
-const stat = (i, t) => { const rows = active.map(x => ({ x, v: src(x, t)[i] })).filter(r => ok(r.v)); if (!rows.length) return { rows, avg: 0, lo: 0, hi: 0, st: 'none' };
-const vs = rows.map(r => r.v), avg = vs.reduce((a, b) => a + b, 0) / vs.length, lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo, [a1, a2] = T[t].ag;
-const st = hi < T[t].wet ? 'dry' : rows.length < 2 ? 'single' : sp <= Math.max(a1, 0.35 * avg) ? 'agree' : sp <= Math.max(a2, 0.7 * avg) ? 'mixed' : 'differ';
-return { rows, avg, lo, hi, st }; };
-const D = dates.map((d, i) => ({ d, i, rain: stat(i, 'rain'), snow: stat(i, 'snow') }));
-const mx = t => Math.max(T[t].min, ...D.flatMap(x => x[t].rows.map(r => r.v)));
-const mR = mx('rain'), mS = mx('snow');
-const tset = active.filter(x => x.k !== 'rrfs').length ? active.filter(x => x.k !== 'rrfs') : active;
-const tot = t => { const per = tset.map(x => { let sum = 0, n = 0; D.forEach(day => { const v = src(x, t)[day.i]; if (ok(v)) { sum += v; n++; } }); return { sum, n }; }).filter(q => q.n); if (!per.length) return null; const ss = per.map(q => q.sum); return { avg: ss.reduce((a, b) => a + b, 0) / ss.length, lo: Math.min(...ss), hi: Math.max(...ss), days: Math.max(...per.map(q => q.n)) }; };
-const wetN = t => D.filter(x => x[t].avg >= T[t].wet).length;
-const peak = t => D.reduce((b, x) => x[t].avg > (b ? b[t].avg : 0) ? x : b, null);
-const agW = { agree: 'models agree', mixed: 'models vary a bit', differ: 'models disagree', single: 'one model' };
-const tile = (label, val, sub, cl) => `<div class="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3"><div class="text-xs font-semibold text-slate-600">${label}</div><div class="text-xl font-bold ${cl} leading-tight mt-0.5">${val}</div><div class="text-[11px] text-slate-500 mt-0.5">${sub}</div></div>`;
-const totTile = (t, label, cl) => { const r = tot(t), d = T[t].dec; if (!r) return tile(label, '—', 'No model data', 'text-slate-400'); const n = wetN(t); return tile(label, `${r.avg.toFixed(d)} in`, `${n} ${t === 'rain' ? 'wet' : 'snow'} day${n === 1 ? '' : 's'}${r.hi - r.lo >= Math.pow(10, -d) ? ` · models ${r.lo.toFixed(d)}–${r.hi.toFixed(d)} in` : ''}${r.days < D.length ? ` · first ${r.days} days only` : ''}`, cl); };
-const peakTile = (t, label, cl) => { const p = peak(t); if (!p || p[t].avg < T[t].wet) return tile(label, 'None', `No day reaches ${T[t].wet} in`, 'text-slate-400'); return tile(label, formatDayLabel(p.d), `${p[t].avg.toFixed(T[t].dec)} in · ${agW[p[t].st]}`, cl); };
-document.getElementById('precip-tiles').innerHTML = totTile('rain', 'Total rain', 'text-emerald-700') + totTile('snow', 'Total snow', 'text-blue-700') + peakTile('rain', 'Wettest day', 'text-emerald-700') + peakTile('snow', 'Snowiest day', 'text-blue-700');
-document.getElementById('precip-head').innerHTML = `<div>Day</div><div><span class="text-emerald-700">Rain</span> · full bar = ${mR.toFixed(2)} in</div><div><span class="text-blue-700">Snow</span> · full bar = ${mS.toFixed(1)} in</div>`;
-const label = (r, s) => { const sw = s >= T.snow.wet, rw = r >= T.rain.wet;
-if (sw && rw) return ['Rain & snow', 'bg-pink-100 text-pink-800 border-pink-200', 'border-l-pink-400'];
-if (sw) return [s >= 6 ? 'Major snow' : s >= 3 ? 'Heavy snow' : s >= 1 ? 'Snow' : 'Light snow', 'bg-blue-100 text-blue-800 border-blue-200', 'border-l-blue-500'];
-if (rw) return [r >= 1 ? 'Heavy rain' : r >= 0.5 ? 'Rain' : r >= 0.15 ? 'Showers' : 'Light rain', 'bg-emerald-100 text-emerald-800 border-emerald-200', 'border-l-emerald-500'];
-return ['Dry', 'bg-slate-100 text-slate-500 border-slate-200', 'border-l-transparent']; };
-const dotC = { agree: 'bg-emerald-500', mixed: 'bg-amber-500', differ: 'bg-rose-500', single: 'bg-slate-400' };
-const cell = (s, t, mxv) => { const d = T[t].dec, name = t === 'rain' ? 'Rain' : 'Snow', tag = `<span class="md:hidden text-[11px] font-semibold w-9 ${t === 'rain' ? 'text-emerald-700' : 'text-blue-700'}">${name}</span>`;
-if (s.st === 'dry' || s.st === 'none') return `<div class="flex items-center gap-3 text-slate-300">${tag}<span class="font-mono text-sm">—</span></div>`;
-const bars = s.rows.map(r => `<div class="h-1.5 rounded-full bg-slate-100" title="${r.x.n}: ${r.v.toFixed(d)} in"><div class="h-1.5 rounded-full ${r.x.bar}" style="width:${Math.min(100, r.v / mxv * 100).toFixed(1)}%"></div></div>`).join('');
-const cap = s.st === 'agree' ? 'Models agree' : s.st === 'single' ? `${s.rows[0].x.n} only` : `${s.st === 'differ' ? 'Disagree ' : ''}${s.lo.toFixed(d)}–${s.hi.toFixed(d)} in`;
-return `<div class="flex items-center gap-3">${tag}<div class="flex-1 min-w-[60px] space-y-[3px]">${bars}</div><div class="w-[120px] text-right"><div class="font-mono font-bold text-sm text-slate-900">${s.avg.toFixed(d)} in</div><div class="text-[10px] text-slate-500 inline-flex items-center gap-1 justify-end"><span class="w-1.5 h-1.5 rounded-full ${dotC[s.st]}"></span>${cap}</div></div></div>`; };
-document.getElementById('precip-days').innerHTML = D.map(x => { const [lb, cl, bl] = label(x.rain.avg, x.snow.avg), dry = lb === 'Dry';
-return `<div class="rounded-xl border border-slate-200 border-l-4 ${bl} ${dry ? 'bg-slate-50/50' : 'bg-white shadow-sm'} px-3 py-2.5"><div class="grid md:grid-cols-[150px_1fr_1fr] gap-x-8 gap-y-2 md:items-center"><div class="flex md:flex-col md:items-start items-center justify-between gap-1"><div><span class="font-bold text-sm ${dry ? 'text-slate-500' : 'text-slate-900'}">${x.i === 0 ? 'Today' : formatWeekdayShort(x.d)}</span> <span class="text-xs text-slate-500">${formatDayLabel(x.d).split(', ')[1]}</span></div><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cl}">${lb}</span></div>${cell(x.rain, 'rain', mR)}${cell(x.snow, 'snow', mS)}</div></div>`; }).join('');
-}
-function updateChart2Title() { const n = Math.min(STATE.horizon, STATE.rawData.daily.time.length); document.getElementById('chart2-title').textContent = `${n}-Day Rain & Snow Forecast by Model (in)`; }
 function renderHourlyChart() {
 const h = STATE.rawData.hourly, now = getLocationNowIsoHour();
 let i0 = h.time.findIndex(t => t >= now); if (i0 < 0) i0 = 0;
@@ -1063,12 +1011,23 @@ else { bg = 'background-color:#22c55e;'; phase = 'Rain'; rainBars[idx] = q; rain
 }
 return `<div class="flex-1 h-full border-r border-white/20 last:border-r-0" style="${bg}" title="${labels[idx]}: ${phase}"></div>`;
 }).join('');
+const hrOf = ts => Number(ts.split('T')[1].slice(0, 2));
+document.getElementById('ptype-days').innerHTML = sliceTimes.map((ts, idx) => (idx === 0 || hrOf(ts) === 0) ? `<span class="absolute top-0 h-full pl-1 border-l border-slate-300" style="left:${(idx / sliceTimes.length * 100).toFixed(1)}%">${formatWeekdayShort(ts.slice(0, 10))}</span>` : '').join('');
+{ const q84 = qpfBlend.reduce((a, v) => a + (v || 0), 0), tv = tempBlendF.filter(v => v != null), gv = gustBlend.filter(v => v != null), wv = windBlend.filter(v => v != null);
+const fw = qpfBlend.findIndex(v => (v || 0) >= 0.004); let lw = -1; qpfBlend.forEach((v, i) => { if ((v || 0) >= 0.004) lw = i; });
+const tl = (a, b, c, cl) => `<div class="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5"><div class="text-xs font-semibold text-slate-600">${a}</div><div class="text-lg font-bold ${cl} leading-tight mt-0.5">${b}</div><div class="text-[11px] text-slate-500 mt-0.5">${c}</div></div>`;
+document.getElementById('hourly-tiles').innerHTML =
+tl('Total precip', `${q84.toFixed(2)} in`, `${rainHrs + mixHrs + snowHrs}h of precipitation`, 'text-slate-900') +
+tl('Rain · Mix · Snow', `<span style="color:#16a34a">${rainHrs}h</span> · <span style="color:#db2777">${mixHrs}h</span> · <span style="color:#2563eb">${snowHrs}h</span>`, 'hours of each type', 'text-slate-900') +
+tl('Precip window', fw < 0 ? 'Dry' : formatHourlyLabel(sliceTimes[fw]), fw < 0 ? 'Nothing measurable' : `until ${formatHourlyLabel(sliceTimes[lw])}`, fw < 0 ? 'text-slate-400' : 'text-sky-700') +
+tl('Temp range', tv.length ? `${Math.round(Math.min(...tv))}–${Math.round(Math.max(...tv))}°F` : '—', `${tv.filter(v => v <= 32).length}h at or below 32°F`, 'text-slate-900') +
+tl('Peak gust', gv.length ? `${Math.round(Math.max(...gv))} mph` : '—', wv.length ? `sustained up to ${Math.round(Math.max(...wv))} mph` : '', 'text-teal-700'); }
 if (rainHrs + mixHrs + snowHrs === 0) ptypeNote.textContent = 'No measurable precipitation expected across active models in the next 84 hours.';
-else ptypeNote.innerHTML = `Next 84h active model blend: <span class="font-semibold" style="color:#16a34a;">${rainHrs}h rain</span> · <span class="font-semibold" style="color:#db2777;">${mixHrs}h wintry mix</span> · <span class="font-semibold" style="color:#2563eb;">${snowHrs}h snow</span>.`;
+else ptypeNote.innerHTML = `Bar above = precip type each hour: <span class="font-semibold" style="color:#16a34a;">${rainHrs}h rain</span> · <span class="font-semibold" style="color:#db2777;">${mixHrs}h wintry mix</span> · <span class="font-semibold" style="color:#2563eb;">${snowHrs}h snow</span>.`;
 const font = { family: 'Inter', size: 11 };
 const legend = { labels: { color: '#334155', font, usePointStyle: true, boxWidth: 8 } };
 const tip = { backgroundColor: '#ffffff', titleColor: '#0f172a', bodyColor: '#1e293b', borderColor: '#cbd5e1', borderWidth: 1 };
-const xAxis = { grid: { color: GRID_COLOR }, ticks: { color: TICK_COLOR, maxTicksLimit: 14, font: { family: 'Inter', size: 10 } } };
+const xAxis = { grid: { color: GRID_COLOR }, ticks: { color: TICK_COLOR, autoSkip: false, maxRotation: 0, callback(v, i) { return i % 12 === 0 ? this.getLabelForValue(v) : ''; }, font: { family: 'Inter', size: 10 } } };
 const mono = sz => ({ color: TICK_COLOR, font: { family: 'JetBrains Mono', size: sz } });
 if (STATE.charts.hourly) STATE.charts.hourly.destroy();
 const tempDatasets = [{ label: 'Active blend (°F)', data: tempBlend, borderColor: '#0f172a', backgroundColor: '#0f172a', borderWidth: 2.6, pointRadius: 0, tension: 0.25, spanGaps: false, order: 1 }];
@@ -1085,7 +1044,7 @@ STATE.charts.hourlyPrecip = new Chart(document.getElementById('hourlyPrecipChart
 { type: 'bar', label: 'Hourly Wintry Mix (in)', data: mixBars, backgroundColor: 'rgba(236,72,153,0.85)', borderColor: '#db2777', borderWidth: 1, stack: 'qpfStack', yAxisID: 'yHr', order: 2 },
 { type: 'bar', label: 'Hourly Snow SWE (in)', data: snowBars, backgroundColor: 'rgba(59,130,246,0.85)', borderColor: '#2563eb', borderWidth: 1, stack: 'qpfStack', yAxisID: 'yHr', order: 2 },
 { type: 'line', label: 'Cumulative QPF (in)', data: cum, borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.08)', borderWidth: 2.4, pointRadius: 0, tension: 0.2, fill: false, yAxisID: 'yCum', order: 1 }] },
-options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend, title: { display: true, color: '#334155', font: { family: 'Inter', size: 11, weight: '600' }, text: 'Active model blend: hourly Rain (green), Wintry Mix (pink), Snow liquid-equivalent (blue), cumulative QPF (in)' }, tooltip: { ...tip, callbacks: { label: c => { if (c.parsed.y == null) return null; if (c.dataset.type === 'bar' && c.parsed.y === 0) return null; return `${c.dataset.label}: ${Number(c.parsed.y).toFixed(2)} in`; } } } }, scales: { x: { ...xAxis, stacked: true }, yCum: { position: 'left', beginAtZero: true, grid: { color: GRID_COLOR }, title: { display: true, text: 'Cumulative QPF (in)', color: '#334155', font: { size: 10 } }, ticks: mono(10) }, yHr: { position: 'right', stacked: true, beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Hourly QPF (in)', color: '#334155', font: { size: 10 } }, ticks: mono(10) } } } });
+options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend, tooltip: { ...tip, callbacks: { label: c => { if (c.parsed.y == null) return null; if (c.dataset.type === 'bar' && c.parsed.y === 0) return null; return `${c.dataset.label}: ${Number(c.parsed.y).toFixed(2)} in`; } } } }, scales: { x: { ...xAxis, stacked: true }, yCum: { position: 'left', beginAtZero: true, grid: { color: GRID_COLOR }, title: { display: true, text: 'Cumulative QPF (in)', color: '#334155', font: { size: 10 } }, ticks: mono(10) }, yHr: { position: 'right', stacked: true, beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Hourly QPF (in)', color: '#334155', font: { size: 10 } }, ticks: mono(10) } } } });
 if (STATE.showWindLayer) {
 const vg = gustBlend.filter(v => v != null), peak = vg.length ? Math.max(...vg) : null;
 document.getElementById('wind-summary-badge').textContent = peak != null ? `84h Peak Gust: ${Math.round(peak)} mph` : '';
