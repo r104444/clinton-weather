@@ -301,6 +301,65 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       </div>
     </section>
 
+    <!-- NEW: ENSEMBLE MEMBER-BY-DAY SNOWFALL HEATMAP -->
+    <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3 pb-3 border-b border-slate-200">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member-by-Day Snowfall Heatmap</h2>
+            <span id="member-heat-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">82 members</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-0.5">Every individual EPS &amp; GEFS member by day with pinned deterministic runs and period totals. Click or hover any row to inspect that member's full storm track.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">Sort
+            <select id="sel-member-sort" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-800">
+              <option value="total" selected>Total Snowfall (High → Low)</option>
+              <option value="peak">Peak Day (High → Low)</option>
+              <option value="id">Member ID (Control → Perturbed)</option>
+            </select>
+          </label>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Member filter">
+            <button id="btn-mbr-all" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">All Members</button>
+            <button id="btn-mbr-snow" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">Snowing (&gt;0.1")</button>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Row density">
+            <button id="btn-mbr-compact" type="button" class="px-2 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">Compact</button>
+            <button id="btn-mbr-expanded" type="button" class="px-2 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">Expanded</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Scale Legend & Summary Counts -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div class="flex flex-wrap items-center gap-1.5 font-mono">
+          <span class="font-sans font-semibold text-slate-600 mr-1">Depth [in]:</span>
+          <span class="px-2 py-0.5 rounded border border-slate-200 bg-[#f8fafc] text-slate-500">0.0</span>
+          <span class="px-2 py-0.5 rounded border border-slate-200 bg-[#f1f5f9] text-slate-600">&lt;0.1</span>
+          <span class="px-2 py-0.5 rounded border border-sky-200 bg-[#e0f2fe] text-slate-900">0.1–1</span>
+          <span class="px-2 py-0.5 rounded border border-sky-300 bg-[#bae6fd] text-slate-900">1–3</span>
+          <span class="px-2 py-0.5 rounded border border-blue-400 bg-[#60a5fa] text-slate-950 font-semibold">3–6</span>
+          <span class="px-2 py-0.5 rounded border border-blue-700 bg-[#2563eb] text-white font-semibold">6–10</span>
+          <span class="px-2 py-0.5 rounded border border-indigo-800 bg-[#4338ca] text-white font-semibold">10–16</span>
+          <span class="px-2 py-0.5 rounded border border-purple-900 bg-[#6d28d9] text-white font-semibold">16+</span>
+        </div>
+        <span id="member-heat-summary" class="font-mono text-slate-500">Showing all members</span>
+      </div>
+
+      <!-- Scrollable Heatmap Grid -->
+      <div class="overflow-auto max-h-[520px] wx-scroll rounded-xl border border-slate-200 relative">
+        <table class="w-full text-left border-collapse font-mono text-xs tabular-nums">
+          <thead id="member-heat-head" class="bg-slate-50 sticky top-0 z-20 border-b border-slate-200 shadow-xs"></thead>
+          <tbody id="member-heat-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <!-- Member Path Inspector Bar -->
+      <div id="member-heat-inspector" class="rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+        <span class="text-slate-600">Hover or click any member row above to inspect its day-by-day snowfall trajectory and peak day.</span>
+      </div>
+    </section>
+
     <!-- REBUILT: 84-HOUR STORM TIMELINE & P-TYPE DIAGNOSTICS -->
     <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
       <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3 pb-3 border-b border-slate-200">
@@ -453,6 +512,7 @@ const S = {
   visible:{ ecmwf:true, gfs:true, rrfs:true },
   showSnowpack:true,
   probMode:'matrix', probSel:null,
+  memberSort:'total', memberFilter:'all', memberDensity:'compact', memberSelKey:null, memberRowsCache:[],
   busy:false, gen:0, lastFetch:null, cycleSig:null, hourlyCollapsed:false,
   det:null, ensRaw:{ eps:null, gefs:null, blended:null }, obs:null, alerts:[], meta:{},
   view:null, hover:null, pinnedDay:null, geo:null, geoQuery:'', geoActive:0, meteoGeo:null, hourlyData:null, charts:{}, cacheKey:'snow_v4_42.417_-71.683'
@@ -843,7 +903,7 @@ function parseEns(json, system, maxDays){
     });
     snowIn.push(sn); tMean.push(tm); tMax.push(tx); tMin.push(tn); rainIn.push(rn);
   });
-  return { system, systems:[system], memberSystem:new Array(ids.length).fill(system), memberCount:ids.length, dates, snowIn, snowUnit:'inch', tMean, tMax, tMin, rainIn, maxDays };
+  return { system, systems:[system], memberIds:ids.slice(), memberSystem:new Array(ids.length).fill(system), memberCount:ids.length, dates, snowIn, snowUnit:'inch', tMean, tMax, tMin, rainIn, maxDays };
 }
 function combineEns(a,b){
   if(!a) return b; if(!b) return a;
@@ -855,7 +915,9 @@ function combineEns(a,b){
     const rb=ib!==undefined?vb[ib]:new Array(b.memberCount).fill(null);
     return ra.concat(rb);
   });
-  return { system:'blended', systems:a.systems.concat(b.systems), memberSystem:a.memberSystem.concat(b.memberSystem),
+  const aIds=a.memberIds || Array.from({length:a.memberCount},(_,i)=>String(i));
+  const bIds=b.memberIds || Array.from({length:b.memberCount},(_,i)=>String(i));
+  return { system:'blended', systems:a.systems.concat(b.systems), memberIds:aIds.concat(bIds), memberSystem:a.memberSystem.concat(b.memberSystem),
     memberCount:a.memberCount+b.memberCount, dates, snowIn:merge(a.snowIn,b.snowIn), snowUnit:'inch',
     tMean:merge(a.tMean,b.tMean), tMax:merge(a.tMax,b.tMax), tMin:merge(a.tMin,b.tMin),
     rainIn:merge(a.rainIn,b.rainIn), maxDays:Math.min(a.maxDays,b.maxDays) };
@@ -1983,6 +2045,217 @@ function renderProbMatrix(){
 
   renderProbInspector();
 }
+
+/* ============================ NEW: ENSEMBLE MEMBER-BY-DAY SNOWFALL HEATMAP ============================ */
+function memberHeatCellStyle(val){
+  if(val===null || val===undefined || !Number.isFinite(val)) return { bg:'#f8fafc', fg:'#cbd5e1', text:'—' };
+  if(val<0.05) return { bg:'#f8fafc', fg:'#94a3b8', text:'—' };
+  const txt=r1(val).toFixed(1);
+  if(val<0.1)  return { bg:'#f1f5f9', fg:'#475569', text:txt };
+  if(val<1)    return { bg:'#e0f2fe', fg:'#0f172a', text:txt };
+  if(val<3)    return { bg:'#bae6fd', fg:'#0f172a', text:txt };
+  if(val<6)    return { bg:'#60a5fa', fg:'#0b1220', text:txt };
+  if(val<10)   return { bg:'#2563eb', fg:'#ffffff', text:txt };
+  if(val<16)   return { bg:'#4338ca', fg:'#ffffff', text:txt };
+  return { bg:'#6d28d9', fg:'#ffffff', text:txt };
+}
+function renderMemberInspector(row){
+  const box=el('member-heat-inspector'), v=S.view;
+  if(!box || !v) return;
+  if(!row){
+    box.innerHTML='<span class="text-slate-600">Hover or click any member row above to inspect its day-by-day snowfall trajectory and peak day.</span>';
+    return;
+  }
+  const days=v.ens.days.slice(0,v.n);
+  const peakStr=row.peakDayIdx>=0 && row.peakVal>=0.05
+    ? `${monthDay(days[row.peakDayIdx].date)} (${r1(row.peakVal).toFixed(1)} in)`
+    : 'None';
+  const activeDays=row.daily.filter(x=>x!==null && x>=0.1).length;
+  const sysBadge = row.kind==='det'
+    ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold uppercase">Deterministic</span>`
+    : row.isControl
+      ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold uppercase">Control</span>`
+      : `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold uppercase">Perturbed</span>`;
+  const dailyChips=days.map((d,i)=>{
+    const val=row.daily[i];
+    const hasSnow=val!==null && val>=0.1;
+    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${hasSnow?'bg-blue-50 border-blue-200 text-slate-900 font-semibold':'bg-white border-slate-200 text-slate-400'}">${monthDay(d.date)}: <b>${val!==null?r1(val).toFixed(1)+'"':'—'}</b></span>`;
+  }).join('');
+  box.innerHTML=`
+    <div class="space-y-1.5 w-full">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-slate-900">${row.label}</span>
+          ${sysBadge}
+          <span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-700 text-white">${v.n}-Day Total: ${r1(row.total).toFixed(1)} in</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-700">
+          <span>Peak Day: <b>${peakStr}</b></span>
+          <span>Measurable Days (≥0.1"): <b>${activeDays}/${v.n}</b></span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1 font-mono text-[10px]">${dailyChips}</div>
+    </div>`;
+}
+function renderMemberHeatmap(){
+  const v=S.view, head=el('member-heat-head'), body=el('member-heat-body');
+  if(!v || !head || !body) return;
+  const { ens, n }=v;
+  const days=ens.days.slice(0,n);
+  const raw=S.ens==='eps'?S.ensRaw.eps:S.ens==='gefs'?S.ensRaw.gefs:S.ensRaw.blended;
+  if(!raw){
+    head.innerHTML='';
+    body.innerHTML='<tr><td class="p-4 text-center text-slate-500 font-sans">Ensemble member matrix unavailable.</td></tr>';
+    return;
+  }
+
+  // Sync control button states
+  const onCls='px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
+  const offCls='px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+  const dOn='px-2 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
+  const dOff='px-2 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+  if(el('sel-member-sort')) el('sel-member-sort').value=S.memberSort;
+  if(el('btn-mbr-all')) el('btn-mbr-all').className=S.memberFilter==='all'?onCls:offCls;
+  if(el('btn-mbr-snow')) el('btn-mbr-snow').className=S.memberFilter==='snow'?onCls:offCls;
+  if(el('btn-mbr-compact')) el('btn-mbr-compact').className=S.memberDensity==='compact'?dOn:dOff;
+  if(el('btn-mbr-expanded')) el('btn-mbr-expanded').className=S.memberDensity==='expanded'?dOn:dOff;
+
+  // Deterministic reference rows pinned at top
+  const detRows=activeModels().map(m=>{
+    const daily=days.map((_,i)=>detSnowIn(i,m.id));
+    let total=0, peakVal=-1, peakDayIdx=-1, validCount=0;
+    daily.forEach((val,i)=>{
+      if(val!==null && Number.isFinite(val)){
+        total+=val; validCount++;
+        if(val>peakVal){ peakVal=val; peakDayIdx=i; }
+      }
+    });
+    return {
+      key:`det_${m.key}`, kind:'det', modelKey:m.key, dot:m.dot,
+      label:`${m.label} (Det)`, shortTag:m.label, isControl:false,
+      daily, total:validCount?total:0, validCount, peakVal, peakDayIdx
+    };
+  });
+
+  // Ensemble member rows
+  const memberIds=raw.memberIds || Array.from({length:raw.memberCount},(_,j)=>String(j));
+  const memberRows=[];
+  for(let j=0;j<raw.memberCount;j++){
+    const sys=(raw.memberSystem && raw.memberSystem[j] ? raw.memberSystem[j] : S.ens).toUpperCase();
+    const rawId=memberIds[j]!==undefined ? String(memberIds[j]) : String(j);
+    const numId=parseInt(rawId,10);
+    const padId=Number.isFinite(numId) ? String(numId).padStart(2,'0') : rawId;
+    const isControl=numId===0;
+    const daily=days.map((_,i)=>num(raw.snowIn[i] && raw.snowIn[i][j]));
+    let total=0, peakVal=-1, peakDayIdx=-1, validCount=0;
+    daily.forEach((val,i)=>{
+      if(val!==null && Number.isFinite(val)){
+        total+=val; validCount++;
+        if(val>peakVal){ peakVal=val; peakDayIdx=i; }
+      }
+    });
+    memberRows.push({
+      key:`${sys}_${rawId}_${j}`, kind:'ens', sys, numId:Number.isFinite(numId)?numId:j,
+      label:`${sys} #${padId}`, isControl,
+      daily, total, validCount, peakVal, peakDayIdx
+    });
+  }
+
+  // Filter & sort ensemble members
+  let filtered=memberRows.filter(r=>S.memberFilter==='all' || r.total>0.1);
+  if(S.memberSort==='total'){
+    filtered.sort((a,b)=>b.total-a.total || b.peakVal-a.peakVal || a.numId-b.numId);
+  } else if(S.memberSort==='peak'){
+    filtered.sort((a,b)=>b.peakVal-a.peakVal || b.total-a.total || a.numId-b.numId);
+  } else {
+    filtered.sort((a,b)=>{
+      if(a.sys!==b.sys) return a.sys==='EPS'?-1:1;
+      return a.numId-b.numId;
+    });
+  }
+
+  const allRows=detRows.concat(filtered);
+  S.memberRowsCache=allRows;
+
+  const snowingCount=memberRows.filter(r=>r.total>0.1).length;
+  el('member-heat-badge').textContent=`${raw.memberCount} members · ${snowingCount} snowing`;
+  el('member-heat-summary').textContent=`Showing ${filtered.length} of ${raw.memberCount} members + ${detRows.length} deterministic`;
+
+  // Table header
+  head.innerHTML=`<tr>
+    <th class="py-2 px-3 text-left font-sans text-[11px] font-bold uppercase tracking-wider text-slate-700 sticky left-0 bg-slate-50 z-30 border-r border-slate-200 min-w-[132px]">Member</th>
+    ${days.map(d=>`<th class="py-1.5 px-1.5 text-center min-w-[54px] border-l border-slate-200/70">
+      <div class="font-sans text-[10px] font-bold text-slate-800">${monthDay(d.date)}</div>
+      <div class="font-sans text-[9px] font-normal text-slate-500">${shortDay(d.date)}</div>
+    </th>`).join('')}
+    <th class="py-2 px-2.5 text-right font-sans text-[11px] font-bold uppercase tracking-wider text-slate-800 sticky right-0 bg-slate-100 z-30 border-l border-slate-300 min-w-[66px]">Total</th>
+  </tr>`;
+
+  const compact=S.memberDensity==='compact';
+  const cellPad=compact?'py-1 px-1 text-[11px]':'py-2 px-1.5 text-xs';
+  const labelPad=compact?'py-1 px-3 text-[11px]':'py-2 px-3 text-xs';
+
+  const renderRow=(row, extraRowCls='')=>{
+    const isSel=S.memberSelKey===row.key;
+    const totSt=memberHeatCellStyle(row.validCount?row.total:null);
+    let badgeHtml='';
+    if(row.kind==='det'){
+      badgeHtml=`<span class="inline-flex items-center gap-1.5 font-sans font-bold text-slate-900"><span class="w-2 h-2 rounded-full ${row.dot}"></span>${row.shortTag}</span><span class="text-[9px] font-sans uppercase px-1 py-0.2 rounded bg-slate-200 text-slate-700 font-bold">DET</span>`;
+    } else {
+      const sysPill=row.sys==='EPS'
+        ? 'bg-sky-100 text-sky-800 border-sky-200'
+        : 'bg-indigo-100 text-indigo-800 border-indigo-200';
+      const ctrlPill=row.isControl
+        ? '<span title="Unperturbed Control Run" class="text-[9px] font-sans uppercase px-1 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold">CTL</span>'
+        : '';
+      const idPart=row.label.split(' ')[1]||'';
+      badgeHtml=`<span class="inline-flex items-center gap-1"><span class="text-[9px] font-sans font-bold px-1.5 py-0.2 rounded border ${sysPill}">${row.sys}</span><span class="font-semibold text-slate-800">${idPart}</span></span>${ctrlPill}`;
+    }
+
+    const dayCells=row.daily.map(val=>{
+      const st=memberHeatCellStyle(val);
+      return `<td style="background:${st.bg};color:${st.fg}" class="${cellPad} text-center border-l border-white/70 font-medium">${st.text}</td>`;
+    }).join('');
+
+    return `<tr data-mkey="${row.key}" class="member-heat-row cursor-pointer transition-colors ${extraRowCls} ${isSel?'ring-2 ring-inset ring-slate-900':''}">
+      <td class="${labelPad} whitespace-nowrap sticky left-0 z-10 border-r border-slate-200 ${row.kind==='det'?'bg-slate-100':'bg-white'}">
+        <div class="flex items-center justify-between gap-1.5">${badgeHtml}</div>
+      </td>
+      ${dayCells}
+      <td style="background:${totSt.bg};color:${totSt.fg}" class="${cellPad} px-2.5 text-right font-extrabold sticky right-0 z-10 border-l border-slate-300">${row.validCount?r1(row.total).toFixed(1):'—'}</td>
+    </tr>`;
+  };
+
+  const detHtml=detRows.map((r,idx)=>renderRow(r, idx===detRows.length-1?'border-b-2 border-slate-300':'')).join('');
+  const ensHtml=filtered.length
+    ? filtered.map(r=>renderRow(r)).join('')
+    : `<tr><td colspan="${n+2}" class="py-6 px-4 text-center font-sans text-xs text-slate-500">No ensemble members exceed 0.1" across this ${n}-day window. Switch filter to <b>All Members</b> to view dry runs.</td></tr>`;
+
+  body.innerHTML=detHtml+ensHtml;
+
+  // Bind hover & click inspection
+  body.querySelectorAll('.member-heat-row').forEach(tr=>{
+    tr.addEventListener('mouseenter',()=>{
+      if(S.memberSelKey) return;
+      const found=S.memberRowsCache.find(x=>x.key===tr.dataset.mkey);
+      if(found) renderMemberInspector(found);
+    });
+    tr.addEventListener('click',()=>{
+      const key=tr.dataset.mkey;
+      S.memberSelKey = S.memberSelKey===key ? null : key;
+      renderMemberHeatmap();
+      const found=S.memberRowsCache.find(x=>x.key===S.memberSelKey) || S.memberRowsCache.find(x=>x.key===key);
+      if(found) renderMemberInspector(found);
+    });
+  });
+
+  if(S.memberSelKey){
+    const activeRow=allRows.find(x=>x.key===S.memberSelKey);
+    if(activeRow) renderMemberInspector(activeRow);
+  } else {
+    renderMemberInspector(null);
+  }
+}
 function renderProbInspector(){
   const box=el('prob-inspector'), v=S.view;
   if(!box || !v || !S.probSel) return;
@@ -2376,6 +2649,7 @@ function renderAll(){
   renderEvents();
   renderCharts();
   renderProbMatrix();
+  renderMemberHeatmap();
   renderHourly();
   renderTable();
   updateTrend();
@@ -2771,6 +3045,11 @@ function bindControls(){
   });
   el('btn-prob-matrix').addEventListener('click',()=>{ S.probMode='matrix'; renderProbMatrix(); });
   el('btn-prob-compare').addEventListener('click',()=>{ S.probMode='compare'; renderProbMatrix(); });
+  el('sel-member-sort').addEventListener('change',e=>{ S.memberSort=e.target.value; renderMemberHeatmap(); });
+  el('btn-mbr-all').addEventListener('click',()=>{ S.memberFilter='all'; renderMemberHeatmap(); });
+  el('btn-mbr-snow').addEventListener('click',()=>{ S.memberFilter='snow'; renderMemberHeatmap(); });
+  el('btn-mbr-compact').addEventListener('click',()=>{ S.memberDensity='compact'; renderMemberHeatmap(); });
+  el('btn-mbr-expanded').addEventListener('click',()=>{ S.memberDensity='expanded'; renderMemberHeatmap(); });
   el('sel-threshold').addEventListener('change',e=>{ S.threshold=Number(e.target.value); if(S.probSel) S.probSel.thr=S.threshold; rerender(); });
   let sensTimer=null;
   el('rng-sens').addEventListener('input',e=>{
