@@ -221,6 +221,192 @@
   }
 
   window.WxSharedCacheHealth = { CFG, TAB_ID, validateRecord, getRecord, putRecord, deleteRecord, healthCheck, diagnostics, log };
+
+  /* Shared Open-Meteo request guard. It wraps the real fetch boundary so both
+     dashboards (and their retry helpers) use the same lockout, daily budget,
+     short-lived response cache and cross-tab request lock. */
+  const API = {
+    DAILY_LIMIT: 8000, WARNING_AT: 7000,
+    DAILY_KEY: 'wx_shared_api_daily_usage_v1',
+    LOCKOUT_KEY: 'wx_shared_api_lockout_v1',
+    CHANNEL: 'wx_shared_api_guard_v1',
+    RESPONSE_PREFIX: 'wx_api_response_v1_',
+    RESPONSE_TTL_MS: 60 * 1000,
+    NON_DAILY_LOCKOUT_MS: 60 * 60 * 1000
+  };
+  const nativeFetch = window.fetch.bind(window);
+  const localInFlight = new Map();
+  let fallbackDaily = { day: '', count: 0 };
+  let warnedDay = '';
+  const apiChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(API.CHANNEL) : null;
+
+  function utcDay() { return new Date().toISOString().slice(0, 10); }
+  function safeRead(key, fallback) {
+    try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (_) { return fallback; }
+  }
+  function safeWrite(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (_) { return false; }
+  }
+  function quotaUrl(input) {
+    try {
+      const raw = typeof input === 'string' ? input : (input && input.url) || String(input);
+      const u = new URL(raw, location.href);
+      if (u.pathname.endsWith('/static/meta.json')) return false;
+      const host = u.hostname.toLowerCase();
+      return ['api.open-meteo.com', 'ensemble-api.open-meteo.com',
+        'single-runs-api.open-meteo.com', 'geocoding-api.open-meteo.com'].includes(host);
+    } catch (_) { return false; }
+  }
+  function hashText(value) {
+    let h = 2166136261;
+    for (let i = 0; i < value.length; i++) { h ^= value.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36);
+  }
+  function currentLockout() {
+    const rec = safeRead(API.LOCKOUT_KEY, null);
+    if (!rec || !Number(rec.until)) return null;
+    if (Date.now() >= Number(rec.until)) {
+      try { localStorage.removeItem(API.LOCKOUT_KEY); } catch (_) {}
+      return null;
+    }
+    return rec;
+  }
+  function publishLockout(rec) {
+    safeWrite(API.LOCKOUT_KEY, rec);
+    try { apiChannel?.postMessage({ type: 'lockout', record: rec, from: TAB_ID }); } catch (_) {}
+    log('shared-api-lockout-set', { until: rec.until, daily: !!rec.isDailyLimit, reason: rec.reason });
+  }
+  function makeBlockedResponse(reason, until, daily = false) {
+    const wait = Math.max(60, Math.ceil((until - Date.now()) / 1000));
+    const body = JSON.stringify({ reason, message: reason, error: reason, isDailyLimit: daily });
+    return new Response(body, { status: 429, statusText: 'Too Many Requests',
+      headers: { 'Content-Type': 'application/json', 'Retry-After': String(wait), 'X-Wx-Shared-Guard': daily ? 'daily-budget' : 'lockout' } });
+  }
+  async function underLock(name, fn) {
+    if (navigator?.locks?.request) return navigator.locks.request(name, { mode: 'exclusive' }, fn);
+    return fn();
+  }
+  async function reserveDailySlot() {
+    return underLock('wx-shared-api-daily-counter', async () => {
+      const day = utcDay();
+      let usage = safeRead(API.DAILY_KEY, fallbackDaily);
+      if (!usage || usage.day !== day || !Number.isFinite(Number(usage.count))) usage = { day, count: 0 };
+      if (usage.count >= API.DAILY_LIMIT) return { allowed: false, usage };
+      usage.count += 1;
+      fallbackDaily = usage;
+      safeWrite(API.DAILY_KEY, usage);
+      if (usage.count >= API.WARNING_AT && warnedDay !== day) {
+        warnedDay = day;
+        log('shared-api-usage-warning', { day, count: usage.count, warningAt: API.WARNING_AT, hardLimit: API.DAILY_LIMIT });
+        try { window.dispatchEvent(new CustomEvent('wx-api-usage-warning', { detail: usage })); } catch (_) {}
+      }
+      if (usage.count % 100 === 0) log('shared-api-usage-checkpoint', { day, count: usage.count });
+      try { apiChannel?.postMessage({ type: 'usage', usage, from: TAB_ID }); } catch (_) {}
+      return { allowed: true, usage };
+    });
+  }
+  async function cachedApiResponse(cacheKey) {
+    const rec = await getRecord(cacheKey);
+    if (!rec || !rec.apiBody || Number(rec.cacheUntil) <= Date.now()) return null;
+    try {
+      return new Response(JSON.stringify(rec.apiBody), { status: 200,
+        headers: { 'Content-Type': 'application/json', 'X-Wx-Shared-Cache': 'hit' } });
+    } catch (_) { return null; }
+  }
+  async function saveApiResponse(cacheKey, body) {
+    const now = Date.now();
+    await putRecord(cacheKey, { key: cacheKey, savedAt: now, updatedAt: now,
+      cacheUntil: now + API.RESPONSE_TTL_MS, apiBody: body }, API.RESPONSE_PREFIX);
+  }
+  async function guardedApiFetch(input, init) {
+    const requestUrl = typeof input === 'string' ? input : input.url;
+    const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    if (method !== 'GET' || !quotaUrl(input)) return nativeFetch(input, init);
+
+    const url = new URL(requestUrl, location.href).href;
+    const key = API.RESPONSE_PREFIX + hashText(url);
+    if (localInFlight.has(key)) {
+      const shared = await localInFlight.get(key);
+      return shared.clone();
+    }
+    const work = underLock('wx-shared-api-request-' + hashText(url), async () => {
+      // A second tab may have completed this exact request while we waited.
+      const cached = await cachedApiResponse(key);
+      if (cached) { log('shared-api-response-cache-hit', { urlHash: hashText(url) }); return cached; }
+
+      const lock = currentLockout();
+      if (lock) return makeBlockedResponse(lock.reason || 'Shared Open-Meteo rate-limit lockout active.', lock.until, !!lock.isDailyLimit);
+
+      const slot = await reserveDailySlot();
+      if (!slot.allowed) {
+        const nextUtc = new Date(); nextUtc.setUTCHours(24, 0, 0, 0);
+        const reason = `Daily API request limit exceeded: shared safety cap of ${API.DAILY_LIMIT.toLocaleString()} network requests reached. Showing cached forecasts until the UTC day resets.`;
+        const rec = { until: nextUtc.getTime(), setAt: Date.now(), isDailyLimit: true, reason, source: 'shared-safety-cap' };
+        publishLockout(rec);
+        return makeBlockedResponse(reason, rec.until, true);
+      }
+
+      let response;
+      try { response = await nativeFetch(input, init); }
+      catch (err) { log('shared-api-network-error', { urlHash: hashText(url), error: String(err) }); throw err; }
+
+      if (response.status === 429) {
+        let bodyText = '';
+        try { bodyText = await response.clone().text(); } catch (_) {}
+        const retryHeader = response.headers?.get?.('Retry-After');
+        const retrySeconds = Number(retryHeader);
+        const retryDate = Date.parse(retryHeader || '');
+        const retryMs = Number.isFinite(retrySeconds) && retrySeconds > 0 ? retrySeconds * 1000
+          : (Number.isFinite(retryDate) && retryDate > Date.now() ? retryDate - Date.now() : 0);
+        const daily = /daily api request limit exceeded|daily request limit|try again tomorrow/i.test(bodyText);
+        const until = Date.now() + (daily ? 24 * 60 * 60 * 1000 : (retryMs || API.NON_DAILY_LOCKOUT_MS));
+        publishLockout({ until, setAt: Date.now(), isDailyLimit: daily,
+          reason: daily ? 'Daily Open-Meteo API request limit reached. Showing cached forecasts.' : 'Open-Meteo rate limit active. Showing cached forecasts.',
+          source: 'http-429' });
+      } else if (response.ok) {
+        try {
+          const body = await response.clone().json();
+          if (body && typeof body === 'object') await saveApiResponse(key, body);
+        } catch (_) { /* Non-JSON responses are deliberately not cached. */ }
+      }
+      return response;
+    });
+    localInFlight.set(key, work);
+    try { return (await work).clone(); }
+    finally { if (localInFlight.get(key) === work) localInFlight.delete(key); }
+  }
+
+  // Use one interception point for both pages. Metadata requests are excluded;
+  // forecast, ensemble, single-run and geocoding GETs are counted conservatively.
+  if (!window.__wxSharedFetchGuardInstalled) {
+    window.__wxSharedFetchGuardInstalled = true;
+    window.fetch = (input, init) => guardedApiFetch(input, init);
+  }
+
+  function apiUsage() {
+    const day = utcDay();
+    const usage = safeRead(API.DAILY_KEY, fallbackDaily);
+    return usage && usage.day === day ? { day, count: Number(usage.count) || 0,
+      warningAt: API.WARNING_AT, hardLimit: API.DAILY_LIMIT,
+      lockout: currentLockout() } : { day, count: 0, warningAt: API.WARNING_AT,
+      hardLimit: API.DAILY_LIMIT, lockout: currentLockout() };
+  }
+  window.WxSharedApiGuard = { config: API, usage: apiUsage, lockout: currentLockout,
+    clearExpiredLockout: currentLockout, diagnostics };
+  if (apiChannel) apiChannel.onmessage = event => {
+    const msg = event?.data;
+    if (!msg || msg.from === TAB_ID) return;
+    if (msg.type === 'lockout' && msg.record && Number(msg.record.until) > Date.now()) {
+      safeWrite(API.LOCKOUT_KEY, msg.record);
+      log('shared-api-lockout-received', { until: msg.record.until, daily: !!msg.record.isDailyLimit });
+    }
+  };
+  window.addEventListener('storage', event => {
+    if (event.key === API.LOCKOUT_KEY && event.newValue) log('shared-api-lockout-storage-sync');
+  });
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => healthCheck().catch(() => {}), { once: true });
   else healthCheck().catch(() => {});
 })();
