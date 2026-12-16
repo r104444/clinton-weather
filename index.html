@@ -93,6 +93,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 <div id="hero-dew-rh" class="text-xs text-slate-600">Dew Pt: --°F · RH: --%</div>
 <div id="hero-wind" class="text-xs text-slate-600">Wind: -- mph</div>
 <div id="hero-obs-time" class="text-[11px] text-slate-500">Local ASOS Station</div>
+<div id="hero-obs-notice" class="hidden"></div>
 </div>
 </div>
 <div class="md:border-l md:border-slate-200 md:pl-8 flex-1">
@@ -166,16 +167,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 </div>
 </section>
 
-<section aria-label="Temperature, Rain, Snow and Run-to-Run Summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span class="text-xs font-bold uppercase tracking-wider text-slate-700">Day 1 High / Low</span><span class="text-[11px] font-mono text-slate-500">Model Temps</span></div>
-<div class="mt-3 space-y-1.5 text-sm">
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF Det</span><span id="kpi-temp-ecmwf" class="font-mono font-semibold text-slate-900">-- / --</span></div>
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span> GFS Det</span><span id="kpi-temp-gfs" class="font-mono font-semibold text-slate-900">-- / --</span></div>
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-emerald-700 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS 3km</span><span id="kpi-temp-rrfs" class="font-mono font-semibold text-slate-900">-- / --</span></div>
-</div>
-<p id="kpi-temp-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Peak High IQR: --</p>
-</div>
+<section aria-label="Rain, Snow and Run-to-Run Summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
 <div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-rain-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">10-Day Rain</span><span class="text-[11px] font-mono text-emerald-700">Rain Only (in)</span></div>
 <div class="mt-3 space-y-1.5 text-sm">
@@ -194,10 +186,10 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 </div>
 <p id="kpi-snow-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Modeled snow accumulation (in)</p>
 </div>
-<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span class="text-xs font-bold uppercase tracking-wider text-slate-700">Run-to-Run Shift</span><span id="kpi-shift-cycle" class="text-[11px] font-mono text-slate-500">Baseline Saved</span></div>
-<div id="kpi-shift-body" class="mt-3 space-y-1.5 text-xs"><p class="text-slate-500">Baseline saved for this location. Refresh on a newer model cycle to track warmer/colder or wetter/drier trends.</p></div>
-<p id="kpi-shift-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Compares vs. previous cached cycle</p>
+<div class="md:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm p-5">
+<div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100"><div><div class="text-base font-bold text-slate-900">Run-to-Run Shift</div><div class="text-xs text-slate-500">How the newest ECMWF and GFS runs changed vs. the previous run</div></div><span id="kpi-shift-cycle" class="text-xs font-mono px-2 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200">Baseline Saved</span></div>
+<div id="kpi-shift-body" class="mt-4"><p class="text-sm text-slate-500">Loading model runs…</p></div>
+<p id="kpi-shift-note" class="mt-4 text-[11px] text-slate-500 border-t border-slate-100 pt-2"></p>
 </div>
 </section>
 
@@ -236,12 +228,16 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 </section>
 
 <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3"><div><h2 id="chart2-title" class="text-base sm:text-lg font-bold text-slate-900">15-Day Rain &amp; Snow Forecast by Model (in)</h2><p id="chart2-sub" class="text-xs text-slate-600">Daily totals in inches from each active model, with the model average in black. Rain on top, snow below.</p></div></div>
-<div class="flex items-center justify-between mb-1.5"><h3 class="text-sm font-bold text-emerald-700">Rain (in)</h3><span id="rs-rain-avg" class="text-[11px] font-mono text-slate-600"></span></div>
-<div class="relative w-full h-56"><canvas id="rainChart"></canvas></div>
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-6 mb-1.5"><h3 class="text-sm font-bold text-blue-700">Snow (in)</h3><span id="rs-snow-avg" class="text-[11px] font-mono text-slate-600"></span></div>
-<div class="relative w-full h-56"><canvas id="rainSnowChart"></canvas></div>
-<p id="snow-mode-note" class="text-[11px] text-slate-500 mt-1.5"></p>
+<div class="mb-4"><h2 id="chart2-title" class="text-base sm:text-lg font-bold text-slate-900">15-Day Rain &amp; Snow Forecast by Model (in)</h2><p id="chart2-sub" class="text-xs text-slate-600 mt-0.5">One row per day. The big number is the average of the active models; each thin bar is one model, so bars that line up mean the models agree.</p></div>
+<div id="precip-tiles" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4"></div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 mb-3">
+<span class="inline-flex items-center gap-1"><span class="w-4 h-1.5 rounded-full bg-sky-600"></span>ECMWF</span>
+<span class="inline-flex items-center gap-1"><span class="w-4 h-1.5 rounded-full bg-amber-500"></span>GFS</span>
+<span class="inline-flex items-center gap-1"><span class="w-4 h-1.5 rounded-full bg-emerald-600"></span>RRFS 3km (first ~3.5 days only)</span>
+<span class="inline-flex items-center gap-3 sm:ml-auto"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Agree</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Vary</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Disagree</span></span>
+</div>
+<div id="precip-head" class="hidden md:grid grid-cols-[150px_1fr_1fr] gap-x-8 pl-4 pr-3 pb-1 text-xs font-semibold text-slate-500"></div>
+<div id="precip-days" class="space-y-1.5"></div>
 </section>
 
 <section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
@@ -478,14 +474,38 @@ const c = new AbortController(); const timer = setTimeout(() => c.abort(), timeo
 try { const r = await fetch(url, { ...options, signal: c.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json(); }
 finally { clearTimeout(timer); }
 }
-async function fetchKfitObservation() {
-const stationId = LOCATIONS[STATE.locationKey].station;
-try {
-const json = await fetchJson(`https://api.weather.gov/stations/${stationId}/observations/latest`, { headers: { Accept: 'application/geo+json' } }, 12000);
-const p = json?.properties; if (!p) throw new Error(`Missing ${stationId} observation properties`);
-STATE.kfitObs = { ok: true, tempF: nwsTempToF(p.temperature), dewF: nwsTempToF(p.dewpoint), rh: p.relativeHumidity?.value != null ? Math.round(Number(p.relativeHumidity.value)) : null, windMph: nwsWindToMph(p.windSpeed), gustMph: nwsWindToMph(p.windGust), windDirDeg: p.windDirection?.value ?? null, description: p.textDescription || 'Observed', timestamp: p.timestamp || null };
-} catch (e) { STATE.kfitObs = { ok: false, error: e.message || `Unable to reach NWS ${stationId} station` }; }
+const OBS_MAX_AGE_MIN = 60;
+const OBS_AIRPORTS = {
+clinton: [['KAYE', 'Moore Army Airfield (Devens)', 42.5700, -71.6056], ['KORH', 'Worcester Regional Airport', 42.2673, -71.8757], ['KBED', 'Hanscom Field (Bedford)', 42.4700, -71.2890], ['KORE', 'Orange Municipal Airport', 42.5703, -72.2885], ['KOWD', 'Norwood Memorial Airport', 42.1905, -71.1736], ['KAFN', 'Jaffrey Airport (NH)', 42.8052, -72.0030], ['KBOS', 'Boston Logan International', 42.3643, -71.0052]],
+apex: [['KTTA', 'Sanford-Lee County Regional', 35.5826, -79.1011], ['KIGX', 'Horace Williams Airport (Chapel Hill)', 35.9303, -79.0628], ['KJNX', 'Johnston Regional (Smithfield)', 35.5403, -78.3903], ['KHRJ', 'Harnett Regional (Erwin)', 35.3794, -78.7367], ['KLHZ', 'Triangle North Executive (Louisburg)', 36.0233, -78.3303], ['KFAY', 'Fayetteville Regional', 34.9912, -78.8803]]
+};
+function milesBetween(a, b, c, d) { const r = x => x * Math.PI / 180, h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 2 * 3958.8 * Math.asin(Math.sqrt(h)); }
+function fmtAge(min) { if (!Number.isFinite(min)) return 'unknown age'; const m = Math.max(0, Math.round(min)); if (m < 2) return 'just now'; if (m < 60) return `${m} min ago`; const h = Math.floor(m / 60); return h < 48 ? `${h}h ${m % 60}m ago` : `${Math.floor(h / 24)} days ago`; }
+async function fetchStationObs(id) {
+const json = await fetchJson(`https://api.weather.gov/stations/${id}/observations/latest`, { headers: { Accept: 'application/geo+json' } }, 9000);
+const p = json?.properties; if (!p) throw new Error('no data');
+const t = p.timestamp ? Date.parse(p.timestamp) : NaN, tempF = nwsTempToF(p.temperature);
+return { tempF, dewF: nwsTempToF(p.dewpoint), rh: p.relativeHumidity?.value != null ? Math.round(Number(p.relativeHumidity.value)) : null, windMph: nwsWindToMph(p.windSpeed), gustMph: nwsWindToMph(p.windGust), windDirDeg: p.windDirection?.value ?? null, description: p.textDescription || 'Observed', timestamp: p.timestamp || null, ageMin: Number.isFinite(t) ? (Date.now() - t) / 60000 : Infinity, usable: tempF != null };
+}
+function fetchObservation() {
+const key = STATE.locationKey; if (STATE._obsP && STATE._obsKey === key) return STATE._obsP;
+STATE._obsKey = key;
+const run = (async () => {
+const loc = LOCATIONS[key];
+const primary = { id: loc.station, name: loc.stationName.replace(/ \(.*\)$/, ''), dist: null };
+const alts = (OBS_AIRPORTS[key] || []).map(([id, name, la, lo]) => ({ id, name, dist: milesBetween(loc.lat, loc.lon, la, lo) })).sort((a, b) => a.dist - b.dist).slice(0, 4);
+const attempt = async st => { try { return { ...(await fetchStationObs(st.id)), st }; } catch (e) { return { st, usable: false, ageMin: Infinity, err: e.message || 'unreachable' }; } };
+const fresh = r => r.usable && r.ageMin <= OBS_MAX_AGE_MIN;
+const first = await attempt(primary), all = [first];
+let pick = fresh(first) ? first : null;
+if (!pick) { all.push(...await Promise.all(alts.map(attempt))); pick = all.find(fresh) || null; }
+if (key !== STATE.locationKey) return;
+const best = pick || all.filter(r => r.usable).sort((a, b) => a.ageMin - b.ageMin)[0];
+STATE.kfitObs = best ? { ok: true, ...best, stale: !pick, primary: first } : { ok: false, error: `No airport near ${loc.name} is reporting right now` };
 renderHero();
+})();
+const p = run.finally(() => { if (STATE._obsP === p) STATE._obsP = null; });
+STATE._obsP = p; return p;
 }
 function evaluateRunToRunShift(data, runsMeta) {
 const key = `wx_run_snapshot_imp_v1_${STATE.locationKey}`;
@@ -508,25 +528,39 @@ renderRunShiftCard();
 function renderRunShiftCard() {
 const body = document.getElementById('kpi-shift-body'), cyc = document.getElementById('kpi-shift-cycle'), note = document.getElementById('kpi-shift-note'), chip = document.getElementById('run-trend-chip');
 const c = STATE.runShiftComparison; if (!body || !c) return;
+const cur = c.current, prev = c.hasDelta ? c.previous : null;
 const fz = ts => ts ? `${String(new Date(ts * 1000).getUTCHours()).padStart(2, '0')}Z` : '—';
-const curZ = `${fz(c.current.ecmwfInit)} / ${fz(c.current.gfsInit)}`;
-if (!c.hasDelta) { cyc.textContent = curZ; body.innerHTML = `<p class="text-slate-600 leading-relaxed">Saved <b>${curZ}</b> baseline for 10-day highs, rain &amp; snow. Next model cycle will display run-to-run shifts here.</p>`; note.textContent = '10-day window baseline stored locally'; chip.classList.add('hidden'); return; }
-const prevZ = `${fz(c.previous.ecmwfInit)} / ${fz(c.previous.gfsInit)}`;
-cyc.textContent = `${prevZ} → ${curZ}`;
-const fT = d => { if (d == null) return '—'; const s = d > 0.05 ? '+' : ''; const cl = d > 0.3 ? 'text-rose-700' : (d < -0.3 ? 'text-sky-700' : 'text-slate-700'); return `<span class="font-mono font-semibold ${cl}">${s}${d.toFixed(1)}°F</span>`; };
-const fS = d => { const s = d > 0.05 ? '+' : ''; const cl = d > 0.1 ? 'text-blue-700' : (d < -0.1 ? 'text-slate-600' : 'text-slate-700'); return `<span class="font-mono font-semibold ${cl}">${s}${d.toFixed(1)} in</span>`; };
-const fR = d => `<span class="font-mono font-semibold text-emerald-700">${d > 0.01 ? '+' : ''}${d.toFixed(2)} in</span>`;
-body.innerHTML = `
-<div class="flex items-center justify-between"><span class="text-slate-600">10d Avg High (IFS/GFS)</span><span>${fT(c.dEcmwfHiF)} / ${fT(c.dGfsHiF)}</span></div>
-<div class="flex items-center justify-between"><span class="text-slate-600">10d Snow (IFS/GFS)</span><span>${fS(c.dEcmwfSnowIn)} / ${fS(c.dGfsSnowIn)}</span></div>
-<div class="flex items-center justify-between"><span class="text-slate-600">10d Rain (IFS/GFS)</span><span>${fR(c.dEcmwfRainIn)} / ${fR(c.dGfsRainIn)}</span></div>`;
-note.textContent = `Comparing current (${curZ}) vs prior (${prevZ})`;
-const aT = ((c.dEcmwfHiF || 0) + (c.dGfsHiF || 0)) / 2, aS = (c.dEcmwfSnowIn + c.dGfsSnowIn) / 2;
-if (Math.abs(aT) >= 0.8 || Math.abs(aS) >= 0.3) { const parts = [];
-if (Math.abs(aT) >= 0.8) parts.push(`${aT > 0 ? 'Warmer' : 'Colder'} (${aT > 0 ? '+' : ''}${aT.toFixed(1)}°F)`);
-if (Math.abs(aS) >= 0.3) parts.push(`${aS > 0 ? '+' : ''}${aS.toFixed(1)} in snow`);
-chip.textContent = `Cycle trend (${prevZ}→${curZ}): ${parts.join(' · ')}`; chip.classList.remove('hidden'); }
-else chip.classList.add('hidden');
+const MODELS = [{ n: 'ECMWF', dot: 'bg-sky-600', i: 'ecmwfInit', p: 'ecmwf' }, { n: 'GFS', dot: 'bg-amber-500', i: 'gfsInit', p: 'gfs' }];
+const METRICS = [
+{ t: 'Average high', sub: 'next 10 days', u: '°F', dec: 1, th: 0.3, vth: 0.8, f: m => `${m.p}AvgHi`, up: ['warmer', 'text-rose-700 bg-rose-50 border-rose-200'], dn: ['colder', 'text-sky-700 bg-sky-50 border-sky-200'] },
+{ t: 'Snow total', sub: 'next 10 days', u: ' in', dec: 1, th: 0.1, vth: 0.3, f: m => `${m.p}Snow10d`, up: ['more snow', 'text-blue-700 bg-blue-50 border-blue-200'], dn: ['less snow', 'text-slate-700 bg-slate-100 border-slate-200'] },
+{ t: 'Rain total', sub: 'next 10 days', u: ' in', dec: 2, th: 0.03, vth: 0.1, f: m => `${m.p}Rain10d`, up: ['wetter', 'text-emerald-700 bg-emerald-50 border-emerald-200'], dn: ['drier', 'text-amber-700 bg-amber-50 border-amber-200'] }
+];
+const changed = m => !!prev && !!prev[m.i] && !!cur[m.i] && prev[m.i] !== cur[m.i];
+const dOf = (mt, m) => (changed(m) && cur[mt.f(m)] != null && prev[mt.f(m)] != null) ? cur[mt.f(m)] - prev[mt.f(m)] : null;
+const sgn = (d, th) => d == null ? null : Math.abs(d) < th ? 0 : Math.sign(d);
+const val = (v, mt) => v == null ? '—' : `${v.toFixed(mt.dec)}${mt.u}`;
+const pill = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-semibold text-xs';
+const chg = (d, mt, m) => { if (!prev) return '<span class="text-xs text-slate-400">Waiting for next run</span>'; if (!changed(m)) return '<span class="text-xs text-slate-400">Same run · no update yet</span>'; if (d == null) return '—'; const s = sgn(d, mt.th); if (!s) return `<span class="${pill} text-slate-600 bg-slate-50 border-slate-200">≈ No change</span>`; const [w, cl] = s > 0 ? mt.up : mt.dn; return `<span class="${pill} ${cl}">${s > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(mt.dec)}${mt.u} ${w}</span>`; };
+const GR = 'grid grid-cols-[64px_1fr_1fr_1.7fr] sm:grid-cols-[84px_1fr_1fr_1.7fr] items-center gap-2 px-3';
+const blocks = METRICS.map(mt => { const ds = MODELS.map(m => dOf(mt, m));
+const tag = ds.every(d => d != null) ? (sgn(ds[0], mt.th) === sgn(ds[1], mt.th) ? '<span class="text-[11px] font-semibold text-emerald-700">✓ Both models agree</span>' : '<span class="text-[11px] font-semibold text-amber-700">Models disagree</span>') : '';
+const rows = MODELS.map((m, k) => `<div class="${GR} py-2 text-sm"><span class="flex items-center gap-1.5 font-medium text-slate-800"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.n}</span><span class="font-mono text-slate-500">${prev ? val(prev[mt.f(m)], mt) : '—'}</span><span class="font-mono font-bold text-slate-900">${val(cur[mt.f(m)], mt)}</span><span>${chg(ds[k], mt, m)}</span></div>`).join('');
+return `<div class="rounded-xl border border-slate-200 overflow-hidden"><div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 border-b border-slate-200"><span class="text-sm font-bold text-slate-900">${mt.t} <span class="font-normal text-xs text-slate-500">· ${mt.sub}</span></span>${tag}</div><div class="${GR} pt-1.5 text-[11px] text-slate-500"><span>Model</span><span>Before</span><span>Now</span><span>Change</span></div><div class="divide-y divide-slate-100">${rows}</div></div>`; }).join('');
+const avgD = mt => { const v = MODELS.map(m => dOf(mt, m)).filter(d => d != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const [aT, aS, aR] = METRICS.map(avgD), words = [];
+if (aT != null && Math.abs(aT) >= METRICS[0].vth) words.push(aT > 0 ? 'warmer' : 'colder');
+if (aS != null && Math.abs(aS) >= METRICS[1].vth) words.push(aS > 0 ? 'snowier' : 'less snow');
+if (aR != null && Math.abs(aR) >= METRICS[2].vth) words.push(aR > 0 ? 'wetter' : 'drier');
+const sg = (v, dec, u) => v == null ? '—' : `${v > 0.0005 ? '+' : v < -0.0005 ? '−' : ''}${Math.abs(v).toFixed(dec)}${u}`;
+let ban;
+if (!prev) ban = ['bg-slate-50 border-slate-200 text-slate-800', 'Baseline saved', 'These are the latest runs. When ECMWF or GFS publishes a newer run, reload and this card will show exactly what changed.'];
+else if (!words.length) ban = ['bg-slate-50 border-slate-200 text-slate-800', 'Little change', `Newest runs are holding steady · high ${sg(aT, 1, '°F')} · snow ${sg(aS, 1, ' in')} · rain ${sg(aR, 2, ' in')}`];
+else ban = ['bg-sky-50 border-sky-200 text-sky-900', words.join(', ').replace(/^./, ch => ch.toUpperCase()) + ' than the last run', `Average change · high ${sg(aT, 1, '°F')} · snow ${sg(aS, 1, ' in')} · rain ${sg(aR, 2, ' in')}`];
+body.innerHTML = `<div class="rounded-xl border px-4 py-3 ${ban[0]}"><div class="text-lg font-bold leading-tight">${ban[1]}</div><div class="text-sm mt-0.5 opacity-90">${ban[2]}</div></div><div class="mt-3 space-y-3">${blocks}</div>`;
+cyc.textContent = MODELS.map(m => changed(m) ? `${m.n} ${fz(prev[m.i])}→${fz(cur[m.i])}` : `${m.n} ${fz(cur[m.i])}`).join(' · ');
+note.textContent = prev ? 'Compared with the previous model run saved in this browser. A model marked "same run" has not published a new cycle yet.' : '10-day baseline saved in this browser for the next comparison.';
+if (words.length) { chip.textContent = `Newer runs: ${words.join(', ')}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
 }
 async function fetchWeatherData(isManualRefresh = false) {
 if (STATE.activeFetch) { STATE.pendingRefetch = true; return; } STATE.activeFetch = true;
@@ -539,7 +573,7 @@ const [detR, epsR, gefsR, runsMeta] = await Promise.all([
 fetchJson(urls.combined + ts).then(v => ({ status: 'fulfilled', value: v })).catch(e => ({ status: 'rejected', reason: e })),
 fetchJson(urls.eps + ts).then(v => ({ status: 'fulfilled', value: v })).catch(e => ({ status: 'rejected', reason: e })),
 fetchJson(urls.gefs + ts).then(v => ({ status: 'fulfilled', value: v })).catch(e => ({ status: 'rejected', reason: e })),
-fetchModelRuns(), fetchKfitObservation()
+fetchModelRuns(), fetchObservation()
 ]);
 let data = detR.status === 'fulfilled' ? detR.value : null;
 if (!data) data = await fetchDetSeparately(urls, ts);
@@ -625,10 +659,14 @@ return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 roun
 return meta;
 }
 function renderHero() {
-const obs = STATE.kfitObs, stationName = LOCATIONS[STATE.locationKey].stationName;
-const dot = document.getElementById('kfit-status-dot'), temp = document.getElementById('hero-temp'), cond = document.getElementById('hero-condition'), dewRh = document.getElementById('hero-dew-rh'), wind = document.getElementById('hero-wind'), time = document.getElementById('hero-obs-time');
+const obs = STATE.kfitObs, loc0 = LOCATIONS[STATE.locationKey];
+const dot = document.getElementById('kfit-status-dot'), temp = document.getElementById('hero-temp'), cond = document.getElementById('hero-condition'), dewRh = document.getElementById('hero-dew-rh'), wind = document.getElementById('hero-wind'), time = document.getElementById('hero-obs-time'), sid = document.getElementById('hero-station-id'), note = document.getElementById('hero-obs-notice');
+note.className = 'hidden';
+const showNote = (txt, tone) => { note.className = `mt-1 text-[11px] font-sans font-medium rounded-md border px-2 py-1 max-w-sm ${tone}`; note.textContent = txt; };
 if (obs && obs.ok) {
-dot.className = 'h-2 w-2 rounded-full bg-emerald-500';
+const fb = obs.st.id !== loc0.station;
+dot.className = `h-2 w-2 rounded-full ${obs.stale ? 'bg-rose-500' : fb ? 'bg-amber-500' : 'bg-emerald-500'}`;
+sid.textContent = obs.st.id;
 temp.textContent = obs.tempF != null ? `${Math.round(obs.tempF)}°F` : '--°F';
 cond.textContent = obs.description || 'Clear / Reported';
 dewRh.textContent = `Dew Pt: ${obs.dewF != null ? Math.round(obs.dewF) + '°F' : '--°F'} · RH: ${obs.rh != null ? obs.rh + '%' : '--%'}`;
@@ -636,11 +674,14 @@ const card = degreesToCardinal(obs.windDirDeg), pre = card ? card + ' ' : '';
 if (obs.windMph == null || obs.windMph === 0) wind.textContent = 'Wind: Calm';
 else if (obs.gustMph != null && obs.gustMph > obs.windMph) wind.textContent = `Wind: ${pre}${obs.windMph} mph (Gusts ${obs.gustMph} mph)`;
 else wind.textContent = `Wind: ${pre}${obs.windMph} mph`;
-time.textContent = obs.timestamp ? `Observed ${new Date(obs.timestamp).toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' })} at ${stationName}` : `Observed at ${stationName}`;
+time.textContent = obs.timestamp ? `Observed ${new Date(obs.timestamp).toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' })} (${fmtAge(obs.ageMin)}) · ${obs.st.name} (${obs.st.id})` : `Observed at ${obs.st.name} (${obs.st.id})`;
+const pr = obs.primary, why = pr.err ? 'is not responding' : !pr.usable ? 'has no usable report' : `last reported ${fmtAge(pr.ageMin)}`;
+if (obs.stale) showNote(`No nearby airport has reported in the last ${OBS_MAX_AGE_MIN} min. Showing the newest report available.`, 'bg-rose-50 border-rose-200 text-rose-900');
+else if (fb) showNote(`${loc0.station} ${why}. Showing ${obs.st.id}${obs.st.dist != null ? ` (${Math.round(obs.st.dist)} mi away)` : ''} until it is back. Rechecks every 5 min.`, 'bg-amber-50 border-amber-200 text-amber-900');
 } else {
-dot.className = 'h-2 w-2 rounded-full bg-amber-500'; temp.textContent = '--°F'; cond.textContent = 'Station Observation Unavailable';
+dot.className = 'h-2 w-2 rounded-full bg-rose-500'; sid.textContent = loc0.station; temp.textContent = '--°F'; cond.textContent = 'Station Observation Unavailable';
 dewRh.textContent = 'Dew Pt: --°F · RH: --%'; wind.textContent = 'Wind: -- mph';
-time.textContent = obs?.error ? `Status: ${obs.error}` : `Waiting for NWS ${LOCATIONS[STATE.locationKey].station} station response`;
+time.textContent = obs?.error ? obs.error : `Waiting for NWS ${loc0.station} station response`;
 }
 const ens = STATE.ensembleData[STATE.ensembleModel];
 const hd = document.getElementById('hero-headline'), sub = document.getElementById('hero-sub'), stats = document.getElementById('hero-outlook-stats');
@@ -940,19 +981,12 @@ document.getElementById('table-horizon-tag').textContent = `Showing ${count} Day
 initMeteogramInteractions(); renderEnsembleMeteogram(true);
 updateKpis({ count, ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow });
 renderHourlyChart();
-renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow);
+renderPrecipOutlook(dates, { ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow });
 renderHero(); renderRunShiftCard();
 renderTable(dates, labels, { ecmwfMax, ecmwfMin, gfsMax, gfsMin, rrfsMax, rrfsMin, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow });
 }
 function rdT(v) { return (v == null || !Number.isFinite(Number(v))) ? '--' : Math.round(v); }
 function updateKpis(m) {
-document.getElementById('kpi-temp-ecmwf').textContent = `${rdT(m.ecmwfMax[0])}°F / ${rdT(m.ecmwfMin[0])}°F`;
-document.getElementById('kpi-temp-gfs').textContent = `${rdT(m.gfsMax[0])}°F / ${rdT(m.gfsMin[0])}°F`;
-document.getElementById('kpi-temp-rrfs').textContent = (m.rrfsMax[0] !== null && m.rrfsMin[0] !== null) ? `${Math.round(m.rrfsMax[0])}°F / ${Math.round(m.rrfsMin[0])}°F` : 'N/A';
-const activeEns = STATE.ensembleData[STATE.ensembleModel];
-let peak = '';
-if (activeEns) { let mi = 0, md = ''; activeEns.days.slice(0, m.count).forEach(day => { if (day.max) { const iqr = formatTempF(day.max.p75) - formatTempF(day.max.p25); if (iqr > mi) { mi = iqr; md = formatShortMonthDay(day.date); } } }); peak = `Peak High 25–75% spread: ${(Math.round(mi * 10) / 10)}°F (${md})`; }
-document.getElementById('kpi-temp-note').textContent = peak || 'Comparing 24-hour temperatures';
 const pd = Math.min(10, m.count);
 document.getElementById('kpi-rain-label').textContent = '10-Day Rain';
 document.getElementById('kpi-rain-ecmwf').textContent = `${m.ecmwfRain.slice(0, pd).reduce((a, v) => a + (v || 0), 0).toFixed(2)} in`;
@@ -968,28 +1002,41 @@ document.getElementById('kpi-snow-rrfs').textContent = vS.length ? `${vS.reduce(
 document.getElementById('kpi-snow-note').textContent = (sE === 0 && sG === 0) ? 'No snowfall modeled in selected window' : `ECMWF vs GFS snow diff: ${Math.abs(sE - sG).toFixed(1)} in`;
 }
 const GRID_COLOR = 'rgba(15,23,42,0.08)', TICK_COLOR = '#475569';
-function renderRainSnowChart(labels, ecmwfRain, gfsRain, rrfsRain, ecmwfSnow, gfsSnow, rrfsSnow) {
-const datasets = [];
-if (STATE.visibleModels.ecmwf) datasets.push({ label: 'ECMWF Rain (in)', data: ecmwfRain, backgroundColor: 'rgba(2,132,199,0.82)', borderColor: '#0369a1', borderWidth: 1, borderRadius: 3, stack: 'eR' }, { label: 'ECMWF Snow (in)', data: ecmwfSnow, backgroundColor: 'rgba(59,130,246,0.82)', borderColor: '#1d4ed8', borderWidth: 1, borderRadius: 3, stack: 'eS' });
-if (STATE.visibleModels.gfs) datasets.push({ label: 'GFS Rain (in)', data: gfsRain, backgroundColor: 'rgba(245,158,11,0.82)', borderColor: '#b45309', borderWidth: 1, borderRadius: 3, stack: 'gR' }, { label: 'GFS Snow (in)', data: gfsSnow, backgroundColor: 'rgba(245,158,11,0.82)', borderColor: '#b45309', borderWidth: 1, borderRadius: 3, stack: 'gS' });
-if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) datasets.push({ label: 'RRFS 3km Rain (in)', data: rrfsRain, backgroundColor: 'rgba(22,163,74,0.85)', borderColor: '#15803d', borderWidth: 1, borderRadius: 3, stack: 'rR' }, { label: 'RRFS 3km Snow (in)', data: rrfsSnow, backgroundColor: 'rgba(22,163,74,0.85)', borderColor: '#15803d', borderWidth: 1, borderRadius: 3, stack: 'rS' });
-const MC = { ECMWF: ['rgba(2,132,199,0.85)', '#0369a1'], GFS: ['rgba(245,158,11,0.85)', '#b45309'], RRFS: ['rgba(22,163,74,0.85)', '#15803d'] };
-document.getElementById('snow-mode-note').textContent = 'Modeled snowfall depth in inches from each active forecast model; toggle models in the top bar to update bars and averages.';
-const build = (view, canvasId, key, avgId) => {
-const isRain = view === 'rain', dec = isRain ? 2 : 1;
-if (STATE.charts[key]) STATE.charts[key].destroy();
-const shown = datasets.filter(x => x.label.includes(isRain ? 'Rain' : 'Snow')).map(x => { const c = MC[x.label.split(' ')[0]]; return { ...x, label: x.label.replace(/ (Rain|Snow)/, ''), backgroundColor: c[0], borderColor: c[1] }; });
-const avgEl = document.getElementById(avgId);
-if (shown.length) {
-const avg = labels.map((_, i) => { const v = shown.map(d => d.data[i]).filter(q => q !== null && q !== undefined && !Number.isNaN(q)); return v.length ? Math.round(v.reduce((p, q) => p + q, 0) / v.length * 100) / 100 : null; });
-const total = avg.reduce((p, q) => p + (q || 0), 0), wet = avg.filter(v => v !== null && v >= (isRain ? 0.05 : 0.1)).length;
-avgEl.textContent = `Avg total ${total.toFixed(dec)} in · ${wet} ${isRain ? 'wet' : 'snow'} day${wet === 1 ? '' : 's'}`;
-shown.push({ type: 'line', label: 'Model avg', data: avg, borderColor: '#000000', backgroundColor: '#ffffff', borderWidth: 1.4, pointRadius: 2.6, pointBorderWidth: 1.2, tension: 0.4, spanGaps: true, order: 0 });
-} else avgEl.textContent = '';
-STATE.charts[key] = new Chart(document.getElementById(canvasId).getContext('2d'), { type: 'bar', data: { labels, datasets: shown }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { color: '#334155', font: { family: 'Inter', size: 11 }, usePointStyle: true } }, tooltip: { backgroundColor: '#ffffff', titleColor: '#0f172a', bodyColor: '#1e293b', borderColor: '#cbd5e1', borderWidth: 1, callbacks: { label: c => (c.parsed.y === null || c.parsed.y === undefined) ? null : `${c.dataset.label}: ${c.parsed.y.toFixed(dec)} in` } } }, scales: { x: { grid: { color: GRID_COLOR }, ticks: { color: TICK_COLOR, font: { family: 'Inter', size: 11 } } }, y: { beginAtZero: true, grid: { color: GRID_COLOR }, title: { display: true, text: `${isRain ? 'Rain' : 'Snowfall'} (in)`, color: '#334155', font: { size: 11, weight: '600' } }, ticks: { color: TICK_COLOR, font: { family: 'JetBrains Mono', size: 11 } } } } } });
-};
-build('rain', 'rainChart', 'rain', 'rs-rain-avg');
-build('snow', 'rainSnowChart', 'rainSnow', 'rs-snow-avg');
+function renderPrecipOutlook(dates, m) {
+const MODELS = [{ k: 'ecmwf', n: 'ECMWF', bar: 'bg-sky-600' }, { k: 'gfs', n: 'GFS', bar: 'bg-amber-500' }, { k: 'rrfs', n: 'RRFS 3km', bar: 'bg-emerald-600' }];
+const active = MODELS.filter(x => STATE.visibleModels[x.k] && (x.k !== 'rrfs' || STATE.rrfsAvailable));
+const T = { rain: { dec: 2, wet: 0.05, min: 0.5, ag: [0.08, 0.2] }, snow: { dec: 1, wet: 0.1, min: 2, ag: [0.5, 1] } };
+const ok = v => v != null && Number.isFinite(v), src = (x, t) => m[x.k + (t === 'rain' ? 'Rain' : 'Snow')];
+const stat = (i, t) => { const rows = active.map(x => ({ x, v: src(x, t)[i] })).filter(r => ok(r.v)); if (!rows.length) return { rows, avg: 0, lo: 0, hi: 0, st: 'none' };
+const vs = rows.map(r => r.v), avg = vs.reduce((a, b) => a + b, 0) / vs.length, lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo, [a1, a2] = T[t].ag;
+const st = hi < T[t].wet ? 'dry' : rows.length < 2 ? 'single' : sp <= Math.max(a1, 0.35 * avg) ? 'agree' : sp <= Math.max(a2, 0.7 * avg) ? 'mixed' : 'differ';
+return { rows, avg, lo, hi, st }; };
+const D = dates.map((d, i) => ({ d, i, rain: stat(i, 'rain'), snow: stat(i, 'snow') }));
+const mx = t => Math.max(T[t].min, ...D.flatMap(x => x[t].rows.map(r => r.v)));
+const mR = mx('rain'), mS = mx('snow');
+const tset = active.filter(x => x.k !== 'rrfs').length ? active.filter(x => x.k !== 'rrfs') : active;
+const tot = t => { const per = tset.map(x => { let sum = 0, n = 0; D.forEach(day => { const v = src(x, t)[day.i]; if (ok(v)) { sum += v; n++; } }); return { sum, n }; }).filter(q => q.n); if (!per.length) return null; const ss = per.map(q => q.sum); return { avg: ss.reduce((a, b) => a + b, 0) / ss.length, lo: Math.min(...ss), hi: Math.max(...ss), days: Math.max(...per.map(q => q.n)) }; };
+const wetN = t => D.filter(x => x[t].avg >= T[t].wet).length;
+const peak = t => D.reduce((b, x) => x[t].avg > (b ? b[t].avg : 0) ? x : b, null);
+const agW = { agree: 'models agree', mixed: 'models vary a bit', differ: 'models disagree', single: 'one model' };
+const tile = (label, val, sub, cl) => `<div class="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3"><div class="text-xs font-semibold text-slate-600">${label}</div><div class="text-xl font-bold ${cl} leading-tight mt-0.5">${val}</div><div class="text-[11px] text-slate-500 mt-0.5">${sub}</div></div>`;
+const totTile = (t, label, cl) => { const r = tot(t), d = T[t].dec; if (!r) return tile(label, '—', 'No model data', 'text-slate-400'); const n = wetN(t); return tile(label, `${r.avg.toFixed(d)} in`, `${n} ${t === 'rain' ? 'wet' : 'snow'} day${n === 1 ? '' : 's'}${r.hi - r.lo >= Math.pow(10, -d) ? ` · models ${r.lo.toFixed(d)}–${r.hi.toFixed(d)} in` : ''}${r.days < D.length ? ` · first ${r.days} days only` : ''}`, cl); };
+const peakTile = (t, label, cl) => { const p = peak(t); if (!p || p[t].avg < T[t].wet) return tile(label, 'None', `No day reaches ${T[t].wet} in`, 'text-slate-400'); return tile(label, formatDayLabel(p.d), `${p[t].avg.toFixed(T[t].dec)} in · ${agW[p[t].st]}`, cl); };
+document.getElementById('precip-tiles').innerHTML = totTile('rain', 'Total rain', 'text-emerald-700') + totTile('snow', 'Total snow', 'text-blue-700') + peakTile('rain', 'Wettest day', 'text-emerald-700') + peakTile('snow', 'Snowiest day', 'text-blue-700');
+document.getElementById('precip-head').innerHTML = `<div>Day</div><div><span class="text-emerald-700">Rain</span> · full bar = ${mR.toFixed(2)} in</div><div><span class="text-blue-700">Snow</span> · full bar = ${mS.toFixed(1)} in</div>`;
+const label = (r, s) => { const sw = s >= T.snow.wet, rw = r >= T.rain.wet;
+if (sw && rw) return ['Rain & snow', 'bg-pink-100 text-pink-800 border-pink-200', 'border-l-pink-400'];
+if (sw) return [s >= 6 ? 'Major snow' : s >= 3 ? 'Heavy snow' : s >= 1 ? 'Snow' : 'Light snow', 'bg-blue-100 text-blue-800 border-blue-200', 'border-l-blue-500'];
+if (rw) return [r >= 1 ? 'Heavy rain' : r >= 0.5 ? 'Rain' : r >= 0.15 ? 'Showers' : 'Light rain', 'bg-emerald-100 text-emerald-800 border-emerald-200', 'border-l-emerald-500'];
+return ['Dry', 'bg-slate-100 text-slate-500 border-slate-200', 'border-l-transparent']; };
+const dotC = { agree: 'bg-emerald-500', mixed: 'bg-amber-500', differ: 'bg-rose-500', single: 'bg-slate-400' };
+const cell = (s, t, mxv) => { const d = T[t].dec, name = t === 'rain' ? 'Rain' : 'Snow', tag = `<span class="md:hidden text-[11px] font-semibold w-9 ${t === 'rain' ? 'text-emerald-700' : 'text-blue-700'}">${name}</span>`;
+if (s.st === 'dry' || s.st === 'none') return `<div class="flex items-center gap-3 text-slate-300">${tag}<span class="font-mono text-sm">—</span></div>`;
+const bars = s.rows.map(r => `<div class="h-1.5 rounded-full bg-slate-100" title="${r.x.n}: ${r.v.toFixed(d)} in"><div class="h-1.5 rounded-full ${r.x.bar}" style="width:${Math.min(100, r.v / mxv * 100).toFixed(1)}%"></div></div>`).join('');
+const cap = s.st === 'agree' ? 'Models agree' : s.st === 'single' ? `${s.rows[0].x.n} only` : `${s.st === 'differ' ? 'Disagree ' : ''}${s.lo.toFixed(d)}–${s.hi.toFixed(d)} in`;
+return `<div class="flex items-center gap-3">${tag}<div class="flex-1 min-w-[60px] space-y-[3px]">${bars}</div><div class="w-[120px] text-right"><div class="font-mono font-bold text-sm text-slate-900">${s.avg.toFixed(d)} in</div><div class="text-[10px] text-slate-500 inline-flex items-center gap-1 justify-end"><span class="w-1.5 h-1.5 rounded-full ${dotC[s.st]}"></span>${cap}</div></div></div>`; };
+document.getElementById('precip-days').innerHTML = D.map(x => { const [lb, cl, bl] = label(x.rain.avg, x.snow.avg), dry = lb === 'Dry';
+return `<div class="rounded-xl border border-slate-200 border-l-4 ${bl} ${dry ? 'bg-slate-50/50' : 'bg-white shadow-sm'} px-3 py-2.5"><div class="grid md:grid-cols-[150px_1fr_1fr] gap-x-8 gap-y-2 md:items-center"><div class="flex md:flex-col md:items-start items-center justify-between gap-1"><div><span class="font-bold text-sm ${dry ? 'text-slate-500' : 'text-slate-900'}">${x.i === 0 ? 'Today' : formatWeekdayShort(x.d)}</span> <span class="text-xs text-slate-500">${formatDayLabel(x.d).split(', ')[1]}</span></div><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cl}">${lb}</span></div>${cell(x.rain, 'rain', mR)}${cell(x.snow, 'snow', mS)}</div></div>`; }).join('');
 }
 function updateChart2Title() { const n = Math.min(STATE.horizon, STATE.rawData.daily.time.length); document.getElementById('chart2-title').textContent = `${n}-Day Rain & Snow Forecast by Model (in)`; }
 function renderHourlyChart() {
@@ -1109,7 +1156,7 @@ return `
 }).join('');
 }
 let _rsT; window.addEventListener('resize', () => { clearTimeout(_rsT); _rsT = setTimeout(() => { if (STATE.rawData) renderEnsembleMeteogram(true); }, 150); });
-window.addEventListener('DOMContentLoaded', () => { loadUrlState(); applyInitialControlUI(); fetchWeatherData(false); });
+window.addEventListener('DOMContentLoaded', () => { loadUrlState(); applyInitialControlUI(); fetchWeatherData(false); setInterval(() => { if (!document.hidden && STATE.rawData) fetchObservation(); }, 300000); });
 </script>
 </body>
 </html>
