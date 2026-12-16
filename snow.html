@@ -48,11 +48,11 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
           <h1 id="site-title" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Clinton, MA</h1>
           <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800">Snow &amp; Storm Tracker</span>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
-            <span id="fetch-dot" class="h-2 w-2 rounded-full bg-slate-400"></span><span id="fetch-stamp">Fetching cycles…</span>
+            <span id="fetch-dot" class="h-2 w-2 rounded-full bg-slate-400"></span><span id="fetch-stamp">Loading forecast data…</span>
           </span>
         </div>
         <p class="text-xs text-slate-600 mt-0.5">ECMWF EPS (51) + NOAA GEFS (31) snow plumes · Deterministic IFS / GFS / RRFS CONUS (where available) · <span id="site-coords">42.4168° N, 71.6828° W</span> · inches</p>
-        <div id="run-line" class="flex items-center gap-x-3 mt-1 text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-x-auto wx-scroll pb-0.5"><span class="text-slate-400">Loading model runs…</span></div>
+        <div id="run-line" class="flex items-center gap-x-3 mt-1 text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-x-auto wx-scroll pb-0.5"><span class="text-slate-400">Model cycle details load separately from the forecast.</span></div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative">
@@ -123,6 +123,26 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
     <p id="error-msg" class="text-sm text-rose-700 max-w-md mx-auto">Network error contacting Open-Meteo.</p>
     <button id="btn-retry" type="button" class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold">Retry</button>
   </div>
+
+    <!-- NATIONAL WINTER WATCH / WARNING BOARD -->
+    <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-3 border-b border-slate-200">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">National Winter Watchlist</h2>
+            <span id="winter-board-count" class="font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">Scanning alerts…</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-1">Active U.S. winter watches, warnings and advisories, ranked by regional EPS + GEFS snowfall threat. Select a place to load it in the tracker.</p>
+          <p id="winter-board-status" class="text-[11px] text-slate-500 mt-1" aria-live="polite">Checking the National Weather Service alert feed…</p>
+        </div>
+        <button id="btn-winter-scan" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300">Refresh winter alerts</button>
+      </div>
+      <div id="winter-alert-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500">Scanning active NWS winter alerts…</div>
+      </div>
+      <p class="text-[10px] text-slate-500 mt-3">Regional index is an ensemble-only estimate using the dashboard’s 0–100 scoring method at a representative point within each alert area. It is not an official NWS rating; alert polygons and point forecasts can cover different parts of a county or zone.</p>
+    </section>
+
 
   <div id="skeleton" class="space-y-5">
     <div class="h-56 rounded-2xl bg-slate-100 border border-slate-200 animate-pulse"></div>
@@ -408,7 +428,7 @@ function restoreSelectedLocation(){
     if(!raw) return;
     const g=JSON.parse(raw);
     if(!g || !Number.isFinite(Number(g.lat)) || !Number.isFinite(Number(g.lon)) || !g.name) return;
-    Object.assign(SITE,{name:g.name,lat:Number(g.lat),lon:Number(g.lon),tz:g.tz||'UTC',countryCode:g.countryCode||null,country:g.country||'',admin1:g.admin1||'',station:null,stationName:'Nearby NWS station'});
+    Object.assign(SITE,{name:g.name,lat:Number(g.lat),lon:Number(g.lon),tz:g.tz||'UTC',countryCode:g.countryCode?String(g.countryCode).toUpperCase():null,country:g.country||'',admin1:g.admin1||'',station:null,stationName:'Nearby NWS station'});
   }catch(e){}
 }
 const num = v => (v !== null && v !== undefined && Number.isFinite(Number(v))) ? Number(v) : null;
@@ -482,11 +502,13 @@ function banner(msg, kind){
 }
 function setFresh(state){
   const d=el('fetch-dot');
-  d.className='h-2 w-2 rounded-full '+(state==='ok'?'bg-emerald-600':state==='warn'?'bg-amber-500':'bg-rose-600');
+  d.className='h-2 w-2 rounded-full '+(state==='ok'?'bg-emerald-600':(state==='warn'||state==='partial')?'bg-amber-500':'bg-rose-600');
   if(S.lastFetch){
     const stamp=S.lastFetch.toLocaleTimeString('en-US',{timeZone:SITE.tz,hour:'numeric',minute:'2-digit'});
-    el('fetch-stamp').textContent=(state==='ok'?'Live · updated ':state==='warn'?'Cached · from ':'Last good update · ')+stamp;
-  } else if(state==='err') el('fetch-stamp').textContent='Live data unavailable';
+    el('fetch-stamp').textContent=(state==='ok'?'Forecast ready · ':state==='partial'?'Forecast ready · partial · ':state==='warn'?'Cached forecast · ':'Last good forecast · ')+stamp;
+  } else {
+    el('fetch-stamp').textContent=state==='err'?'Live forecast unavailable':'Loading forecast data…';
+  }
 }
 
 /* ============================ SNOW PHYSICS HELPERS ============================ */
@@ -851,6 +873,206 @@ function threatFrom(ens, storms, n){
     : score<75 ? { label:'High Impact', cls:'bg-indigo-100 border-indigo-200 text-indigo-800' }
     : { label:'Major', cls:'bg-rose-100 border-rose-200 text-rose-800' };
   return { score, cat, maxP3, maxP1, breadth, amount, top };
+}
+
+/* ============================ NATIONAL WINTER ALERT SCANNER ============================ */
+const WINTER_ALERT_RE=/winter storm (watch|warning|emergency)|blizzard (watch|warning)|ice storm warning|winter weather advisory|heavy snow warning|lake effect snow (watch|warning|advisory)|snow squall warning|freezing rain (watch|warning|advisory)/i;
+let winterScanBusy=false, winterScanLastAt=0, winterScanTimer=null, winterAlertCandidates=[];
+function winterAlertPriority(p){
+  const e=String(p&&p.event||'');
+  let score=50;
+  if(/blizzard warning|winter storm emergency/i.test(e)) score=125;
+  else if(/winter storm warning|ice storm warning|heavy snow warning|lake effect snow warning/i.test(e)) score=115;
+  else if(/snow squall warning/i.test(e)) score=105;
+  else if(/blizzard watch|winter storm watch/i.test(e)) score=95;
+  else if(/winter weather advisory|lake effect snow advisory|freezing rain advisory/i.test(e)) score=72;
+  else if(/freezing rain warning/i.test(e)) score=108;
+  if(p&&p.severity==='Extreme') score+=10;
+  else if(p&&p.severity==='Severe') score+=7;
+  else if(p&&p.severity==='Moderate') score+=3;
+  if(p&&p.urgency==='Expected') score+=3;
+  if(p&&p.certainty==='Observed') score+=2;
+  return score;
+}
+function geometryCentroid(geometry){
+  if(!geometry||!geometry.coordinates) return null;
+  let polygons=[];
+  if(geometry.type==='Polygon') polygons=[geometry.coordinates];
+  else if(geometry.type==='MultiPolygon') polygons=geometry.coordinates;
+  else return null;
+  let sx=0,sy=0,sw=0;
+  for(const polygon of polygons){
+    const ring=polygon&&polygon[0]; if(!Array.isArray(ring)||ring.length<3) continue;
+    let crossSum=0,cx=0,cy=0,ax=0,ay=0,count=0;
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length];
+      if(!Array.isArray(a)||!Array.isArray(b)) continue;
+      const cross=a[0]*b[1]-b[0]*a[1];
+      crossSum+=cross; cx+=(a[0]+b[0])*cross; cy+=(a[1]+b[1])*cross;
+      ax+=a[0]; ay+=a[1]; count++;
+    }
+    const area=Math.abs(crossSum)/2;
+    if(area>1e-8 && Number.isFinite(cx)&&Number.isFinite(cy)){
+      const x=cx/(3*crossSum), y=cy/(3*crossSum);
+      sx+=x*area; sy+=y*area; sw+=area;
+    } else if(count){ sx+=(ax/count); sy+=(ay/count); sw+=1; }
+  }
+  if(!sw) return null;
+  const lon=sx/sw,lat=sy/sw;
+  return Number.isFinite(lat)&&Number.isFinite(lon)?{lat,lon}:null;
+}
+function distanceKm(a,b){
+  const rad=x=>x*Math.PI/180, dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
+  const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+  return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+}
+function alertAreaLabel(p){
+  const area=String(p&&p.areaDesc||'').split(';').map(x=>x.trim()).filter(Boolean);
+  if(area.length>2) return `${area.slice(0,2).join(' · ')} +${area.length-2} more areas`;
+  return area.join(' · ')||'NWS alert area';
+}
+function renderWinterBoard(candidates,status){
+  const list=el('winter-alert-list'); if(!list) return;
+  list.replaceChildren();
+  el('winter-board-count').textContent=`${candidates.length} area${candidates.length===1?'':'s'}`;
+  el('winter-board-status').textContent=status||'';
+  if(!candidates.length){
+    const empty=document.createElement('div'); empty.className='md:col-span-2 xl:col-span-3 rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600';
+    empty.textContent='No active NWS winter watches, warnings, or qualifying advisories with a mappable alert area were found in the current feed.';
+    list.appendChild(empty); return;
+  }
+  candidates.forEach((c,i)=>{
+    const card=document.createElement('article'); card.className='rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col gap-2';
+    const top=document.createElement('div'); top.className='flex items-start justify-between gap-2';
+    const nameWrap=document.createElement('div'); nameWrap.className='min-w-0';
+    const rank=document.createElement('div'); rank.className='text-[9px] font-bold uppercase tracking-wider text-slate-500'; rank.textContent=`RANK ${i+1} · ${c.p.event||'Winter alert'}`;
+    const name=document.createElement('div'); name.className='text-sm font-bold text-slate-900 mt-0.5'; name.textContent=c.placeName||alertAreaLabel(c.p);
+    const area=document.createElement('div'); area.className='text-[10px] text-slate-500 mt-0.5'; area.textContent=alertAreaLabel(c.p);
+    nameWrap.append(rank,name,area);
+    const score=document.createElement('div'); score.className='shrink-0 text-right';
+    const n=document.createElement('div'); n.className='text-2xl leading-none font-extrabold tabular-nums '+(c.threat?'text-slate-900':'text-slate-400'); n.textContent=c.threat?String(c.threat.score):'—';
+    const lab=document.createElement('div'); lab.className='text-[9px] font-semibold uppercase text-slate-500 mt-1'; lab.textContent='STI estimate';
+    score.append(n,lab); top.append(nameWrap,score);
+    const eventLine=document.createElement('div');
+    const isWarning=/warning|emergency/i.test(c.p.event||'');
+    eventLine.className='inline-flex self-start items-center px-2 py-1 rounded-full border text-[10px] font-bold '+(isWarning?'bg-rose-50 border-rose-200 text-rose-800':'bg-amber-50 border-amber-200 text-amber-800');
+    eventLine.textContent=isWarning?'ACTIVE WARNING':'ACTIVE WATCH / ADVISORY';
+    const metrics=document.createElement('div'); metrics.className='grid grid-cols-2 gap-2 border-t border-slate-100 pt-2';
+    const stormMean=c.threat&&c.threat.amount!==null?`${r1(c.threat.amount).toFixed(1)} in`:'Not available';
+    const p3=c.threat&&c.threat.top&&c.threat.top.probs?`${pct(c.threat.top.probs['3'])}%`:'—';
+    const addMetric=(label,value)=>{const box=document.createElement('div');const a=document.createElement('div');a.className='text-[9px] uppercase tracking-wide text-slate-500';a.textContent=label;const b=document.createElement('div');b.className='text-xs font-semibold text-slate-800 tabular-nums';b.textContent=value;box.append(a,b);metrics.appendChild(box);};
+    addMetric('Top storm mean',stormMean); addMetric('Odds ≥3 in',p3);
+    if(c.memberCount) addMetric('Ensemble members',String(c.memberCount));
+    const timing=document.createElement('div'); timing.className='text-[10px] text-slate-500';
+    const until=c.p.ends||c.p.expires; timing.textContent=until?`Alert through ${new Date(until).toLocaleString('en-US',{timeZone:c.timezone||'UTC',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'Active NWS alert';
+    const actions=document.createElement('div'); actions.className='mt-auto flex items-center justify-between gap-2 pt-1';
+    const loadBtn=document.createElement('button'); loadBtn.type='button'; loadBtn.className='px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold'; loadBtn.textContent='Load this place';
+    loadBtn.addEventListener('click',()=>selectLocation({name:c.placeName||alertAreaLabel(c.p),latitude:c.loadLat!==null&&c.loadLat!==undefined?c.loadLat:c.lat,longitude:c.loadLon!==null&&c.loadLon!==undefined?c.loadLon:c.lon,timezone:c.timezone||'UTC',country_code:'US',country:'United States',admin1:c.state||''}));
+    const nwsLink=document.createElement('a'); nwsLink.className='text-[10px] font-semibold text-blue-700 hover:text-blue-900 underline'; nwsLink.href=c.p['@id']||c.p.id||c.feature&&c.feature.id||'https://www.weather.gov/'; nwsLink.target='_blank'; nwsLink.rel='noopener noreferrer'; nwsLink.textContent='NWS details';
+    actions.append(loadBtn,nwsLink);
+    card.append(top,eventLine,metrics,timing,actions); list.appendChild(card);
+  });
+}
+function toBatchItems(payload,count){
+  if(Array.isArray(payload)) return payload;
+  if(payload&&Array.isArray(payload.results)) return payload.results;
+  return count===1&&payload&&payload.daily?[payload]:[];
+}
+async function estimateWinterAreaThreat(candidates){
+  if(!candidates.length) return;
+  const latitudes=candidates.map(c=>c.lat.toFixed(4)).join(',');
+  const longitudes=candidates.map(c=>c.lon.toFixed(4)).join(',');
+  const base=`latitude=${latitudes}&longitude=${longitudes}&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto&daily=${encodeURIComponent('temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,precipitation_sum')}&forecast_days=10`;
+  const epsUrl=`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&models=ecmwf_ifs025`;
+  const gefsUrl=`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&models=gfs025`;
+  const [epsResult,gefsResult]=await Promise.all([
+    getJSON(epsUrl,{},22000).catch(()=>null),
+    getJSON(gefsUrl,{},22000).catch(()=>null)
+  ]);
+  const epsList=toBatchItems(epsResult,candidates.length),gefsList=toBatchItems(gefsResult,candidates.length);
+  candidates.forEach((c,i)=>{
+    const eps=epsList[i]?parseEns(epsList[i],'eps',10):null;
+    const gefs=gefsList[i]?parseEns(gefsList[i],'gefs',10):null;
+    const raw=combineEns(eps,gefs);
+    if(!raw) return;
+    raw.maxDays=10;
+    const ens=buildEnsStats(raw); if(!ens||!ens.days.length) return;
+    const n=Math.min(10,ens.days.length);
+    const storms=detectStorms(ens,n,new Array(n).fill(null));
+    const threat=threatFrom(ens,storms,n);
+    c.threat=threat;
+    c.memberCount=ens.memberCount;
+    c.forecastDays=n;
+  });
+}
+async function scanNationalWinterAlerts(force=false){
+  if(winterScanBusy||!el('winter-alert-list')) return;
+  if(Date.now()-winterScanLastAt<30*1000){
+    if(force) el('winter-board-status').textContent='The NWS feed was checked moments ago; refresh is limited to once every 30 seconds.';
+    return;
+  }
+  winterScanBusy=true; winterScanLastAt=Date.now();
+  const button=el('btn-winter-scan'); if(button){button.disabled=true;button.textContent='Scanning…';}
+  renderWinterBoard(winterAlertCandidates,'Refreshing active NWS winter alerts…');
+  try{
+    const feed=await getJSON('https://api.weather.gov/alerts/active',{headers:{Accept:'application/geo+json'}},18000);
+    const features=(feed&&feed.features)||[];
+    const winter=features.map(f=>({feature:f,p:f.properties||{}}))
+      .filter(x=>WINTER_ALERT_RE.test(x.p.event||''))
+      .sort((a,b)=>winterAlertPriority(b.p)-winterAlertPriority(a.p));
+    const picks=[];
+    // Most CAP polygons include geometry directly. For a few zone-only alerts,
+    // request the first affected-zone polygon as a fallback representative area.
+    const shortlist=winter.slice(0,24);
+    const centers=await Promise.all(shortlist.map(async item=>{
+      let center=geometryCentroid(item.feature.geometry);
+      if(!center && Array.isArray(item.p.affectedZones) && item.p.affectedZones.length){
+        try{ const zone=await getJSON(item.p.affectedZones[0],{headers:{Accept:'application/geo+json'}},5000); center=geometryCentroid(zone&&zone.geometry); }catch(e){}
+      }
+      return {item,center};
+    }));
+    for(const result of centers){
+      const {item,center}=result; if(!center) continue;
+      if(picks.some(existing=>distanceKm(existing,center)<115)) continue;
+      picks.push({lat:center.lat,lon:center.lon,feature:item.feature,p:item.p,priority:winterAlertPriority(item.p),placeName:null,timezone:'UTC',state:'',loadLat:null,loadLon:null});
+      if(picks.length>=9) break;
+    }
+    winterAlertCandidates=picks;
+    if(!picks.length){ renderWinterBoard([],`NWS feed checked ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}; no qualifying mappable winter alerts were active.`); return; }
+    renderWinterBoard(picks,`Found ${winter.length} active winter alerts; checking representative locations and ensemble forecasts…`);
+
+    // The NWS point lookup supplies the nearest named community and its local time zone.
+    await Promise.all(picks.map(async c=>{
+      try{
+        const point=await getJSON(`https://api.weather.gov/points/${c.lat.toFixed(4)},${c.lon.toFixed(4)}`,{headers:{Accept:'application/geo+json'}},9000);
+        const props=point&&point.properties||{};
+        const relativeFeature=props.relativeLocation||{};
+        const rel=relativeFeature.properties||{};
+        if(rel.city) c.placeName=[rel.city,rel.state].filter(Boolean).join(', ');
+        const relCoords=relativeFeature.geometry&&relativeFeature.geometry.coordinates;
+        if(Array.isArray(relCoords)&&relCoords.length>=2){ c.loadLon=num(relCoords[0]); c.loadLat=num(relCoords[1]); }
+        c.timezone=props.timeZone||'UTC';
+        c.state=rel.state||'';
+      }catch(e){}
+    }));
+    renderWinterBoard(picks,'Calculating regional EPS + GEFS snowfall threat estimates…');
+    await estimateWinterAreaThreat(picks);
+    picks.sort((a,b)=>{
+      const av=a.threat?a.threat.score:-1,bv=b.threat?b.threat.score:-1;
+      return bv-av || b.priority-a.priority;
+    });
+    winterAlertCandidates=picks;
+    const scoreCount=picks.filter(c=>c.threat).length;
+    renderWinterBoard(picks,`Updated ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} · ${scoreCount} of ${picks.length} areas scored from EPS + GEFS · sorted by estimated Storm Threat Index.`);
+  }catch(e){
+    renderWinterBoard(winterAlertCandidates, winterAlertCandidates.length?'Live alert refresh failed; showing the last scan.':'National NWS alert feed unavailable. Check the connection and refresh.');
+    if(!winterAlertCandidates.length){
+      const list=el('winter-alert-list');const msg=document.createElement('div');msg.className='md:col-span-2 xl:col-span-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900';msg.textContent='Could not reach the National Weather Service alert feed. The local forecast can still load; try refreshing this list later.';list.replaceChildren(msg);
+    }
+  }finally{
+    winterScanBusy=false;
+    if(button){button.disabled=false;button.textContent='Refresh winter alerts';}
+  }
 }
 function recompute(){
   const raw = S.ens==='eps' ? S.ensRaw.eps : S.ens==='gefs' ? S.ensRaw.gefs : S.ensRaw.blended;
@@ -1679,39 +1901,43 @@ async function load(manual){
   S.busy=true; const gen=++S.gen;
   el('refresh-icon').classList.add('animate-spin');
   el('error-box').classList.add('hidden');
+  el('fetch-stamp').textContent='Loading forecast data…';
   if(!S.det){ el('skeleton').classList.remove('hidden'); el('app').classList.add('hidden'); }
   const u=urls(); const bust=manual?`&_ts=${Date.now()}`:'';
   try{
-    const settled = await Promise.all([
-      getJSON(u.det+bust).then(v=>({ok:true,v})).catch(e=>({ok:false,e})),
-      getJSON(u.eps+bust).then(v=>({ok:true,v})).catch(e=>({ok:false,e})),
-      getJSON(u.gefs+bust).then(v=>({ok:true,v})).catch(e=>({ok:false,e})),
-      fetchRuns(gen), fetchObs(gen), fetchAlerts(gen)
+    // Core snowfall guidance is independent of run metadata, observations and NWS alerts.
+    const [dR,eR,gR] = await Promise.all([
+      getJSON(u.det+bust,{},18000).then(v=>({ok:true,v})).catch(e=>({ok:false,e})),
+      getJSON(u.eps+bust,{},18000).then(v=>({ok:true,v})).catch(e=>({ok:false,e})),
+      getJSON(u.gefs+bust,{},18000).then(v=>({ok:true,v})).catch(e=>({ok:false,e}))
     ]);
     if(gen!==S.gen) return;
-    const [dR,eR,gR,meta]=settled;
     let det=dR.ok?dR.v:null;
-    if(!det) det=await getJSON(u.detFallback+bust);
-    if(!det||!det.daily||!det.daily.time||!det.daily.time.length) throw new Error('Deterministic payload incomplete.');
+    if(!det){
+      el('fetch-stamp').textContent='Primary model feed unavailable · trying fallback…';
+      det=await getJSON(u.detFallback+bust,{},16000);
+    }
+    if(!det||!det.daily||!det.daily.time||!det.daily.time.length) throw new Error('Deterministic forecast payload was incomplete.');
     ensureArrays(det);
-    let rr=await fetchRrfs84();
-    if(!rr && rrfsAvailableHere()){ try{ rr=await getJSON(u.rrfs+bust); }catch(e){ rr=null; } }
-    if(rr) mergeRrfs(det,rr);
-    if(gen!==S.gen) return;
     S.det=det;
     S.ensRaw.eps = eR.ok ? parseEns(eR.v,'eps',ENS_MAX.eps) : null;
     S.ensRaw.gefs = gR.ok ? parseEns(gR.v,'gefs',ENS_MAX.gefs) : null;
     S.ensRaw.blended = combineEns(S.ensRaw.eps, S.ensRaw.gefs);
     if(S.ensRaw.blended) S.ensRaw.blended.maxDays=ENS_MAX.blended;
-    if(S.ens==='blended' && !S.ensRaw.blended) S.ens = S.ensRaw.eps?'eps':'gefs';
-    if(S.ens==='eps' && !S.ensRaw.eps) S.ens = S.ensRaw.blended?'blended':'gefs';
-    if(S.ens==='gefs' && !S.ensRaw.gefs) S.ens = S.ensRaw.blended?'blended':'eps';
-    S.meta=meta||S.meta; S.cycleSig=cycleSignature(S.meta); S.lastFetch=new Date();
+    if(S.ens==='blended' && !S.ensRaw.blended) S.ens = S.ensRaw.eps?'eps':(S.ensRaw.gefs?'gefs':'blended');
+    if(S.ens==='eps' && !S.ensRaw.eps) S.ens = S.ensRaw.blended?'blended':(S.ensRaw.gefs?'gefs':'eps');
+    if(S.ens==='gefs' && !S.ensRaw.gefs) S.ens = S.ensRaw.blended?'blended':(S.ensRaw.eps?'eps':'gefs');
+    S.lastFetch=new Date();
+    S.cycleSig=cycleSignature(S.meta||{});
     saveCache();
     el('skeleton').classList.add('hidden'); el('app').classList.remove('hidden');
-    syncControls(); renderAll(); setFresh('ok');
-    const missing=[]; if(!eR.ok) missing.push('EPS'); if(!gR.ok) missing.push('GEFS');
-    if(manual) banner(missing.length?`Refreshed — ${missing.join(' & ')} temporarily unavailable.`:'Snow guidance refreshed.', missing.length?'warn':'ok');
+    syncControls(); renderAll();
+    const ensembleMissing=!S.ensRaw.eps&&!S.ensRaw.gefs;
+    setFresh(ensembleMissing?'partial':'ok');
+    if(manual) banner(ensembleMissing?'Deterministic guidance loaded; ensemble feeds are temporarily unavailable.':'Snow guidance refreshed.',ensembleMissing?'warn':'ok');
+
+    // These enrichments must never hold the snowfall charts hostage.
+    launchBackgroundWeatherTasks(gen,u,bust);
   }catch(err){
     if(gen!==S.gen) return;
     const cached=loadCache();
@@ -1719,18 +1945,70 @@ async function load(manual){
       hydrate(cached);
       el('skeleton').classList.add('hidden'); el('app').classList.remove('hidden');
       syncControls(); renderAll(); setFresh('warn');
-      banner('Live fetch failed — showing the last cached snow guidance.','warn');
+      banner('Live forecast failed — showing the last cached snow guidance.','warn');
     } else if(!S.det){
       el('skeleton').classList.add('hidden'); el('error-box').classList.remove('hidden');
-      el('error-msg').textContent = err.name==='AbortError' ? 'The request timed out. Please retry.' : (err.message||'Unable to reach Open-Meteo.');
+      el('error-msg').textContent = err.name==='AbortError' ? 'The forecast request timed out. Check the connection and retry.' : (err.message||'Unable to reach the forecast service.');
       setFresh('err');
-    } else { setFresh('warn'); banner('Refresh failed: '+err.message,'warn'); }
+    } else {
+      setFresh('warn'); banner('Refresh failed: '+(err.message||'forecast service unavailable'),'warn');
+    }
   } finally {
     if(gen===S.gen){ S.busy=false; el('refresh-icon').classList.remove('animate-spin'); }
   }
 }
-
+function launchBackgroundWeatherTasks(gen,u,bust){
+  const guarded=async(label,fn)=>{
+    try{ await fn(); }
+    catch(e){ if(gen===S.gen) console.warn(`${label} unavailable:`,e); }
+  };
+  guarded('Model run metadata',async()=>{
+    await fetchRuns(gen);
+    if(gen===S.gen){ S.cycleSig=cycleSignature(S.meta||{}); saveCache(); if(S.view) updateTrend(); }
+  });
+  guarded('NWS observations',()=>fetchObs(gen));
+  guarded('NWS point alerts',()=>fetchAlerts(gen));
+  guarded('RRFS short-range run',async()=>{
+    if(!rrfsAvailableHere() || gen!==S.gen) return;
+    let rr=await fetchRrfs84();
+    if(!rr && gen===S.gen){ try{ rr=await getJSON(u.rrfs+bust,{},9000); }catch(e){ rr=null; } }
+    if(rr && gen===S.gen && S.det){
+      mergeRrfs(S.det,rr);
+      saveCache();
+      renderAll();
+    }
+  });
+}
 /* ============================ LOCATION SEARCH ============================ */
+function selectLocation(g){
+  if(!g) return;
+  const lat=num(g.latitude!==undefined?g.latitude:g.lat);
+  const lon=num(g.longitude!==undefined?g.longitude:g.lon);
+  if(lat===null||lon===null){ showLocationStatus('That location did not include usable coordinates.','error'); return; }
+  // Invalidate prior-location requests and unlock the loader before starting the new one.
+  S.gen++; S.busy=false;
+  Object.assign(SITE,{
+    name:g.display_name||locationDisplay(g), lat, lon,
+    tz:g.timezone||g.tz||'UTC', countryCode:String(g.country_code||g.countryCode||'US').toUpperCase(),
+    country:g.country||'', admin1:g.admin1||g.admin||'', station:null, stationName:'Nearby NWS station'
+  });
+  S.det=null; S.ensRaw={eps:null,gefs:null,blended:null}; S.obs=null; S.alerts=[]; S.meta={};
+  S.view=null; S.lastFetch=null; S.cycleSig=null; S.cacheKey=locationCacheKey();
+  saveSelectedLocation(); updateSiteLabels();
+  el('location-query').value=SITE.name;
+  hideLocationResults();
+  el('alerts-box').replaceChildren();
+  el('run-line').innerHTML='<span class="text-slate-400">Model cycle details loading separately…</span>';
+  const cached=loadCache();
+  if(cached && cached.det){
+    hydrate(cached); el('skeleton').classList.add('hidden'); el('app').classList.remove('hidden');
+    syncControls(); renderAll(); setFresh('warn');
+    banner(`Showing saved guidance for ${SITE.name} while the latest forecast loads.`,'info');
+  } else {
+    el('skeleton').classList.remove('hidden'); el('app').classList.add('hidden');
+  }
+  load(false);
+}
 let locationSearchTimer=null;
 let locationSearchToken=0;
 function hideLocationResults(){
@@ -1932,6 +2210,7 @@ function bindControls(){
   });
   el('btn-refresh').addEventListener('click',()=>load(true));
   el('btn-retry').addEventListener('click',()=>load(true));
+  el('btn-winter-scan').addEventListener('click',()=>scanNationalWinterAlerts(true));
   el('banner-dismiss').addEventListener('click',()=>el('banner').classList.add('hidden'));
   el('btn-toggle-hourly').addEventListener('click',()=>{
     S.hourlyCollapsed=!S.hourlyCollapsed; syncControls();
@@ -2007,6 +2286,9 @@ window.addEventListener('DOMContentLoaded',()=>{
     banner('Showing cached guidance while live cycles load…','info');
   }
   load(false);
+  scanNationalWinterAlerts(true);
+  if(winterScanTimer) clearInterval(winterScanTimer);
+  winterScanTimer=setInterval(()=>{ if(!document.hidden) scanNationalWinterAlerts(false); },15*60*1000);
   startAuto();
 });
 </script>
