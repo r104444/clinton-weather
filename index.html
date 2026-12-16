@@ -431,6 +431,19 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 
 <script>
+/* ---- Tunables (single place for magic numbers) ---- */
+const CONFIG = {
+  AUTO_REFRESH_MS: 30 * 60 * 1000,   // background refresh while tab is visible
+  STALE_ON_RETURN_MS: 15 * 60 * 1000 // refresh when tab becomes visible and data is older than this
+};
+/* roundRect polyfill (older Safari / WebViews) */
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    const rr = Math.min(Array.isArray(r) ? r[0] : (r || 0), w / 2, h / 2);
+    this.moveTo(x + rr, y); this.arcTo(x + w, y, x + w, y + h, rr); this.arcTo(x + w, y + h, x, y + h, rr);
+    this.arcTo(x, y + h, x, y, rr); this.arcTo(x, y, x + w, y, rr); this.closePath(); return this;
+  };
+}
 const DEFAULT_LOCATION = {
 key: 'clinton', name: 'Clinton, MA', lat: 42.4168, lon: -71.6828, tz: 'America/New_York',
 countryCode: 'US', station: 'KFIT', stationName: 'Fitchburg Municipal Airport'
@@ -596,7 +609,7 @@ return `<button type="button" onclick="applyLocationObject(PRESET_LOCATIONS['${p
 if (saved.length) {
 html += saved.map((s, i) => {
 const active = Math.abs(STATE.lat - s.lat) < 0.01 && Math.abs(STATE.lon - s.lon) < 0.01;
-return `<div onclick='applyLocationObject(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 cursor-pointer transition-colors ${active ? 'bg-sky-50/70' : ''}">
+return `<div onclick="applySavedLocation(${i})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 cursor-pointer transition-colors ${active ? 'bg-sky-50/70' : ''}">
 <div class="min-w-0 truncate font-medium text-slate-800">${escapeHtml(s.name)}</div>
 <button type="button" onclick="removeRecentLocation(${i}, event)" title="Remove from recent" class="text-slate-400 hover:text-rose-600 px-1 rounded text-[11px]">✕</button>
 </div>`;
@@ -607,6 +620,10 @@ dd.classList.remove('hidden');
 }
 function escapeHtml(s) {
 return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function applySavedLocation(idx) {
+const s = getSavedLocations()[idx];
+if (s) applyLocationObject(s);
 }
 function selectSearchResult(idx) {
 const item = _geoLastResults[idx];
@@ -738,12 +755,13 @@ try {
 const p = new URLSearchParams(window.location.search);
 const loc = p.get('loc');
 const latParam = p.get('lat'), lonParam = p.get('lon'), nameParam = p.get('name');
-if (latParam !== null && lonParam !== null && Number.isFinite(Number(latParam)) && Number.isFinite(Number(lonParam))) {
+const validTz = z => { try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch (e) { return false; } };
+if (latParam && lonParam && Number.isFinite(Number(latParam)) && Number.isFinite(Number(lonParam)) && Math.abs(Number(latParam)) <= 90 && Math.abs(Number(lonParam)) <= 180) {
 const la = Number(latParam), lo = Number(lonParam);
 STATE.lat = la; STATE.lon = lo;
 STATE.locationName = nameParam || `${la.toFixed(2)}, ${lo.toFixed(2)}`;
-STATE.tz = p.get('tz') || 'America/New_York';
-STATE.countryCode = p.get('cc') || '';
+const tzParam = p.get('tz'); STATE.tz = (tzParam && validTz(tzParam)) ? tzParam : 'America/New_York';
+STATE.countryCode = (p.get('cc') || '').toUpperCase().slice(0, 2);
 STATE.locationKey = `custom_${la.toFixed(4)}_${lo.toFixed(4)}`;
 STATE.stationId = 'LOCAL'; STATE.stationName = STATE.locationName;
 } else if (loc && PRESET_LOCATIONS[loc]) {
@@ -984,7 +1002,7 @@ STATE.locationKey = loc.key || `custom_${Number(loc.lat).toFixed(4)}_${Number(lo
 STATE.locationName = loc.name;
 STATE.lat = Number(loc.lat);
 STATE.lon = Number(loc.lon);
-STATE.tz = loc.tz || 'America/New_York';
+STATE.tz = (() => { const z = loc.tz || 'America/New_York'; try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch (e) { return 'America/New_York'; } })();
 STATE.countryCode = (loc.countryCode || '').toUpperCase();
 STATE.stationId = loc.station || 'LOCAL';
 STATE.stationName = loc.stationName || loc.name;
@@ -1019,7 +1037,8 @@ if (parentSignal) {
 if (parentSignal.aborted) { c.abort(); }
 else { onParentAbort = () => c.abort(); parentSignal.addEventListener('abort', onParentAbort, { once: true }); }
 }
-const timer = setTimeout(() => c.abort(), timeoutMs);
+let timedOut = false;
+const timer = setTimeout(() => { timedOut = true; c.abort(); }, timeoutMs);
 try {
 const r = await fetch(url, { ...options, signal: c.signal });
 if (!r.ok) {
@@ -1030,6 +1049,9 @@ if (ra && Number.isFinite(Number(ra))) err.retryAfterMs = Math.min(4000, Math.ma
 throw err;
 }
 return await r.json();
+} catch (e) {
+if (timedOut && !(parentSignal && parentSignal.aborted)) { const te = new Error('Request timed out'); te.name = 'TimeoutError'; throw te; }
+throw e;
 } finally {
 clearTimeout(timer);
 if (parentSignal && onParentAbort) parentSignal.removeEventListener('abort', onParentAbort);
@@ -1060,7 +1082,7 @@ return await fetchJson(url, options, 20000);
 } catch (err) {
 if (err.name === 'AbortError' && signal?.aborted) throw err;
 lastErr = err;
-const retryable = err.status === 429 || err.status === 502 || err.status === 503 || err.status === 504 || err.name === 'AbortError';
+const retryable = err.status === 429 || err.status === 502 || err.status === 503 || err.status === 504 || err.name === 'TimeoutError' || err.name === 'AbortError';
 if (!retryable || attempt === 2) break;
 const backoff = err.retryAfterMs || (900 * Math.pow(1.8, attempt) + Math.floor(Math.random() * 350));
 await abortableSleep(backoff, signal);
@@ -1082,6 +1104,7 @@ async function resolveNwsStationsForPoint(lat, lon, locKey, signal) {
 if (OBS_AIRPORTS[locKey]) {
 return OBS_AIRPORTS[locKey].map(([id, name, la, lo]) => ({ id, name, dist: milesBetween(lat, lon, la, lo) }));
 }
+if (STATE.countryCode && !['US', 'PR', 'GU', 'VI', 'AS', 'MP'].includes(STATE.countryCode)) return [];
 const cKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
 if (_nwsStationCache.has(cKey)) return _nwsStationCache.get(cKey);
 try {
@@ -1130,6 +1153,7 @@ const obsCtrl = new AbortController();
 STATE.obsController = obsCtrl;
 STATE._obsKey = key;
 const run = (async () => {
+try {
 const lat = STATE.lat, lon = STATE.lon, tz = STATE.tz, locName = STATE.locationName;
 const stations = await resolveNwsStationsForPoint(lat, lon, key, obsCtrl.signal);
 if (obsCtrl.signal.aborted || key !== STATE.locationKey) return;
@@ -1157,6 +1181,11 @@ const fbObs = await fetchOpenMeteoFallbackObs(lat, lon, tz, obsCtrl.signal);
 if (obsCtrl.signal.aborted || key !== STATE.locationKey) return;
 STATE.kfitObs = fbObs || { ok: false, error: `No station reporting near ${locName}` };
 renderHero();
+} catch (e) {
+if (obsCtrl.signal.aborted || key !== STATE.locationKey) return;
+STATE.kfitObs = { ok: false, error: 'Observation lookup failed' };
+renderHero();
+}
 })();
 const p = run.finally(() => { if (STATE._obsP === p) STATE._obsP = null; });
 STATE._obsP = p; return p;
@@ -1231,24 +1260,11 @@ if (prev && events.length) { const e = events[0]; chip.textContent = `Newer run:
 
 /* ======================== MULTI-TIER COMPACT ENSEMBLE CACHE ======================== */
 const _memEnsembleCache = new Map();
+try { if (typeof window.name === 'string' && window.name.startsWith('__wx_cache__:')) window.name = ''; } catch (e) {}
 const ENS_CACHE_PREFIX = 'wx_ens_cache_v2_';
 
 function getEnsembleCacheKey() {
 return `${ENS_CACHE_PREFIX}${getLocationSlug()}`;
-}
-function readWindowNameCache() {
-try {
-if (typeof window.name === 'string' && window.name.startsWith('__wx_cache__:')) {
-const parsed = JSON.parse(window.name.slice('__wx_cache__:'.length));
-return (parsed && typeof parsed === 'object') ? parsed : {};
-}
-} catch (e) {}
-return {};
-}
-function writeWindowNameCache(store) {
-try {
-window.name = '__wx_cache__:' + JSON.stringify(store);
-} catch (e) {}
 }
 function pruneStorageTier(storage, keepKey) {
 try {
@@ -1277,11 +1293,6 @@ return parsed;
 }
 } catch (e) {}
 }
-const wnStore = readWindowNameCache();
-if (wnStore[key] && typeof wnStore[key] === 'object') {
-_memEnsembleCache.set(key, wnStore[key]);
-return wnStore[key];
-}
 return {};
 }
 function saveEnsembleCache(epsParsed, gefsParsed) {
@@ -1302,6 +1313,7 @@ if (gefsParsed) existing.gefs = { savedAt: now, parsed: compact(gefsParsed) };
 _memEnsembleCache.set(key, existing);
 
 const serialized = JSON.stringify(existing);
+// Write to the first storage tier that works (no duplicate copies); memory cache above is the final fallback.
 for (const tierName of ['localStorage', 'sessionStorage']) {
 try {
 const st = window[tierName];
@@ -1312,15 +1324,9 @@ st.setItem(key, serialized);
 pruneStorageTier(st, key);
 st.setItem(key, serialized);
 }
+break;
 } catch (e) {}
 }
-try {
-const wnStore = readWindowNameCache();
-const keys = Object.keys(wnStore);
-if (keys.length >= 4 && !wnStore[key]) delete wnStore[keys[0]];
-wnStore[key] = existing;
-writeWindowNameCache(wnStore);
-} catch (e) {}
 }
 function hydrateCachedEnsemble(entry) {
 if (!entry) return null;
@@ -1449,7 +1455,7 @@ showBanner(`Forecast refreshed; ${parts.join(' · ')}.`, 'info');
 showBanner(`Loaded ${fetchName} forecasts and observations.`, 'success');
 }
 } catch (e) {
-if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc || e.name === 'AbortError') return;
+if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc || ctrl.signal.aborted) return;
 console.error('Model fetch failed:', e); sk.classList.add('hidden');
 if (!STATE.rawData) { err.classList.remove('hidden'); document.getElementById('error-message').textContent = e.message || 'Unable to connect to Open-Meteo.'; }
 else showBanner(`Refresh failed: ${e.message}. Showing the last successful forecast.`, 'info');
@@ -1571,7 +1577,7 @@ if (stats && STATE.rawData) {
 const w7 = days.slice(0, 7);
 const his = w7.map(d => d.max?.mean).filter(v => v != null);
 const los = w7.map(d => d.min?.mean).filter(v => v != null);
-const tLo = Math.min(...los), tHi = Math.max(...his), rg = Math.max(1, tHi - tLo);
+const tLo = los.length ? Math.min(...los) : 0, tHi = his.length ? Math.max(...his) : 1, rg = Math.max(1, tHi - tLo);
 const posNum = v => Math.max(0, Math.min(100, (v - tLo) / rg * 100));
 
 const dayHtml = (d, i) => {
@@ -3280,7 +3286,11 @@ initMeteogramInteractions();
 initPrecipEnsInteractions();
 initHourlyScrubber();
 fetchWeatherData(false);
-setInterval(() => { if (!document.hidden && !STATE.activeFetch) fetchWeatherData(false); }, 30 * 60 * 1000);
+setInterval(() => { if (!document.hidden && !STATE.activeFetch) fetchWeatherData(false); }, CONFIG.AUTO_REFRESH_MS);
+document.addEventListener('visibilitychange', () => {
+if (document.hidden || STATE.activeFetch || !STATE.lastFetchTime) return;
+if (Date.now() - STATE.lastFetchTime.getTime() > CONFIG.STALE_ON_RETURN_MS) fetchWeatherData(false);
+});
 });
 </script>
 </body>
