@@ -8,11 +8,21 @@
   const CFG = {
     DB_NAME: 'clinton_wx_shared_idb_v1', DB_VERSION: 2, STORE_NAME: 'payloads',
     DIAGNOSTICS_KEY: 'wx_cache_health_log_v1', MAX_DIAGNOSTICS: 40,
-    MAX_RECORD_AGE_MS: 45 * 24 * 60 * 60 * 1000
+    MAX_RECORD_AGE_MS: 45 * 24 * 60 * 60 * 1000,
+    MAX_MEMORY_ENTRIES: 200
   };
   const TAB_ID = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const memory = new Map();
   let dbPromise = null;
+
+  function setMemory(key, value) {
+    if (memory.has(key)) memory.delete(key);
+    memory.set(key, value);
+    if (memory.size > CFG.MAX_MEMORY_ENTRIES) {
+      const oldestKey = memory.keys().next().value;
+      if (oldestKey !== undefined) memory.delete(oldestKey);
+    }
+  }
 
   function log(event, details = {}) {
     const entry = { at: Date.now(), event, details, tab: TAB_ID };
@@ -52,6 +62,7 @@
 
   function validForecastPayload(payload) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+    let hasValidSection = false;
     for (const sectionName of ['daily', 'hourly']) {
       const section = payload[sectionName];
       if (section == null) continue;
@@ -59,8 +70,9 @@
       for (const [name, value] of Object.entries(section)) {
         if (Array.isArray(value) && name !== 'time' && value.length !== section.time.length) return false;
       }
+      hasValidSection = true;
     }
-    return true;
+    return hasValidSection;
   }
 
   function validateRecord(key, record) {
@@ -95,7 +107,11 @@
   async function getRecord(key) {
     if (memory.has(key)) {
       const cached = memory.get(key), verdict = validateRecord(key, cached);
-      if (verdict.ok) return cached;
+      if (verdict.ok) {
+        setMemory(key, cached);
+        if (verdict.stale) log('stale-record-served-as-fallback', { key });
+        return cached;
+      }
       await deleteRecord(key, verdict.reason);
     }
     const db = await openDb();
@@ -109,7 +125,7 @@
           if (!value) return resolve(null);
           const verdict = validateRecord(key, value);
           if (!verdict.ok) { await deleteRecord(key, verdict.reason); return resolve(null); }
-          memory.set(key, value);
+          setMemory(key, value);
           if (verdict.stale) log('stale-record-served-as-fallback', { key });
           resolve(value);
         };
@@ -144,8 +160,9 @@
     for (const sectionName of ['daily', 'hourly']) {
       const section = payload?.[sectionName];
       if (section && Array.isArray(section.time)) {
-        score += section.time.length;
-        score += Object.values(section).filter(Array.isArray).length;
+        const variableCount = Object.entries(section)
+          .filter(([name, val]) => name !== 'time' && Array.isArray(val)).length;
+        score += section.time.length * Math.max(1, variableCount);
       }
     }
     return score;
@@ -155,7 +172,7 @@
     const verdict = validateRecord(key, record);
     if (!verdict.ok) { log('write-rejected', { key, reason: verdict.reason }); return false; }
     const db = await openDb();
-    if (!db) { memory.set(key, record); log('write-memory-only', { key }); return false; }
+    if (!db) { setMemory(key, record); log('write-memory-only', { key }); return false; }
 
     // Protect the last known good forecast from a structurally valid but
     // substantially less complete replacement response.
@@ -173,7 +190,7 @@
       log('write-rejected-preserving-last-good', { key, oldQuality, newQuality });
       return false;
     }
-    memory.set(key, record);
+    setMemory(key, record);
     const attempt = () => new Promise(resolve => {
       try {
         const tx = db.transaction(CFG.STORE_NAME, 'readwrite');
@@ -200,12 +217,20 @@
         req.onsuccess = async () => {
           const records = Array.isArray(req.result) ? req.result : [];
           let removed = 0;
+          const now = Date.now();
           for (const record of records) {
-            const verdict = validateRecord(record?.key, record);
+            const key = record?.key;
+            if (typeof key === 'string' && key.startsWith(API.RESPONSE_PREFIX) && Number(record.cacheUntil) <= now) {
+              if (await deleteRecord(key, 'expired-api-response')) removed++;
+              continue;
+            }
+            const verdict = validateRecord(key, record);
             if (!verdict.ok) {
-              if (typeof record?.key === 'string' && await deleteRecord(record.key, verdict.reason)) removed++;
+              if (typeof key === 'string' && await deleteRecord(key, verdict.reason)) removed++;
               else log('unkeyed-corrupt-record-found', { reason: verdict.reason });
-            } else memory.set(record.key, record);
+            } else if (!key.startsWith(API.RESPONSE_PREFIX)) {
+              setMemory(key, record);
+            }
           }
           log('health-check-complete', { checked: records.length, removed });
           resolve({ available: true, checked: records.length, removed });
@@ -241,6 +266,11 @@
   const apiChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(API.CHANNEL) : null;
 
   function utcDay() { return new Date().toISOString().slice(0, 10); }
+  function nextUtcMidnightMs() {
+    const nextUtc = new Date();
+    nextUtc.setUTCHours(24, 0, 0, 0);
+    return nextUtc.getTime();
+  }
   function safeRead(key, fallback) {
     try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
     catch (_) { return fallback; }
@@ -249,10 +279,15 @@
     try { localStorage.setItem(key, JSON.stringify(value)); return true; }
     catch (_) { return false; }
   }
+  function extractUrl(input) {
+    if (typeof input === 'string') return input;
+    if (input instanceof URL) return input.href;
+    if (input && typeof input.url === 'string') return input.url;
+    return String(input);
+  }
   function quotaUrl(input) {
     try {
-      const raw = typeof input === 'string' ? input : (input && input.url) || String(input);
-      const u = new URL(raw, location.href);
+      const u = new URL(extractUrl(input), location.href);
       if (u.pathname.endsWith('/static/meta.json')) return false;
       const host = u.hostname.toLowerCase();
       return ['api.open-meteo.com', 'ensemble-api.open-meteo.com',
@@ -284,6 +319,15 @@
     return new Response(body, { status: 429, statusText: 'Too Many Requests',
       headers: { 'Content-Type': 'application/json', 'Retry-After': String(wait), 'X-Wx-Shared-Guard': daily ? 'daily-budget' : 'lockout' } });
   }
+  function makeBufferedResponse(bodyText, response, extraHeaders = {}) {
+    const headers = new Headers(response.headers);
+    for (const [k, v] of Object.entries(extraHeaders)) headers.set(k, v);
+    return new Response(bodyText, {
+      status: response.status,
+      statusText: response.statusText,
+      headers
+    });
+  }
   async function underLock(name, fn) {
     if (navigator?.locks?.request) return navigator.locks.request(name, { mode: 'exclusive' }, fn);
     return fn();
@@ -307,25 +351,25 @@
       return { allowed: true, usage };
     });
   }
-  async function cachedApiResponse(cacheKey) {
+  async function cachedApiResponse(cacheKey, expectedUrl) {
     const rec = await getRecord(cacheKey);
     if (!rec || !rec.apiBody || Number(rec.cacheUntil) <= Date.now()) return null;
+    if (rec.url && rec.url !== expectedUrl) return null;
     try {
       return new Response(JSON.stringify(rec.apiBody), { status: 200,
         headers: { 'Content-Type': 'application/json', 'X-Wx-Shared-Cache': 'hit' } });
     } catch (_) { return null; }
   }
-  async function saveApiResponse(cacheKey, body) {
+  async function saveApiResponse(cacheKey, url, body) {
     const now = Date.now();
-    await putRecord(cacheKey, { key: cacheKey, savedAt: now, updatedAt: now,
+    await putRecord(cacheKey, { key: cacheKey, url, savedAt: now, updatedAt: now,
       cacheUntil: now + API.RESPONSE_TTL_MS, apiBody: body }, API.RESPONSE_PREFIX);
   }
   async function guardedApiFetch(input, init) {
-    const requestUrl = typeof input === 'string' ? input : input.url;
     const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     if (method !== 'GET' || !quotaUrl(input)) return nativeFetch(input, init);
 
-    const url = new URL(requestUrl, location.href).href;
+    const url = new URL(extractUrl(input), location.href).href;
     const key = API.RESPONSE_PREFIX + hashText(url);
     if (localInFlight.has(key)) {
       const shared = await localInFlight.get(key);
@@ -333,7 +377,7 @@
     }
     const work = underLock('wx-shared-api-request-' + hashText(url), async () => {
       // A second tab may have completed this exact request while we waited.
-      const cached = await cachedApiResponse(key);
+      const cached = await cachedApiResponse(key, url);
       if (cached) { log('shared-api-response-cache-hit', { urlHash: hashText(url) }); return cached; }
 
       const lock = currentLockout();
@@ -341,9 +385,8 @@
 
       const slot = await reserveDailySlot();
       if (!slot.allowed) {
-        const nextUtc = new Date(); nextUtc.setUTCHours(24, 0, 0, 0);
         const reason = `Daily API request limit exceeded: shared safety cap of ${API.DAILY_LIMIT.toLocaleString()} network requests reached. Showing cached forecasts until the UTC day resets.`;
-        const rec = { until: nextUtc.getTime(), setAt: Date.now(), isDailyLimit: true, reason, source: 'shared-safety-cap' };
+        const rec = { until: nextUtcMidnightMs(), setAt: Date.now(), isDailyLimit: true, reason, source: 'shared-safety-cap' };
         publishLockout(rec);
         return makeBlockedResponse(reason, rec.until, true);
       }
@@ -352,26 +395,27 @@
       try { response = await nativeFetch(input, init); }
       catch (err) { log('shared-api-network-error', { urlHash: hashText(url), error: String(err) }); throw err; }
 
+      let bodyText = '';
+      try { bodyText = await response.text(); } catch (_) {}
+
       if (response.status === 429) {
-        let bodyText = '';
-        try { bodyText = await response.clone().text(); } catch (_) {}
         const retryHeader = response.headers?.get?.('Retry-After');
         const retrySeconds = Number(retryHeader);
         const retryDate = Date.parse(retryHeader || '');
         const retryMs = Number.isFinite(retrySeconds) && retrySeconds > 0 ? retrySeconds * 1000
           : (Number.isFinite(retryDate) && retryDate > Date.now() ? retryDate - Date.now() : 0);
         const daily = /daily api request limit exceeded|daily request limit|try again tomorrow/i.test(bodyText);
-        const until = Date.now() + (daily ? 24 * 60 * 60 * 1000 : (retryMs || API.NON_DAILY_LOCKOUT_MS));
+        const until = daily ? (retryMs ? Date.now() + retryMs : nextUtcMidnightMs()) : (Date.now() + (retryMs || API.NON_DAILY_LOCKOUT_MS));
         publishLockout({ until, setAt: Date.now(), isDailyLimit: daily,
           reason: daily ? 'Daily Open-Meteo API request limit reached. Showing cached forecasts.' : 'Open-Meteo rate limit active. Showing cached forecasts.',
           source: 'http-429' });
-      } else if (response.ok) {
+      } else if (response.ok && bodyText) {
         try {
-          const body = await response.clone().json();
-          if (body && typeof body === 'object') await saveApiResponse(key, body);
+          const body = JSON.parse(bodyText);
+          if (body && typeof body === 'object') await saveApiResponse(key, url, body);
         } catch (_) { /* Non-JSON responses are deliberately not cached. */ }
       }
-      return response;
+      return makeBufferedResponse(bodyText, response);
     });
     localInFlight.set(key, work);
     try { return (await work).clone(); }
