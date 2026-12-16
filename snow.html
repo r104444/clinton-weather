@@ -224,32 +224,40 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <div id="events-wrap" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- ACCUMULATION + PROBABILITY -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-        <h2 class="text-base font-bold text-slate-900">Cumulative Snowfall</h2>
-        <p id="cum-note" class="text-xs text-slate-600 mb-2">Running storm-total depth by model; ensemble percentiles are calculated from member-by-member running totals.</p>
-        <div class="relative w-full h-64"><canvas id="cumChart"></canvas></div>
+    <!-- COMBINED SNOWFALL ACCUMULATION + SNOWPACK -->
+    <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3 pb-3 border-b border-slate-200">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Snowfall Accumulation &amp; Snowpack</h2>
+            <span class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800">One combined outlook</span>
+            <span id="snow-evolution-horizon" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">10 days</span>
+          </div>
+          <p id="snow-evolution-note" class="text-xs text-slate-600 mt-1">Cumulative new snowfall from EPS + GEFS compared with end-of-day modeled snow depth remaining on the ground.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-slate-700 xl:justify-end">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-100 border border-blue-500 inline-block"></span>Ensemble 10–90%</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-[2px] bg-slate-900 inline-block"></span>Cumulative new snow</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-sky-600 inline-block"></span>Snowpack on ground</span>
+        </div>
       </div>
-      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-        <h2 class="text-base font-bold text-slate-900">Daily Exceedance Probabilities</h2>
-        <p id="prob-note" class="text-xs text-slate-600 mb-2">Share of members reaching each snow depth on that day.</p>
-        <div class="relative w-full h-64"><canvas id="probChart"></canvas></div>
+      <div class="relative w-full h-[300px] sm:h-[360px] mt-3">
+        <canvas id="snowEvolutionChart" role="img" aria-label="Combined chart comparing cumulative new snowfall ensemble guidance with end-of-day modeled snow depth on the ground"></canvas>
       </div>
+      <div id="snow-evolution-empty" class="hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-center text-xs text-slate-600">Snowpack guidance is not available from the selected deterministic model runs. The ensemble snowfall accumulation remains available.</div>
+      <p class="text-[11px] text-slate-500 mt-2">The shaded band and solid line show cumulative new snowfall (daily amounts added member by member). Dashed model lines show end-of-day snow depth on the ground. The gap between them can reflect melting, compaction, rain, and differences between model systems; snowpack lines are not EPS/GEFS ensemble probabilities.</p>
     </section>
 
-    <!-- GROUND SNOW DEPTH -->
+    <!-- DAILY EXCEEDANCE PROBABILITIES -->
     <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
       <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-2">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Projected Snow Depth on Ground</h2>
-          <p id="depth-note" class="text-xs text-slate-600 mt-0.5">Hourly model snow depth on the ground, converted to inches. This is snowpack, not new snowfall.</p>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Daily Exceedance Probabilities</h2>
+          <p id="prob-note" class="text-xs text-slate-600 mt-0.5">Share of ensemble members reaching each new-snow depth on that day.</p>
         </div>
-        <span class="text-[11px] font-mono text-slate-500">Next <span id="depth-horizon">10 days</span></span>
+        <span class="text-[11px] font-mono text-slate-500">Daily odds · ensemble members</span>
       </div>
-      <div class="relative w-full h-64 sm:h-72"><canvas id="groundDepthChart" role="img" aria-label="Projected snow depth on the ground by deterministic weather model"></canvas></div>
-      <div id="depth-empty" class="hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-xs text-slate-600">Ground snow-depth guidance is not available from the selected model runs for this location.</div>
-      <p class="text-[11px] text-slate-500 mt-2">Uses each model’s hourly <code>snow_depth</code> output (meters converted to inches). Tracks are shown separately; they are not EPS/GEFS ensemble probabilities.</p>
+      <div class="relative w-full h-64 sm:h-72"><canvas id="probChart"></canvas></div>
     </section>
 
     <!-- 84H SNOW TRACE -->
@@ -327,7 +335,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">How to read this page</h2>
         <ul class="mt-3 text-xs text-slate-600 space-y-1.5 list-disc pl-4">
-          <li><b>Depth vs liquid:</b> Open-Meteo snowfall is depth at a fixed 7:1 ratio. Liquid inches = cm ÷ 17.78; depth inches = cm ÷ 2.54. Cumulative ensemble ranges are built from each member's running total, not from adding daily percentiles.</li>
+          <li><b>Depth vs liquid:</b> Open-Meteo snowfall is depth at a fixed 7:1 ratio. Liquid inches = cm ÷ 17.78; depth inches = cm ÷ 2.54. The combined accumulation chart calculates ensemble running totals member by member, not by adding daily percentiles.</li>
           <li><b>Temp-adjusted depth</b> re-scales each member's snow liquid by a temperature-derived snow-to-liquid ratio, so cold storms grow and marginal events shrink.</li>
           <li><b>Threat index</b> is a heuristic blend of exceedance odds, event depth, breadth and member agreement — not an official NWS product.</li>
           <li><b>Mix risk</b> flags events where liquid rain or near-freezing temperatures could cut totals or change precipitation type.</li>
@@ -1282,115 +1290,101 @@ function cumulativeMemberStats(ens, n){
   }
   return out;
 }
-function renderGroundDepthChart(){
-  const canvas=el('groundDepthChart');
-  const empty=el('depth-empty');
-  if(!canvas || !S.det || !S.det.hourly){
-    killChart('ground');
-    if(canvas) canvas.style.display='none';
-    if(empty) empty.classList.remove('hidden');
-    return;
-  }
-
-  const times=S.det.hourly.time||[];
-  const now=nowLocalHourISO();
-  let start=times.findIndex(t=>t>=now);
-  if(start<0) start=0;
-  const available=times.length-start;
-  const hourCount=Math.max(0,Math.min(available,S.horizon*24+1));
-  const selectedTimes=times.slice(start,start+hourCount);
-  const labels=selectedTimes.map(t=>{
-    const [date,time]=String(t).split('T');
-    const [hh,mm='00']=String(time||'').split(':');
-    const h=Number(hh);
-    return `${shortDay(date)} ${h%12||12}${h>=12?'p':'a'}`;
-  });
-
-  const sets=[];
-  const coverage=[];
+function endOfDayGroundDepths(dates){
+  const times=(S.det&&S.det.hourly&&S.det.hourly.time)||[];
+  const result={};
   MODELS.forEach(m=>{
-    if(!S.visible[m.key]) return;
     const raw=detHourly('snow_depth',m.id);
-    const values=selectedTimes.map((_,i)=>{
-      const meters=num(raw[start+i]);
-      return meters===null?null:Math.round(mToIn(meters)*100)/100;
+    const byDate=new Map();
+    // Open-Meteo returns timestamps in SITE.tz. Keep the last valid hourly
+    // snow_depth for each local forecast date to create an end-of-day value.
+    times.forEach((stamp,i)=>{
+      const date=String(stamp||'').slice(0,10);
+      if(!dates.includes(date)) return;
+      const meters=num(raw[i]);
+      if(meters!==null) byDate.set(date,Math.round(mToIn(meters)*100)/100);
     });
-    const valid=values.filter(v=>v!==null).length;
-    if(valid){
-      sets.push({label:m.label,data:values,borderColor:m.color,backgroundColor:m.color,
-        borderWidth:2,pointRadius:0,pointHoverRadius:3,tension:0.2,spanGaps:false});
-      coverage.push(`${m.label} ${valid}/${values.length}h`);
-    }
+    result[m.key]=dates.map(date=>byDate.has(date)?byDate.get(date):null);
   });
-
-  killChart('ground');
-  el('depth-horizon').textContent=`${S.horizon} days`;
-  if(!sets.length || !selectedTimes.length){
-    canvas.style.display='none';
-    empty.classList.remove('hidden');
-    el('depth-note').textContent='No valid hourly ground-snow-depth values were returned for the selected models.';
-    return;
-  }
-
-  canvas.style.display='block';
-  empty.classList.add('hidden');
-  el('depth-note').textContent=`Hourly modeled snowpack at ${SITE.name}. Available hourly coverage: ${coverage.join(' · ')}.`;
-  S.charts.ground=new Chart(canvas.getContext('2d'),{
-    type:'line',
-    data:{labels,datasets:sets},
-    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-      plugins:{
-        legend:{labels:{color:'#334155',font:{family:'Inter',size:11},usePointStyle:true,boxWidth:8}},
-        tooltip:Object.assign({},baseTip,{callbacks:{
-          title:items=>{const i=items[0]&&items[0].dataIndex;return i===undefined?'':String(selectedTimes[i]||'').replace('T',' ')+' local';},
-          label:c=>c.parsed.y===null?null:`${c.dataset.label}: ${c.parsed.y.toFixed(2)} in on ground`
-        }})
-      },
-      scales:{
-        x:{grid:{color:GRID},ticks:{color:TICK,maxTicksLimit:14,font:{family:'Inter',size:10},maxRotation:0}},
-        y:{beginAtZero:true,grid:{color:GRID},title:{display:true,text:'Snow depth on ground (in)',color:'#334155',font:{size:10}},ticks:{color:TICK,font:{family:'JetBrains Mono',size:10}}}
-      }
-    }
-  });
+  return result;
 }
 
 function renderCharts(){
   const v=S.view; if(!v) return;
   const { ens, n }=v;
   const days=ens.days.slice(0,n);
+  const dates=days.map(d=>d.date);
   const labels=days.map(d=>monthDay(d.date));
-  const running=arr=>{ let t=0; let complete=true; return arr.map(x=>{ if(x===null){ complete=false; return null; } if(!complete) return null; t+=x; return Math.round(t*100)/100; }); };
 
-  killChart('cum');
-  const cumSets=[];
+  // Unified view: member-wise cumulative snowfall distribution + actual
+  // model snow-depth-on-ground output sampled at the last valid hour per day.
+  killChart('snowEvolution');
   const cumStats=cumulativeMemberStats(ens,n);
   const p10=cumStats.map(d=>d?Math.round(d.p10*100)/100:null);
   const p90=cumStats.map(d=>d?Math.round(d.p90*100)/100:null);
   const cMean=cumStats.map(d=>d?Math.round(d.mean*100)/100:null);
-  cumSets.push({ label:'Ens 90th (member-wise)', data:p90, borderColor:'rgba(79,70,229,0.55)', backgroundColor:'rgba(99,102,241,0.14)',
-    borderWidth:1, borderDash:[4,3], pointRadius:0, fill:'+1', tension:0.25, order:5 });
-  cumSets.push({ label:'Ens 10th (member-wise)', data:p10, borderColor:'rgba(79,70,229,0.55)', backgroundColor:'rgba(99,102,241,0.14)',
-    borderWidth:1, borderDash:[4,3], pointRadius:0, fill:false, tension:0.25, order:5 });
-  cumSets.push({ label:'Ens mean (member-wise)', data:cMean, borderColor:'#1d4ed8',
-    backgroundColor:'#1d4ed8', borderWidth:2.6, pointRadius:2.4, tension:0.25, order:1 });
+  const packByModel=endOfDayGroundDepths(dates);
+  const evolutionSets=[
+    { label:'EPS + GEFS 10–90% range', data:p90,
+      borderColor:'rgba(37,99,235,0.55)', backgroundColor:'rgba(96,165,250,0.16)',
+      borderWidth:1, borderDash:[4,3], pointRadius:0, fill:'+1', tension:0.22, order:5 },
+    { label:'10–90% range lower edge', data:p10,
+      borderColor:'rgba(37,99,235,0.55)', backgroundColor:'rgba(96,165,250,0.16)',
+      borderWidth:1, borderDash:[4,3], pointRadius:0, fill:false, tension:0.22, order:5 },
+    { label:'EPS + GEFS mean · cumulative new snow', data:cMean,
+      borderColor:'#0f172a', backgroundColor:'#0f172a', borderWidth:2.8,
+      pointRadius:2.2, pointHoverRadius:5, tension:0.22, order:1 }
+  ];
+
+  let packCount=0;
   MODELS.forEach(m=>{
     if(!S.visible[m.key]) return;
-    cumSets.push({ label:m.label, data:running(days.map((_,i)=>detSnowIn(i,m.id))), borderColor:m.color,
-      backgroundColor:m.color, borderWidth:1.6, pointRadius:0, tension:0.25, order:2 });
-  });
-  S.charts.cum=new Chart(el('cumChart').getContext('2d'), {
-    type:'line', data:{ labels, datasets:cumSets },
-    options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
-      plugins:{ legend:{ labels:{ color:'#334155', font:{family:'Inter',size:11}, usePointStyle:true, boxWidth:8 } },
-        tooltip:Object.assign({}, baseTip, { callbacks:{
-          label:c=>c.parsed.y===null?null:`${c.dataset.label}: ${c.parsed.y.toFixed(1)} in`,
-          footer:items=>{ const i=items[0]&&items[0].dataIndex, d=cumStats[i]; return d?`Complete members: ${d.count}/${ens.memberCount}`:''; }
-        } }) },
-      scales:{ x:{ grid:{color:GRID}, ticks:{color:TICK,font:{family:'Inter',size:10}} },
-        y:{ beginAtZero:true, grid:{color:GRID}, title:{display:true,text:'Cumulative depth (in)',color:'#334155',font:{size:10}},
-          ticks:{color:TICK,font:{family:'JetBrains Mono',size:10}} } } }
+    const values=packByModel[m.key]||[];
+    if(values.some(x=>x!==null)){
+      packCount++;
+      evolutionSets.push({
+        label:`${m.label} · snow depth on ground`, data:values,
+        borderColor:m.color, backgroundColor:m.color, borderWidth:2.2,
+        borderDash:[7,4], pointRadius:2, pointHoverRadius:5,
+        tension:0.18, spanGaps:false, order:2
+      });
+    }
   });
 
+  const empty=el('snow-evolution-empty');
+  const canvas=el('snowEvolutionChart');
+  el('snow-evolution-horizon').textContent=`${n} days`;
+  if(empty) empty.classList.toggle('hidden',packCount>0);
+  if(canvas) canvas.style.display='block';
+  el('snow-evolution-note').textContent=packCount
+    ? `At ${SITE.name}: cumulative EPS + GEFS new-snow guidance versus end-of-day snowpack from ${packCount} selected deterministic model${packCount===1?'':'s'}.`
+    : `At ${SITE.name}: ensemble snowfall accumulation is available, but selected models did not return usable ground-snow-depth values.`;
+
+  S.charts.snowEvolution=new Chart(canvas.getContext('2d'),{
+    type:'line',
+    data:{labels,datasets:evolutionSets},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{position:'bottom',labels:{color:'#334155',font:{family:'Inter',size:10},usePointStyle:true,boxWidth:9,padding:14,filter:item=>item.text!=='10–90% range lower edge'}},
+        tooltip:Object.assign({},baseTip,{callbacks:{
+          label:c=>c.parsed.y===null?null:`${c.dataset.label}: ${c.parsed.y.toFixed(1)} in`,
+          footer:items=>{
+            const i=items[0]&&items[0].dataIndex;
+            const d=cumStats[i];
+            return d?`Cumulative ensemble sample: ${d.count}/${ens.memberCount} members` : '';
+          }
+        }})
+      },
+      scales:{
+        x:{grid:{color:GRID},ticks:{color:TICK,font:{family:'Inter',size:10},maxRotation:0}},
+        y:{beginAtZero:true,grid:{color:GRID},title:{display:true,text:'Snowfall / snow depth (inches)',color:'#334155',font:{size:10}},
+          ticks:{color:TICK,font:{family:'JetBrains Mono',size:10}}}
+      }
+    }
+  });
+
+  // Keep daily exceedance odds as their own diagnostic; only the redundant
+  // cumulative and ground-depth panels have been merged.
   killChart('prob');
   const probSeries=[
     { t:'1', label:'≥1 in', color:'#60a5fa' },
@@ -1411,6 +1405,7 @@ function renderCharts(){
           ticks:{color:TICK,font:{family:'JetBrains Mono',size:10},callback:x=>x+'%'} } } }
   });
 }
+
 function renderHourly(){
   if(!S.det || !S.det.hourly) return;
   const h=hourlySlice();
@@ -1607,7 +1602,6 @@ function renderAll(){
   renderMeteogram();
   renderEvents();
   renderCharts();
-  renderGroundDepthChart();
   renderHourly();
   renderTable();
   updateTrend();
