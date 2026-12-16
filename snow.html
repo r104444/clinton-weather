@@ -1128,8 +1128,17 @@ async function fetchRuns(gen){
     return `${md} ${tStr}`;
   };
   const fmtFull=ts=>new Date(ts*1000).toLocaleString('en-US',{timeZone:tz,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const freshTs = j => (j && (j.last_run_availability_time || j.last_run_modification_time || j.last_run_initialisation_time)) || 0;
+  const sortedResults = [...results].sort((a, b) => {
+    if (!a.j && !b.j) return 0;
+    if (!a.j) return 1;
+    if (!b.j) return -1;
+    const diff = freshTs(b.j) - freshTs(a.j);
+    if (diff !== 0) return diff;
+    return (b.j.last_run_initialisation_time || 0) - (a.j.last_run_initialisation_time || 0);
+  });
   el('run-line').innerHTML = '<span class="text-slate-500 uppercase tracking-wider font-sans font-bold shrink-0">Runs</span>' +
-    results.map(({m,j})=>{
+    sortedResults.map(({m,j})=>{
       if(!j) return `<span class="inline-flex items-center gap-1 shrink-0 text-slate-400"><span class="w-1.5 h-1.5 rounded-full ${m.dot} opacity-50"></span>${m.label} —</span>`;
       const z=String(new Date(j.last_run_initialisation_time*1000).getUTCHours()).padStart(2,'0');
       const av=j.last_run_availability_time||j.last_run_modification_time;
