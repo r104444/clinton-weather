@@ -183,7 +183,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 pb-3 border-b border-slate-200">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h2 id="meteo-title" class="text-base sm:text-lg font-bold text-slate-900">Daily Snowfall — Ensemble Plume [in]</h2>
+            <h2 id="meteo-title" class="text-base sm:text-lg font-bold text-slate-900">Daily New Snowfall — Ensemble Plume [in]</h2>
             <span id="meteo-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">82 members</span>
           </div>
           <p id="meteo-sub" class="text-xs text-slate-600 mt-0.5"></p>
@@ -230,6 +230,20 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
         <p id="prob-note" class="text-xs text-slate-600 mb-2">Share of members reaching each snow depth on that day.</p>
         <div class="relative w-full h-64"><canvas id="probChart"></canvas></div>
       </div>
+    </section>
+
+    <!-- GROUND SNOW DEPTH -->
+    <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Projected Snow Depth on Ground</h2>
+          <p id="depth-note" class="text-xs text-slate-600 mt-0.5">Hourly model snow depth on the ground, converted to inches. This is snowpack, not new snowfall.</p>
+        </div>
+        <span class="text-[11px] font-mono text-slate-500">Next <span id="depth-horizon">10 days</span></span>
+      </div>
+      <div class="relative w-full h-64 sm:h-72"><canvas id="groundDepthChart" role="img" aria-label="Projected snow depth on the ground by deterministic weather model"></canvas></div>
+      <div id="depth-empty" class="hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-xs text-slate-600">Ground snow-depth guidance is not available from the selected model runs for this location.</div>
+      <p class="text-[11px] text-slate-500 mt-2">Uses each model’s hourly <code>snow_depth</code> output (meters converted to inches). Tracks are shown separately; they are not EPS/GEFS ensemble probabilities.</p>
     </section>
 
     <!-- 84H SNOW TRACE -->
@@ -976,7 +990,7 @@ function renderHero(){
 function renderMeteogram(){
   const v=S.view; const canvas=el('snowMeteogram'); if(!canvas) return;
   const srcName = S.ens==='eps'?'ECMWF EPS':S.ens==='gefs'?'NOAA GEFS':'Blended EPS+GEFS';
-  el('meteo-title').textContent=`${srcName} — Daily Snowfall [in]`;
+  el('meteo-title').textContent=`${srcName} — Daily New Snowfall [in]`;
   if(!v){ const c=canvas.getContext('2d'); c.clearRect(0,0,canvas.width,canvas.height); el('snow-strip').innerHTML=''; return; }
   const { ens, n, detMax } = v;
   const days=ens.days.slice(0,n);
@@ -1237,6 +1251,78 @@ function cumulativeMemberStats(ens, n){
   }
   return out;
 }
+function renderGroundDepthChart(){
+  const canvas=el('groundDepthChart');
+  const empty=el('depth-empty');
+  if(!canvas || !S.det || !S.det.hourly){
+    killChart('ground');
+    if(canvas) canvas.style.display='none';
+    if(empty) empty.classList.remove('hidden');
+    return;
+  }
+
+  const times=S.det.hourly.time||[];
+  const now=nowLocalHourISO();
+  let start=times.findIndex(t=>t>=now);
+  if(start<0) start=0;
+  const available=times.length-start;
+  const hourCount=Math.max(0,Math.min(available,S.horizon*24+1));
+  const selectedTimes=times.slice(start,start+hourCount);
+  const labels=selectedTimes.map(t=>{
+    const [date,time]=String(t).split('T');
+    const [hh,mm='00']=String(time||'').split(':');
+    const h=Number(hh);
+    return `${shortDay(date)} ${h%12||12}${h>=12?'p':'a'}`;
+  });
+
+  const sets=[];
+  const coverage=[];
+  MODELS.forEach(m=>{
+    if(!S.visible[m.key]) return;
+    const raw=detHourly('snow_depth',m.id);
+    const values=selectedTimes.map((_,i)=>{
+      const meters=num(raw[start+i]);
+      return meters===null?null:Math.round(mToIn(meters)*100)/100;
+    });
+    const valid=values.filter(v=>v!==null).length;
+    if(valid){
+      sets.push({label:m.label,data:values,borderColor:m.color,backgroundColor:m.color,
+        borderWidth:2,pointRadius:0,pointHoverRadius:3,tension:0.2,spanGaps:false});
+      coverage.push(`${m.label} ${valid}/${values.length}h`);
+    }
+  });
+
+  killChart('ground');
+  el('depth-horizon').textContent=`${S.horizon} days`;
+  if(!sets.length || !selectedTimes.length){
+    canvas.style.display='none';
+    empty.classList.remove('hidden');
+    el('depth-note').textContent='No valid hourly ground-snow-depth values were returned for the selected models.';
+    return;
+  }
+
+  canvas.style.display='block';
+  empty.classList.add('hidden');
+  el('depth-note').textContent=`Hourly modeled snowpack at ${SITE.name}. Available hourly coverage: ${coverage.join(' · ')}.`;
+  S.charts.ground=new Chart(canvas.getContext('2d'),{
+    type:'line',
+    data:{labels,datasets:sets},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{labels:{color:'#334155',font:{family:'Inter',size:11},usePointStyle:true,boxWidth:8}},
+        tooltip:Object.assign({},baseTip,{callbacks:{
+          title:items=>{const i=items[0]&&items[0].dataIndex;return i===undefined?'':String(selectedTimes[i]||'').replace('T',' ')+' local';},
+          label:c=>c.parsed.y===null?null:`${c.dataset.label}: ${c.parsed.y.toFixed(2)} in on ground`
+        }})
+      },
+      scales:{
+        x:{grid:{color:GRID},ticks:{color:TICK,maxTicksLimit:14,font:{family:'Inter',size:10},maxRotation:0}},
+        y:{beginAtZero:true,grid:{color:GRID},title:{display:true,text:'Snow depth on ground (in)',color:'#334155',font:{size:10}},ticks:{color:TICK,font:{family:'JetBrains Mono',size:10}}}
+      }
+    }
+  });
+}
+
 function renderCharts(){
   const v=S.view; if(!v) return;
   const { ens, n }=v;
@@ -1490,6 +1576,7 @@ function renderAll(){
   renderMeteogram();
   renderEvents();
   renderCharts();
+  renderGroundDepthChart();
   renderHourly();
   renderTable();
   updateTrend();
