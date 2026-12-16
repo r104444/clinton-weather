@@ -39,10 +39,10 @@ tailwind.config = {
     background-size:340px 340px,260px 260px,190px 190px,150px 150px;
     animation:drift 26s linear infinite;}
   @keyframes drift{to{background-position:0 340px,0 260px,0 190px,0 150px}}
-  .pt-snow{background-color:#3b82f6;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.34) 0 2px,transparent 2px 6px)}
-  .pt-mix{background-color:#ec4899;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.4) 0 2px,transparent 2px 5px)}
-  .pt-rain{background-color:#22c55e}
-  .pt-dry{background-color:#e2e8f0}
+  .pt-snow{background-color:#2563eb;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 2px,transparent 2px 6px)}
+  .pt-mix{background-color:#db2777;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.36) 0 2px,transparent 2px 5px)}
+  .pt-rain{background-color:#16a34a}
+  .pt-dry{background-color:#cbd5e1}
   @media (prefers-reduced-motion: reduce){ .snowdrift,.animate-pulse,.animate-spin{animation:none!important} }
   @media print {
     header, #winter-watchlist-section, #btn-toggle-hourly, #mobile-controls-toggle, .no-print { display: none !important; }
@@ -57,7 +57,7 @@ tailwind.config = {
 <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
   <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-      <div class="min-w-0">
+      <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <span class="text-lg sm:text-xl leading-none" aria-hidden="true">❄️</span>
           <h1 id="site-title" class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate max-w-[220px] sm:max-w-none">Clinton, MA</h1>
@@ -68,15 +68,15 @@ tailwind.config = {
           </span>
           <span id="stale-ens-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold">Stale ensemble</span>
         </div>
-        <p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5">ECMWF EPS (51) + NOAA GEFS (31) snow plumes · Deterministic IFS / GFS / RRFS CONUS · <span id="site-coords">42.4168° N, 71.6828° W</span></p>
-        <div id="run-line" class="hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] font-mono text-slate-600"><span class="text-slate-500">Model cycle details load separately from the forecast.</span></div>
+        <p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + NOAA GEFS (31) snow plumes · Deterministic IFS / GFS / RRFS CONUS · <span id="site-coords">42.4168° N, 71.6828° W</span></p>
+        <div id="run-line" class="hidden sm:flex flex-nowrap items-center gap-x-2 xl:gap-x-3 mt-1 text-[10.5px] xl:text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-hidden"><span class="text-slate-500">Model cycle details load separately from the forecast.</span></div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
         <div class="relative flex-1 sm:flex-initial">
           <form id="location-form" class="flex items-center gap-1.5" role="search" aria-label="Change forecast location">
             <label class="sr-only" for="location-query">Town or ZIP code</label>
-            <input id="location-query" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="location-results" aria-activedescendant="" value="Clinton, MA" autocomplete="off" spellcheck="false" placeholder="Town or ZIP code" class="w-full sm:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-500" />
+            <input id="location-query" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="location-results" aria-activedescendant="" value="Clinton, MA" autocomplete="off" spellcheck="false" placeholder="Town or ZIP code" class="w-full sm:w-40 xl:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-500" />
             <button id="location-submit" type="submit" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shrink-0">Search</button>
           </form>
           <div id="location-results" class="hidden absolute left-0 sm:left-auto sm:right-0 top-full mt-1 w-80 max-w-[92vw] max-h-80 overflow-y-auto wx-scroll rounded-xl border border-slate-200 bg-white shadow-xl z-50" role="listbox" aria-label="Location search results"></div>
@@ -127,16 +127,11 @@ tailwind.config = {
       </select>
     </label>
 
-    <div class="inline-flex items-center gap-1 rounded-lg bg-white p-1 border border-slate-200" role="group" aria-label="Deterministic models">
+    <div class="inline-flex items-center gap-1 rounded-lg bg-white p-1 border border-slate-200 sm:ml-auto" role="group" aria-label="Deterministic models">
       <button id="btn-m-ecmwf" data-model="ecmwf" type="button" class="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md text-sky-700 border border-slate-300"><span class="w-2 h-2 rounded-full bg-sky-600"></span>ECMWF</button>
       <button id="btn-m-gfs" data-model="gfs" type="button" class="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md text-amber-700 border border-slate-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>GFS</button>
       <button id="btn-m-rrfs" data-model="rrfs" type="button" class="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md text-emerald-700 border border-slate-300"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>RRFS</button>
     </div>
-
-    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 sm:ml-auto">Sensitivity
-      <input id="rng-sens" type="range" min="20" max="60" step="5" value="30" class="w-24 sm:w-28 accent-blue-600" />
-      <span id="lbl-sens" class="font-mono text-xs text-slate-700 w-9">30%</span>
-    </label>
   </div>
 </div>
 
@@ -192,7 +187,7 @@ tailwind.config = {
     <!-- CLICKABLE ACTIVE ALERTS FOR SELECTED LOCATION -->
     <div id="alerts-box" class="space-y-2" aria-live="polite"></div>
 
-    <!-- 1. REIMAGINED HERO: STORM THREAT INDEX & EXECUTIVE BRIEFING -->
+    <!-- 1. HERO: STORM THREAT INDEX & EXECUTIVE BRIEFING -->
     <section class="relative overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-4 sm:p-6">
       <div class="snowdrift" aria-hidden="true"></div>
       <div class="relative flex flex-col lg:flex-row gap-5 lg:gap-7">
@@ -200,7 +195,7 @@ tailwind.config = {
         <div class="lg:w-64 shrink-0 flex flex-col justify-between">
           <div>
             <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-              <span id="obs-dot" class="h-2 w-2 rounded-full bg-emerald-500"></span><span id="obs-source-label">Current · Nearby NWS station</span>
+              <span id="obs-dot" class="h-2 w-2 rounded-full bg-emerald-500"></span><span id="obs-source-label">Current · NWS station</span>
             </div>
             <div class="flex items-baseline gap-2.5 mt-0.5">
               <div id="obs-temp" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 tabular-nums">--°F</div>
@@ -211,7 +206,7 @@ tailwind.config = {
               <div id="obs-dew">Dew Pt: --°F · RH: --%</div>
               <div id="obs-wind">Wind: -- mph</div>
               <div id="obs-snowpack">Snowpack (med): -- in</div>
-              <div id="obs-time" class="text-slate-500 text-[11px] pt-0.5 border-t border-slate-100">Nearby station</div>
+              <div id="obs-time" class="text-slate-500 text-[11px] pt-0.5 border-t border-slate-100">Resolving station…</div>
             </div>
           </div>
 
@@ -222,7 +217,7 @@ tailwind.config = {
           </div>
         </div>
 
-        <!-- Right Column: Reimagined Storm Threat Index + Ensemble Member Strip + 4 Smart Cards -->
+        <!-- Right Column: Storm Threat Index + Ensemble Member Strip + 4 Smart Cards -->
         <div class="flex-1 lg:border-l lg:border-slate-200 lg:pl-7 space-y-3.5">
           <!-- STI Score Header + Gauge + Factor Decomposition -->
           <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
@@ -248,7 +243,6 @@ tailwind.config = {
                 <span style="left:55%;transform:translateX(-50%)" class="absolute">55 High</span>
                 <span style="left:75%;transform:translateX(-50%)" class="absolute">75 Major</span>
               </div>
-              <!-- STI Score Component Breakdown Pills -->
               <div id="sti-breakdown" class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-slate-700"></div>
             </div>
           </div>
@@ -268,7 +262,7 @@ tailwind.config = {
             </div>
           </div>
 
-          <!-- 4 Smarter Diagnostic Cards -->
+          <!-- 4 Diagnostic Cards -->
           <div id="hero-tiles" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5"></div>
         </div>
       </div>
@@ -410,12 +404,12 @@ tailwind.config = {
           <h2 class="text-base sm:text-lg font-bold text-slate-900">Detected Storm Windows</h2>
           <p id="events-sub" class="text-xs text-slate-600">Consecutive snow-signal days grouped into candidate events; totals are member-wise sums.</p>
         </div>
-        <span class="text-xs font-mono text-slate-600">Sensitivity <span id="events-sens">30%</span> on P(≥1 in)</span>
+        <span class="text-xs font-mono text-slate-600">Auto-detected · member-wise totals</span>
       </div>
       <div id="events-wrap" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- 6. REIMAGINED SNOWFALL ACCUMULATION & GROUND SNOWPACK -->
+    <!-- 6. SNOWFALL ACCUMULATION & GROUND SNOWPACK -->
     <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
       <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3 pb-3 border-b border-slate-200">
         <div class="min-w-0">
@@ -457,7 +451,7 @@ tailwind.config = {
             <span id="slr-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">SLR context</span>
             <span id="peak-window-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">Scanning peak window…</span>
           </div>
-          <p id="hourly-sub-note" class="text-xs text-slate-600 mt-0.5">High-resolution snowfall intensity, precipitation phase transitions, thermal profile, and model-by-model 84h timing.</p>
+          <p id="hourly-sub-note" class="text-xs text-slate-600 mt-0.5">Synchronized snowfall intensity, precipitation phase transitions, freeze-line tracking, and model-by-model 84h timing.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 self-start">
           <button id="btn-jump-peak-hr" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold border border-blue-200">Jump to Peak Hr</button>
@@ -469,56 +463,44 @@ tailwind.config = {
         <!-- 4 Mesoscale Diagnostic Cards -->
         <div id="hourly-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
-        <!-- 3-Track Synchronized 84-Hour Timeline Scrubber -->
-        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+        <!-- Unified 84-Hour Storm Intensity, P-Type & Freeze-Line Ribbon -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">84h Synchronized Rate, Phase &amp; Thermal Tracks</span>
-            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-700 font-medium">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700">84h Storm Wave &amp; Phase Ribbon</span>
+              <span id="hr-pin-pill" class="hidden text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">Hour Locked</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700 font-medium">
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm pt-snow"></span>Snow</span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm pt-mix"></span>Mix / FZRA / Sleet</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm pt-mix"></span>Mix / Ice</span>
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm pt-rain"></span>Rain</span>
               <span class="inline-flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded-sm pt-dry"></span>Dry</span>
-              <span class="inline-flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Model split</span>
+              <span class="inline-flex items-center gap-1 text-sky-800"><span class="w-3 h-1 rounded bg-sky-500"></span>Tw ≤32°F</span>
+              <span class="inline-flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-400 ring-1 ring-slate-900"></span>Model split</span>
             </div>
           </div>
 
-          <div class="space-y-1">
-            <!-- Track 1: Hourly Snowfall Rate Intensity Strip -->
-            <div class="flex items-center gap-2">
-              <span class="w-14 shrink-0 text-[10px] font-mono font-bold uppercase text-slate-600 text-right">Rate</span>
-              <div id="rate-strip" class="flex-1 h-4 rounded-t-md overflow-hidden flex border border-slate-300 bg-white cursor-crosshair"></div>
-            </div>
-            <!-- Track 2: Precipitation Phase & Model Agreement Strip -->
-            <div class="flex items-center gap-2">
-              <span class="w-14 shrink-0 text-[10px] font-mono font-bold uppercase text-slate-600 text-right">Phase</span>
-              <div id="phase-strip" class="flex-1 h-6 overflow-hidden flex border-x border-slate-300 bg-slate-100 cursor-crosshair" role="group" aria-label="84-hour precipitation phase and model agreement. Tab or hover cells for hourly details."></div>
-            </div>
-            <!-- Track 3: Sub-freezing Wet-Bulb (Tw <= 32F) Strip -->
-            <div class="flex items-center gap-2">
-              <span class="w-14 shrink-0 text-[10px] font-mono font-bold uppercase text-slate-600 text-right">Tw ≤32°</span>
-              <div id="thermal-strip" class="flex-1 h-3 rounded-b-md overflow-hidden flex border border-slate-300 bg-white cursor-crosshair"></div>
-            </div>
-            <!-- Day Tick Markers -->
-            <div class="flex items-center gap-2">
-              <span class="w-14 shrink-0"></span>
-              <div id="phase-day-markers" class="relative flex-1 h-4 text-[11px] font-mono text-slate-600"></div>
-            </div>
+          <!-- Unified Height-Scaled Wave + Phase + Freeze Ribbon -->
+          <div>
+            <div id="unified-storm-ribbon" class="h-11 rounded-lg overflow-hidden flex items-end border border-slate-300 bg-white cursor-pointer select-none" role="group" aria-label="84-hour storm intensity, precipitation phase, and freeze-line ribbon. Hover or click any hour to inspect."></div>
+            <div id="phase-day-markers" class="relative h-4 mt-1 text-[11px] font-mono text-slate-600"></div>
           </div>
 
-          <div id="phase-hover-readout" class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 pt-1.5 border-t border-slate-200/80">
-            <span id="phase-note">Hover, focus, or tap any hour block above to inspect exact hourly rate, model spread, temperature, wet-bulb, and phase.</span>
+          <!-- Structured Selected-Hour Readout Bar -->
+          <div id="phase-hover-readout" class="rounded-lg bg-white border border-slate-200/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+            <span id="phase-note">Loading hourly diagnostics…</span>
           </div>
         </div>
 
-        <!-- Graph View Switcher & Primary Graph -->
-        <div class="space-y-3">
+        <!-- Graph View Switcher & Synchronized Chart -->
+        <div class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="84-Hour Graph Mode">
-              <button id="btn-hr-chart-snow" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">Rate &amp; Cumulative Snow</button>
-              <button id="btn-hr-chart-thermal" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">Rate, Temp &amp; Wet-Bulb</button>
-              <button id="btn-hr-chart-models" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">Model-by-Model Rates</button>
+              <button id="btn-hr-chart-snow" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">Storm Overview</button>
+              <button id="btn-hr-chart-thermal" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">Thermal &amp; Freeze Line</button>
+              <button id="btn-hr-chart-models" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">Model Comparison</button>
             </div>
-            <span id="hr-chart-caption" class="text-xs font-mono text-slate-600">Hourly snowfall rate (bars) + cumulative 84h snow (line)</span>
+            <span id="hr-chart-caption" class="text-xs font-mono text-slate-600">Phase-colored snowfall rate (bars) + cumulative 84h snow (curve)</span>
           </div>
 
           <div class="relative w-full h-64 sm:h-72">
@@ -552,7 +534,7 @@ tailwind.config = {
       </div>
     </section>
 
-    <!-- 8. REIMAGINED DAY-BY-DAY SNOW BOARD -->
+    <!-- 8. DAY-BY-DAY SNOW BOARD -->
     <section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
@@ -658,7 +640,7 @@ tailwind.config = {
 <script>
 'use strict';
 /* ============================ CONFIG / STATE ============================ */
-const DEFAULT_SITE = { name:'Clinton, MA', lat:42.4168, lon:-71.6828, tz:'America/New_York', station:null, stationName:'Nearby NWS station', countryCode:'US', country:'United States', admin1:'Massachusetts' };
+const DEFAULT_SITE = { name:'Clinton, MA', lat:42.4168, lon:-71.6828, tz:'America/New_York', station:null, stationName:'KFIT / KORH NWS station', countryCode:'US', country:'United States', admin1:'Massachusetts' };
 const SITE = Object.assign({}, DEFAULT_SITE);
 const NE_STATES = new Set(['MA','NH','VT','ME','RI','CT']);
 const MODELS = [
@@ -675,11 +657,14 @@ const ENS_VARS = 'temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,pr
 
 const S = {
   horizon:10, ens:'blended', weightMode:'equal',
-  threshold:1, sens:0.30,
+  threshold:1,
   visible:{ ecmwf:true, gfs:true, rrfs:true },
   showSnowpack:true,
   evoMode:'combined',
   hrChartMode:'snow',
+  hrHoverIdx:null,
+  hrPinnedIdx:null,
+  hrPeakWindow:null,
   boardFilter:'all',
   expandedBoardDays:new Set(),
   probMode:'matrix', probSel:null,
@@ -706,11 +691,9 @@ const CODE_TO_STATE = Object.fromEntries(Object.entries(US_STATE_CODES).map(([k,
 
 function normalizePlaceName(rawName, admin1, countryCode, country){
   let clean = sanitizeLocName(rawName || 'Selected location');
-  // Remove any duplicated trailing state codes like ", MA, MA"
   clean = clean.replace(/,\s*([A-Z]{2}),\s*\1$/i, ', $1');
   const stCode = admin1 ? (US_STATE_CODES[admin1] || (admin1.length===2 ? admin1.toUpperCase() : admin1)) : '';
   if(countryCode === 'US' && stCode){
-    // Strip existing trailing ", MA" or ", Massachusetts" from clean before re-appending once
     const reCode = new RegExp(',\\s*' + stCode.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '$', 'i');
     clean = clean.replace(reCode, '').trim();
     if(admin1 && admin1.length > 2){
@@ -797,7 +780,7 @@ function syncUrlState(){
     url.searchParams.set('ens', S.ens);
     url.searchParams.set('w', S.weightMode);
     url.searchParams.set('thr', String(S.threshold));
-    url.searchParams.set('sens', String(Math.round(S.sens*100)));
+    url.searchParams.delete('sens');
     const activeM=MODELS.filter(m=>S.visible[m.key]).map(m=>m.key).join(',');
     url.searchParams.set('m', activeM);
     window.history.replaceState(null, '', url.toString());
@@ -828,8 +811,6 @@ function restoreUrlState(){
     if(['equal','pool'].includes(w)) S.weightMode=w;
     const thr=Number(url.searchParams.get('thr'));
     if(THRESHOLDS.includes(thr)) S.threshold=thr;
-    const sens=num(url.searchParams.get('sens'));
-    if(sens!==null && sens>=20 && sens<=60) S.sens=clamp(sens/100,0.2,0.6);
     const mParam=url.searchParams.get('m');
     if(mParam){
       const parts=new Set(mParam.split(',').map(x=>x.trim().toLowerCase()));
@@ -872,7 +853,10 @@ function updateSiteLabels(){
   el('site-title').textContent=SITE.name;
   el('site-coords').textContent=`${lat}, ${lon}`;
   el('site-footer-name').textContent=SITE.name;
-  el('obs-source-label').textContent=SITE.countryCode==='US'?'Current · Nearby NWS station':'Current · NWS observations U.S.-only';
+  const nearClinton = distanceKm({lat:SITE.lat, lon:SITE.lon}, {lat:DEFAULT_SITE.lat, lon:DEFAULT_SITE.lon}) <= 25;
+  el('obs-source-label').textContent=SITE.countryCode==='US'
+    ? (nearClinton ? 'Current · KFIT → KORH NWS' : 'Current · Nearby NWS station')
+    : 'Current · NWS observations U.S.-only';
   el('nws-footer-label').textContent=SITE.countryCode==='US'?'nearby observations & grid':'observations U.S.-only';
   document.title=`${SITE.name} — Snow & Storm Tracker`;
   const meta=document.querySelector('meta[name="description"]');
@@ -1113,15 +1097,22 @@ async function fetchRuns(gen){
   results.forEach(({m,j})=>{ if(j) meta[m.label]={ init:j.last_run_initialisation_time, avail:j.last_run_availability_time||j.last_run_modification_time }; });
   S.meta=meta;
   const tz=isValidTimeZone(SITE.tz)?SITE.tz:'UTC';
-  const fmt=ts=>{ const d=new Date(ts*1000);
+  const fmtCompact=ts=>{
+    const d=new Date(ts*1000);
     const same=d.toLocaleDateString('en-US',{timeZone:tz})===new Date().toLocaleDateString('en-US',{timeZone:tz});
-    return d.toLocaleString('en-US', same?{timeZone:tz,hour:'numeric',minute:'2-digit'}:{timeZone:tz,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); };
-  el('run-line').innerHTML = '<span class="text-slate-600 uppercase tracking-wider font-sans font-semibold">Runs</span>' +
+    const tStr=d.toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'}).replace(' AM','a').replace(' PM','p');
+    if(same) return tStr;
+    const md=d.toLocaleDateString('en-US',{timeZone:tz,month:'numeric',day:'numeric'});
+    return `${md} ${tStr}`;
+  };
+  const fmtFull=ts=>new Date(ts*1000).toLocaleString('en-US',{timeZone:tz,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  el('run-line').innerHTML = '<span class="text-slate-500 uppercase tracking-wider font-sans font-bold shrink-0">Runs</span>' +
     results.map(({m,j})=>{
-      if(!j) return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.label} —</span>`;
+      if(!j) return `<span class="inline-flex items-center gap-1 shrink-0 text-slate-400"><span class="w-1.5 h-1.5 rounded-full ${m.dot} opacity-50"></span>${m.label} —</span>`;
       const z=String(new Date(j.last_run_initialisation_time*1000).getUTCHours()).padStart(2,'0');
       const av=j.last_run_availability_time||j.last_run_modification_time;
-      return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span><b class="text-slate-800">${m.label}</b> ${z}Z · ${av?fmt(av):'—'}</span>`;
+      const tip=`${m.label} ${z}Z cycle${av?' · updated '+fmtFull(av):''}`;
+      return `<span title="${tip}" class="inline-flex items-center gap-1 shrink-0"><span class="w-1.5 h-1.5 rounded-full ${m.dot}"></span><b class="text-slate-800">${m.label}</b> ${z}Z${av?'·'+fmtCompact(av):''}</span>`;
     }).join('');
   return meta;
 }
@@ -1191,7 +1182,7 @@ function closeAlertModal(){
   alertModalLoadCandidate=null;
 }
 
-/* ============================ NWS OBSERVATIONS & OFFICIAL GRID ANCHOR ============================ */
+/* ============================ NWS OBSERVATIONS (WITH KFIT -> KORH CASCADE) & GRID ANCHOR ============================ */
 function parseIsoDurationHours(dur){
   const m=String(dur||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
   if(!m) return 1;
@@ -1242,25 +1233,71 @@ async function fetchObs(gen){
     if(!stationUrl) throw new Error('Nearby NWS observation stations not found.');
     const stationData=await getJSON(stationUrl,headers,12000);
     if(gen!==S.gen) return;
-    const stations=(stationData.features||[]).slice(0,5).map((f,idx)=>({ prop:f.properties||{}, distIdx:idx })).filter(x=>x.prop.stationIdentifier);
-    if(!stations.length) throw new Error('No nearby NWS stations available.');
-    const latest=await Promise.all(stations.map(async st=>{
+
+    const nearClinton = distanceKm({lat:SITE.lat, lon:SITE.lon}, {lat:DEFAULT_SITE.lat, lon:DEFAULT_SITE.lon}) <= 25;
+    const priorityIds = nearClinton ? ['KFIT', 'KORH'] : [];
+    const seen = new Set();
+    const candidateList = [];
+
+    // 1. Seed priority stations first (KFIT -> KORH for Clinton, MA)
+    priorityIds.forEach((id, idx)=>{
+      seen.add(id);
+      candidateList.push({
+        id,
+        fallbackName: id==='KFIT' ? 'Fitchburg Municipal Airport' : 'Worcester Regional Airport',
+        priorityIdx: idx
+      });
+    });
+
+    // 2. Append nearest NWS stations from /observationStations in distance order
+    (stationData.features||[]).forEach(f=>{
+      const prop = (f && f.properties) || {};
+      const id = String(prop.stationIdentifier||'').toUpperCase();
+      if(id && !seen.has(id) && candidateList.length < 6){
+        seen.add(id);
+        candidateList.push({
+          id,
+          fallbackName: prop.name || id,
+          priorityIdx: candidateList.length
+        });
+      }
+    });
+
+    if(!candidateList.length) throw new Error('No nearby NWS stations available.');
+
+    const latest = await Promise.all(candidateList.map(async st=>{
       try{
-        const j=await getJSON(`https://api.weather.gov/stations/${encodeURIComponent(st.prop.stationIdentifier)}/observations/latest`,headers,12000);
-        return j && j.properties ? { p:j.properties, station:st.prop, distIdx:st.distIdx } : null;
+        const j=await getJSON(`https://api.weather.gov/stations/${encodeURIComponent(st.id)}/observations/latest`,headers,12000);
+        return j && j.properties ? { p:j.properties, st } : null;
       }catch(e){ return null; }
     }));
     if(gen!==S.gen) return;
-    const usable=latest.filter(x=>x && x.p && x.p.temperature && num(x.p.temperature.value)!==null);
-    if(!usable.length) throw new Error('Nearby stations did not report a usable temperature.');
-    const nowMs=Date.now();
-    const freshNearest=usable
-      .filter(x=>x.p.timestamp && (nowMs - new Date(x.p.timestamp).getTime()) < 90*60*1000)
-      .sort((a,b)=>a.distIdx - b.distIdx);
-    const chosen = freshNearest.length
-      ? freshNearest[0]
-      : usable.sort((a,b)=>new Date(b.p.timestamp||0)-new Date(a.p.timestamp||0))[0];
-    const p=chosen.p, st=chosen.station;
+
+    const MAX_AGE_MS = 75 * 60 * 1000; // 75 minutes threshold for current hourly ASOS report
+    const nowMs = Date.now();
+    const evaluated = latest.map((item, idx)=>{
+      if(!item || !item.p || !item.p.temperature || num(item.p.temperature.value)===null){
+        return { valid:false, fresh:false, priorityIdx:idx, ageMs:Infinity, item:null };
+      }
+      const tsMs = item.p.timestamp ? new Date(item.p.timestamp).getTime() : NaN;
+      const ageMs = Number.isFinite(tsMs) ? Math.max(0, nowMs - tsMs) : Infinity;
+      return { valid:true, fresh:ageMs <= MAX_AGE_MS, priorityIdx:idx, ageMs, item };
+    });
+
+    // Pick the highest-priority station (e.g., KFIT first, then KORH, then next closest) that is both valid and fresh
+    const freshMatches = evaluated.filter(x=>x.valid && x.fresh).sort((a,b)=>a.priorityIdx - b.priorityIdx);
+    const validMatches = evaluated.filter(x=>x.valid).sort((a,b)=>a.ageMs - b.ageMs || a.priorityIdx - b.priorityIdx);
+
+    if(!validMatches.length) throw new Error('Nearby stations did not report a usable temperature.');
+    const chosenEval = freshMatches.length ? freshMatches[0] : validMatches[0];
+    const { p, st } = chosenEval.item;
+
+    let fallbackNote = '';
+    if(nearClinton && chosenEval.priorityIdx > 0){
+      const skipped = candidateList.slice(0, chosenEval.priorityIdx).map(x=>x.id).join('/');
+      fallbackNote = `${skipped} unavailable/stale`;
+    }
+
     const tf = prop => { const v=num(prop && prop.value); if(v===null) return null;
       return String((prop&&prop.unitCode)||'').includes('degF') ? r1(v) : r1(v*9/5+32); };
     const wf = prop => { const v=num(prop && prop.value); if(v===null) return null;
@@ -1270,11 +1307,15 @@ async function fetchObs(gen){
       if(u.includes('km_h-1')) return Math.round(v*0.621371);
       return Math.round(v*2.23694); };
     const tempF=tf(p.temperature), dewF=tf(p.dewpoint);
-    SITE.station=st.stationIdentifier;
-    SITE.stationName=p.stationName || st.name || st.stationIdentifier;
-    S.obs={ ok:true, tempF, dewF, rh:(num(p.relativeHumidity&&p.relativeHumidity.value)!==null?Math.round(num(p.relativeHumidity.value)):rhFrom(tempF,dewF)),
+    SITE.station=st.id;
+    SITE.stationName=p.stationName || st.fallbackName || st.id;
+    S.obs={
+      ok:true, tempF, dewF,
+      rh:(num(p.relativeHumidity&&p.relativeHumidity.value)!==null?Math.round(num(p.relativeHumidity.value)):rhFrom(tempF,dewF)),
       wind:wf(p.windSpeed), gust:wf(p.windGust), dir:num(p.windDirection&&p.windDirection.value),
-      text:p.textDescription||'Observed', time:p.timestamp||null, station:SITE.station };
+      text:p.textDescription||'Observed', time:p.timestamp||null, station:st.id,
+      stale:!chosenEval.fresh, fallbackNote
+    };
   }catch(e){
     if(gen!==S.gen) return;
     S.obs={ ok:false, error:e.message||'Nearby station unavailable' };
@@ -1481,7 +1522,7 @@ function detMaxGustMph(i){
 }
 function activeModels(){ const a=MODELS.filter(m=>S.visible[m.key]); return a.length?a:[MODELS[0]]; }
 
-/* ============================ SHARED ANALYTICS & THREAT ENGINE ============================ */
+/* ============================ SMART ANALYTICS & THREAT ENGINE ============================ */
 function agreementRating(d, probs=null){
   if(!d) return { label:'—', iqr:null, relSpread:null, scoreFactor:0 };
   const iqr=d.p75 - d.p25;
@@ -1513,13 +1554,7 @@ function agreementRating(d, probs=null){
   }
   return { label:'Low', iqr, relSpread:rel, scoreFactor:0.25 };
 }
-function detectStorms(ens, n, detMax, sensOverride=null){
-  const sens = sensOverride!==null ? sensOverride : S.sens;
-  const days=ens.days.slice(0,n);
-  const flag=days.map((d,i)=>{
-    const p1=d.probs['1'];
-    return (p1!==null && p1>=sens) || (detMax && detMax[i]!==null && detMax[i]>=1);
-  });
+function groupStormFlags(days, n, flag, developing=false){
   const groups=[]; let cur=null;
   for(let i=0;i<n;i++){
     if(flag[i]){ if(!cur) cur={ start:i, end:i }; else cur.end=i; }
@@ -1531,7 +1566,8 @@ function detectStorms(ens, n, detMax, sensOverride=null){
   if(cur) groups.push(cur);
   return groups.map(g=>{
     const idx=[]; for(let i=g.start;i<=g.end;i++) idx.push(i);
-    const M=ens.memberCount;
+    const M=days[0]?days[0].depthArr.length:0;
+    const weights=days[0]?days[0].weights:null;
     const totals=[], totWeights=[];
     for(let j=0;j<M;j++){
       let t=0, ok=true;
@@ -1542,7 +1578,7 @@ function detectStorms(ens, n, detMax, sensOverride=null){
       }
       if(ok){
         totals.push(t);
-        totWeights.push(ens.weights ? ens.weights[j] : 1);
+        totWeights.push(weights ? weights[j] : 1);
       }
     }
     const d=weightedDist(totals, totWeights);
@@ -1563,17 +1599,37 @@ function detectStorms(ens, n, detMax, sensOverride=null){
     const ag=agreementRating(d, probs);
     return { start:g.start, end:g.end, idx, dates:idx.map(i=>days[i].date), totals, dist:d, probs, hitCounts,
       peak, peakVal, rainSum, mixRisk, maxGust, blowingRisk, agree:ag.label, agreeFactor:ag.scoreFactor, iqr:ag.iqr, members:d?d.count:0,
-      coverage:ens.memberCount?((d?d.count:0)/ens.memberCount):null };
+      developing };
   }).sort((a,b)=>{
     const av=a.dist?a.dist.mean:0, bv=b.dist?b.dist.mean:0; return bv-av;
   });
 }
+function detectStorms(ens, n, detMax){
+  const days=ens.days.slice(0,n);
+  // Smart primary detection: >=30% ensemble >=1 in, OR deterministic >=1.2 in, OR >=65% >=0.1 in with >=0.6 in mean
+  const primaryFlag=days.map((d,i)=>{
+    const p1=d.probs['1']||0;
+    const p01=d.probs['0.1']||0;
+    const mean=d.stats?d.stats.mean:0;
+    return p1>=0.30 || (detMax && detMax[i]!==null && detMax[i]>=1.2) || (p01>=0.65 && mean>=0.6);
+  });
+  const primary=groupStormFlags(days, n, primaryFlag, false);
+  if(primary.length) return primary;
+
+  // Smart fallback: surface emerging/low-confidence signals (>=18% >=1 in, or >=45% >=0.1 in with >=0.4 in mean)
+  const devFlag=days.map(d=>{
+    const p1=d.probs['1']||0;
+    const p01=d.probs['0.1']||0;
+    const mean=d.stats?d.stats.mean:0;
+    return p1>=0.18 || (p01>=0.45 && mean>=0.4);
+  });
+  return groupStormFlags(days, n, devFlag, true);
+}
 function computeThreat(ens, opts={}){
   if(!ens || !ens.days || !ens.days.length) return null;
   const n = Math.min(opts.horizon || 10, ens.maxDays || 10, ens.days.length);
-  const sens = opts.sens !== undefined ? opts.sens : 0.30;
   const detMax = opts.detMax || new Array(n).fill(null);
-  const storms = opts.storms || detectStorms(ens, n, detMax, sens);
+  const storms = opts.storms || detectStorms(ens, n, detMax);
   const days = ens.days.slice(0,n);
   let maxP3=0, maxP6=0, maxP1=0, breadth=0;
   days.forEach(d=>{
@@ -1824,7 +1880,6 @@ function renderWinterBoard(candidates, status){
     list.appendChild(moreBtn);
   }
 
-  // Expandable Watchlist Bulletin Drawer with Clickable Alert Reader & Location Loader
   if(drawer){
     drawer.classList.toggle('hidden', !S.wlExpanded);
     if(S.wlExpanded){
@@ -1896,7 +1951,7 @@ async function estimateWinterAreaThreat(candidates){
     raw.maxDays=10;
     const ens=buildEnsStats(raw,{ weightMode:'equal', skipHourlyTw:true });
     if(!ens||!ens.days.length) return;
-    const threat=computeThreat(ens,{ horizon:10, sens:0.30, alerts:[c.p] });
+    const threat=computeThreat(ens,{ horizon:10, alerts:[c.p] });
     if(threat){
       const slim={ score:threat.score, cat:threat.cat, amount:threat.amount, maxP3:threat.maxP3 };
       c.threat=slim;
@@ -2001,7 +2056,7 @@ function recompute(){
     detMax.push(vals.length?Math.max(...vals):null);
   }
   const storms=detectStorms(ens,n,detMax);
-  const threat=computeThreat(ens,{ horizon:n, sens:S.sens, detMax, storms, alerts:S.alerts });
+  const threat=computeThreat(ens,{ horizon:n, detMax, storms, alerts:S.alerts });
   S.view={ ens, n, detMax, storms, threat };
 }
 
@@ -2016,14 +2071,13 @@ function phaseFor(modelId, i){
   if(cfr!==null && cfr>=1) return 'mix';
   const rain=num(detHourly('rain',modelId)[i])||0;
   const snowUnit=responseSnowUnit(S.det&&S.det.hourly_units,'snowfall',[`snowfall_${modelId}`]);
-  const snowIn=snowfallToInches(detHourly('snowfall',modelId)[i],snowUnit);
-  const snowLiq=snowIn===null?0:snowIn/7.0;
-  if(rain>0 && snowLiq>0) return 'mix';
-  if(snowLiq>rain) return 'snow';
+  const snowIn=snowfallToInches(detHourly('snowfall',modelId)[i],snowUnit)||0;
+  if(rain>=0.008 && snowIn>=0.04) return 'mix';
+  if(snowIn>=0.02 && (snowIn/7.0)>=rain) return 'snow';
   const t=num(detHourly('temperature_2m',modelId)[i]), td=num(detHourly('dew_point_2m',modelId)[i]);
   const tw=wetBulbF(t,td);
   if(tw!==null){
-    if(tw>=30.5 && tw<=34.5 && (snowLiq>0 || (t!==null&&t<=36))) return 'mix';
+    if(tw>=30.5 && tw<=34.5 && (snowIn>0 || (t!==null&&t<=36))) return 'mix';
     if(tw<30.5) return 'snow';
   }
   return 'rain';
@@ -2084,7 +2138,7 @@ function hourlySlice(){
     labels:times.slice(i0,i1).map(hourLabel) };
 }
 
-/* ============================ RENDER: OBS + REIMAGINED HERO ============================ */
+/* ============================ RENDER: OBS + HERO ============================ */
 function cardinal(deg){
   if(deg===null) return '';
   const dirs=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
@@ -2095,9 +2149,7 @@ function renderObs(){
   const dot=el('obs-dot');
   const tz=isValidTimeZone(SITE.tz)?SITE.tz:'UTC';
   if(o && o.ok){
-    const age=o.time?(Date.now()-new Date(o.time).getTime())/60000:null;
-    const stale=age!==null&&age>90;
-    dot.className='h-2 w-2 rounded-full '+(stale?'bg-amber-500':'bg-emerald-500');
+    dot.className='h-2 w-2 rounded-full '+(o.stale?'bg-amber-500':'bg-emerald-500');
     el('obs-temp').textContent = o.tempF!==null?`${fmtTemp(o.tempF)}°F`:'--°F';
     const twNow=wetBulbF(o.tempF, o.dewF);
     const twPill=el('obs-wetbulb-pill');
@@ -2110,7 +2162,10 @@ function renderObs(){
     const dir=cardinal(o.dir); const pre=dir?dir+' ':'';
     el('obs-wind').textContent = (o.wind===null||o.wind===0) ? 'Wind: Calm'
       : (o.gust!==null&&o.gust>o.wind) ? `Wind: ${pre}${fmtSpeed(o.wind)} mph (G${fmtSpeed(o.gust)})` : `Wind: ${pre}${fmtSpeed(o.wind)} mph`;
-    el('obs-time').textContent = (o.time? new Date(o.time).toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'})+' · ':'') + (SITE.stationName||'Nearby station') + (stale?' · stale':'');
+    const tPart = o.time ? new Date(o.time).toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'}) : '';
+    const stTag = o.station ? `${o.station}` : '';
+    const fbTag = o.fallbackNote ? ` (${o.fallbackNote})` : '';
+    el('obs-time').textContent = `${stTag}${tPart?' · '+tPart:''} · ${SITE.stationName||'NWS'}${o.stale?' · stale':''}${fbTag}`;
   } else {
     dot.className='h-2 w-2 rounded-full bg-amber-500';
     el('obs-temp').textContent='--°F';
@@ -2118,7 +2173,7 @@ function renderObs(){
     el('obs-cond').textContent='Observation unavailable';
     el('obs-dew').textContent='Dew Pt: --°F · RH: --%';
     el('obs-wind').textContent='Wind: -- mph';
-    el('obs-time').textContent=(o&&o.error)?o.error:'Waiting for a nearby station';
+    el('obs-time').textContent=(o&&o.error)?o.error:'Waiting for NWS station';
   }
   let packMed=null, packMin=null, packMax=null;
   if(S.det && S.det.hourly){
@@ -2159,7 +2214,6 @@ function renderHero(){
   el('threat-cat').textContent=threat.cat.label;
   el('threat-marker').style.left=clamp(threat.score,0,100)+'%';
 
-  // STI Score Decomposition Pills
   if(breakdown && threat.parts){
     const p=threat.parts;
     const items=[
@@ -2198,15 +2252,15 @@ function renderHero(){
   }
   const top=storms[0];
 
-  // Primary Headline & Narrative
   if(winterSevere && (!top || !top.dist || top.dist.mean < 1)){
     hd.textContent=`⚠️ ${winterSevere.event||'Active Winter Alert'}`;
     const t=winterSevere.headline||''; sub.textContent=t.length>190?t.slice(0,187)+'…':t;
-  } else if(top && top.dist && top.dist.mean>=0.5){
+  } else if(top && top.dist && top.dist.mean>=0.4){
     const span = top.start===top.end ? when(top.start) : `${when(top.start)}–${when(top.end)}`;
     const tier=tierFor(top.dist.mean);
     const alertPrefix = winterSevere ? `${winterSevere.event} · ` : '';
-    hd.textContent=`🌨️ ${alertPrefix}${tier.heroWord} snow window ${span} (${fmtDepth(top.dist.p25)}–${fmtDepthUnit(top.dist.p75)} core)`;
+    const devPrefix = top.developing ? 'Developing ' : '';
+    hd.textContent=`🌨️ ${alertPrefix}${devPrefix}${tier.heroWord} snow window ${span} (${fmtDepth(top.dist.p25)}–${fmtDepthUnit(top.dist.p75)} core)`;
     const extraRisks=[
       top.mixRisk?'Mix/rain risk could trim totals.':'',
       top.blowingRisk?`Gusts to ${fmtSpeed(top.maxGust)} mph may cause blowing/drifting.`:''
@@ -2216,13 +2270,12 @@ function renderHero(){
     const d=days[nextSnow];
     const hc=rawMemberHitCount(d.depthArr, 0.1);
     hd.textContent=`❄️ Light snow signal ${when(nextSnow)} · ${hc.hits}/${hc.valid} mbrs (${pct(d.probs['0.1'])}%)`;
-    sub.textContent=`Mean ${fmtDepthUnit(d.stats?d.stats.mean:0)} (P75 ${fmtDepthUnit(d.stats?d.stats.p75:0)}). No organized storm window at ${Math.round(S.sens*100)}% sensitivity.`;
+    sub.textContent=`Mean ${fmtDepthUnit(d.stats?d.stats.mean:0)} (P75 ${fmtDepthUnit(d.stats?d.stats.p75:0)}). No organized multi-member storm window in the next ${n} days.`;
   } else {
     hd.textContent=`☀️ Quiet pattern — no snow signal in the next ${n} days`;
     sub.textContent=`All ${ens.memberCount} ensemble members remain dry or below trace thresholds across this ${n}-day window.`;
   }
 
-  // Ensemble Exceedance Pills with Exact Member Counts ("Total >= 1 in · 42/82 mbrs · 51%")
   const { totals:cumTotals, weights:cumWeights } = cumulativeMemberTotals(ens, n);
   const useStorm = top && top.dist && top.dist.mean >= 0.4;
   const pillLabel = el('hero-ens-strip-label');
@@ -2232,7 +2285,6 @@ function renderHero(){
       : `${n}-Day Period Total Exceedance`;
   }
 
-  // EPS vs GEFS system comparison note
   const splitNote = el('hero-ens-split-note');
   if(splitNote){
     const epsDays = S.ensRaw.eps ? Math.min(n, S.ensRaw.eps.dates.length) : 0;
@@ -2280,7 +2332,6 @@ function renderHero(){
     }).join('');
   }
 
-  // NWS Official Anchor Chip
   const nwsChip=el('nws-anchor-chip');
   if(nwsChip){
     const nwsSum=days.reduce((acc,d)=>acc+(S.nwsSnowByDate.get(d.date)||0),0);
@@ -2292,7 +2343,6 @@ function renderHero(){
     }
   }
 
-  // 4 Upgraded Diagnostic Tiles under the STI card
   const freezeNights=days.filter(d=>d.tAvg!==null&&d.tAvg<=32).length;
   const totalMean=days.reduce((a,d)=>a+(d.stats?d.stats.mean:0),0);
   const peakDayObj = top ? days[top.peak] : (nextSnow>=0 ? days[nextSnow] : null);
@@ -2613,6 +2663,7 @@ function bindMeteogram(){
     if(e.key==='Escape'){
       if(!el('alert-modal').classList.contains('hidden')) closeAlertModal();
       else if(S.pinnedDay!==null){ S.pinnedDay=null; clearHover(); }
+      else if(S.hrPinnedIdx!==null){ S.hrPinnedIdx=null; renderHourly(); }
     }
   });
 }
@@ -2911,7 +2962,7 @@ function renderMemberHeatmap(){
 
   const detRows=activeModels().map(m=>{
     const daily=days.map((_,i)=>detSnowIn(i,m.id));
-    let total=0, peakVal=-1, peakDayIdx=-1, validCount=0;
+    let total=0, validCount=0, peakVal=-1, peakDayIdx=-1;
     daily.forEach((val,i)=>{
       if(val!==null && Number.isFinite(val)){
         total+=val; validCount++;
@@ -2919,1047 +2970,1022 @@ function renderMemberHeatmap(){
       }
     });
     return {
-      key:`det_${m.key}`, kind:'det', modelKey:m.key, dot:m.dot,
-      label:`${m.label} (Det)`, shortTag:m.label, isControl:false,
-      daily, total:validCount?total:0, validCount, peakVal, peakDayIdx
+      key:`det_${m.key}`, kind:'det', system:m.key, idNum:-1, isControl:false,
+      label:`${m.label} Deterministic`, shortTag:'DET', dotColor:m.color,
+      daily, total:validCount?total:null, peakVal:peakVal<0?0:peakVal, peakDayIdx
     };
   });
 
-  const memberIds=raw.memberIds || Array.from({length:raw.memberCount},(_,j)=>String(j));
-  const memberRows=[];
-  for(let j=0;j<raw.memberCount;j++){
-    const sys=(raw.memberSystem && raw.memberSystem[j] ? raw.memberSystem[j] : S.ens).toUpperCase();
-    const rawId=memberIds[j]!==undefined ? String(memberIds[j]) : String(j);
-    const numId=parseInt(rawId,10);
-    const padId=Number.isFinite(numId) ? String(numId).padStart(2,'0') : rawId;
-    const isControl=numId===0;
-    const daily=days.map((d,i)=>num(d.depthArr && d.depthArr[j]));
-    let total=0, peakVal=-1, peakDayIdx=-1, validCount=0;
+  const ensRows=[];
+  for(let j=0;j<ens.memberCount;j++){
+    const sys=(raw.memberSystem && raw.memberSystem[j]) || raw.system || 'eps';
+    const rawId=(raw.memberIds && raw.memberIds[j]!==undefined) ? String(raw.memberIds[j]) : String(j);
+    const idNum=Number(rawId);
+    const isControl=idNum===0;
+    const sysPrefix=sys==='gefs'?'GEFS':'EPS';
+    const label=isControl ? `${sysPrefix} Control (00)` : `${sysPrefix} #${String(idNum).padStart(2,'0')}`;
+    const daily=days.map(d=>d.depthArr[j]);
+    let total=0, validCount=0, peakVal=-1, peakDayIdx=-1;
     daily.forEach((val,i)=>{
       if(val!==null && Number.isFinite(val)){
         total+=val; validCount++;
         if(val>peakVal){ peakVal=val; peakDayIdx=i; }
       }
     });
-    memberRows.push({
-      key:`${sys}_${rawId}_${j}`, kind:'ens', sys, numId:Number.isFinite(numId)?numId:j,
-      label:`${sys} #${padId}`, isControl,
-      daily, total, validCount, peakVal, peakDayIdx
+    ensRows.push({
+      key:`ens_${sys}_${rawId}_${j}`, kind:'ens', system:sys, idNum, isControl,
+      label, shortTag:sysPrefix, dotColor:sys==='gefs'?'#6366f1':'#0284c7',
+      daily, total:validCount?total:null, peakVal:peakVal<0?0:peakVal, peakDayIdx
     });
   }
 
-  let filtered=memberRows.filter(r=>S.memberFilter==='all' || r.total>0.1);
-  if(S.memberSort==='total'){
-    filtered.sort((a,b)=>b.total-a.total || b.peakVal-a.peakVal || a.numId-b.numId);
-  } else if(S.memberSort==='peak'){
-    filtered.sort((a,b)=>b.peakVal-a.peakVal || b.total-a.total || a.numId-b.numId);
-  } else {
-    filtered.sort((a,b)=>{
-      if(a.sys!==b.sys) return a.sys==='EPS'?-1:1;
-      return a.numId-b.numId;
-    });
+  let filteredEns=ensRows;
+  if(S.memberFilter==='snow'){
+    filteredEns=ensRows.filter(r=>(r.total!==null && r.total>=0.1) || r.peakVal>=0.1);
   }
 
-  const allRows=detRows.concat(filtered);
+  filteredEns.sort((a,b)=>{
+    if(S.memberSort==='peak'){
+      return (b.peakVal-a.peakVal) || ((b.total||0)-(a.total||0)) || a.idNum-b.idNum;
+    }
+    if(S.memberSort==='id'){
+      const sysOrder=s=>s==='eps'?0:1;
+      return sysOrder(a.system)-sysOrder(b.system) || a.idNum-b.idNum;
+    }
+    return ((b.total||0)-(a.total||0)) || (b.peakVal-a.peakVal) || a.idNum-b.idNum;
+  });
+
+  const allRows=detRows.concat(filteredEns);
   S.memberRowsCache=allRows;
+  const rowMap=new Map(allRows.map(r=>[r.key,r]));
 
-  const snowingCount=memberRows.filter(r=>r.total>0.1).length;
-  el('member-heat-badge').textContent=`${raw.memberCount} members · ${snowingCount} snowing (${Math.round(snowingCount/Math.max(1,raw.memberCount)*100)}%)`;
-  el('member-heat-summary').textContent=`Showing ${filtered.length} of ${raw.memberCount} members + ${detRows.length} deterministic`;
+  const srcTitle=S.ens==='eps'?'ECMWF EPS':S.ens==='gefs'?'NOAA GEFS':'Blended EPS+GEFS';
+  el('member-heat-badge').textContent=`${srcTitle} · ${ens.memberCount} members`;
+  el('member-heat-summary').textContent=`Showing ${filteredEns.length} of ${ens.memberCount} members + ${detRows.length} deterministic runs`;
 
   head.innerHTML=`<tr>
-    <th class="py-2 px-3 text-left font-sans text-xs font-bold uppercase tracking-wider text-slate-700 sticky left-0 bg-slate-50 z-30 border-r border-slate-200 min-w-[136px]">Member</th>
-    ${days.map(d=>`<th class="py-1.5 px-1.5 text-center min-w-[54px] border-l border-slate-200/70">
-      <div class="font-sans text-[11px] font-bold text-slate-800">${monthDay(d.date)}</div>
+    <th class="py-2.5 px-3 text-left font-sans text-xs font-bold uppercase tracking-wider text-slate-700 sticky left-0 bg-slate-50 z-30 border-r border-slate-200 min-w-[168px]">Member / Run</th>
+    ${days.map(d=>`<th class="py-2 px-1.5 text-center min-w-[56px]">
+      <div class="font-sans text-xs font-bold text-slate-800">${monthDay(d.date)}</div>
       <div class="font-sans text-[11px] font-normal text-slate-600">${shortDay(d.date)}</div>
     </th>`).join('')}
-    <th class="py-2 px-2.5 text-right font-sans text-xs font-bold uppercase tracking-wider text-slate-800 sticky right-0 bg-slate-100 z-30 border-l border-slate-300 min-w-[68px]">Total</th>
+    <th class="py-2.5 px-3 text-right font-sans text-xs font-bold uppercase tracking-wider text-slate-800 sticky right-0 bg-slate-50 z-30 border-l border-slate-200 min-w-[76px]">Total</th>
   </tr>`;
 
-  const compact=S.memberDensity==='compact';
-  const cellPad=compact?'py-1 px-1 text-[11px]':'py-2 px-1.5 text-xs';
-  const labelPad=compact?'py-1 px-3 text-[11px]':'py-2 px-3 text-xs';
+  const padY=S.memberDensity==='compact'?'py-1':'py-2';
+  const fontSz=S.memberDensity==='compact'?'text-[11px]':'text-xs';
 
-  const renderRow=(row, extraRowCls='')=>{
-    const isSel=S.memberSelKey===row.key;
-    const totSt=memberHeatCellStyle(row.validCount?row.total:null);
-    let badgeHtml='';
-    if(row.kind==='det'){
-      badgeHtml=`<span class="inline-flex items-center gap-1.5 font-sans font-bold text-slate-900"><span class="w-2 h-2 rounded-full ${row.dot}"></span>${row.shortTag}</span><span class="text-[10px] font-sans uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-bold">DET</span>`;
-    } else {
-      const sysPill=row.sys==='EPS'
-        ? 'bg-sky-100 text-sky-900 border-sky-200'
-        : 'bg-indigo-100 text-indigo-900 border-indigo-200';
-      const ctrlPill=row.isControl
-        ? '<span title="Unperturbed Control Run" class="text-[10px] font-sans uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold">CTL</span>'
-        : '';
-      const idPart=row.label.split(' ')[1]||'';
-      badgeHtml=`<span class="inline-flex items-center gap-1"><span class="text-[10px] font-sans font-bold px-1.5 py-0.5 rounded border ${sysPill}">${row.sys}</span><span class="font-semibold text-slate-800">${idPart}</span></span>${ctrlPill}`;
-    }
+  const renderRow=(r, isLastDet)=>{
+    const isSel=S.memberSelKey===r.key;
+    const rowBg=r.kind==='det'?'bg-slate-50/95':(r.isControl?'bg-amber-50/35':'bg-white');
+    const stickyBg=r.kind==='det'?'bg-slate-50':(r.isControl?'bg-amber-50/80':'bg-white');
+    const borderBottom=isLastDet?'border-b-2 border-slate-300':'';
+    const badge=r.kind==='det'
+      ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-white">DET</span>`
+      : r.isControl
+        ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">CTRL</span>`
+        : `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${r.system==='gefs'?'bg-indigo-50 text-indigo-800 border border-indigo-200':'bg-sky-50 text-sky-800 border border-sky-200'}">${r.shortTag}</span>`;
 
-    const dayCells=row.daily.map(val=>{
+    const dayCells=r.daily.map(val=>{
       const st=memberHeatCellStyle(val);
-      return `<td style="background:${st.bg};color:${st.fg}" class="${cellPad} text-center border-l border-white/70 font-medium">${st.text}</td>`;
+      return `<td class="p-0.5 text-center border-l border-slate-100">
+        <div style="background:${st.bg};color:${st.fg}" class="w-full rounded ${padY} px-1 ${fontSz} ${val!==null&&val>=3?'font-bold':'font-medium'}">${st.text}</div>
+      </td>`;
     }).join('');
 
-    return `<tr tabindex="0" role="button" aria-label="${row.label}, ${n}-day total ${row.validCount?fmtDepthUnit(row.total):'unavailable'}" data-mkey="${row.key}" class="member-heat-row cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-600 ${extraRowCls} ${isSel?'ring-2 ring-inset ring-slate-900':''}">
-      <td class="${labelPad} whitespace-nowrap sticky left-0 z-10 border-r border-slate-200 ${row.kind==='det'?'bg-slate-100':'bg-white'}">
-        <div class="flex items-center justify-between gap-1.5">${badgeHtml}</div>
+    const totSt=memberHeatCellStyle(r.total);
+    const totTxt=r.total!==null?fmtDepth(r.total):'—';
+
+    return `<tr tabindex="0" role="button" aria-label="Inspect ${r.label}, total ${totTxt} inches" data-mkey="${r.key}"
+      class="mbr-row cursor-pointer transition-colors hover:bg-blue-50/60 focus:outline-none focus:bg-blue-50 ${rowBg} ${borderBottom} ${isSel?'ring-2 ring-inset ring-slate-900':''}">
+      <td class="${padY} px-3 sticky left-0 z-10 border-r border-slate-200 ${stickyBg} whitespace-nowrap">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 font-sans text-xs ${r.kind==='det'||r.isControl?'font-bold text-slate-900':'font-medium text-slate-800'}">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${r.dotColor}"></span>
+            <span class="truncate max-w-[106px]">${r.label}</span>
+          </span>
+          ${badge}
+        </div>
       </td>
       ${dayCells}
-      <td style="background:${totSt.bg};color:${totSt.fg}" class="${cellPad} px-2.5 text-right font-extrabold sticky right-0 z-10 border-l border-slate-300">${row.validCount?fmtDepth(row.total):'—'}</td>
+      <td class="${padY} px-2.5 text-right sticky right-0 z-10 border-l border-slate-200 ${stickyBg} font-bold">
+        <span style="background:${totSt.bg};color:${totSt.fg}" class="inline-block min-w-[48px] text-center px-1.5 py-0.5 rounded ${fontSz} font-bold">${totTxt}</span>
+      </td>
     </tr>`;
   };
 
-  const detHtml=detRows.map((r,idx)=>renderRow(r, idx===detRows.length-1?'border-b-2 border-slate-300':'')).join('');
-  const ensHtml=filtered.length
-    ? filtered.map(r=>renderRow(r)).join('')
-    : `<tr><td colspan="${n+2}" class="py-6 px-4 text-center font-sans text-xs text-slate-600">No ensemble members exceed 0.1 in across this ${n}-day window. Switch filter to <b>All Members</b> to view dry runs.</td></tr>`;
+  const detHtml=detRows.map((r,idx)=>renderRow(r, idx===detRows.length-1)).join('');
+  const ensHtml=filteredEns.length
+    ? filteredEns.map(r=>renderRow(r, false)).join('')
+    : `<tr><td colspan="${n+2}" class="py-6 px-4 text-center font-sans text-xs text-slate-600">No ensemble members exceed 0.1 in during this ${n}-day horizon. Switch filter to <b>All Members</b> to inspect all ${ens.memberCount} members.</td></tr>`;
 
   body.innerHTML=detHtml+ensHtml;
 
-  body.querySelectorAll('.member-heat-row').forEach(tr=>{
-    const toggleRow=()=>{
-      const key=tr.dataset.mkey;
-      S.memberSelKey = S.memberSelKey===key ? null : key;
-      renderMemberHeatmap();
-      const found=S.memberRowsCache.find(x=>x.key===S.memberSelKey) || S.memberRowsCache.find(x=>x.key===key);
-      renderMemberInspector(found||null);
+  body.querySelectorAll('.mbr-row').forEach(tr=>{
+    const activate=()=>{
+      const k=tr.dataset.mkey;
+      S.memberSelKey=k;
+      const r=rowMap.get(k);
+      renderMemberInspector(r);
     };
-    tr.addEventListener('click',toggleRow);
+    tr.addEventListener('mouseenter',activate);
+    tr.addEventListener('focus',activate);
+    tr.addEventListener('click',()=>{
+      activate();
+      body.querySelectorAll('.mbr-row').forEach(elRow=>elRow.classList.remove('ring-2','ring-inset','ring-slate-900'));
+      tr.classList.add('ring-2','ring-inset','ring-slate-900');
+    });
     tr.addEventListener('keydown',e=>{
-      if(e.key==='Enter' || e.key===' '){ e.preventDefault(); toggleRow(); }
-    });
-    tr.addEventListener('mouseenter',()=>{
-      if(S.memberSelKey) return;
-      const found=S.memberRowsCache.find(x=>x.key===tr.dataset.mkey);
-      if(found) renderMemberInspector(found);
-    });
-    tr.addEventListener('focus',()=>{
-      if(S.memberSelKey) return;
-      const found=S.memberRowsCache.find(x=>x.key===tr.dataset.mkey);
-      if(found) renderMemberInspector(found);
+      if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tr.click(); }
     });
   });
 
-  if(S.memberSelKey){
-    const activeRow=allRows.find(x=>x.key===S.memberSelKey);
-    renderMemberInspector(activeRow||null);
-  } else {
-    renderMemberInspector(null);
-  }
+  const activeRow=(S.memberSelKey && rowMap.get(S.memberSelKey)) || allRows[0] || null;
+  renderMemberInspector(activeRow);
 }
 
-/* ============================ RENDER: STORM WINDOWS ============================ */
+/* ============================ RENDER: EVENTS ============================ */
 function renderEvents(){
-  const v=S.view, wrap=el('events-wrap'); el('events-sens').textContent=Math.round(S.sens*100)+'%';
-  if(!v){ wrap.innerHTML='<div class="col-span-full rounded-xl border border-slate-200 p-4 text-xs text-slate-600">Storm windows require ensemble data.</div>'; return; }
+  const v=S.view, wrap=el('events-wrap'); if(!v) return;
   const { ens, n, storms }=v;
-  el('events-sub').textContent=`Consecutive snow-signal days across the ${n}-day horizon grouped into candidate events.`;
+  el('events-sub').textContent=`Consecutive snow-signal days grouped into candidate events · ${ens.memberCount} members`;
   if(!storms.length){
-    wrap.innerHTML=`<div class="col-span-full rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs text-slate-600">No multi-day or single-day storm windows meet the ${Math.round(S.sens*100)}% sensitivity threshold in this ${n}-day window. Lower sensitivity to inspect weaker signals.</div>`;
+    wrap.innerHTML=`<div class="col-span-full rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center text-sm text-slate-600">
+      No multi-member snow events detected across the next ${n} days.</div>`;
     return;
   }
-  wrap.innerHTML=storms.map(ev=>{
-    const d=ev.dist; const span=ev.start===ev.end?dayLabel(ev.dates[0]):`${dayLabel(ev.dates[0])} – ${dayLabel(ev.dates[ev.dates.length-1])}`;
+  wrap.innerHTML=storms.map((ev,idx)=>{
+    const d=ev.dist;
+    const span = ev.start===ev.end ? dayLabel(ev.dates[0]) : `${monthDay(ev.dates[0])} – ${monthDay(ev.dates[ev.dates.length-1])}`;
     const tier=tierFor(d?d.mean:0);
-    const agCls=ev.agree==='High'?'text-emerald-800 bg-emerald-50 border-emerald-200':ev.agree==='Medium'?'text-amber-800 bg-amber-50 border-amber-200':'text-rose-800 bg-rose-50 border-rose-200';
-    const oddsRow=[1,3,6,10].map(t=>{
+    const agCls = ev.agree==='High'?'bg-emerald-50 text-emerald-800 border-emerald-200':ev.agree==='Medium'?'bg-amber-50 text-amber-800 border-amber-200':'bg-rose-50 text-rose-800 border-rose-200';
+    const odds=[0.1,1,3,6,10].map(t=>{
       const hc=ev.hitCounts[String(t)];
-      return `<div class="rounded bg-slate-50 px-1.5 py-1 text-center"><div class="text-[11px] text-slate-600">≥${fmtThr(t)} in</div><div class="font-mono font-bold text-xs text-slate-800">${pct(ev.probs[String(t)])}%</div><div class="font-mono text-[10px] text-slate-500">${hc.hits}/${hc.valid}</div></div>`;
+      return `<div class="rounded bg-slate-50 border border-slate-200/80 px-1 py-1 text-center"><div class="text-[10px] text-slate-600">≥${fmtThr(t)}"</div><div class="font-bold text-slate-900">${pct(ev.probs[String(t)])}%</div><div class="text-[9px] text-slate-500">${hc?`${hc.hits}/${hc.valid}`:''}</div></div>`;
     }).join('');
-    return `<div class="rounded-xl border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/40">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${tier.badge}">${tier.label}</span>
-            <span class="font-bold text-sm text-slate-900">${span}</span>
+    return `<div class="rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 bg-gradient-to-b from-white to-slate-50/60">
+      <div>
+        <div class="flex items-start justify-between gap-2">
+          <div><div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Window ${idx+1} · ${ev.idx.length}d · ${ev.members}/${ens.memberCount} mbrs</div><div class="text-base font-extrabold text-slate-900 mt-0.5">${span}</div></div>
+          <div class="flex flex-col items-end gap-1">
+            <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${tier.badge}">${tier.label}</span>
+            ${ev.developing?'<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">Developing</span>':''}
           </div>
-          <div class="text-xs text-slate-600 mt-0.5">Peak ${dayLabel(ens.days[ev.peak].date)} · ${ev.dates.length} day${ev.dates.length>1?'s':''}</div>
         </div>
-        <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ${agCls}">${ev.agree} agree</span>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span class="text-2xl font-extrabold font-mono text-slate-900">${d?`${fmtDepth(d.p25)}–${fmtDepthUnit(d.p75)}`:'—'}</span>
+          <span class="text-xs text-slate-600">25–75% core</span>
+        </div>
+        <div class="text-xs font-mono text-slate-700 mt-0.5">Mean <b>${d?fmtDepthUnit(d.mean):'—'}</b> · Med <b>${d?fmtDepthUnit(d.median):'—'}</b> · P90 <b>${d?fmtDepthUnit(d.p90):'—'}</b></div>
       </div>
-      <div class="grid grid-cols-3 gap-1.5 text-center">
-        <div class="rounded-lg bg-white border border-slate-200 py-1.5"><div class="text-[11px] text-slate-600">Mean</div><div class="font-mono font-bold text-sm text-blue-700">${d?fmtDepthUnit(d.mean):'—'}</div></div>
-        <div class="rounded-lg bg-white border border-slate-200 py-1.5"><div class="text-[11px] text-slate-600">25–75%</div><div class="font-mono font-bold text-xs text-slate-800">${d?`${fmtDepth(d.p25)}–${fmtDepth(d.p75)}`:'—'}</div></div>
-        <div class="rounded-lg bg-white border border-slate-200 py-1.5"><div class="text-[11px] text-slate-600">P90</div><div class="font-mono font-bold text-sm text-indigo-700">${d?fmtDepthUnit(d.p90):'—'}</div></div>
-      </div>
-      <div class="grid grid-cols-4 gap-1">${oddsRow}</div>
-      <div class="flex flex-wrap items-center gap-1.5 text-xs">
-        ${ev.mixRisk?'<span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-medium">Mix/rain risk</span>':'<span class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-medium">All-snow thermal profile</span>'}
-        ${ev.blowingRisk?`<span class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 font-medium">Blowing snow (G${fmtSpeed(ev.maxGust)})</span>`:''}
-        <span class="ml-auto font-mono text-slate-600">${ev.members}/${ens.memberCount} mbrs</span>
-      </div>
-    </div>`;
+      <div class="grid grid-cols-5 gap-1 font-mono text-xs">${odds}</div>
+      <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-[11px]">
+        <span class="px-2 py-0.5 rounded-full border font-semibold ${agCls}">Agreement: ${ev.agree}</span>
+        ${ev.mixRisk?'<span class="px-2 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-800 font-semibold">Mix / rain risk</span>':''}
+        ${ev.blowingRisk?`<span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-semibold">Blowing snow (G${fmtSpeed(ev.maxGust)})</span>`:''}
+        <span class="ml-auto text-slate-600 font-mono">Peak ${shortDay(ens.days[ev.peak].date)}</span>
+      </div></div>`;
   }).join('');
 }
 
-/* ============================ REIMAGINED SNOWFALL ACCUMULATION & SNOWPACK ============================ */
-function renderSnowEvolution(){
-  const v=S.view;
-  if(!v) return;
-  const { ens, n }=v;
-  const days=ens.days.slice(0,n);
-  const labels=days.map(d=>`${monthDay(d.date)} (${shortDay(d.date)})`);
-  const memberCount=ens.memberCount||0;
-  const weights=ens.weights || new Array(memberCount).fill(1);
-  el('snow-evolution-horizon').textContent=`${n} days`;
+/* ============================ RENDER: SNOWFALL ACCUMULATION & GROUND SNOWPACK ============================ */
+function buildSnowpackSeries(days){
+  const uMap=(S.det && S.det.hourly_units) || {};
+  const hourlyTimes=(S.det && S.det.hourly && Array.isArray(S.det.hourly.time)) ? S.det.hourly.time : [];
+  const models=activeModels();
 
-  // Mode buttons
-  const mOn='px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
-  const mOff='px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
-  [['combined','btn-evo-combined'],['plume','btn-evo-plume'],['balance','btn-evo-balance']].forEach(([k,id])=>{
-    const b=el(id); if(b) b.className=S.evoMode===k?mOn:mOff;
+  const perModelDepths=new Map();
+  models.forEach(m=>{
+    const unit=uMap[`snow_depth_${m.id}`] || uMap.snow_depth || 'm';
+    const rawArr=detHourly('snow_depth',m.id);
+    const converted=rawArr.map(v=>depthToInches(v,unit));
+    perModelDepths.set(m.id, converted);
   });
 
-  const btn=el('btn-toggle-snowpack'), lbl=el('lbl-toggle-snowpack');
-  if(btn && lbl){
-    btn.setAttribute('aria-pressed', S.showSnowpack ? 'true' : 'false');
-    lbl.textContent=`Snowpack: ${S.showSnowpack ? 'ON' : 'OFF'}`;
-    btn.className=S.showSnowpack
+  const nowIso=nowLocalHourISO();
+  let startPack=null;
+  if(hourlyTimes.length){
+    let i0=hourlyTimes.findIndex(t=>t>=nowIso);
+    if(i0<0) i0=0;
+    const initVals=[];
+    models.forEach(m=>{
+      const arr=perModelDepths.get(m.id)||[];
+      if(arr[i0]!==null && arr[i0]!==undefined) initVals.push(arr[i0]);
+    });
+    if(initVals.length) startPack=quantile(initVals.sort((a,b)=>a-b), 0.5);
+  }
+
+  const endOfDayMed=[], endOfDayMin=[], endOfDayMax=[], dailyDelta=[];
+  let anyData=false;
+  days.forEach((d,idx)=>{
+    const date=d.date;
+    const modelDayPeaks=[];
+    models.forEach(m=>{
+      const arr=perModelDepths.get(m.id)||[];
+      let dayEnd=null;
+      for(let h=0;h<hourlyTimes.length;h++){
+        if(String(hourlyTimes[h]||'').startsWith(date) && arr[h]!==null && arr[h]!==undefined){
+          dayEnd=arr[h];
+        }
+      }
+      if(dayEnd!==null) modelDayPeaks.push(dayEnd);
+    });
+    if(modelDayPeaks.length){
+      anyData=true;
+      modelDayPeaks.sort((a,b)=>a-b);
+      const med=quantile(modelDayPeaks,0.5);
+      endOfDayMed.push(med);
+      endOfDayMin.push(modelDayPeaks[0]);
+      endOfDayMax.push(modelDayPeaks[modelDayPeaks.length-1]);
+      const prev = idx===0 ? (startPack!==null ? startPack : med) : (endOfDayMed[idx-1]!==null ? endOfDayMed[idx-1] : med);
+      dailyDelta.push(r2(med - prev));
+    } else {
+      endOfDayMed.push(null);
+      endOfDayMin.push(null);
+      endOfDayMax.push(null);
+      dailyDelta.push(null);
+    }
+  });
+
+  return { anyData, startPack, endOfDayMed, endOfDayMin, endOfDayMax, dailyDelta };
+}
+
+function renderSnowEvolution(){
+  const v=S.view, canvas=el('snowEvolutionChart'), kpiBox=el('snow-evolution-kpis'), emptyNote=el('snow-evolution-empty');
+  if(!v || !canvas) return;
+  const { ens, n }=v;
+  const days=ens.days.slice(0,n);
+  el('snow-evolution-horizon').textContent=`${n} days`;
+
+  const mOn='px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
+  const mOff='px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
+  if(el('btn-evo-combined')) el('btn-evo-combined').className=S.evoMode==='combined'?mOn:mOff;
+  if(el('btn-evo-plume')) el('btn-evo-plume').className=S.evoMode==='plume'?mOn:mOff;
+  if(el('btn-evo-balance')) el('btn-evo-balance').className=S.evoMode==='balance'?mOn:mOff;
+
+  const packBtn=el('btn-toggle-snowpack'), packLbl=el('lbl-toggle-snowpack');
+  if(packBtn && packLbl){
+    packBtn.setAttribute('aria-pressed', S.showSnowpack?'true':'false');
+    packLbl.textContent=S.showSnowpack?'Snowpack: ON':'Snowpack: OFF';
+    packBtn.className=S.showSnowpack
       ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100'
       : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
   }
 
-  // Member-wise cumulative series (P10, P25, Median, Mean, P75, P90 + member arrays per step)
-  const running=new Array(memberCount).fill(0);
-  const validMember=new Array(memberCount).fill(true);
-  const cumP10=[], cumP25=[], cumMed=[], cumMean=[], cumP75=[], cumP90=[], cumStepArrays=[];
-  days.forEach(d=>{
-    for(let j=0;j<memberCount;j++){
-      if(!validMember[j]) continue;
-      const val=num(d.depthArr && d.depthArr[j]);
-      if(val===null){ validMember[j]=false; continue; }
-      running[j]+=val;
-    }
-    const vals=[], stepW=[];
-    for(let j=0;j<memberCount;j++) if(validMember[j]){ vals.push(running[j]); stepW.push(weights[j]); }
-    cumStepArrays.push(vals.slice());
-    const dist=weightedDist(vals, stepW);
-    cumP10.push(dist?r2(dist.p10):null);
-    cumP25.push(dist?r2(dist.p25):null);
-    cumMed.push(dist?r2(dist.median):null);
-    cumMean.push(dist?r2(dist.mean):null);
-    cumP75.push(dist?r2(dist.p75):null);
-    cumP90.push(dist?r2(dist.p90):null);
-  });
-
-  // Deterministic cumulative new snow (blended mean of active models)
-  const detDailyMean = days.map((_,i)=>{
-    const vals=activeModels().map(m=>detSnowIn(i,m.id)).filter(x=>x!==null);
-    return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
-  });
-  let detAcc=0;
-  const detCum = detDailyMean.map(v=>{
-    if(v!==null) detAcc+=v;
-    return r2(detAcc);
-  });
-
-  // Ground Snowpack Depth Series
-  const times=(S.det && S.det.hourly && S.det.hourly.time) || [];
-  const uMap=(S.det && S.det.hourly_units) || {};
-  const packSeries=activeModels().map(m=>{
-    const unit=uMap[`snow_depth_${m.id}`] || uMap.snow_depth || 'm';
-    const arr=detHourly('snow_depth',m.id);
-    const vals=days.map(d=>{
-      let best=null;
-      for(let i=0;i<times.length;i++){
-        if(String(times[i]||'').startsWith(d.date)){
-          const v=depthToInches(arr[i],unit);
-          if(v!==null) best=v;
-        }
+  const M=ens.memberCount;
+  const cumMean=[], cumP10=[], cumP25=[], cumP50=[], cumP75=[], cumP90=[], dailyMean=[];
+  for(let end=0;end<n;end++){
+    const totals=[], totWeights=[];
+    for(let j=0;j<M;j++){
+      let sum=0, ok=true;
+      for(let i=0;i<=end;i++){
+        const val=days[i].depthArr[j];
+        if(val===null || !Number.isFinite(val)){ ok=false; break; }
+        sum+=val;
       }
-      return best!==null ? r2(best) : null;
-    });
-    return { m, vals };
-  });
-  const hasAnyPack=packSeries.some(s=>s.vals.some(x=>x!==null));
-
-  // Median ground snowpack across active models per day
-  const medPackDaily = days.map((_,i)=>{
-    const vals=packSeries.map(s=>s.vals[i]).filter(x=>x!==null).sort((a,b)=>a-b);
-    return vals.length ? r2(quantile(vals,0.5)) : null;
-  });
-  let startPack = null;
-  if(S.det && S.det.hourly){
-    const now=nowLocalHourISO();
-    let idxNow=times.findIndex(t=>t>=now); if(idxNow<0) idxNow=0;
-    const vals=activeModels().map(m=>{
-      const u=uMap[`snow_depth_${m.id}`] || uMap.snow_depth || 'm';
-      return depthToInches(detHourly('snow_depth',m.id)[idxNow], u);
-    }).filter(x=>x!==null).sort((a,b)=>a-b);
-    if(vals.length) startPack = r2(quantile(vals,0.5));
+      if(ok){ totals.push(sum); totWeights.push(ens.weights?ens.weights[j]:1); }
+    }
+    const dist=weightedDist(totals, totWeights);
+    cumMean.push(dist?dist.mean:null);
+    cumP10.push(dist?dist.p10:null);
+    cumP25.push(dist?dist.p25:null);
+    cumP50.push(dist?dist.median:null);
+    cumP75.push(dist?dist.p75:null);
+    cumP90.push(dist?dist.p90:null);
+    dailyMean.push(days[end].stats?days[end].stats.mean:0);
   }
-  const validPacks = medPackDaily.map((val,i)=>({val,i})).filter(x=>x.val!==null);
-  const peakPackObj = validPacks.length ? validPacks.reduce((best,cur)=>cur.val>best.val?cur:best, validPacks[0]) : null;
-  const endPack = validPacks.length ? validPacks[validPacks.length-1].val : null;
 
-  const endMean = cumMean[n-1] || 0;
-  const endMed = cumMed[n-1] || 0;
-  const endP25 = cumP25[n-1] || 0;
-  const endP75 = cumP75[n-1] || 0;
-  const endP90 = cumP90[n-1] || 0;
-  const finalArr = cumStepArrays[n-1] || [];
-  const hc1 = rawMemberHitCount(finalArr, 1);
-  const hc3 = rawMemberHitCount(finalArr, 3);
-  const hc6 = rawMemberHitCount(finalArr, 6);
+  const pack=buildSnowpackSeries(days);
+  if(emptyNote) emptyNote.classList.toggle('hidden', pack.anyData);
 
-  // Net Pack Balance calculation
-  const basePack = startPack !== null ? startPack : (validPacks.length ? validPacks[0].val : 0);
-  const netPackDelta = (endPack !== null) ? r1(endPack - basePack) : null;
-  const packBadge = el('pack-net-badge');
-  if(packBadge){
-    if(netPackDelta === null){
-      packBadge.textContent='Ground pack N/A';
-    } else if(netPackDelta > 0.2){
-      packBadge.textContent=`Net pack gain: +${fmtDepth(netPackDelta)} in`;
-      packBadge.className='text-xs font-mono font-semibold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800';
-    } else if(netPackDelta < -0.2){
-      packBadge.textContent=`Net melt/compaction: ${fmtDepth(netPackDelta)} in`;
-      packBadge.className='text-xs font-mono font-semibold px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900';
+  const finalCumMean=cumMean[n-1];
+  const finalCumP25=cumP25[n-1], finalCumP75=cumP75[n-1], finalCumP90=cumP90[n-1];
+  const validPacks=pack.endOfDayMed.map((val,idx)=>({val,idx})).filter(x=>x.val!==null);
+  const peakPackObj=validPacks.length ? validPacks.reduce((a,b)=>b.val>a.val?b:a) : null;
+  const finalPack=validPacks.length ? validPacks[validPacks.length-1].val : null;
+  const packNet = (finalPack!==null && pack.startPack!==null) ? (finalPack - pack.startPack) : null;
+
+  const netBadge=el('pack-net-badge');
+  if(netBadge){
+    if(packNet!==null){
+      const sign=packNet>0.05?'+':packNet<-0.05?'':'±';
+      netBadge.textContent=`Net Pack Δ: ${sign}${fmtDepthUnit(packNet)}`;
+      netBadge.className='text-xs font-mono px-2 py-0.5 rounded border '+(
+        packNet>0.5 ? 'bg-sky-50 border-sky-200 text-sky-900 font-semibold'
+        : packNet<-0.5 ? 'bg-amber-50 border-amber-200 text-amber-900 font-semibold'
+        : 'bg-slate-100 border-slate-200 text-slate-700'
+      );
     } else {
-      packBadge.textContent='Steady snowpack';
-      packBadge.className='text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700';
+      netBadge.textContent='Pack balance N/A';
+      netBadge.className='text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700';
     }
   }
 
-  // Render 4 KPI Cards
-  const kpiWrap = el('snow-evolution-kpis');
-  if(kpiWrap){
-    kpiWrap.innerHTML = [
-      {
-        label:`${n}-Day New Snow (Mean / Med)`,
-        val:`${fmtDepthUnit(endMean)} / ${fmtDepthUnit(endMed)}`,
-        sub:`25–75% core: ${fmtDepth(endP25)}–${fmtDepthUnit(endP75)} · P90: ${fmtDepthUnit(endP90)}`,
-        cls:'text-blue-700'
-      },
-      {
-        label:'Cumulative Member Odds',
-        val:`≥1": ${hc1.hits}/${hc1.valid} (${pct(hc1.valid?hc1.hits/hc1.valid:0)}%)`,
-        sub:`≥3": ${hc3.hits}/${hc3.valid} (${pct(hc3.valid?hc3.hits/hc3.valid:0)}%) · ≥6": ${hc6.hits}/${hc6.valid} (${pct(hc6.valid?hc6.hits/hc6.valid:0)}%)`,
-        cls:'text-indigo-700'
-      },
-      {
-        label:'Peak Ground Snowpack',
-        val: peakPackObj ? fmtDepthUnit(peakPackObj.val) : '—',
-        sub: peakPackObj ? `Peaks ${dayLabel(days[peakPackObj.i].date)} (Now: ${startPack!==null?fmtDepthUnit(startPack):'—'})` : 'No ground depth series',
-        cls:'text-sky-700'
-      },
-      {
-        label:'Compaction & Melt Balance',
-        val: (endPack!==null && endMean>0.1) ? `${Math.round(clamp(Math.max(0, endPack-basePack)/endMean*100,0,100))}% retained` : (netPackDelta!==null ? `${netPackDelta>=0?'+':''}${fmtDepthUnit(netPackDelta)}` : '—'),
-        sub: endPack!==null ? `End-of-period pack: ${fmtDepthUnit(endPack)} on ground` : 'Deterministic depth unavailable',
-        cls:'text-slate-800'
-      }
-    ].map(k=>`<div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div>
-      <div class="text-sm sm:text-base font-extrabold font-mono ${k.cls} mt-0.5">${k.val}</div>
-      <div class="text-xs text-slate-600 mt-0.5">${k.sub}</div>
-    </div>`).join('');
+  if(kpiBox){
+    kpiBox.innerHTML=`
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">${n}-Day New Snow (Mean)</div>
+        <div class="text-lg font-extrabold font-mono text-slate-900 mt-0.5">${fmtDepthUnit(finalCumMean)}</div>
+        <div class="text-xs text-slate-600 font-mono mt-0.5">25–75% core: <b>${fmtDepth(finalCumP25)}–${fmtDepthUnit(finalCumP75)}</b></div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">High-End Ceiling (P90)</div>
+        <div class="text-lg font-extrabold font-mono text-indigo-700 mt-0.5">${fmtDepthUnit(finalCumP90)}</div>
+        <div class="text-xs text-slate-600 font-mono mt-0.5">Median (P50): <b>${fmtDepthUnit(cumP50[n-1])}</b></div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Peak Ground Snowpack</div>
+        <div class="text-lg font-extrabold font-mono text-sky-700 mt-0.5">${peakPackObj?fmtDepthUnit(peakPackObj.val):'—'}</div>
+        <div class="text-xs text-slate-600 font-mono mt-0.5">${peakPackObj?`Peaks ${monthDay(days[peakPackObj.idx].date)} (${shortDay(days[peakPackObj.idx].date)})`:'Depth unavailable'}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Day-${n} Pack vs Today</div>
+        <div class="text-lg font-extrabold font-mono text-slate-900 mt-0.5">${finalPack!==null?fmtDepthUnit(finalPack):'—'}</div>
+        <div class="text-xs text-slate-600 font-mono mt-0.5">${pack.startPack!==null?`Today: ${fmtDepthUnit(pack.startPack)}`:'Initial depth N/A'}</div>
+      </div>`;
   }
 
-  const emptyEl=el('snow-evolution-empty');
-  if(emptyEl) emptyEl.classList.toggle('hidden', !S.showSnowpack || hasAnyPack);
-
+  const labels=days.map(d=>`${monthDay(d.date)} (${shortDay(d.date)})`);
   const datasets=[];
 
-  if(S.evoMode === 'balance'){
-    // Mode 3: Daily New Snowfall Bars (Ensemble Mean) + Ground Snowpack Depth Line + Cumulative Snow Line
+  if(S.evoMode==='balance'){
     datasets.push({
       type:'bar',
-      label:'Daily New Snow (Ens Mean)',
-      data:days.map(d=>d.stats?r2(d.stats.mean):0),
+      label:'Daily New Snow Mean (in)',
+      data:dailyMean,
       backgroundColor:'rgba(59,130,246,0.65)',
-      borderColor:'#1d4ed8',
+      borderColor:'#2563eb',
       borderWidth:1,
       borderRadius:4,
       order:3
     });
-    datasets.push({
-      type:'line',
-      label:'Cumulative New Snow (Mean)',
-      data:cumMean,
-      borderColor:'#0f172a',
-      backgroundColor:'#0f172a',
-      borderWidth:2.2,
-      tension:0.25,
-      pointRadius:3,
-      order:2
-    });
-    if(S.showSnowpack && hasAnyPack){
+    if(pack.anyData){
+      datasets.push({
+        type:'bar',
+        label:'Daily Ground Pack Net Δ (in)',
+        data:pack.dailyDelta,
+        backgroundColor:ctx=>{
+          const val=ctx.raw;
+          return (val!==null && val<0) ? 'rgba(245,158,11,0.75)' : 'rgba(14,165,233,0.75)';
+        },
+        borderColor:ctx=>{
+          const val=ctx.raw;
+          return (val!==null && val<0) ? '#d97706' : '#0284c7';
+        },
+        borderWidth:1,
+        borderRadius:4,
+        order:2
+      });
       datasets.push({
         type:'line',
-        label:'Ground Snowpack (Median Depth)',
-        data:medPackDaily,
-        borderColor:'#0284c7',
-        backgroundColor:'rgba(2,132,199,0.12)',
-        fill:true,
-        borderWidth:2.5,
-        borderDash:[6,4],
+        label:'End-of-Day Ground Snowpack (in)',
+        data:pack.endOfDayMed,
+        borderColor:'#0f172a',
+        backgroundColor:'#0f172a',
+        borderWidth:2.4,
         tension:0.25,
         pointRadius:3.5,
+        spanGaps:true,
         order:1
       });
     }
   } else {
-    // Mode 1 (Combined Overlay) & Mode 2 (New Snow Plume Only with P10-P90)
-    if(S.evoMode === 'plume'){
-      datasets.push({
-        label:'Cumulative P10 (low bound)',
-        data:cumP10,
-        borderColor:'rgba(147,197,253,0.7)',
-        backgroundColor:'transparent',
-        borderWidth:1,
-        borderDash:[3,3],
-        pointRadius:0,
-        tension:0.25,
-        order:5
-      });
-      datasets.push({
-        label:'Ensemble 10–90% outer range',
-        data:cumP90,
-        borderColor:'rgba(99,102,241,0.55)',
-        backgroundColor:'rgba(199,210,254,0.22)',
-        fill:'-1',
-        borderWidth:1.2,
-        borderDash:[4,3],
-        pointRadius:2,
-        tension:0.25,
-        order:4
-      });
-    }
-
     datasets.push({
-      label:'Cumulative P25 (25th pct)',
+      type:'line',
+      label:'P90 High-End Cumulative',
+      data:cumP90,
+      borderColor:'rgba(99,102,241,0.45)',
+      borderDash:[4,4],
+      borderWidth:1.3,
+      backgroundColor:'rgba(147,197,253,0.16)',
+      fill:'+3',
+      pointRadius:0,
+      tension:0.25,
+      order:5
+    });
+    datasets.push({
+      type:'line',
+      label:'P75 Upper Core',
+      data:cumP75,
+      borderColor:'rgba(37,99,235,0.45)',
+      borderWidth:1.2,
+      backgroundColor:'rgba(59,130,246,0.22)',
+      fill:'+1',
+      pointRadius:0,
+      tension:0.25,
+      order:4
+    });
+    datasets.push({
+      type:'line',
+      label:'P25 Lower Core',
       data:cumP25,
-      borderColor:'rgba(59,130,246,0.45)',
-      backgroundColor:'transparent',
-      borderWidth:1,
+      borderColor:'rgba(37,99,235,0.45)',
+      borderWidth:1.2,
+      fill:false,
       pointRadius:0,
       tension:0.25,
       order:3
     });
     datasets.push({
-      label:'Ensemble 25–75% core',
-      data:cumP75,
-      borderColor:'rgba(37,99,235,0.8)',
-      backgroundColor:'rgba(147,197,253,0.34)',
-      fill:'-1',
-      borderWidth:1.5,
-      pointRadius:2,
+      type:'line',
+      label:'P10 Low-End Cumulative',
+      data:cumP10,
+      borderColor:'rgba(148,163,184,0.6)',
+      borderDash:[3,3],
+      borderWidth:1.1,
+      fill:false,
+      pointRadius:0,
       tension:0.25,
-      order:2
+      order:6
     });
     datasets.push({
+      type:'line',
       label:'Cumulative New Snow (Mean)',
       data:cumMean,
-      borderColor:'#0f172a',
-      backgroundColor:'#0f172a',
-      borderWidth:2.6,
-      pointRadius:3.2,
-      pointHoverRadius:5,
+      borderColor:'#1d4ed8',
+      backgroundColor:'#1d4ed8',
+      borderWidth:2.8,
       tension:0.25,
-      order:1
+      pointRadius:3.5,
+      pointHoverRadius:5,
+      order:2
     });
-
-    if(S.evoMode === 'plume'){
+    if(S.evoMode==='combined' && S.showSnowpack && pack.anyData){
       datasets.push({
-        label:'Deterministic Blend (Cumul.)',
-        data:detCum,
-        borderColor:'#d97706',
-        backgroundColor:'#d97706',
-        borderWidth:2,
-        borderDash:[5,3],
-        pointRadius:2.5,
+        type:'line',
+        label:'Ground Snowpack Depth (Med)',
+        data:pack.endOfDayMed,
+        borderColor:'#0284c7',
+        backgroundColor:'rgba(14,165,233,0.14)',
+        borderDash:[6,3],
+        borderWidth:2.5,
+        fill:true,
         tension:0.25,
+        pointRadius:3.5,
+        pointStyle:'rectRot',
+        spanGaps:true,
         order:1
-      });
-    }
-
-    if(S.evoMode === 'combined' && S.showSnowpack && hasAnyPack){
-      packSeries.forEach(s=>{
-        if(!s.vals.some(x=>x!==null)) return;
-        datasets.push({
-          label:`${s.m.label} Ground Pack`,
-          data:s.vals,
-          borderColor:s.m.color,
-          backgroundColor:s.m.color,
-          borderWidth:2.1,
-          borderDash:[6,4],
-          pointRadius:2.5,
-          pointHoverRadius:4,
-          spanGaps:false,
-          tension:0.25,
-          order:0
-        });
       });
     }
   }
 
-  mountChart('snowEvolutionChart',{
-    type:'line',
+  const captionMap={
+    combined:'Cumulative ensemble snowfall envelope (P10–P90 & P25–P75) compared against modeled snow depth on the ground after compaction and melt.',
+    plume:'Cumulative new snowfall ensemble spread (P10, P25, Mean, P75, P90) across the selected forecast horizon.',
+    balance:'Daily new snowfall additions compared against net daily ground snowpack gain (blue) or settling/melt loss (amber).'
+  };
+  if(el('snow-evolution-note')) el('snow-evolution-note').textContent=captionMap[S.evoMode];
+
+  if(S.charts.snowEvolutionChart) S.charts.snowEvolutionChart.destroy();
+  S.charts.snowEvolutionChart=new Chart(canvas,{
     data:{ labels, datasets },
     options:{
-      responsive:true, maintainAspectRatio:false,
+      responsive:true,
+      maintainAspectRatio:false,
       interaction:{ mode:'index', intersect:false },
       plugins:{
-        legend:{ labels:{ color:'#334155', boxWidth:14, font:{ size:11, weight:'600' }, filter:item=>!item.text.includes('(25th pct)') && !item.text.includes('(low bound)') } },
+        legend:{
+          labels:{
+            color:'#334155',
+            font:{ family:'Inter', size:11, weight:'600' },
+            boxWidth:12,
+            filter:item=>!['P10 Low-End Cumulative'].includes(item.text)
+          }
+        },
         tooltip:{
-          backgroundColor:'#ffffff', titleColor:'#0f172a', bodyColor:'#334155', borderColor:'#cbd5e1', borderWidth:1,
+          backgroundColor:'#ffffff',
+          titleColor:'#0f172a',
+          bodyColor:'#334155',
+          borderColor:'#cbd5e1',
+          borderWidth:1,
           callbacks:{
-            label:ctx=>{
-              const v=ctx.parsed.y;
-              if(v===null || v===undefined) return `${ctx.dataset.label}: —`;
-              if(ctx.dataset.label==='Ensemble 25–75% core'){
-                const lo=cumP25[ctx.dataIndex];
-                return `25–75% core: ${lo!==null?fmtDepth(lo):'—'}–${fmtDepthUnit(v)}`;
-              }
-              if(ctx.dataset.label==='Ensemble 10–90% outer range'){
-                const lo=cumP10[ctx.dataIndex];
-                return `10–90% range: ${lo!==null?fmtDepth(lo):'—'}–${fmtDepthUnit(v)}`;
-              }
-              return `${ctx.dataset.label}: ${fmtDepthUnit(v)}`;
-            },
+            label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y!==null?fmtDepthUnit(ctx.parsed.y):'—'}`,
             afterBody:items=>{
-              if(!items || !items.length) return [];
-              const idx=items[0].dataIndex;
-              const arr=cumStepArrays[idx]||[];
-              if(!arr.length) return [];
-              const c1=rawMemberHitCount(arr, 1);
-              const c3=rawMemberHitCount(arr, 3);
-              const c6=rawMemberHitCount(arr, 6);
-              return [
-                `── Cumulative Odds by ${monthDay(days[idx].date)} ──`,
-                `≥1 in: ${c1.hits}/${c1.valid} (${pct(c1.hits/c1.valid)}%) · ≥3 in: ${c3.hits}/${c3.valid} (${pct(c3.hits/c3.valid)}%) · ≥6 in: ${c6.hits}/${c6.valid} (${pct(c6.hits/c6.valid)}%)`
-              ];
+              const idx=items[0]?.dataIndex;
+              if(idx===undefined) return [];
+              const extra=[];
+              if(S.evoMode!=='balance' && cumP10[idx]!==null && cumP90[idx]!==null){
+                extra.push(`Full P10–P90 range: ${fmtDepth(cumP10[idx])}–${fmtDepthUnit(cumP90[idx])}`);
+              }
+              if(pack.anyData && pack.endOfDayMin[idx]!==null && pack.endOfDayMax[idx]!==null && (pack.endOfDayMax[idx]-pack.endOfDayMin[idx])>=0.3){
+                extra.push(`Model snowpack spread: ${fmtDepth(pack.endOfDayMin[idx])}–${fmtDepthUnit(pack.endOfDayMax[idx])}`);
+              }
+              return extra;
             }
           }
         }
       },
       scales:{
-        x:{ ticks:{ color:'#475569', maxRotation:0, autoSkip:true, maxTicksLimit:10, font:{ size:11 } }, grid:{ color:'#f1f5f9' } },
+        x:{ grid:{ color:'#f1f5f9' }, ticks:{ color:'#475569', font:{ family:'Inter', size:11, weight:'600' } } },
         y:{
-          beginAtZero:true,
-          title:{ display:true, text:'SNOWFALL / SNOWPACK DEPTH (in)', color:'#334155', font:{ size:11, weight:'bold' } },
+          beginAtZero:S.evoMode!=='balance',
+          grid:{ color:'#e2e8f0' },
           ticks:{ color:'#475569', font:{ family:'JetBrains Mono', size:11 } },
-          grid:{ color:'#e2e8f0' }
+          title:{ display:true, text:'SNOW DEPTH / ACCUMULATION (in)', color:'#475569', font:{ family:'Inter', size:10, weight:'700' } }
         }
       }
     }
   });
 }
 
-/* ============================ REIMAGINED 84-HOUR STORM TIMELINE & P-TYPE DIAGNOSTICS ============================ */
-function renderHourly(){
-  const wrap=el('hourly-wrap');
-  const btn=el('btn-toggle-hourly');
-  if(btn) btn.setAttribute('aria-expanded', S.hourlyCollapsed ? 'false' : 'true');
-  if(S.hourlyCollapsed){ wrap.classList.add('hidden'); return; }
-  wrap.classList.remove('hidden');
+/* ============================ RENDER: REIMAGINED 84-HOUR STORM TIMELINE & P-TYPE DIAGNOSTICS ============================ */
+const hrChartOverlayPlugin = {
+  id:'hrChartOverlay',
+  beforeDatasetsDraw(chart){
+    const { ctx, chartArea, scales } = chart;
+    if(!chartArea || !scales || !scales.x) return;
+    const xScale = scales.x;
 
-  const h=hourlySlice(); S.hourlyData=h;
-  const kpiWrap=el('hourly-kpis');
-  const peakBadge=el('peak-window-badge');
-  const modelBody=el('hourly-model-table');
-  const jumpBtn=el('btn-jump-peak-hr');
+    // 1. Subtle peak 6-hour burst shading
+    if(S.hrPeakWindow && S.hrPeakWindow.sum >= 0.5){
+      const { start, end } = S.hrPeakWindow;
+      const x0 = xScale.getPixelForValue(start) - (xScale.width / Math.max(1, xScale.ticks.length)) * 0.45;
+      const x1 = xScale.getPixelForValue(end) + (xScale.width / Math.max(1, xScale.ticks.length)) * 0.45;
+      ctx.save();
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.08)';
+      ctx.fillRect(Math.max(chartArea.left, x0), chartArea.top, Math.min(chartArea.right, x1) - Math.max(chartArea.left, x0), chartArea.bottom - chartArea.top);
+      ctx.restore();
+    }
 
-  const totalSnow = h.depth.reduce((a,b)=>a+(b||0), 0);
-  const totalQpf = h.qpf.reduce((a,b)=>a+(b||0), 0);
-  let peakRate=0, peakIdx=0;
-  h.depth.forEach((v,i)=>{ if((v||0)>peakRate){ peakRate=v; peakIdx=i; } });
-
-  if(jumpBtn){
-    jumpBtn.classList.toggle('hidden', peakRate < 0.05);
-    if(peakRate >= 0.05) jumpBtn.dataset.peakIdx = String(peakIdx);
+    // 2. Active / pinned hour vertical cursor line
+    const activeHr = S.hrPinnedIdx !== null ? S.hrPinnedIdx : S.hrHoverIdx;
+    if(activeHr !== null && activeHr >= 0){
+      const x = xScale.getPixelForValue(activeHr);
+      if(x >= chartArea.left && x <= chartArea.right){
+        ctx.save();
+        ctx.strokeStyle = S.hrPinnedIdx !== null ? '#4f46e5' : '#0f172a';
+        ctx.lineWidth = S.hrPinnedIdx !== null ? 2 : 1.3;
+        ctx.setLineDash(S.hrPinnedIdx !== null ? [] : [3,3]);
+        ctx.beginPath();
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
   }
+};
 
-  // Heaviest 6-hour rolling accumulation window
-  let best6Sum=0, best6Start=0;
-  for(let i=0;i<=Math.max(0,h.depth.length-6);i++){
+function updateHrInspectorReadout(idx){
+  const h=S.hourlyData;
+  const note=el('phase-note');
+  const pinPill=el('hr-pin-pill');
+  if(pinPill) pinPill.classList.toggle('hidden', S.hrPinnedIdx===null);
+  if(!h || !note || idx===null || idx<0 || idx>=h.times.length) return;
+
+  const p=h.phases[idx];
+  const phLabel = p==='snow'?'Snow':p==='mix'?'Mix / Ice':p==='rain'?'Rain':'Dry';
+  const phBadgeCls = p==='snow'?'bg-blue-600 text-white'
+    : p==='mix'?'bg-pink-600 text-white'
+    : p==='rain'?'bg-emerald-600 text-white'
+    : 'bg-slate-200 text-slate-800';
+
+  const rate = h.depth[idx];
+  const qpf = h.qpf[idx];
+  const t = h.temp[idx];
+  const tw = wetBulbF(h.temp[idx], h.dew[idx]);
+  const g = h.gust[idx];
+
+  const modelPills = activeModels().map(m=>{
+    const val = h.perModelDepth[m.key] ? h.perModelDepth[m.key][idx] : null;
+    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-800"><span class="w-1.5 h-1.5 rounded-full" style="background:${m.color}"></span>${m.label}: <b>${val!==null?fmtDepth(val)+'"':'—'}</b></span>`;
+  }).join('');
+
+  note.innerHTML=`
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-mono font-extrabold text-slate-900">${h.labels[idx]}</span>
+      <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded ${phBadgeCls}">${phLabel}</span>
+      <span class="font-mono font-bold text-blue-800">Rate: ${rate!==null?fmtDepth(rate,2)+' in/hr':'—'}</span>
+      ${h.splits[idx]?'<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">Model P-Type Split</span>':''}
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+      ${modelPills}
+      <span class="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200">T: <b>${t!==null?fmtTemp(t)+'°F':'—'}</b> · Tw: <b class="${tw!==null&&tw<=32?'text-sky-700':'text-amber-700'}">${tw!==null?fmtTemp(tw)+'°F':'—'}</b></span>
+      <span class="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200">QPF: <b>${qpf!==null?qpf.toFixed(2)+'"':'—'}</b> · Gust: <b>${g!==null?fmtSpeed(g)+' mph':'—'}</b></span>
+    </div>`;
+
+  // Sync ribbon active highlight
+  const ribbon=el('unified-storm-ribbon');
+  if(ribbon){
+    ribbon.querySelectorAll('.hr-rib-cell').forEach((cell, i)=>{
+      cell.classList.toggle('ring-2', i===idx);
+      cell.classList.toggle('ring-inset', i===idx);
+      cell.classList.toggle('ring-slate-950', i===idx);
+      cell.classList.toggle('z-10', i===idx);
+    });
+  }
+  if(S.charts.hourlyRateChart) S.charts.hourlyRateChart.draw();
+}
+
+function renderHourly(){
+  const h=hourlySlice(); S.hourlyData=h;
+  const kpiBox=el('hourly-kpis');
+  const mOn='px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
+  const mOff='px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
+  if(el('btn-hr-chart-snow')) el('btn-hr-chart-snow').className=S.hrChartMode==='snow'?mOn:mOff;
+  if(el('btn-hr-chart-thermal')) el('btn-hr-chart-thermal').className=S.hrChartMode==='thermal'?mOn:mOff;
+  if(el('btn-hr-chart-models')) el('btn-hr-chart-models').className=S.hrChartMode==='models'?mOn:mOff;
+
+  const capMap={
+    snow:'Phase-colored snowfall rate (bars) + cumulative 84h snow (curve) · shaded peak 6h window',
+    thermal:'Hourly snowfall rate (bars) + 2m Temp & Wet-Bulb Tw (°F) vs. 32°F freeze line',
+    models:'Direct hourly snowfall rate trajectories across ECMWF, GFS, and RRFS'
+  };
+  if(el('hr-chart-caption')) el('hr-chart-caption').textContent=capMap[S.hrChartMode];
+
+  // Calculate Peak Rate, Peak 6-Hour Window, Snow/Mix/Rain hours, Wet-Bulb SLR, and Peak Gust
+  let peakHr=0, peakRate=0;
+  h.depth.forEach((v,i)=>{ if(v!==null && v>peakRate){ peakRate=v; peakHr=i; } });
+  const jumpBtn=el('btn-jump-peak-hr');
+  if(jumpBtn) jumpBtn.classList.toggle('hidden', peakRate<0.05);
+
+  let best6Start=0, best6Sum=0;
+  for(let i=0;i<=h.depth.length-6;i++){
     let s=0;
-    for(let k=0;k<6 && (i+k)<h.depth.length;k++) s+=(h.depth[i+k]||0);
+    for(let k=0;k<6;k++) s+=(h.depth[i+k]||0);
     if(s>best6Sum){ best6Sum=s; best6Start=i; }
   }
+  const best6End=Math.min(h.times.length-1, best6Start+5);
+  S.hrPeakWindow = { start:best6Start, end:best6End, sum:best6Sum };
 
-  // Thermal & SLR diagnostics weighted by precipitation
-  let wTw=0, wT=0, wSum=0;
-  h.times.forEach((_,i)=>{
-    const q=h.qpf[i]||0;
-    const tw=wetBulbF(h.temp[i], h.dew[i]);
-    if(q>0 && tw!==null){ wTw+=tw*q; wSum+=q; }
-    if(q>0 && h.temp[i]!==null){ wT+=h.temp[i]*q; }
-  });
-  const avgTw = wSum>0 ? wTw/wSum : null;
-  const avgT = wSum>0 ? wT/wSum : null;
-  const domSlr = slrForTempF(avgTw!==null?avgTw:avgT);
-  const char = characterFor(domSlr);
-
-  const snowHrs = h.phases.filter(p=>p==='snow').length;
-  const mixHrs = h.phases.filter(p=>p==='mix').length;
-  const rainHrs = h.phases.filter(p=>p==='rain').length;
-  const validGusts = h.gust.filter(v=>v!==null);
-  const maxGust = validGusts.length ? Math.max(...validGusts) : null;
-  const maxGustIdx = maxGust!==null ? h.gust.indexOf(maxGust) : -1;
-
-  const badge=el('slr-badge');
-  badge.textContent=`~${domSlr}:1 · ${char.label}`;
-  badge.className='text-xs font-mono font-semibold px-2 py-0.5 rounded border '+char.cls;
-
-  if(peakRate>=0.05){
-    const end6=Math.min(h.times.length-1, best6Start+5);
-    peakBadge.textContent=`Peak 6h: ${h.labels[best6Start]}–${h.labels[end6].split(' ')[1]} (${fmtDepthUnit(best6Sum)})`;
-    peakBadge.className='text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300';
-  } else {
-    peakBadge.textContent='No measurable snow in next 84h';
-    peakBadge.className='text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+  const peakBadge=el('peak-window-badge');
+  if(peakBadge){
+    if(best6Sum>=0.4){
+      peakBadge.textContent=`Peak 6h: ${h.labels[best6Start]}–${h.labels[best6End].split(' ')[1]} (${fmtDepthUnit(best6Sum)})`;
+      peakBadge.className='text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200';
+    } else {
+      peakBadge.textContent='No heavy 6h burst in 84h';
+      peakBadge.className='text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+    }
   }
 
-  const blendNames = (h.blendModels||activeModels()).map(m=>m.label).join('/');
-  const subNote = el('hourly-sub-note');
-  if(subNote) subNote.textContent = `Blended from ${blendNames} · Direct model snowfall, wet-bulb phase diagnostics, and wind gusts.`;
+  let snowHrs=0, mixHrs=0, rainHrs=0, wTwSum=0, wTwWeight=0, tot84Snow=0, tot84Qpf=0, peakGust=0, peakGustHr=0;
+  h.times.forEach((_,i)=>{
+    const ph=h.phases[i];
+    if(ph==='snow') snowHrs++; else if(ph==='mix') mixHrs++; else if(ph==='rain') rainHrs++;
+    const sn=h.depth[i]||0, q=h.qpf[i]||0, g=h.gust[i]||0;
+    tot84Snow+=sn; tot84Qpf+=q;
+    if(g>peakGust){ peakGust=g; peakGustHr=i; }
+    const tw=wetBulbF(h.temp[i], h.dew[i]);
+    if(tw!==null && q>=0.004){ wTwSum+=tw*q; wTwWeight+=q; }
+  });
+  const precipTw = wTwWeight>0 ? (wTwSum/wTwWeight) : null;
+  const effSlr = precipTw!==null ? slrForTempF(precipTw) : slrForTempF(h.temp[peakHr]);
+  const charInfo = characterFor(effSlr);
 
-  const rateTier = peakRate>=1.5 ? 'Extreme (≥1.5 in/hr)' : peakRate>=0.75 ? 'Heavy (0.75–1.5 in/hr)' : peakRate>=0.25 ? 'Moderate' : peakRate>=0.05 ? 'Light' : 'Dry';
-  const blowingText = (maxGust!==null && maxGust>=35 && totalSnow>=2 && domSlr>=11)
-    ? 'High blowing & drifting risk'
-    : (maxGust!==null && maxGust>=28 && totalSnow>=1) ? 'Patchy drifting possible' : 'Low drifting risk';
+  el('slr-badge').textContent = precipTw!==null ? `~${effSlr}:1 · ${charInfo.label}` : `~${effSlr}:1 SLR`;
+  const modelSpanNote = (h.blendModels && h.blendModels.length < activeModels().length)
+    ? ` (full 84h blend: ${h.blendModels.map(m=>m.label).join(' + ')})` : '';
+  el('hourly-sub-note').textContent = `Next 84 hours · ${h.labels[0]} to ${h.labels[h.labels.length-1]}${modelSpanNote}`;
 
-  // Per-model 84h totals for KPI card 2
-  const modelTotalsStr = activeModels().map(m=>{
-    const arr = h.perModelDepth[m.key] || [];
-    const valid = arr.filter(x=>x!==null);
-    const sum = valid.reduce((a,b)=>a+b,0);
-    return `${m.label}: ${valid.length?fmtDepth(sum)+'"':'—'}`;
+  const model84Summary = activeModels().map(m=>{
+    const arr=h.perModelDepth[m.key]||[];
+    const valid=arr.filter(v=>v!==null);
+    const sum=valid.reduce((a,b)=>a+b,0);
+    return `<span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full" style="background:${m.color}"></span>${m.label} <b>${valid.length?fmtDepth(sum)+'"':'—'}</b></span>`;
   }).join(' · ');
 
-  kpiWrap.innerHTML=[
-    {
-      label:'Peak Snowfall Rate',
-      val: peakRate>=0.02 ? `${fmtDepth(peakRate,2)} in/hr` : '0.00 in/hr',
-      sub: peakRate>=0.02 ? `${h.labels[peakIdx]} · ${rateTier}` : 'No accumulating snow in 84h',
-      cls:'text-blue-700'
-    },
-    {
-      label:'84h Snowfall & QPF',
-      val: `${fmtDepthUnit(totalSnow)} snow`,
-      sub: `${modelTotalsStr} · ${fmtDepth(totalQpf,2)}" liq`,
-      cls:'text-indigo-700'
-    },
-    {
-      label:'P-Type & Wet-Bulb',
-      val: `${snowHrs}h Snow · ${mixHrs}h Mix · ${rainHrs}h Rain`,
-      sub: avgTw!==null ? `Precip Tw ${fmtTemp(avgTw)}°F · ${char.label}` : `${char.feel.split('·')[0]}`,
-      cls: mixHrs>0 ? 'text-pink-700' : 'text-sky-700'
-    },
-    {
-      label:'Peak Gust & Drifting',
-      val: maxGust!==null ? `${fmtSpeed(maxGust)} mph` : '—',
-      sub: maxGustIdx>=0 ? `${h.labels[maxGustIdx]} · ${blowingText}` : 'Wind gusts unavailable',
-      cls: (maxGust!==null && maxGust>=35) ? 'text-amber-700' : 'text-slate-800'
-    }
-  ].map(k=>`<div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div>
-    <div class="text-sm sm:text-base font-extrabold font-mono ${k.cls} mt-0.5">${k.val}</div>
-    <div class="text-xs text-slate-600 mt-0.5 truncate" title="${k.sub}">${k.sub}</div>
-  </div>`).join('');
+  if(kpiBox){
+    const driftRisk = peakGust>=35 && tot84Snow>=2 && effSlr>=11 ? 'High blowing/drifting'
+      : peakGust>=25 && tot84Snow>=1 ? 'Moderate drifting'
+      : 'Low drifting risk';
+    kpiBox.innerHTML=`
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Peak Rate &amp; 6h Burst</div>
+        <div class="text-lg font-extrabold font-mono text-blue-700 mt-0.5">${peakRate>0.02?`${fmtDepth(peakRate,2)} in/hr`:'0.00 in/hr'}</div>
+        <div class="text-xs text-slate-600 font-mono mt-0.5">${peakRate>0.02?`${h.labels[peakHr]} · 6h max ${fmtDepthUnit(best6Sum)}`:'Dry next 84 hours'}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">84h Blend &amp; Model Totals</div>
+        <div class="text-lg font-extrabold font-mono text-slate-900 mt-0.5">${fmtDepthUnit(tot84Snow)} <span class="text-xs font-normal text-slate-600">(${tot84Qpf.toFixed(2)}" liq)</span></div>
+        <div class="text-[11px] text-slate-700 font-mono mt-0.5 truncate">${model84Summary}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">P-Type &amp; Snow Character</div>
+        <div class="text-lg font-extrabold font-mono text-indigo-700 mt-0.5">${snowHrs}S · ${mixHrs}M · ${rainHrs}R <span class="text-xs font-normal text-slate-600">hrs</span></div>
+        <div class="text-xs text-slate-600 font-mono mt-0.5">${charInfo.label}${precipTw!==null?` · Tw ${fmtTemp(precipTw)}°F`:''}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Peak Gust &amp; Drifting</div>
+        <div class="text-lg font-extrabold font-mono text-slate-900 mt-0.5">${peakGust>0?`${fmtSpeed(peakGust)} mph`:'—'}</div>
+        <div class="text-xs text-slate-600 font-mono mt-0.5">${peakGust>0?`${h.labels[peakGustHr]} · ${driftRisk}`:'Calm conditions'}</div>
+      </div>`;
+  }
 
-  // Render 3-Track Synchronized Scrubber Strips
-  const rateStrip=el('rate-strip'), phaseStrip=el('phase-strip'), thermStrip=el('thermal-strip'), markers=el('phase-day-markers');
-  rateStrip.replaceChildren(); phaseStrip.replaceChildren(); thermStrip.replaceChildren(); markers.replaceChildren();
+  // Unified Height-Scaled Storm Wave + P-Type + Freeze-Line Ribbon
+  const ribbon=el('unified-storm-ribbon'), markers=el('phase-day-markers');
+  const maxIntensity=Math.max(0.15, ...h.depth.map(v=>v||0), ...h.qpf.map(v=>(v||0)*8));
+  const defaultFocusIdx = S.hrPinnedIdx !== null ? S.hrPinnedIdx : (peakRate > 0.02 ? peakHr : 0);
 
-  h.phases.forEach((p,idx)=>{
-    const rate = h.depth[idx] || 0;
-    const tw = wetBulbF(h.temp[idx], h.dew[idx]);
+  ribbon.innerHTML=h.phases.map((p,i)=>{
+    const cls=p==='snow'?'pt-snow':p==='mix'?'pt-mix':p==='rain'?'pt-rain':'pt-dry';
+    const rateVal = p==='snow' ? (h.depth[i]||0) : (p==='mix'||p==='rain') ? ((h.qpf[i]||0)*8) : 0;
+    const barPct = p==='dry' ? 14 : Math.round(clamp(26 + (rateVal / maxIntensity) * 74, 26, 100));
+    const tw = wetBulbF(h.temp[i], h.dew[i]);
+    const freezeCls = (tw!==null && tw<=32) ? 'bg-sky-500' : 'bg-amber-300';
+    const isPeak6 = S.hrPeakWindow && S.hrPeakWindow.sum >= 0.5 && i >= S.hrPeakWindow.start && i <= S.hrPeakWindow.end;
+    const isSelected = i === defaultFocusIdx;
 
-    // Track 1: Rate intensity cell
-    const rCell=document.createElement('div');
-    const rBg = rate>=1.0 ? 'bg-indigo-700' : rate>=0.5 ? 'bg-blue-600' : rate>=0.2 ? 'bg-blue-400' : rate>=0.03 ? 'bg-sky-200' : 'bg-slate-50';
-    rCell.className=`flex-1 h-full border-r border-slate-200/50 last:border-r-0 ${rBg}`;
-    rCell.dataset.hrIdx=String(idx);
-    rateStrip.appendChild(rCell);
+    return `<button type="button" data-hr-idx="${i}" aria-label="${h.labels[i]}: ${p}, snowfall rate ${h.depth[i]!==null?fmtDepth(h.depth[i],2):0} inches per hour"
+      class="hr-rib-cell relative flex-1 h-full flex flex-col justify-end border-r border-slate-200/70 last:border-r-0 focus:outline-none ${isPeak6?'bg-blue-50/80':''} ${isSelected?'ring-2 ring-inset ring-slate-950 z-10':''}">
+      ${h.splits[i]?'<span class="absolute top-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-amber-400 ring-1 ring-slate-900 z-10"></span>':''}
+      <span style="height:${barPct}%" class="w-full ${cls} block transition-all"></span>
+      <span class="w-full h-[3px] ${freezeCls} block shrink-0"></span>
+    </button>`;
+  }).join('');
 
-    // Track 2: Phase & model split cell
-    const cell=document.createElement('button');
-    cell.type='button';
-    cell.dataset.hrIdx=String(idx);
-    cell.setAttribute('aria-label', `${h.labels[idx]}: ${p}, rate ${fmtDepth(rate,2)} in/hr`);
-    cell.className='flex-1 h-full relative transition-opacity hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-slate-900 pt-'+p;
-    if(h.splits[idx]){
-      const dot=document.createElement('span');
-      dot.className='absolute top-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-amber-400 ring-1 ring-slate-900';
-      cell.appendChild(dot);
-    }
-    phaseStrip.appendChild(cell);
-
-    // Track 3: Sub-freezing wet-bulb ribbon
-    const tCell=document.createElement('div');
-    const tBg = tw===null ? 'bg-slate-100' : tw<=28 ? 'bg-indigo-500' : tw<=32 ? 'bg-sky-400' : tw<=35 ? 'bg-amber-300' : 'bg-emerald-400';
-    tCell.className=`flex-1 h-full border-r border-white/40 last:border-r-0 ${tBg}`;
-    tCell.dataset.hrIdx=String(idx);
-    thermStrip.appendChild(tCell);
-
-    const stamp=h.times[idx]||'';
-    if(stamp.endsWith('T00:00') || idx===0){
-      const tick=document.createElement('span');
-      tick.className='absolute top-0 -translate-x-1/2 whitespace-nowrap';
-      tick.style.left=`${(idx/Math.max(1,h.times.length))*100}%`;
-      if(idx===0) tick.style.transform='translateX(0)';
-      tick.textContent=shortDay(stamp.slice(0,10));
-      markers.appendChild(tick);
+  const dayTicks=[];
+  h.times.forEach((t,i)=>{
+    if(i===0 || t.endsWith('T00:00')){
+      const leftPct=(i/Math.max(1,h.times.length))*100;
+      if(leftPct<=92){
+        dayTicks.push(`<span style="left:${leftPct}%" class="absolute top-0 whitespace-nowrap font-semibold text-slate-700">${i===0?'Now':shortDay(t.slice(0,10))+' 12a'}</span>`);
+      }
     }
   });
+  if(markers) markers.innerHTML=dayTicks.join('');
 
-  const inspectHour=(idx)=>{
-    const d=S.hourlyData; if(!d||idx<0||idx>=d.times.length) return;
-    const tw=wetBulbF(d.temp[idx],d.dew[idx]);
-    const phLabel = d.phases[idx]==='snow'?'Snow':d.phases[idx]==='mix'?'Wintry Mix / Ice':d.phases[idx]==='rain'?'Rain':'Dry';
-    const perM = activeModels().map(m=>{
-      const val = d.perModelDepth[m.key]?.[idx];
-      return `${m.label}: <b>${val!==null&&val!==undefined?fmtDepth(val,2)+'"':'—'}</b>`;
-    }).join(' · ');
-    el('phase-note').innerHTML=`<span class="font-bold text-slate-900">${d.labels[idx]}</span> · Phase: <b class="uppercase">${phLabel}</b> · Blend Rate: <b>${fmtDepth(d.depth[idx]||0,2)} in/hr</b> (${perM}) · T: <b>${fmtTemp(d.temp[idx])}°F</b> · Tw: <b>${tw!==null?fmtTemp(tw)+'°F':'—'}</b> · Gust: <b>${fmtSpeed(d.gust[idx])} mph</b>${d.splits[idx]?' · <span class="text-amber-700 font-semibold">Models disagree on p-type</span>':''}`;
-  };
-  [rateStrip, phaseStrip, thermStrip].forEach(strip=>{
-    strip.addEventListener('pointermove',e=>{
-      const target=e.target.closest('[data-hr-idx]');
-      if(target) inspectHour(Number(target.dataset.hrIdx));
-    });
-    strip.addEventListener('click',e=>{
-      const target=e.target.closest('[data-hr-idx]');
-      if(target) inspectHour(Number(target.dataset.hrIdx));
+  ribbon.querySelectorAll('.hr-rib-cell').forEach(cell=>{
+    const idx=Number(cell.dataset.hrIdx);
+    const preview=()=>{
+      if(S.hrPinnedIdx===null){
+        S.hrHoverIdx=idx;
+        updateHrInspectorReadout(idx);
+      }
+    };
+    cell.addEventListener('mouseenter',preview);
+    cell.addEventListener('focus',preview);
+    cell.addEventListener('click',()=>{
+      if(S.hrPinnedIdx===idx){
+        S.hrPinnedIdx=null;
+        S.hrHoverIdx=idx;
+      } else {
+        S.hrPinnedIdx=idx;
+        S.hrHoverIdx=idx;
+      }
+      updateHrInspectorReadout(idx);
     });
   });
-  phaseStrip.addEventListener('focusin',e=>{
-    const cell=e.target.closest('button');
-    if(cell && cell.dataset.hrIdx!==undefined) inspectHour(Number(cell.dataset.hrIdx));
-  });
 
-  if(jumpBtn){
-    jumpBtn.onclick=()=>{
-      const pIdx=Number(jumpBtn.dataset.peakIdx||0);
-      inspectHour(pIdx);
-      const targetBtn=phaseStrip.querySelector(`button[data-hr-idx="${pIdx}"]`);
-      if(targetBtn) targetBtn.focus();
+  if(S.charts.hourlyRateChart) S.charts.hourlyRateChart.destroy();
+  const ctx=el('hourlyRateChart');
+
+  let datasets=[], scales={};
+  if(S.hrChartMode==='thermal'){
+    const twSeries=h.times.map((_,i)=>wetBulbF(h.temp[i],h.dew[i]));
+    const freezeLine=h.times.map(()=>32);
+    datasets=[
+      { type:'bar', label:'Snow Rate (in/hr)', data:h.depth, backgroundColor:'rgba(59,130,246,0.38)', borderColor:'#2563eb', borderWidth:1, yAxisID:'y', order:3 },
+      { type:'line', label:'2m Temp (°F)', data:h.temp, borderColor:'#dc2626', backgroundColor:'#dc2626', borderWidth:2.2, tension:0.25, pointRadius:0, yAxisID:'y1', order:1 },
+      { type:'line', label:'Wet-Bulb Tw (°F)', data:twSeries, borderColor:'#0284c7', backgroundColor:'rgba(14,165,233,0.08)', borderDash:[5,3], borderWidth:2.2, tension:0.25, pointRadius:0, yAxisID:'y1', order:2 },
+      { type:'line', label:'32°F Freeze Line', data:freezeLine, borderColor:'#0f172a', borderDash:[2,3], borderWidth:1.3, pointRadius:0, yAxisID:'y1', order:4 }
+    ];
+    scales={
+      x:{ grid:{ display:false }, ticks:{ color:'#475569', maxTicksLimit:12, font:{ family:'Inter', size:11 } } },
+      y:{ beginAtZero:true, position:'left', grid:{ color:'#e2e8f0' }, ticks:{ color:'#2563eb', font:{ family:'JetBrains Mono', size:11 } }, title:{ display:true, text:'SNOW RATE (in/hr)', color:'#2563eb', font:{ family:'Inter', size:10, weight:'700' } } },
+      y1:{ position:'right', grid:{ drawOnChartArea:false }, ticks:{ color:'#dc2626', font:{ family:'JetBrains Mono', size:11 } }, title:{ display:true, text:'TEMP / WET-BULB (°F)', color:'#dc2626', font:{ family:'Inter', size:10, weight:'700' } } }
+    };
+  } else if(S.hrChartMode==='models'){
+    datasets=activeModels().map(m=>({
+      type:'line',
+      label:`${m.label} Rate (in/hr)`,
+      data:h.perModelDepth[m.key]||[],
+      borderColor:m.color,
+      backgroundColor:m.color+'22',
+      fill:true,
+      borderWidth:2.3,
+      tension:0.25,
+      pointRadius:0,
+      spanGaps:false
+    }));
+    scales={
+      x:{ grid:{ display:false }, ticks:{ color:'#475569', maxTicksLimit:12, font:{ family:'Inter', size:11 } } },
+      y:{ beginAtZero:true, grid:{ color:'#e2e8f0' }, ticks:{ color:'#475569', font:{ family:'JetBrains Mono', size:11 } }, title:{ display:true, text:'SNOWFALL RATE (in/hr)', color:'#475569', font:{ family:'Inter', size:10, weight:'700' } } }
+    };
+  } else {
+    const cum=[]; let run=0; h.depth.forEach(v=>{ run+=(v||0); cum.push(r2(run)); });
+    const barColors=h.phases.map(p=>p==='snow'?'#2563eb':p==='mix'?'#db2777':p==='rain'?'#16a34a':'#cbd5e1');
+    datasets=[
+      { type:'bar', label:'Snowfall Rate (in/hr)', data:h.depth, backgroundColor:barColors, borderRadius:2, yAxisID:'y', order:2 },
+      { type:'line', label:'Cumulative Snow (in)', data:cum, borderColor:'#0f172a', backgroundColor:'rgba(15,23,42,0.06)', fill:true, borderWidth:2.3, tension:0.25, pointRadius:0, yAxisID:'y1', order:1 }
+    ];
+    scales={
+      x:{ grid:{ display:false }, ticks:{ color:'#475569', maxTicksLimit:12, font:{ family:'Inter', size:11 } } },
+      y:{ beginAtZero:true, position:'left', grid:{ color:'#e2e8f0' }, ticks:{ color:'#2563eb', font:{ family:'JetBrains Mono', size:11 } }, title:{ display:true, text:'RATE (in/hr)', color:'#2563eb', font:{ family:'Inter', size:10, weight:'700' } } },
+      y1:{ beginAtZero:true, position:'right', grid:{ drawOnChartArea:false }, ticks:{ color:'#0f172a', font:{ family:'JetBrains Mono', size:11 } }, title:{ display:true, text:'CUMULATIVE (in)', color:'#0f172a', font:{ family:'Inter', size:10, weight:'700' } } }
     };
   }
 
-  // Graph Mode Toggle Buttons & Charts
-  const gOn='px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
-  const gOff='px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
-  [['snow','btn-hr-chart-snow'],['thermal','btn-hr-chart-thermal'],['models','btn-hr-chart-models']].forEach(([k,id])=>{
-    const b=el(id); if(b) b.className=S.hrChartMode===k?gOn:gOff;
+  S.charts.hourlyRateChart=new Chart(ctx,{
+    data:{ labels:h.labels, datasets },
+    plugins:[hrChartOverlayPlugin],
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      onHover:(_, elems)=>{
+        if(S.hrPinnedIdx===null && elems && elems.length){
+          const idx=elems[0].index;
+          if(S.hrHoverIdx!==idx){
+            S.hrHoverIdx=idx;
+            updateHrInspectorReadout(idx);
+          }
+        }
+      },
+      onClick:(_, elems)=>{
+        if(elems && elems.length){
+          const idx=elems[0].index;
+          S.hrPinnedIdx = S.hrPinnedIdx===idx ? null : idx;
+          S.hrHoverIdx = idx;
+          updateHrInspectorReadout(idx);
+        }
+      },
+      plugins:{
+        legend:{ labels:{ color:'#334155', font:{ family:'Inter', size:11, weight:'600' }, boxWidth:12 } },
+        tooltip:{
+          backgroundColor:'#ffffff', titleColor:'#0f172a', bodyColor:'#334155', borderColor:'#cbd5e1', borderWidth:1,
+          callbacks:{
+            label:c=>{
+              const v=c.parsed.y;
+              if(v===null) return `${c.dataset.label}: —`;
+              if(c.dataset.label.includes('Temp')||c.dataset.label.includes('Wet-Bulb')||c.dataset.label.includes('Freeze')) return `${c.dataset.label}: ${fmtTemp(v,1)}°F`;
+              if(c.dataset.label.includes('Rate')) return `${c.dataset.label}: ${fmtDepth(v,2)} in/hr`;
+              return `${c.dataset.label}: ${fmtDepthUnit(v)}`;
+            },
+            afterBody:items=>{
+              const idx=items[0]?.dataIndex; if(idx===undefined) return [];
+              const tw=wetBulbF(h.temp[idx],h.dew[idx]);
+              return [`Phase: ${h.phases[idx].toUpperCase()} · Temp ${h.temp[idx]!==null?fmtTemp(h.temp[idx])+'°F':'—'} · Tw ${tw!==null?fmtTemp(tw)+'°F':'—'} · Gust ${h.gust[idx]!==null?fmtSpeed(h.gust[idx])+' mph':'—'}`];
+            }
+          }
+        }
+      },
+      scales
+    }
   });
 
-  const barColors=h.phases.map(p=>p==='snow'?'rgba(37,99,235,0.82)':p==='mix'?'rgba(236,72,153,0.82)':p==='rain'?'rgba(34,197,94,0.75)':'rgba(148,163,184,0.45)');
-  const wetBulbSeries=h.temp.map((t,i)=>r1(wetBulbF(t,h.dew[i])));
-  let acc=0;
-  const cum84=h.depth.map(v=>{ acc+=(v||0); return r2(acc); });
+  // Render Per-Model 84-Hour Comparison Table with inline visual total bars
+  const mTable=el('hourly-model-table');
+  if(mTable){
+    const modelStats = activeModels().map(m=>{
+      const arr=h.perModelDepth[m.key]||[];
+      const validHrs=arr.filter(v=>v!==null).length;
+      if(!validHrs) return { m, validHrs:0, sumSnow:0 };
+      let sumSnow=0, pkRate=0, pkIdx=0, sHrs=0, mHrs=0, rHrs=0, sumQpf=0, maxG=0, twS=0, twW=0;
+      for(let k=0;k<h.times.length;k++){
+        const idx=h.i0+k;
+        const sn=arr[k];
+        if(sn!==null){
+          sumSnow+=sn;
+          if(sn>pkRate){ pkRate=sn; pkIdx=k; }
+        }
+        const ph=phaseFor(m.id, idx);
+        if(ph==='snow') sHrs++; else if(ph==='mix') mHrs++; else if(ph==='rain') rHrs++;
+        const q=num(detHourly('precipitation',m.id)[idx])||0;
+        sumQpf+=q;
+        const g=num(detHourly('wind_gusts_10m',m.id)[idx])||0;
+        if(g>maxG) maxG=g;
+        const tw=wetBulbF(num(detHourly('temperature_2m',m.id)[idx]), num(detHourly('dew_point_2m',m.id)[idx]));
+        if(tw!==null && q>=0.004){ twS+=tw*q; twW+=q; }
+      }
+      const mSlr=twW>0?slrForTempF(twS/twW):slrForTempF(h.temp[pkIdx]);
+      return { m, validHrs, sumSnow, pkRate, pkIdx, sHrs, mHrs, rHrs, sumQpf, maxG, mSlr };
+    });
+    const maxModelSnow = Math.max(0.5, ...modelStats.map(x=>x.sumSnow||0));
 
-  const caption=el('hr-chart-caption');
-  if(S.hrChartMode==='thermal'){
-    if(caption) caption.textContent='Hourly snowfall rate (bars) vs. 2m Temp, Wet-Bulb Tw, and 32°F freezing line';
-    mountChart('hourlyRateChart',{
-      type:'bar',
-      data:{
-        labels:h.labels,
-        datasets:[
-          { type:'bar', label:'Snow Rate (in/hr)', data:h.depth.map(v=>v===null?0:r2(v)), backgroundColor:barColors, borderRadius:2, yAxisID:'y', order:3 },
-          { type:'line', label:'2m Temp (°F)', data:h.temp.map(r1), borderColor:'#dc2626', borderWidth:2, pointRadius:0, tension:0.25, yAxisID:'y1', order:2 },
-          { type:'line', label:'Wet-Bulb Tw (°F)', data:wetBulbSeries, borderColor:'#0284c7', borderWidth:2.2, pointRadius:0, tension:0.25, yAxisID:'y1', order:1 },
-          { type:'line', label:'32°F Freezing', data:h.labels.map(()=>32), borderColor:'#64748b', borderWidth:1.3, borderDash:[5,4], pointRadius:0, yAxisID:'y1', order:4 }
-        ]
-      },
-      options:{
-        responsive:true, maintainAspectRatio:false,
-        interaction:{ mode:'index', intersect:false },
-        plugins:{
-          legend:{ labels:{ color:'#334155', boxWidth:12, font:{ size:11, weight:'600' } } },
-          tooltip:{
-            backgroundColor:'#ffffff', titleColor:'#0f172a', bodyColor:'#334155', borderColor:'#cbd5e1', borderWidth:1,
-            callbacks:{
-              label:ctx=>ctx.dataset.yAxisID==='y'
-                ? `${ctx.dataset.label}: ${fmtDepth(ctx.parsed.y,2)} in/hr`
-                : `${ctx.dataset.label}: ${fmtTemp(ctx.parsed.y,1)}°F`
-            }
-          }
-        },
-        scales:{
-          x:{ ticks:{ color:'#475569', maxRotation:0, autoSkip:true, maxTicksLimit:14, font:{ size:11 } }, grid:{ color:'#f1f5f9' } },
-          y:{ beginAtZero:true, position:'left', title:{ display:true, text:'SNOW RATE (in/hr)', color:'#1d4ed8', font:{ size:11, weight:'bold' } }, ticks:{ color:'#475569', font:{ family:'JetBrains Mono', size:11 } }, grid:{ color:'#e2e8f0' } },
-          y1:{ position:'right', title:{ display:true, text:'TEMP / WET-BULB (°F)', color:'#0284c7', font:{ size:11, weight:'bold' } }, ticks:{ color:'#475569', font:{ family:'JetBrains Mono', size:11 } }, grid:{ drawOnChartArea:false } }
-        }
-      }
-    });
-  } else if(S.hrChartMode==='models'){
-    if(caption) caption.textContent='Model-by-model hourly snowfall rates (ECMWF vs. GFS vs. RRFS)';
-    const modelDatasets = activeModels().map(m=>({
-      type:'line',
-      label:`${m.label} Rate (in/hr)`,
-      data:(h.perModelDepth[m.key]||[]).map(v=>v===null?null:r2(v)),
-      borderColor:m.color,
-      backgroundColor:m.color,
-      borderWidth:2.2,
-      pointRadius:0,
-      tension:0.25,
-      spanGaps:false
-    }));
-    mountChart('hourlyRateChart',{
-      type:'line',
-      data:{ labels:h.labels, datasets:modelDatasets },
-      options:{
-        responsive:true, maintainAspectRatio:false,
-        interaction:{ mode:'index', intersect:false },
-        plugins:{
-          legend:{ labels:{ color:'#334155', boxWidth:12, font:{ size:11, weight:'600' } } },
-          tooltip:{
-            backgroundColor:'#ffffff', titleColor:'#0f172a', bodyColor:'#334155', borderColor:'#cbd5e1', borderWidth:1,
-            callbacks:{ label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y!==null?fmtDepth(ctx.parsed.y,2)+' in/hr':'—'}` }
-          }
-        },
-        scales:{
-          x:{ ticks:{ color:'#475569', maxRotation:0, autoSkip:true, maxTicksLimit:14, font:{ size:11 } }, grid:{ color:'#f1f5f9' } },
-          y:{ beginAtZero:true, title:{ display:true, text:'SNOW RATE (in/hr)', color:'#334155', font:{ size:11, weight:'bold' } }, ticks:{ color:'#475569', font:{ family:'JetBrains Mono', size:11 } }, grid:{ color:'#e2e8f0' } }
-        }
-      }
-    });
-  } else {
-    if(caption) caption.textContent='Hourly snowfall rate (bars, colored by phase) + cumulative 84h snow total (line)';
-    mountChart('hourlyRateChart',{
-      type:'bar',
-      data:{
-        labels:h.labels,
-        datasets:[
-          { type:'bar', label:'Snow Rate (in/hr)', data:h.depth.map(v=>v===null?0:r2(v)), backgroundColor:barColors, borderRadius:2, yAxisID:'y', order:2 },
-          { type:'line', label:'Cumulative 84h Snow (in)', data:cum84, borderColor:'#0f172a', backgroundColor:'rgba(15,23,42,0.08)', fill:true, borderWidth:2.3, pointRadius:0, tension:0.25, yAxisID:'y1', order:1 }
-        ]
-      },
-      options:{
-        responsive:true, maintainAspectRatio:false,
-        interaction:{ mode:'index', intersect:false },
-        plugins:{
-          legend:{ labels:{ color:'#334155', boxWidth:12, font:{ size:11, weight:'600' } } },
-          tooltip:{
-            backgroundColor:'#ffffff', titleColor:'#0f172a', bodyColor:'#334155', borderColor:'#cbd5e1', borderWidth:1,
-            callbacks:{
-              label:ctx=>ctx.dataset.yAxisID==='y'
-                ? `${ctx.dataset.label}: ${fmtDepth(ctx.parsed.y,2)} in/hr`
-                : `${ctx.dataset.label}: ${fmtDepthUnit(ctx.parsed.y)}`
-            }
-          }
-        },
-        scales:{
-          x:{ ticks:{ color:'#475569', maxRotation:0, autoSkip:true, maxTicksLimit:14, font:{ size:11 } }, grid:{ color:'#f1f5f9' } },
-          y:{ beginAtZero:true, position:'left', title:{ display:true, text:'SNOW RATE (in/hr)', color:'#1d4ed8', font:{ size:11, weight:'bold' } }, ticks:{ color:'#475569', font:{ family:'JetBrains Mono', size:11 } }, grid:{ color:'#e2e8f0' } },
-          y1:{ beginAtZero:true, position:'right', title:{ display:true, text:'CUMULATIVE SNOW (in)', color:'#0f172a', font:{ size:11, weight:'bold' } }, ticks:{ color:'#475569', font:{ family:'JetBrains Mono', size:11 } }, grid:{ drawOnChartArea:false } }
-        }
-      }
-    });
-  }
-
-  // Per-Model 84-Hour Breakdown Table
-  if(modelBody){
-    const snowUnitMap=S.det.hourly_units||{};
-    modelBody.innerHTML=activeModels().map(m=>{
-      const unit=responseSnowUnit(snowUnitMap,'snowfall',[`snowfall_${m.id}`]);
-      let mSnow=0, mQpf=0, mPeak=0, mPeakIdx=-1, sHrs=0, mxHrs=0, rHrs=0, mGust=null, validHrs=0;
-      for(let i=h.i0;i<h.i1;i++){
-        const sn=snowfallToInches(detHourly('snowfall',m.id)[i],unit);
-        const qp=num(detHourly('precipitation',m.id)[i]);
-        const gu=num(detHourly('wind_gusts_10m',m.id)[i]);
-        if(sn!==null || qp!==null) validHrs++;
-        if(sn!==null){ mSnow+=sn; if(sn>mPeak){ mPeak=sn; mPeakIdx=i-h.i0; } }
-        if(qp!==null) mQpf+=qp;
-        if(gu!==null && (mGust===null || gu>mGust)) mGust=gu;
-        const ph=phaseFor(m.id,i);
-        if(ph==='snow') sHrs++; else if(ph==='mix') mxHrs++; else if(ph==='rain') rHrs++;
-      }
+    mTable.innerHTML=modelStats.map(st=>{
+      const { m, validHrs }=st;
       if(!validHrs){
-        return `<tr class="text-slate-500">
-          <td class="py-2 px-3.5 font-sans font-bold"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.label}</span></td>
-          <td colspan="6" class="py-2 px-3.5 font-sans">Run unavailable for this domain/location</td>
+        return `<tr class="text-slate-400">
+          <td class="py-2.5 px-3.5 font-sans font-bold"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${m.color}"></span>${m.label}</td>
+          <td colspan="6" class="py-2.5 px-3.5 font-sans text-xs">Unavailable for this location / cycle</td>
         </tr>`;
       }
-      const effSlr = (mSnow>=0.2 && mQpf>=0.02) ? `${Math.round(mSnow/mQpf)}:1` : '—';
+      const barW = Math.round((st.sumSnow / maxModelSnow) * 100);
       return `<tr class="hover:bg-slate-50/80">
-        <td class="py-2 px-3.5 font-sans font-bold text-slate-900"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.label}</span></td>
-        <td class="py-2 px-3.5 font-bold text-blue-700">${fmtDepthUnit(mSnow)}</td>
-        <td class="py-2 px-3.5">${mPeak>=0.02?`${fmtDepth(mPeak,2)} in/hr (${h.labels[mPeakIdx]})`:'—'}</td>
-        <td class="py-2 px-3.5"><span class="text-blue-700 font-semibold">${sHrs}h</span> / <span class="text-pink-700">${mxHrs}h</span> / <span class="text-emerald-700">${rHrs}h</span></td>
-        <td class="py-2 px-3.5">${fmtDepth(mQpf,2)} in</td>
-        <td class="py-2 px-3.5">${effSlr}</td>
-        <td class="py-2 px-3.5">${mGust!==null?fmtSpeed(mGust)+' mph':'—'}</td>
+        <td class="py-2.5 px-3.5 font-sans font-bold text-slate-900"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${m.color}"></span>${m.label} <span class="text-[11px] font-normal text-slate-500">(${validHrs}h)</span></td>
+        <td class="py-2.5 px-3.5 font-bold text-slate-900">
+          <div class="flex items-center gap-2">
+            <span class="w-14">${fmtDepthUnit(st.sumSnow)}</span>
+            <div class="w-16 h-2 rounded-full bg-slate-100 overflow-hidden"><div style="width:${barW}%;background:${m.color}" class="h-full rounded-full"></div></div>
+          </div>
+        </td>
+        <td class="py-2.5 px-3.5 text-slate-700">${st.pkRate>0.02?`${fmtDepth(st.pkRate,2)} in/hr (${h.labels[st.pkIdx]})`:'—'}</td>
+        <td class="py-2.5 px-3.5 text-slate-700"><span class="text-blue-700 font-semibold">${st.sHrs}S</span> / <span class="text-pink-700 font-semibold">${st.mHrs}M</span> / <span class="text-emerald-700 font-semibold">${st.rHrs}R</span></td>
+        <td class="py-2.5 px-3.5 text-slate-700">${st.sumQpf.toFixed(2)} in</td>
+        <td class="py-2.5 px-3.5 text-slate-700">~${st.mSlr}:1</td>
+        <td class="py-2.5 px-3.5 text-slate-700">${st.maxG>0?`${fmtSpeed(st.maxG)} mph`:'—'}</td>
       </tr>`;
     }).join('');
   }
+
+  // Immediately populate diagnostic strip with peak hour (or pinned hour)
+  updateHrInspectorReadout(defaultFocusIdx);
 }
 
-/* ============================ CHART.JS INSTANCE MANAGEMENT ============================ */
-function mountChart(id, cfg){
-  const canvas=el(id); if(!canvas) return;
-  if(S.charts[id]) S.charts[id].destroy();
-  if(!window.Chart) return;
-  S.charts[id]=new Chart(canvas.getContext('2d'), cfg);
-}
-
-/* ============================ REIMAGINED DAY-BY-DAY SNOW BOARD ============================ */
+/* ============================ RENDER: DAY-BY-DAY SNOW BOARD ============================ */
 function renderTable(){
-  const v=S.view, body=el('snow-table');
+  const v=S.view, tbody=el('snow-table'); if(!v) return;
+  const { ens, n }=v;
+  el('table-tag').textContent=`${n} days`;
+  const thr=S.threshold;
+  const thOdds=el('th-odds-col');
+  if(thOdds) thOdds.textContent=`P(≥${fmtThr(thr)}") & Members`;
+
+  const thNws=el('th-nws-col');
+  const showNws = SITE.countryCode==='US' && S.nwsSnowByDate.size>0;
+  if(thNws) thNws.classList.toggle('hidden', !showNws);
+
   const fOn='px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
   const fOff='px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
   if(el('btn-board-all')) el('btn-board-all').className=S.boardFilter==='all'?fOn:fOff;
   if(el('btn-board-snow')) el('btn-board-snow').className=S.boardFilter==='snow'?fOn:fOff;
 
-  if(!v){ body.innerHTML='<tr><td colspan="10" class="p-4 text-center text-slate-600 font-sans">Ensemble table unavailable.</td></tr>'; return; }
-  const { ens, n, storms }=v;
-  el('table-tag').textContent=`${n} days`;
-  const thNws=el('th-nws-col');
-  if(thNws) thNws.classList.toggle('hidden', SITE.countryCode!=='US');
-
-  // Identify storm window days and peak day
-  const stormDaySet = new Set();
-  const peakDaySet = new Set();
-  storms.forEach(st=>{
-    st.idx.forEach(idx=>stormDaySet.add(idx));
-    if(st.peakVal>=0.3) peakDaySet.add(st.peak);
-  });
-
-  // Scale for inline IQR range bars
-  const maxP90 = Math.max(1, ...ens.days.slice(0,n).map(d=>d.stats?d.stats.p90:0));
-
-  const detCell=(i,m)=>{
-    if(!S.visible[m.key]) return '<td class="py-3 px-3 text-slate-400">off</td>';
-    const val=detSnowIn(i,m.id);
-    if(val===null) return '<td class="py-3 px-3 text-slate-500">—</td>';
-    const col=snowColor(val);
-    return `<td class="py-3 px-3"><span style="background:${col.bg};color:${col.fg}" class="inline-block px-2 py-0.5 rounded font-semibold">${fmtDepth(val)}</span></td>`;
+  const f = val => val===null?'—':fmtDepth(val);
+  const fCell = val => {
+    if(val===null) return '<span class="text-slate-400">—</span>';
+    if(val<0.05) return '<span class="text-slate-400">0.0</span>';
+    return `<span class="${val>=3?'font-extrabold text-slate-950':val>=1?'font-bold text-slate-900':'text-slate-800'}">${fmtDepth(val)}</span>`;
   };
 
-  const rowsHtml=[];
+  const rows=[];
   for(let i=0;i<n;i++){
     const d=ens.days[i], st=d.stats;
-    const meanVal=st?st.mean:0;
-    const p1=d.probs['1']||0;
-    const p01=d.probs['0.1']||0;
-    const hasSignal = meanVal>=0.1 || p01>=0.15 || (S.nwsSnowByDate.get(d.date)||0)>=0.1;
+    const ec=detSnowIn(i,'ecmwf_ifs025'), gf=detSnowIn(i,'gfs_global'), rr=detSnowIn(i,'ncep_rrfs_conus');
+    const nwsVal=S.nwsSnowByDate.get(d.date);
+    const pThr=d.probs[String(thr)];
+    const hasSignal=(st&&st.mean>=0.1) || (pThr!==null&&pThr>=0.1) || (ec!==null&&ec>=0.1) || (gf!==null&&gf>=0.1) || (rr!==null&&rr>=0.1) || (nwsVal!==undefined&&nwsVal>=0.1);
     if(S.boardFilter==='snow' && !hasSignal) continue;
 
-    const hiVals=activeModels().map(m=>num(detDaily('temperature_2m_max',m.id)[i])).filter(x=>x!==null);
-    const loVals=activeModels().map(m=>num(detDaily('temperature_2m_min',m.id)[i])).filter(x=>x!==null);
-    const hi=hiVals.length?Math.round(hiVals.reduce((a,b)=>a+b,0)/hiVals.length):null;
-    const lo=loVals.length?Math.round(loVals.reduce((a,b)=>a+b,0)/loVals.length):null;
-    const gust=detMaxGustMph(i);
     const char=characterFor(d.slr);
-    const mCol=snowColor(st?st.mean:null);
-    const nwsVal=S.nwsSnowByDate.get(d.date);
-    const nwsCell=SITE.countryCode==='US'
-      ? (nwsVal!==undefined
-          ? `<td class="py-3 px-3"><span style="background:${snowColor(nwsVal).bg};color:${snowColor(nwsVal).fg}" class="inline-block px-2 py-0.5 rounded font-semibold">${fmtDepth(nwsVal)}</span></td>`
-          : '<td class="py-3 px-3 text-slate-500">—</td>')
-      : '';
+    const gust=detMaxGustMph(i);
+    const hc=rawMemberHitCount(d.depthArr, thr);
+    const pBarW=pThr!==null?Math.round(pThr*100):0;
+    const pBarCls=pBarW>=60?'bg-blue-700':pBarW>=30?'bg-blue-500':pBarW>=10?'bg-sky-400':'bg-slate-300';
+    const isExp=S.expandedBoardDays.has(d.date);
+    const hiTxt=d.tHi!==null?fmtTemp(d.tHi)+'°':'—', loTxt=d.tLo!==null?fmtTemp(d.tLo)+'°':'—';
 
-    const isExpanded = S.expandedBoardDays.has(d.date);
-    const isPeak = peakDaySet.has(i);
-    const inStorm = stormDaySet.has(i);
-
-    // Visual IQR Bar
-    const p25Pct = st ? clamp((st.p25/maxP90)*100, 0, 100) : 0;
-    const p75Pct = st ? clamp((st.p75/maxP90)*100, 0, 100) : 0;
-    const meanPct = st ? clamp((st.mean/maxP90)*100, 0, 100) : 0;
-
-    // Labeled Exceedance Pills with Member Counts
-    const pillThresholds = [1, 3, 6];
-    const oddsPills = pillThresholds.map(thr=>{
-      const p = d.probs[String(thr)];
-      const hc = rawMemberHitCount(d.depthArr, thr);
-      const pr = pct(p);
-      const pCls = pr>=50 ? 'bg-blue-700 text-white border-blue-800'
-        : pr>=25 ? 'bg-blue-100 text-blue-950 border-blue-300'
-        : pr>=10 ? 'bg-sky-50 text-sky-900 border-sky-200'
-        : 'bg-slate-50 text-slate-500 border-slate-200';
-      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] ${pCls}">
-        <span class="opacity-80">≥${thr}":</span><b>${pr}%</b><span class="text-[10px] opacity-80">(${hc.hits}/${hc.valid})</span>
-      </span>`;
-    }).join('');
-
-    const dayBadges = [
-      i===0 ? '<span class="text-[10px] font-sans font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">Today</span>' : '',
-      isPeak ? '<span class="text-[10px] font-sans font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-200">Peak</span>' : '',
-      (!isPeak && inStorm) ? '<span class="text-[10px] font-sans font-bold uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">Window</span>' : ''
-    ].filter(Boolean).join(' ');
-
-    rowsHtml.push(`<tr tabindex="0" role="button" aria-expanded="${isExpanded}" data-board-date="${d.date}" class="board-day-row cursor-pointer hover:bg-blue-50/40 transition-colors ${inStorm?'bg-sky-50/20':''}">
-      <td class="py-3 px-4 font-sans font-bold text-slate-900 sticky left-0 z-10 border-r border-slate-100 ${inStorm?'bg-sky-50/90':'bg-white'}">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <div>${dayLabel(d.date)}</div>
-            <div class="mt-0.5 flex items-center gap-1">${dayBadges}</div>
-          </div>
-          <span class="text-slate-400 text-xs">${isExpanded?'▾':'▸'}</span>
-        </div>
-      </td>
-      ${detCell(i,MODELS[0])}${detCell(i,MODELS[1])}${detCell(i,MODELS[2])}
-      ${nwsCell}
-      <td class="py-3 px-3">
+    rows.push(`<tr tabindex="0" role="button" aria-expanded="${isExp?'true':'false'}" data-bdate="${d.date}"
+      class="board-day-row cursor-pointer transition-colors hover:bg-blue-50/50 focus:outline-none focus:bg-blue-50 ${i===0?'bg-sky-50/50':''}">
+      <td class="py-3 px-4 font-sans sticky left-0 ${i===0?'bg-sky-50':'bg-white'} z-10 whitespace-nowrap">
         <div class="flex items-center gap-2">
-          <span style="background:${mCol.bg};color:${mCol.fg}" class="inline-block px-2 py-0.5 rounded font-extrabold">${st?fmtDepth(st.mean):'—'}</span>
-          <span class="text-[11px] text-slate-600">${st?`${fmtDepth(st.p25)}–${fmtDepth(st.p75)}"`:''}</span>
-        </div>
-        <div class="relative h-1.5 w-24 bg-slate-100 rounded-full mt-1 overflow-hidden">
-          <div class="absolute top-0 bottom-0 bg-blue-300" style="left:${p25Pct}%;width:${Math.max(2, p75Pct-p25Pct)}%"></div>
-          <div class="absolute top-0 bottom-0 w-1 bg-slate-900" style="left:${meanPct}%"></div>
+          <span class="text-slate-400 text-xs transition-transform ${isExp?'rotate-90':''}">▸</span>
+          <div>
+            <div class="font-bold text-slate-900">${dayLabel(d.date)}${i===0?' <span class="text-[11px] font-normal text-slate-600">(rem.)</span>':''}</div>
+            ${i>=10 && S.ens==='blended' && S.ensRaw.gefs?'<div class="text-[10px] font-semibold text-amber-800">EPS-only day</div>':''}
+          </div>
         </div>
       </td>
-      <td class="py-3 px-3 font-bold text-indigo-700">${st?fmtDepth(st.p90):'—'}</td>
-      <td class="py-3 px-3"><div class="flex flex-wrap items-center gap-1">${oddsPills}</div></td>
-      <td class="py-3 px-3 whitespace-nowrap text-xs">
-        <div>${hi!==null?fmtTemp(hi)+'°':'—'} / ${lo!==null?fmtTemp(lo)+'°':'—'}</div>
-        <div class="text-[11px] text-slate-500">${gust!==null?'G'+fmtSpeed(gust)+' mph':'—'}</div>
+      <td class="py-3 px-3">${fCell(ec)}</td>
+      <td class="py-3 px-3">${fCell(gf)}</td>
+      <td class="py-3 px-3">${fCell(rr)}</td>
+      ${showNws?`<td class="py-3 px-3 text-teal-800">${nwsVal!==undefined?fCell(nwsVal):'<span class="text-slate-400">—</span>'}</td>`:''}
+      <td class="py-3 px-3">
+        <div class="font-extrabold text-blue-900">${st?fmtDepthUnit(st.mean):'—'}</div>
+        <div class="text-[11px] text-slate-600">IQR ${st?`${f(st.p25)}–${f(st.p75)}`:'—'}</div>
       </td>
-      <td class="py-3 px-4 font-sans whitespace-nowrap">
-        <div class="flex items-center gap-1.5">
-          <span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium border ${char.cls}">${char.label}</span>
-          <span class="font-mono text-xs text-slate-600">${d.slr}:1</span>
+      <td class="py-3 px-3 font-semibold text-indigo-800">${st?f(st.p90):'—'}</td>
+      <td class="py-3 px-3 min-w-[135px]">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-900">
+          <span>${pct(pThr)}%</span>
+          <span class="text-[11px] font-normal text-slate-600">${hc.hits}/${hc.valid}</span>
         </div>
-        ${d.rainMean>=0.1?'<div class="mt-1"><span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">Mix/rain risk</span></div>':''}
+        <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1">
+          <div style="width:${pBarW}%" class="h-full ${pBarCls} rounded-full"></div>
+        </div>
+      </td>
+      <td class="py-3 px-3 text-xs text-slate-700 whitespace-nowrap">
+        <div>${hiTxt} / ${loTxt}</div>
+        <div class="text-[11px] text-slate-500">${gust!==null?`G ${fmtSpeed(gust)} mph`:'—'}</div>
+      </td>
+      <td class="py-3 px-4 font-sans">
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border ${char.cls}">${char.label} (${d.slr}:1)</span>
+          ${d.rainMean>=0.1?'<span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-800">Mix/Rain</span>':''}
+        </div>
       </td>
     </tr>`);
 
-    // Expandable Day Breakdown Drawer
-    if(isExpanded && st){
-      const eps1 = memberHitsFor(S.ensRaw.eps, i, 1);
-      const gefs1 = memberHitsFor(S.ensRaw.gefs, i, 1);
-      const eps3 = memberHitsFor(S.ensRaw.eps, i, 3);
-      const gefs3 = memberHitsFor(S.ensRaw.gefs, i, 3);
-      const colSpan = SITE.countryCode==='US' ? 10 : 9;
-      rowsHtml.push(`<tr class="bg-slate-50/95">
-        <td colspan="${colSpan}" class="px-4 py-3 font-sans text-xs text-slate-700 border-t border-slate-200">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div class="rounded-lg bg-white border border-slate-200 p-2.5">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Full Ensemble Distribution</div>
-              <div class="font-mono grid grid-cols-4 gap-1 text-center text-[11px]">
-                <div class="bg-slate-50 rounded p-1"><div class="text-slate-500">P10</div><b>${fmtDepth(st.p10)}"</b></div>
-                <div class="bg-slate-50 rounded p-1"><div class="text-slate-500">P25</div><b>${fmtDepth(st.p25)}"</b></div>
-                <div class="bg-blue-50 rounded p-1"><div class="text-blue-700">Med</div><b>${fmtDepth(st.median)}"</b></div>
-                <div class="bg-slate-50 rounded p-1"><div class="text-slate-500">P75</div><b>${fmtDepth(st.p75)}"</b></div>
-              </div>
-              <div class="font-mono text-[11px] text-slate-600 mt-1.5 flex justify-between">
-                <span>Min: <b>${fmtDepthUnit(st.min)}</b></span>
-                <span>P90: <b>${fmtDepthUnit(st.p90)}</b></span>
-                <span>Max: <b>${fmtDepthUnit(st.max)}</b></span>
-              </div>
+    if(isExp){
+      const epsH=memberHitsFor(S.ensRaw.eps, i, thr);
+      const gefsH=memberHitsFor(S.ensRaw.gefs, i, thr);
+      const colSpan = showNws ? 10 : 9;
+      rows.push(`<tr class="bg-slate-50/90 border-t border-slate-200">
+        <td colspan="${colSpan}" class="px-4 py-3 font-sans text-xs text-slate-700">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 font-mono">
+              <span class="font-sans font-bold text-slate-900">Percentiles:</span>
+              <span class="px-2 py-0.5 rounded bg-white border border-slate-200">P10: <b>${st?fmtDepthUnit(st.p10):'—'}</b></span>
+              <span class="px-2 py-0.5 rounded bg-white border border-slate-200">P25: <b>${st?fmtDepthUnit(st.p25):'—'}</b></span>
+              <span class="px-2 py-0.5 rounded bg-white border border-slate-200">Med: <b>${st?fmtDepthUnit(st.median):'—'}</b></span>
+              <span class="px-2 py-0.5 rounded bg-white border border-slate-200">P75: <b>${st?fmtDepthUnit(st.p75):'—'}</b></span>
+              <span class="px-2 py-0.5 rounded bg-white border border-slate-200">P90: <b>${st?fmtDepthUnit(st.p90):'—'}</b></span>
+              <span class="px-2 py-0.5 rounded bg-white border border-slate-200">Max: <b>${st?fmtDepthUnit(st.max):'—'}</b></span>
             </div>
-            <div class="rounded-lg bg-white border border-slate-200 p-2.5">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">System Split (ECMWF EPS vs. NOAA GEFS)</div>
-              <div class="font-mono text-[11px] space-y-1">
-                <div class="flex justify-between"><span>≥ 1 in:</span><span>EPS <b>${eps1.p!==null?`${eps1.hits}/${eps1.valid} (${pct(eps1.p)}%)`:'—'}</b> · GEFS <b>${gefs1.p!==null?`${gefs1.hits}/${gefs1.valid} (${pct(gefs1.p)}%)`:'—'}</b></span></div>
-                <div class="flex justify-between"><span>≥ 3 in:</span><span>EPS <b>${eps3.p!==null?`${eps3.hits}/${eps3.valid} (${pct(eps3.p)}%)`:'—'}</b> · GEFS <b>${gefs3.p!==null?`${gefs3.hits}/${gefs3.valid} (${pct(gefs3.p)}%)`:'—'}</b></span></div>
-              </div>
-            </div>
-            <div class="rounded-lg bg-white border border-slate-200 p-2.5">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Snow Physics &amp; Thermal Context</div>
-              <div class="text-[11px] space-y-1">
-                <div><b>Ratio:</b> ~${d.slr}:1 (${d.slrSource})</div>
-                <div><b>Feel:</b> ${char.feel}</div>
-              </div>
+            <div class="flex flex-wrap items-center gap-3 font-mono">
+              <span>EPS ≥${fmtThr(thr)}": <b>${epsH.p!==null?`${pct(epsH.p)}% (${epsH.hits}/${epsH.valid})`:'—'}</b></span>
+              <span>GEFS ≥${fmtThr(thr)}": <b>${gefsH.p!==null?`${pct(gefsH.p)}% (${gefsH.hits}/${gefsH.valid})`:'—'}</b></span>
+              <span class="font-sans text-slate-600">SLR source: ${d.slrSource}</span>
             </div>
           </div>
         </td>
@@ -3967,164 +3993,156 @@ function renderTable(){
     }
   }
 
-  if(!rowsHtml.length){
-    const colSpan = SITE.countryCode==='US' ? 10 : 9;
-    body.innerHTML=`<tr><td colspan="${colSpan}" class="py-6 px-4 text-center text-slate-600 font-sans text-xs">No days with measurable snow signal in this horizon. Switch filter to <b>All Days</b> to view the full forecast board.</td></tr>`;
+  if(!rows.length){
+    const colSpan = showNws ? 10 : 9;
+    tbody.innerHTML=`<tr><td colspan="${colSpan}" class="py-6 px-4 text-center font-sans text-xs text-slate-600">No days with snow signal in this ${n}-day window. Switch to <b>All Days</b> to view the full forecast table.</td></tr>`;
     return;
   }
 
-  body.innerHTML=rowsHtml.join('');
-  body.querySelectorAll('.board-day-row').forEach(tr=>{
+  tbody.innerHTML=rows.join('');
+  tbody.querySelectorAll('.board-day-row').forEach(tr=>{
     const toggle=()=>{
-      const dt=tr.dataset.boardDate;
+      const dt=tr.dataset.bdate;
       if(S.expandedBoardDays.has(dt)) S.expandedBoardDays.delete(dt);
       else S.expandedBoardDays.add(dt);
       renderTable();
     };
     tr.addEventListener('click',toggle);
     tr.addEventListener('keydown',e=>{
-      if(e.key==='Enter' || e.key===' '){ e.preventDefault(); toggle(); }
+      if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); }
     });
   });
 }
 
-/* ============================ RUN-TO-RUN TREND ============================ */
-function renderTrend(){
-  const body=el('trend-body'), chip=el('trend-chip'), cyc=el('trend-cycle');
-  const raw=S.ensRaw.blended || S.ensRaw.eps || S.ensRaw.gefs;
-  if(!raw){
-    chip.classList.add('hidden');
-    body.innerHTML='<p class="text-slate-600">Run-to-run trend requires ensemble data.</p>';
-    return;
+/* ============================ CANONICAL RUN-TO-RUN TREND ============================ */
+function canonicalSnapshot(){
+  const raw = S.ensRaw.blended || S.ensRaw.eps || S.ensRaw.gefs;
+  if(!raw) return null;
+  const ens = buildEnsStats(raw, { weightMode:'equal' });
+  if(!ens) return null;
+  const n = Math.min(10, ens.maxDays, ens.days.length, (S.det && S.det.daily && S.det.daily.time ? S.det.daily.time.length : 10));
+  const detMax=[];
+  for(let i=0;i<n;i++){
+    const vals=MODELS.map(m=>detSnowIn(i,m.id)).filter(v=>v!==null);
+    detMax.push(vals.length?Math.max(...vals):null);
   }
-  const canonEns = buildEnsStats(raw, { weightMode:'equal', skipHourlyTw:true });
-  if(!canonEns) return;
-  const n = Math.min(10, canonEns.maxDays, canonEns.days.length);
-  const canonThreat = computeThreat(canonEns, { horizon:n, sens:0.30 });
-  const top = canonThreat ? canonThreat.top : null;
-
-  const snap={
-    at:Date.now(),
-    cycle:S.cycleSig || '0_0_0_0_0',
-    score:canonThreat ? canonThreat.score : 0,
-    totalMean:r2(canonEns.days.slice(0,n).reduce((a,d)=>a+(d.stats?d.stats.mean:0),0)),
-    days:Object.fromEntries(canonEns.days.slice(0,n).map(d=>[d.date, r2(d.stats?d.stats.mean:0)])),
-    top:top?{ dates:top.dates, mean:r2(top.dist?top.dist.mean:0), p3:r2(top.probs['3']), p6:r2(top.probs['6']) }:null
+  const threat = computeThreat(ens, { horizon:n, detMax, alerts:S.alerts });
+  if(!threat) return null;
+  const byDate={};
+  ens.days.slice(0,n).forEach(d=>{
+    byDate[d.date]={
+      mean: d.stats ? d.stats.mean : 0,
+      p1: d.probs['1'] || 0,
+      p3: d.probs['3'] || 0
+    };
+  });
+  return {
+    cycle: S.cycleSig || 'unknown',
+    savedAt: Date.now(),
+    score: threat.score,
+    topMean: threat.top && threat.top.dist ? threat.top.dist.mean : 0,
+    maxP3: threat.maxP3 || 0,
+    byDate
   };
-
-  let prev=null;
-  try{ const j=JSON.parse(localStorage.getItem(S.cacheKey+'_trend')||'null'); if(j&&j.snap) prev=j.snap; }catch(e){}
-  const hasRealCycle = snap.cycle !== '0_0_0_0_0';
-  const sameCycle = prev && hasRealCycle && prev.cycle === snap.cycle;
-  if(!prev || !sameCycle){
-    try{ localStorage.setItem(S.cacheKey+'_trend', JSON.stringify({ snap })); }catch(e){}
+}
+function renderTrend(){
+  const body=el('trend-body'), cyc=el('trend-cycle'), chip=el('trend-chip');
+  const cur=canonicalSnapshot();
+  if(!cur){
+    body.innerHTML='<p class="text-slate-600">Run-to-run trend requires ensemble guidance.</p>';
+    chip.classList.add('hidden'); return;
   }
-
-  const cLabel = (S.meta.EPS&&S.meta.EPS.init) ? new Date(S.meta.EPS.init*1000).toISOString().slice(11,13)+'Z' : 'cycle';
-  cyc.textContent=cLabel;
-
-  if(!prev || sameCycle){
-    chip.classList.add('hidden');
-    body.innerHTML=`<p class="text-slate-600">Canonical baseline recorded for the <b>${cLabel}</b> cycle (STI <b>${snap.score}</b>, 10d mean <b>${fmtDepthUnit(snap.totalMean)}</b>). Return after the next model run to compare.</p>`;
-    return;
+  const key='snow_trend_canonical_v2_'+locationCacheKey();
+  let hist=[];
+  try{ hist=JSON.parse(localStorage.getItem(key)||'[]'); if(!Array.isArray(hist)) hist=[]; }catch(e){ hist=[]; }
+  const curKnown=cur.cycle && cur.cycle!=='0_0_0_0_0' && cur.cycle!=='unknown';
+  const last=hist[hist.length-1];
+  if(!last){
+    hist.push(cur);
+  } else if(curKnown && last.cycle===cur.cycle){
+    hist[hist.length-1]=cur;
+  } else if(!curKnown && (Date.now()-last.savedAt)<3*3600*1000){
+    hist[hist.length-1]=cur;
+  } else {
+    hist.push(cur);
   }
-
-  const commonDates=Object.keys(snap.days).filter(dt=>Object.prototype.hasOwnProperty.call(prev.days,dt));
-  if(!commonDates.length){
-    chip.classList.add('hidden');
-    body.innerHTML='<p class="text-slate-600">Previous snapshot had no overlapping forecast dates; new baseline saved.</p>';
-    return;
+  if(hist.length>4) hist=hist.slice(-4);
+  try{ localStorage.setItem(key,JSON.stringify(hist)); }catch(e){}
+  const prev=hist.length>=2?hist[hist.length-2]:null;
+  cyc.textContent=`${hist.length} canonical cycle${hist.length>1?'s':''}`;
+  if(!prev){
+    body.innerHTML=`<p class="text-slate-700">Baseline saved for this model cycle (Threat <b>${cur.score}</b>/100 · Top window <b>${fmtDepthUnit(cur.topMean)}</b>). Return after the next run to see whether the signal is trending up or down.</p>`;
+    chip.classList.add('hidden'); return;
   }
-
-  const prevOverlapSum=commonDates.reduce((a,dt)=>a+(prev.days[dt]||0),0);
-  const currOverlapSum=commonDates.reduce((a,dt)=>a+(snap.days[dt]||0),0);
-  const dMean=r1(currOverlapSum - prevOverlapSum);
-  const dScore=snap.score - prev.score;
-
-  const arrow = dMean>0.2 ? '▲' : dMean<-0.2 ? '▼' : '▬';
-  const tone = dMean>0.2 ? 'bg-blue-50 border-blue-200 text-blue-800' : dMean<-0.2 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-slate-100 border-slate-200 text-slate-700';
-  chip.className='inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border '+tone;
-  chip.textContent=`${arrow} ${dMean>=0?'+':''}${fmtDepth(dMean)} in vs prior run`;
+  const overlap=Object.keys(cur.byDate).filter(dt=>prev.byDate && prev.byDate[dt]);
+  const curSum=overlap.reduce((a,dt)=>a+cur.byDate[dt].mean,0);
+  const prevSum=overlap.reduce((a,dt)=>a+prev.byDate[dt].mean,0);
+  const dSnow=curSum-prevSum;
+  const dScore=cur.score-prev.score;
+  const dP3=Math.round((cur.maxP3-prev.maxP3)*100);
+  const dir = Math.abs(dSnow)<0.2 && Math.abs(dScore)<4 ? 'Holding steady'
+    : (dSnow>0 || dScore>0) ? 'Trending stronger' : 'Trending weaker';
+  const tone = dir==='Trending stronger' ? 'text-blue-800 bg-blue-50 border-blue-200'
+    : dir==='Trending weaker' ? 'text-amber-800 bg-amber-50 border-amber-200' : 'text-slate-700 bg-slate-100 border-slate-200';
+  const sign = n => n>0?'+'+n:String(n);
+  const signF = n => (n>0.05?'+':n<-0.05?'':'±')+fmtDepth(n);
+  body.innerHTML=`
+    <div class="inline-block px-2.5 py-1 rounded-full border text-xs font-bold ${tone}">${dir}</div>
+    <div class="grid grid-cols-3 gap-2 pt-2 font-mono">
+      <div class="rounded-lg bg-slate-50 border border-slate-200 p-2"><div class="text-[11px] text-slate-600 font-sans">Threat</div><div class="font-bold text-slate-900">${sign(dScore)} pts</div></div>
+      <div class="rounded-lg bg-slate-50 border border-slate-200 p-2"><div class="text-[11px] text-slate-600 font-sans">${overlap.length}d Snow</div><div class="font-bold text-slate-900">${signF(dSnow)} in</div></div>
+      <div class="rounded-lg bg-slate-50 border border-slate-200 p-2"><div class="text-[11px] text-slate-600 font-sans">Peak P≥3"</div><div class="font-bold text-slate-900">${sign(dP3)}%</div></div>
+    </div>`;
+  chip.className=`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${tone}`;
+  chip.textContent=`${dir} (${signF(dSnow)} in)`;
   chip.classList.remove('hidden');
-
-  const lines=[
-    `<div class="flex justify-between"><span>Overlapping ${commonDates.length}-day snow mean</span><b class="font-mono">${fmtDepth(prevOverlapSum)} → ${fmtDepthUnit(currOverlapSum)} (${dMean>=0?'+':''}${fmtDepth(dMean)} in)</b></div>`,
-    `<div class="flex justify-between"><span>Canonical Storm Threat Index</span><b class="font-mono">${prev.score} → ${snap.score} (${dScore>=0?'+':''}${dScore})</b></div>`
-  ];
-  if(snap.top && prev.top){
-    const dp3=Math.round(((snap.top.p3||0)-(prev.top.p3||0))*100);
-    lines.push(`<div class="flex justify-between"><span>Top window P(≥3 in)</span><b class="font-mono">${pct(prev.top.p3)}% → ${pct(snap.top.p3)}% (${dp3>=0?'+':''}${dp3}%)</b></div>`);
-  }
-  const agoMin=Math.max(1,Math.round((Date.now()-prev.at)/60000));
-  const agoStr=agoMin<90?`${agoMin}m ago`:`${Math.round(agoMin/60)}h ago`;
-  lines.push(`<div class="text-slate-600 pt-1">Compared against previous cycle saved ${agoStr}.</div>`);
-  body.innerHTML=lines.join('');
 }
 
-/* ============================ CONTROLS / CACHE / REFRESH ============================ */
+/* ============================ CONTROLS & FULL RENDER ============================ */
 function syncControls(){
-  const favBtn=el('btn-fav-toggle');
-  if(favBtn){
-    const saved=isCurrentFavorite();
-    favBtn.textContent=saved?'★':'☆';
-    favBtn.className=saved
-      ? 'px-1.5 py-0.5 rounded-md border border-amber-300 bg-amber-100 text-amber-700 hover:bg-amber-200 text-sm leading-none'
-      : 'px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-amber-500 hover:bg-amber-50 text-sm leading-none';
-  }
-  [7,10,15].forEach(h=>{
-    const b=el('btn-h-'+h);
-    b.className = S.horizon===h
-      ? 'px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white'
-      : 'px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
+  document.querySelectorAll('[data-horizon]').forEach(b=>{
+    const on=Number(b.dataset.horizon)===S.horizon;
+    b.className='px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md '+(on?'bg-slate-900 text-white':'text-slate-700 hover:text-slate-900');
   });
-  ['blended','eps','gefs'].forEach(k=>{
-    const b=el('btn-ens-'+k);
-    b.className = S.ens===k
-      ? 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-700 text-white'
-      : 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
+  document.querySelectorAll('[data-ens]').forEach(b=>{
+    const on=b.dataset.ens===S.ens;
+    b.className='px-2.5 py-1 text-xs font-semibold rounded-md '+(on?'bg-blue-700 text-white':'text-slate-700 hover:text-slate-900');
   });
   const wWrap=el('weight-control-wrap');
-  if(wWrap) wWrap.classList.toggle('hidden', S.ens!=='blended');
-  const wEq=el('btn-w-equal'), wPool=el('btn-w-pool');
-  if(wEq && wPool){
-    wEq.className=S.weightMode==='equal'
-      ? 'px-2 py-1 text-xs font-semibold rounded-md bg-slate-800 text-white'
-      : 'px-2 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
-    wPool.className=S.weightMode==='pool'
-      ? 'px-2 py-1 text-xs font-semibold rounded-md bg-slate-800 text-white'
-      : 'px-2 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
+  if(wWrap){
+    const showW = S.ens==='blended' && S.ensRaw.eps && S.ensRaw.gefs;
+    wWrap.classList.toggle('hidden', !showW);
+    const wOn='px-2 py-1 text-xs font-semibold rounded-md bg-slate-800 text-white';
+    const wOff='px-2 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
+    el('btn-w-equal').className=S.weightMode==='equal'?wOn:wOff;
+    el('btn-w-pool').className=S.weightMode==='pool'?wOn:wOff;
   }
   el('sel-threshold').value=String(S.threshold);
-  el('rng-sens').value=String(Math.round(S.sens*100));
-  el('lbl-sens').textContent=Math.round(S.sens*100)+'%';
   MODELS.forEach(m=>{
-    const b=el('btn-m-'+m.key), on=S.visible[m.key];
-    const tone = m.key==='ecmwf'?'text-sky-700':m.key==='gfs'?'text-amber-700':'text-emerald-700';
-    b.className='inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md border '+(on?`${tone} border-slate-300 bg-white shadow-2xs`:'text-slate-400 border-transparent opacity-60');
+    const b=el('btn-m-'+m.key);
+    b.className='inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md border '+(S.visible[m.key]?'bg-white text-slate-900 border-slate-300 shadow-2xs':'bg-slate-100 text-slate-500 border-transparent opacity-60');
   });
-}
-function saveCache(){
-  try{
-    localStorage.setItem(S.cacheKey, JSON.stringify({
-      savedAt:Date.now(), det:S.det,
-      epsRaw:{ eps:S.ensRaw.eps, gefs:S.ensRaw.gefs }
-    }));
-  }catch(e){}
-}
-function loadCache(){
-  try{
-    const j=JSON.parse(localStorage.getItem(S.cacheKey)||'null');
-    if(!j || !j.det) return null;
-    if(Date.now()-j.savedAt > 12*3600*1000) return null;
-    return j;
-  }catch(e){ return null; }
+  const favBtn=el('btn-fav-toggle');
+  if(favBtn){
+    const fav=isCurrentFavorite();
+    favBtn.textContent=fav?'★':'☆';
+    favBtn.setAttribute('aria-pressed', fav?'true':'false');
+    favBtn.className='px-1.5 py-0.5 rounded-md border text-sm leading-none '+(fav?'border-amber-300 bg-amber-50 text-amber-500':'border-slate-200 bg-slate-50 text-slate-400 hover:text-amber-500');
+  }
+  const staleBadge=el('stale-ens-badge');
+  if(staleBadge){
+    const isStale=(S.ens==='eps'&&S.staleEns.eps)||(S.ens==='gefs'&&S.staleEns.gefs)||(S.ens==='blended'&&(S.staleEns.eps||S.staleEns.gefs));
+    staleBadge.classList.toggle('hidden', !isStale);
+  }
+  syncUrlState();
 }
 function renderAll(){
-  syncControls();
+  if(!S.det) return;
   recompute();
+  syncControls();
   renderObs();
   renderHero();
-  renderMeteogram(true);
+  renderMeteogram();
   renderProbMatrix();
   renderMemberHeatmap();
   renderEvents();
@@ -4132,418 +4150,424 @@ function renderAll(){
   renderHourly();
   renderTable();
   renderTrend();
-  syncUrlState();
 }
 
-/* ============================ LOCATION SEARCH (WITH FAVORITES & RECENTS) ============================ */
-function setLocationStatus(msg){
-  const st=el('location-status'); if(!st) return;
-  if(!msg){ st.textContent=''; st.classList.add('hidden'); return; }
-  st.textContent=msg; st.classList.remove('hidden');
+/* ============================ DATA LOADING ============================ */
+function saveCache(){
+  try{ localStorage.setItem(S.cacheKey, JSON.stringify({ ts:Date.now(), det:S.det, eps:S.ensRaw.eps, gefs:S.ensRaw.gefs })); }catch(e){}
 }
-function closeLocationResults(){
+function loadCache(){
+  try{
+    const raw=localStorage.getItem(S.cacheKey); if(!raw) return false;
+    const c=JSON.parse(raw); if(!c || !c.det) return false;
+    S.det=c.det; S.ensRaw.eps=c.eps; S.ensRaw.gefs=c.gefs;
+    S.ensRaw.blended=combineEns(c.eps,c.gefs);
+    if(c.ts) S.lastFetch=new Date(c.ts);
+    return true;
+  }catch(e){ return false; }
+}
+function mergeRrfs(det, rrfs){
+  if(!rrfs || !det) return;
+  if(rrfs.daily){
+    Object.keys(rrfs.daily).forEach(k=>{
+      if(k!=='time') det.daily[k.endsWith('_ncep_rrfs_conus')?k:`${k}_ncep_rrfs_conus`]=rrfs.daily[k];
+    });
+  }
+  if(rrfs.hourly && det.hourly && Array.isArray(det.hourly.time)){
+    const idx=new Map(det.hourly.time.map((t,i)=>[t,i]));
+    const len=det.hourly.time.length;
+    Object.keys(rrfs.hourly).forEach(k=>{
+      if(k==='time') return;
+      const outKey=k.endsWith('_ncep_rrfs_conus')?k:`${k}_ncep_rrfs_conus`;
+      const arr=new Array(len).fill(null);
+      (rrfs.hourly.time||[]).forEach((t,i)=>{ const j=idx.get(t); if(j!==undefined) arr[j]=rrfs.hourly[k][i]; });
+      det.hourly[outKey]=arr;
+    });
+  }
+}
+function mergeEnsembleCache(prev, fresh){
+  if(!fresh) return { data:prev, usedCache:!!prev };
+  if(!prev || !Array.isArray(prev.dates)) return { data:fresh, usedCache:false };
+  const byDate=new Map(prev.dates.map((dt,i)=>[dt,i]));
+  const sameMembers = prev.memberCount === fresh.memberCount;
+  let usedCache=false;
+  fresh.dates.forEach((dt,i)=>{
+    const validCount = fresh.snowIn[i].filter(v=>v!==null && Number.isFinite(v)).length;
+    if(validCount === 0 && sameMembers && byDate.has(dt)){
+      const pi = byDate.get(dt);
+      fresh.snowIn[i] = prev.snowIn[pi].slice();
+      fresh.tMean[i] = prev.tMean[pi].slice();
+      if(fresh.tMax && prev.tMax) fresh.tMax[i] = prev.tMax[pi].slice();
+      if(fresh.tMin && prev.tMin) fresh.tMin[i] = prev.tMin[pi].slice();
+      fresh.rainIn[i] = prev.rainIn[pi].slice();
+      usedCache=true;
+    }
+  });
+  return { data:fresh, usedCache };
+}
+
+async function loadAll(){
+  if(S.busy) return;
+  S.busy=true; const gen=++S.gen;
+  const hadData=!!S.det;
+  el('refresh-icon').classList.add('animate-spin');
+  el('error-box').classList.add('hidden');
+  setFresh('ok','Updating…');
+
+  const u=urls();
+  const detPromise=(async()=>{
+    try{ return await getJSON(u.det); }
+    catch(e){ return await getJSON(u.detFallback); }
+  })();
+  const rrfs84Promise=fetchRrfs84().catch(()=>null);
+  const epsPromise=getJSON(u.eps).then(j=>parseEns(j,'eps',15)).catch(()=>null);
+  const gefsPromise=getJSON(u.gefs).then(j=>parseEns(j,'gefs',10)).catch(()=>null);
+  const metaPromise=fetchRuns(gen);
+
+  fetchObs(gen);
+  fetchAlerts(gen);
+
+  try{
+    const [det, rrfs84, epsFresh, gefsFresh, meta] = await Promise.all([detPromise, rrfs84Promise, epsPromise, gefsPromise, metaPromise]);
+    if(gen!==S.gen) return;
+    if(!det || !det.daily || !det.daily.time) throw new Error('Deterministic forecast missing.');
+    mergeRrfs(det, rrfs84);
+    S.det=det;
+    S.cycleSig=cycleSignature(meta);
+
+    const epsMerged=mergeEnsembleCache(S.ensRaw.eps, epsFresh);
+    const gefsMerged=mergeEnsembleCache(S.ensRaw.gefs, gefsFresh);
+    S.ensRaw.eps=epsMerged.data;
+    S.ensRaw.gefs=gefsMerged.data;
+    S.staleEns={ eps:epsMerged.usedCache, gefs:gefsMerged.usedCache };
+
+    S.ensRaw.blended=combineEns(S.ensRaw.eps,S.ensRaw.gefs);
+    if(S.ens==='blended' && !S.ensRaw.blended){ if(S.ensRaw.eps) S.ens='eps'; else if(S.ensRaw.gefs) S.ens='gefs'; }
+    if(S.ens==='eps' && !S.ensRaw.eps && S.ensRaw.gefs) S.ens='gefs';
+    if(S.ens==='gefs' && !S.ensRaw.gefs && S.ensRaw.eps) S.ens='eps';
+
+    S.lastFetch=new Date();
+    saveCache();
+    el('skeleton').classList.add('hidden');
+    el('app').classList.remove('hidden');
+
+    const warnings=[];
+    if(!S.ensRaw.eps) warnings.push('ECMWF EPS unavailable');
+    if(!S.ensRaw.gefs) warnings.push('NOAA GEFS unavailable');
+    if(S.staleEns.eps) warnings.push('EPS using cached members for missing days');
+    if(S.staleEns.gefs) warnings.push('GEFS using cached members for missing days');
+
+    if(!S.ensRaw.eps && !S.ensRaw.gefs){
+      setFresh('partial');
+      banner('Ensemble feeds failed to load; showing deterministic guidance only.','warn');
+    } else if(warnings.length){
+      setFresh('partial');
+      banner(warnings.join(' · ') + '.','warn');
+    } else {
+      setFresh('ok');
+    }
+    renderAll();
+    if(!winterScanTimer){
+      winterScanTimer=setTimeout(()=>scanNationalWinterAlerts(),350);
+    }
+  }catch(e){
+    if(gen!==S.gen) return;
+    if(hadData || loadCache()){
+      el('skeleton').classList.add('hidden');
+      el('app').classList.remove('hidden');
+      setFresh('warn');
+      banner('Live refresh failed — showing cached forecast.','warn');
+      renderAll();
+      if(!winterScanTimer){
+        winterScanTimer=setTimeout(()=>scanNationalWinterAlerts(),350);
+      }
+    } else {
+      el('skeleton').classList.add('hidden');
+      el('error-msg').textContent=(e && e.message) ? e.message : 'Unable to reach Open-Meteo.';
+      el('error-box').classList.remove('hidden');
+      setFresh('err');
+    }
+  } finally {
+    if(gen===S.gen){
+      S.busy=false;
+      el('refresh-icon').classList.remove('animate-spin');
+    }
+  }
+}
+
+/* ============================ LOCATION SEARCH ============================ */
+function showLocStatus(msg){
+  const s=el('location-status');
+  if(!msg){ s.classList.add('hidden'); s.textContent=''; return; }
+  s.textContent=msg; s.classList.remove('hidden');
+}
+function hideLocResults(){
   const box=el('location-results'), input=el('location-query');
-  if(!box) return;
-  box.classList.add('hidden'); box.innerHTML='';
-  if(input){ input.setAttribute('aria-expanded','false'); input.setAttribute('aria-activedescendant',''); }
+  box.classList.add('hidden'); box.replaceChildren(); S.geo=null;
+  if(input){
+    input.setAttribute('aria-expanded','false');
+    input.setAttribute('aria-activedescendant','');
+  }
+}
+function updateGeoActive(){
+  const box=el('location-results'), input=el('location-query');
+  if(!box || !S.geo || !S.geo.length) return;
+  const btns=box.querySelectorAll('[role="option"]');
+  btns.forEach((b,idx)=>{
+    const active=idx===S.geoActive;
+    b.setAttribute('aria-selected', active?'true':'false');
+    b.classList.toggle('bg-blue-50', active);
+    b.classList.toggle('text-blue-900', active);
+  });
+  if(input && btns[S.geoActive]){
+    input.setAttribute('aria-activedescendant', btns[S.geoActive].id);
+  }
+}
+function showLocResults(list, heading=''){
+  const box=el('location-results'), input=el('location-query');
+  box.replaceChildren(); S.geo=list; S.geoActive=0;
+  if(!list || !list.length){ hideLocResults(); return; }
+  if(heading){
+    const h=document.createElement('div');
+    h.className='px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200';
+    h.textContent=heading;
+    box.appendChild(h);
+  }
+  list.forEach((g,idx)=>{
+    const b=document.createElement('button'); b.type='button'; b.id=`loc-opt-${idx}`;
+    b.setAttribute('role','option'); b.setAttribute('aria-selected', idx===0?'true':'false');
+    b.className='w-full text-left px-3 py-2 text-xs hover:bg-blue-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between gap-2 '+(idx===0?'bg-blue-50 text-blue-900':'');
+    const name=document.createElement('span'); name.className='font-semibold text-slate-900 truncate'; name.textContent=locationDisplay(g);
+    const meta=document.createElement('span'); meta.className='font-mono text-[11px] text-slate-500 shrink-0';
+    meta.textContent=(g.postcodes&&g.postcodes[0])?g.postcodes[0]:`${Math.abs(g.latitude).toFixed(2)}°, ${Math.abs(g.longitude).toFixed(2)}°`;
+    b.append(name,meta);
+    b.addEventListener('mouseenter',()=>{ S.geoActive=idx; updateGeoActive(); });
+    b.addEventListener('click',()=>selectLocation(g));
+    box.appendChild(b);
+  });
+  box.classList.remove('hidden');
+  if(input){
+    input.setAttribute('aria-expanded','true');
+    input.setAttribute('aria-activedescendant','loc-opt-0');
+  }
+}
+function showSavedAndRecentDropdown(){
+  const favs=getFavorites().map(f=>({ name:f.name, latitude:f.lat, longitude:f.lon, timezone:f.tz, country_code:f.countryCode, admin1:'', country:'' }));
+  const recs=getRecents().filter(r=>!favs.some(f=>Math.abs(f.latitude-r.lat)<0.01&&Math.abs(f.longitude-r.lon)<0.01))
+    .map(r=>({ name:r.name, latitude:r.lat, longitude:r.lon, timezone:r.tz, country_code:r.countryCode, admin1:'', country:'' }));
+  const combined=favs.concat(recs).slice(0,8);
+  if(combined.length){
+    showLocResults(combined, favs.length?'Saved & Recent Locations':'Recent Locations');
+  }
 }
 function selectLocation(g){
   const lat=num(g.latitude), lon=num(g.longitude);
   if(lat===null || lon===null) return;
   const label=locationDisplay(g);
-  const validTz=isValidTimeZone(g.timezone)?g.timezone:'UTC';
-  Object.assign(SITE,{
-    name:label, lat, lon, tz:validTz,
-    countryCode:g.country_code?String(g.country_code).toUpperCase():'US',
-    country:g.country||'', admin1:g.admin1||'', station:null, stationName:'Nearby NWS station'
-  });
-  S.cacheKey=locationCacheKey(); S.det=null; S.ensRaw={ eps:null, gefs:null, blended:null }; S.staleEns={ eps:false, gefs:false };
-  S.obs=null; S.alerts=[]; S.nwsSnowByDate=new Map(); S.meta={}; S.view=null; S.hover=null; S.pinnedDay=null; S.probSel=null; S.memberSelKey=null; S.expandedBoardDays=new Set();
+  Object.assign(SITE,{ name:label, lat, lon, tz:isValidTimeZone(g.timezone)?g.timezone:'UTC', countryCode:(g.country_code||'').toUpperCase(), country:g.country||'', admin1:g.admin1||'', station:null, stationName:'Nearby NWS station' });
+  S.cacheKey=locationCacheKey();
+  S.det=null; S.ensRaw={ eps:null, gefs:null, blended:null }; S.staleEns={ eps:false, gefs:false };
+  S.obs=null; S.alerts=[]; S.nwsSnowByDate=new Map(); S.view=null; S.hover=null; S.pinnedDay=null; S.hrPinnedIdx=null; S.hrHoverIdx=null;
+  S.expandedBoardDays=new Set();
   el('location-query').value=label;
-  closeLocationResults(); setLocationStatus('');
+  hideLocResults(); showLocStatus('');
   updateSiteLabels(); saveSelectedLocation();
-  loadAll(true);
+  el('app').classList.add('hidden');
+  el('skeleton').classList.remove('hidden');
+  loadAll();
 }
-function renderQuickLocationDropdown(){
-  const box=el('location-results'), input=el('location-query');
-  if(!box) return;
-  const favs=getFavorites();
-  const recs=getRecents().filter(r=>!favs.some(f=>Math.abs(f.lat-r.lat)<0.01 && Math.abs(f.lon-r.lon)<0.01));
-  if(!favs.length && !recs.length){ closeLocationResults(); return; }
-  box.replaceChildren();
-  const addSection=(title, items, isFav)=>{
-    if(!items.length) return;
-    const hdr=document.createElement('div');
-    hdr.className='px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-100';
-    hdr.textContent=title;
-    box.appendChild(hdr);
-    items.forEach(item=>{
-      const btn=document.createElement('button');
-      btn.type='button';
-      btn.className='w-full text-left px-3 py-2 text-xs hover:bg-blue-50 flex items-center justify-between gap-2 border-b last:border-b-0 border-slate-100';
-      btn.innerHTML=`<span class="font-semibold text-slate-900">${isFav?'★ ':'🕒 '}${item.name}</span><span class="font-mono text-[11px] text-slate-500">${Number(item.lat).toFixed(2)}, ${Number(item.lon).toFixed(2)}</span>`;
-      btn.addEventListener('click',()=>selectLocation({
-        name:item.name.split(',')[0].trim(), latitude:item.lat, longitude:item.lon, timezone:item.tz||'UTC', country_code:item.countryCode||'US', admin1:item.name.split(',')[1]?.trim()||''
-      }));
-      box.appendChild(btn);
-    });
-  };
-  addSection('Saved Favorites', favs, true);
-  addSection('Recent Locations', recs, false);
-  box.classList.remove('hidden');
-  if(input) input.setAttribute('aria-expanded','true');
-}
-function renderLocationResults(list, activeIdx=0){
-  const box=el('location-results'), input=el('location-query');
-  if(!box) return;
-  box.replaceChildren();
-  if(!list || !list.length){ closeLocationResults(); return; }
-  S.geoActive=clamp(activeIdx,0,list.length-1);
-  list.forEach((g,idx)=>{
-    const btn=document.createElement('button');
-    btn.type='button';
-    btn.id=`geo-opt-${idx}`;
-    btn.setAttribute('role','option');
-    btn.setAttribute('aria-selected', idx===S.geoActive?'true':'false');
-    btn.className=`w-full text-left px-3 py-2 text-xs focus:outline-none border-b last:border-b-0 border-slate-100 ${idx===S.geoActive?'bg-blue-50':'hover:bg-blue-50'}`;
-    const title=document.createElement('div');
-    title.className='font-semibold text-slate-900';
-    title.textContent=locationDisplay(g);
-    const meta=document.createElement('div');
-    meta.className='text-[11px] text-slate-600 font-mono';
-    const parts=[g.admin2, g.country, `${Number(g.latitude).toFixed(2)}, ${Number(g.longitude).toFixed(2)}`].filter(Boolean);
-    meta.textContent=parts.join(' · ');
-    btn.append(title,meta);
-    btn.addEventListener('click',()=>selectLocation(g));
-    box.appendChild(btn);
-  });
-  box.classList.remove('hidden');
-  if(input){
-    input.setAttribute('aria-expanded','true');
-    input.setAttribute('aria-activedescendant', `geo-opt-${S.geoActive}`);
-  }
-}
-function parseCoordinateInput(raw){
-  const m=String(raw||'').trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
-  if(!m) return null;
-  const lat=num(m[1]), lon=num(m[2]);
-  if(lat===null || lon===null || lat<-90 || lat>90 || lon<-180 || lon>180) return null;
-  return [{
-    name:`${lat.toFixed(3)}, ${lon.toFixed(3)}`,
-    latitude:lat, longitude:lon, timezone:'auto', country_code:'US', country:'Coordinates', admin1:''
-  }];
-}
-async function searchLocations(rawQuery, autoPick){
-  const q=String(rawQuery||'').trim();
-  if(q.length<2){ setLocationStatus('Enter a town or ZIP code.'); closeLocationResults(); return; }
-  const coordHit=parseCoordinateInput(q);
-  if(coordHit){
-    S.geo={ query:q, list:coordHit };
-    if(autoPick) selectLocation(coordHit[0]);
-    else renderLocationResults(coordHit,0);
-    return;
-  }
-  const btn=el('location-submit');
-  if(btn) btn.disabled=true;
-  setLocationStatus('Searching…');
+async function geocodeSearch(raw, autoPick){
+  const q=String(raw||'').trim();
+  if(!q){ showLocStatus('Enter a town or ZIP code.'); return; }
+  showLocStatus('Searching…');
   try{
-    let list=[];
-    const zipMatch=q.match(/^(\d{5})(?:-\d{4})?$/);
-    if(zipMatch){
-      const zip=zipMatch[1];
-      const z=await getJSON(`https://api.zippopotam.us/us/${zip}`,{},9000);
-      const p=(z && Array.isArray(z.places) && z.places[0]) || null;
-      if(p && num(p.latitude)!==null && num(p.longitude)!==null){
-        let tz='UTC';
-        try{
-          const pt=await getJSON(`https://api.weather.gov/points/${Number(p.latitude).toFixed(4)},${Number(p.longitude).toFixed(4)}`,{headers:{Accept:'application/geo+json'}},8000);
-          tz=(pt && pt.properties && pt.properties.timeZone) || 'UTC';
-        }catch(e){}
-        list=[{
-          name:p['place name'] || `ZIP ${zip}`,
-          admin1:p.state || '',
-          admin2:`ZIP ${zip}`,
-          country:'United States',
-          country_code:'US',
-          latitude:num(p.latitude),
-          longitude:num(p.longitude),
-          timezone:tz
-        }];
-      }
-    } else {
-      const m=q.match(/^([^,]+),\s*([A-Za-z]{2})$/);
-      const searchName=m?m[1].trim():q;
-      const stateFilter=m?m[2].toUpperCase():null;
-      const j=await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(searchName)}&count=8&language=en&format=json`,{},10000);
-      list=Array.isArray(j.results)?j.results:[];
-      if(stateFilter){
-        const narrowed=list.filter(g=>(US_STATE_CODES[g.admin1]||String(g.admin1||'')).toUpperCase()===stateFilter);
-        if(narrowed.length) list=narrowed;
-      }
-    }
-    S.geo={ query:q, list };
-    if(!list.length){ setLocationStatus('No matching town or ZIP code found.'); closeLocationResults(); return; }
-    setLocationStatus('');
-    if(autoPick) selectLocation(list[0]);
-    else renderLocationResults(list,0);
+    const url=`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`;
+    const j=await getJSON(url,{},10000);
+    const results=(j && Array.isArray(j.results)) ? j.results : [];
+    const usFirst=results.slice().sort((a,b)=>((b.country_code==='US')-(a.country_code==='US'))||((b.population||0)-(a.population||0)));
+    if(!usFirst.length){ hideLocResults(); showLocStatus('No matching town or ZIP.'); return; }
+    showLocStatus('');
+    if(autoPick) selectLocation(usFirst[0]);
+    else showLocResults(usFirst, 'Search Results');
   }catch(e){
-    setLocationStatus('Location search unavailable.');
-    closeLocationResults();
-  }finally{
-    if(btn) btn.disabled=false;
+    hideLocResults(); showLocStatus('Location lookup failed.');
   }
 }
 
-/* ============================ LOAD PIPELINE ============================ */
-async function loadAll(force){
-  if(S.busy && !force) return;
-  S.busy=true; const gen=++S.gen;
-  el('refresh-icon').classList.add('animate-spin');
-  el('error-box').classList.add('hidden');
-
-  const cached=loadCache();
-  if(cached && !S.det){
-    S.det=cached.det;
-    const cEps=cached.epsRaw && cached.epsRaw.eps;
-    const cGefs=cached.epsRaw && cached.epsRaw.gefs;
-    S.ensRaw={ eps:cEps, gefs:cGefs, blended:combineEns(cEps,cGefs) };
-    S.lastFetch=new Date(cached.savedAt);
-    el('skeleton').classList.add('hidden'); el('app').classList.remove('hidden');
-    setFresh('warn'); renderAll();
-  }
-
-  const metaPromise=fetchRuns(gen);
-  fetchObs(gen);
-  fetchAlerts(gen);
-
-  const u=urls();
-  const detPromise=(async()=>{
-    try{
-      const det=await getJSON(u.det);
-      if(!det.daily || !Array.isArray(det.daily.snowfall_sum_ncep_rrfs_conus)){
-        try{
-          const r=await getJSON(u.rrfs,{},12000);
-          if(r&&r.daily&&Array.isArray(r.daily.snowfall_sum_ncep_rrfs_conus)) Object.assign(det.daily,r.daily);
-          if(r&&r.hourly&&Array.isArray(r.hourly.snowfall_ncep_rrfs_conus)) Object.assign(det.hourly,r.hourly);
-        }catch(e){}
-      }
-      return det;
-    }catch(e){ return await getJSON(u.detFallback); }
-  })();
-  const rrfs84Promise=fetchRrfs84().catch(()=>null);
-  const epsPromise=getJSON(u.eps,{},24000).catch(()=>null);
-  const gefsPromise=getJSON(u.gefs,{},24000).catch(()=>null);
-
-  try{
-    const [det, rrfs84, epsJ, gefsJ, meta] = await Promise.all([detPromise, rrfs84Promise, epsPromise, gefsPromise, metaPromise]);
-    if(gen!==S.gen) return;
-    if(!det || !det.daily || !det.daily.time) throw new Error('Deterministic response missing daily arrays.');
-    if(rrfs84 && rrfs84.hourly && det.hourly){
-      const rTimes=rrfs84.hourly.time||[];
-      const dIdx=new Map((det.hourly.time||[]).map((t,i)=>[t,i]));
-      const hLen=(det.hourly.time||[]).length;
-      HOURLY_VARS.split(',').forEach(v=>{
-        const src=rrfs84.hourly[`${v}_ncep_rrfs_conus`] || rrfs84.hourly[v];
-        if(!Array.isArray(src)) return;
-        const dst=det.hourly[`${v}_ncep_rrfs_conus`] || (det.hourly[`${v}_ncep_rrfs_conus`]=new Array(hLen).fill(null));
-        rTimes.forEach((t,j)=>{ const k=dIdx.get(t); if(k!==undefined && src[j]!==null && src[j]!==undefined) dst[k]=src[j]; });
-      });
-    }
-    S.det=det;
-    S.cycleSig=cycleSignature(meta||{});
-
-    const eps=parseEns(epsJ,'eps',15);
-    const gefs=parseEns(gefsJ,'gefs',10);
-    const prevEps=S.ensRaw.eps || (cached && cached.epsRaw && cached.epsRaw.eps) || null;
-    const prevGefs=S.ensRaw.gefs || (cached && cached.epsRaw && cached.epsRaw.gefs) || null;
-
-    S.staleEns={ eps:!eps && !!prevEps, gefs:!gefs && !!prevGefs };
-    const useEps = eps || prevEps;
-    const useGefs = gefs || prevGefs;
-    S.ensRaw={ eps:useEps, gefs:useGefs, blended:combineEns(useEps,useGefs) };
-
-    const staleBadge=el('stale-ens-badge');
-    if(staleBadge){
-      if(S.staleEns.eps || S.staleEns.gefs){
-        const which=[S.staleEns.eps?'EPS':'', S.staleEns.gefs?'GEFS':''].filter(Boolean).join(' & ');
-        staleBadge.textContent=`Cached ${which}`;
-        staleBadge.classList.remove('hidden');
-      } else {
-        staleBadge.classList.add('hidden');
-      }
-    }
-
-    S.lastFetch=new Date();
-    saveCache();
-
-    el('skeleton').classList.add('hidden'); el('app').classList.remove('hidden');
-    if(!eps && !gefs){
-      setFresh('partial');
-      banner(useEps||useGefs ? 'Live ensemble endpoints timed out; displaying cached ensemble plumes alongside fresh deterministic guidance.' : 'Ensemble endpoints did not respond; showing deterministic guidance only.', 'warn');
-    } else if(!eps || !gefs){
-      setFresh('partial');
-      banner(!eps ? 'ECMWF EPS did not respond; showing NOAA GEFS guidance.' : 'NOAA GEFS did not respond; showing ECMWF EPS guidance.', 'warn');
-    } else {
-      setFresh('ok');
-    }
-    renderAll();
-  }catch(e){
-    if(gen!==S.gen) return;
-    if(S.det){
-      setFresh('err'); banner('Refresh failed — displaying cached forecast. '+(e.message||''),'warn');
-    } else {
-      el('skeleton').classList.add('hidden'); el('error-box').classList.remove('hidden');
-      el('error-msg').textContent=e.message||'Could not reach Open-Meteo.';
-      setFresh('err');
-    }
-  }finally{
-    if(gen===S.gen){
-      S.busy=false; el('refresh-icon').classList.remove('animate-spin');
-      if(winterScanTimer) clearTimeout(winterScanTimer);
-      winterScanTimer=setTimeout(()=>{ scanNationalWinterAlerts(); }, 400);
-    }
-  }
-}
-
-/* ============================ EVENT WIRING ============================ */
+/* ============================ WIRE CONTROLS ============================ */
 function wire(){
+  document.querySelectorAll('[data-horizon]').forEach(b=>b.addEventListener('click',()=>{
+    S.horizon=Number(b.dataset.horizon);
+    S.pinnedDay=null; S.hover=null;
+    if(S.horizon>10 && S.ens==='gefs') S.ens='blended';
+    renderAll();
+  }));
+  document.querySelectorAll('[data-ens]').forEach(b=>b.addEventListener('click',()=>{
+    S.ens=b.dataset.ens;
+    if(S.ens==='gefs' && S.horizon>10) S.horizon=10;
+    renderAll();
+  }));
+  el('btn-w-equal').addEventListener('click',()=>{ S.weightMode='equal'; renderAll(); });
+  el('btn-w-pool').addEventListener('click',()=>{ S.weightMode='pool'; renderAll(); });
+  el('sel-threshold').addEventListener('change',e=>{
+    S.threshold=Number(e.target.value);
+    if(S.probSel) S.probSel.thr=S.threshold;
+    renderAll();
+  });
+  MODELS.forEach(m=>el('btn-m-'+m.key).addEventListener('click',()=>{
+    const activeCount=MODELS.filter(x=>S.visible[x.key]).length;
+    if(S.visible[m.key] && activeCount===1) return;
+    S.visible[m.key]=!S.visible[m.key]; renderAll();
+  }));
+
   el('btn-fav-toggle').addEventListener('click', toggleFavorite);
 
-  [7,10,15].forEach(h=>el('btn-h-'+h).addEventListener('click',()=>{
-    if(S.horizon===h) return;
-    S.horizon=h;
-    if(S.pinnedDay!==null && S.pinnedDay>=h) S.pinnedDay=null;
-    renderAll();
-  }));
-  ['blended','eps','gefs'].forEach(k=>el('btn-ens-'+k).addEventListener('click',()=>{
-    if(S.ens===k) return; S.ens=k; renderAll();
-  }));
-  el('btn-w-equal').addEventListener('click',()=>{ if(S.weightMode!=='equal'){ S.weightMode='equal'; renderAll(); } });
-  el('btn-w-pool').addEventListener('click',()=>{ if(S.weightMode!=='pool'){ S.weightMode='pool'; renderAll(); } });
+  const mobBtn=el('mobile-controls-toggle'), secBar=el('secondary-controls');
+  if(mobBtn && secBar){
+    mobBtn.addEventListener('click',()=>{
+      const open=!secBar.classList.contains('hidden');
+      secBar.classList.toggle('hidden', open);
+      mobBtn.setAttribute('aria-expanded', open?'false':'true');
+      el('mobile-controls-caret').textContent=open?'▾':'▴';
+    });
+  }
 
-  el('sel-threshold').addEventListener('change',e=>{ S.threshold=Number(e.target.value); renderAll(); });
-  el('rng-sens').addEventListener('input',e=>{ S.sens=Number(e.target.value)/100; renderAll(); });
-  MODELS.forEach(m=>el('btn-m-'+m.key).addEventListener('click',()=>{
-    const next=!S.visible[m.key];
-    if(!next && MODELS.filter(x=>S.visible[x.key]).length<=1){ banner('At least one deterministic model stays active.'); return; }
-    S.visible[m.key]=next; renderAll();
-  }));
-
-  // Snowpack & Accumulation Mode Controls
-  el('btn-toggle-snowpack').addEventListener('click',()=>{
-    S.showSnowpack=!S.showSnowpack;
-    renderSnowEvolution();
-  });
-  [['combined','btn-evo-combined'],['plume','btn-evo-plume'],['balance','btn-evo-balance']].forEach(([k,id])=>{
-    const b=el(id); if(b) b.addEventListener('click',()=>{ S.evoMode=k; renderSnowEvolution(); });
-  });
-
-  // 84-Hour Graph Mode Controls
-  [['snow','btn-hr-chart-snow'],['thermal','btn-hr-chart-thermal'],['models','btn-hr-chart-models']].forEach(([k,id])=>{
-    const b=el(id); if(b) b.addEventListener('click',()=>{ S.hrChartMode=k; renderHourly(); });
-  });
-
-  // Day-by-Day Snow Board Filter Controls
-  el('btn-board-all').addEventListener('click',()=>{ S.boardFilter='all'; renderTable(); });
-  el('btn-board-snow').addEventListener('click',()=>{ S.boardFilter='snow'; renderTable(); });
-
-  // Alert Modal Controls
-  el('btn-close-alert-modal').addEventListener('click', closeAlertModal);
-  el('btn-alert-modal-done').addEventListener('click', closeAlertModal);
-  el('alert-modal').addEventListener('click',e=>{ if(e.target===el('alert-modal')) closeAlertModal(); });
-  el('btn-alert-modal-load-loc').addEventListener('click',()=>{
-    if(alertModalLoadCandidate){
-      const c=alertModalLoadCandidate;
-      closeAlertModal();
-      loadWatchlistCandidate(c);
-    }
-  });
-
-  // Watchlist Controls
+  // Watchlist controls
   [['all','wl-filter-all'],['ne','wl-filter-ne'],['warn','wl-filter-warn'],['watch','wl-filter-watch'],['sti','wl-filter-sti']].forEach(([k,id])=>{
     const b=el(id); if(b) b.addEventListener('click',()=>{ S.wlFilter=k; renderWinterBoard(winterAlertCandidates,''); });
   });
-  el('btn-wl-details').addEventListener('click',()=>{
+  const wlDet=el('btn-wl-details');
+  if(wlDet) wlDet.addEventListener('click',()=>{
     S.wlExpanded=!S.wlExpanded;
-    el('btn-wl-details').setAttribute('aria-expanded', S.wlExpanded?'true':'false');
+    wlDet.setAttribute('aria-expanded', S.wlExpanded?'true':'false');
     renderWinterBoard(winterAlertCandidates,'');
   });
-  el('btn-wl-home').addEventListener('click',()=>selectLocation({
-    name:'Clinton', latitude:DEFAULT_SITE.lat, longitude:DEFAULT_SITE.lon, timezone:DEFAULT_SITE.tz, country_code:'US', country:'United States', admin1:'Massachusetts'
-  }));
+  const wlHome=el('btn-wl-home');
+  if(wlHome) wlHome.addEventListener('click',()=>{
+    selectLocation({
+      name:'Clinton', latitude:DEFAULT_SITE.lat, longitude:DEFAULT_SITE.lon,
+      timezone:DEFAULT_SITE.tz, country_code:'US', country:'United States', admin1:'Massachusetts'
+    });
+  });
 
+  // Alert Modal controls
+  el('btn-close-alert-modal').addEventListener('click', closeAlertModal);
+  el('btn-alert-modal-done').addEventListener('click', closeAlertModal);
+  el('alert-modal').addEventListener('click', e=>{ if(e.target===el('alert-modal')) closeAlertModal(); });
+  el('btn-alert-modal-load-loc').addEventListener('click', ()=>{
+    const cand=alertModalLoadCandidate;
+    closeAlertModal();
+    if(cand) loadWatchlistCandidate(cand);
+  });
+
+  // Section 3 Probability Matrix toggles
   el('btn-prob-matrix').addEventListener('click',()=>{ S.probMode='matrix'; renderProbMatrix(); });
   el('btn-prob-compare').addEventListener('click',()=>{ S.probMode='compare'; renderProbMatrix(); });
+
+  // Section 4 Member Heatmap controls
   el('sel-member-sort').addEventListener('change',e=>{ S.memberSort=e.target.value; renderMemberHeatmap(); });
   el('btn-mbr-all').addEventListener('click',()=>{ S.memberFilter='all'; renderMemberHeatmap(); });
   el('btn-mbr-snow').addEventListener('click',()=>{ S.memberFilter='snow'; renderMemberHeatmap(); });
   el('btn-mbr-compact').addEventListener('click',()=>{ S.memberDensity='compact'; renderMemberHeatmap(); });
   el('btn-mbr-expanded').addEventListener('click',()=>{ S.memberDensity='expanded'; renderMemberHeatmap(); });
 
-  const mobBtn=el('mobile-controls-toggle'), secCtrl=el('secondary-controls');
-  if(mobBtn && secCtrl){
-    mobBtn.addEventListener('click',()=>{
-      const open=!secCtrl.classList.contains('hidden');
-      secCtrl.classList.toggle('hidden', open);
-      mobBtn.setAttribute('aria-expanded', open?'false':'true');
-      el('mobile-controls-caret').textContent=open?'▾':'▴';
-    });
-  }
+  // Section 6 Accumulation & Snowpack controls
+  el('btn-evo-combined').addEventListener('click',()=>{ S.evoMode='combined'; renderSnowEvolution(); });
+  el('btn-evo-plume').addEventListener('click',()=>{ S.evoMode='plume'; renderSnowEvolution(); });
+  el('btn-evo-balance').addEventListener('click',()=>{ S.evoMode='balance'; renderSnowEvolution(); });
+  el('btn-toggle-snowpack').addEventListener('click',()=>{ S.showSnowpack=!S.showSnowpack; renderSnowEvolution(); });
 
-  let geoTimer=null;
-  const locInput=el('location-query');
-  el('location-form').addEventListener('submit',e=>{
-    e.preventDefault(); if(geoTimer) clearTimeout(geoTimer);
-    const q=locInput.value.trim();
-    if(q===SITE.name){ closeLocationResults(); setLocationStatus(''); return; }
-    if(S.geo && S.geo.query===q && S.geo.list.length) selectLocation(S.geo.list[S.geoActive]||S.geo.list[0]);
-    else searchLocations(q,true);
+  // Section 7 84-Hour Chart View & Peak Jump controls
+  el('btn-hr-chart-snow').addEventListener('click',()=>{ S.hrChartMode='snow'; renderHourly(); });
+  el('btn-hr-chart-thermal').addEventListener('click',()=>{ S.hrChartMode='thermal'; renderHourly(); });
+  el('btn-hr-chart-models').addEventListener('click',()=>{ S.hrChartMode='models'; renderHourly(); });
+  el('btn-jump-peak-hr').addEventListener('click',()=>{
+    if(!S.hourlyData) return;
+    let pk=0, mx=0;
+    S.hourlyData.depth.forEach((v,i)=>{ if(v!==null && v>mx){ mx=v; pk=i; } });
+    S.hrPinnedIdx=pk;
+    S.hrHoverIdx=pk;
+    updateHrInspectorReadout(pk);
   });
-  locInput.addEventListener('focus',()=>{
-    const q=locInput.value.trim();
-    if(!q || q===SITE.name) renderQuickLocationDropdown();
-  });
-  locInput.addEventListener('input',()=>{
-    if(geoTimer) clearTimeout(geoTimer);
-    const q=locInput.value.trim();
-    if(!q){ setLocationStatus(''); renderQuickLocationDropdown(); return; }
-    if(q.length<2){ setLocationStatus(''); closeLocationResults(); return; }
-    geoTimer=setTimeout(()=>searchLocations(q,false),300);
-  });
-  locInput.addEventListener('keydown',e=>{
-    if(!S.geo || !S.geo.list.length || el('location-results').classList.contains('hidden')) return;
-    if(e.key==='ArrowDown'){ e.preventDefault(); renderLocationResults(S.geo.list, (S.geoActive+1)%S.geo.list.length); }
-    else if(e.key==='ArrowUp'){ e.preventDefault(); renderLocationResults(S.geo.list, (S.geoActive-1+S.geo.list.length)%S.geo.list.length); }
-    else if(e.key==='Escape'){ closeLocationResults(); }
-  });
-  document.addEventListener('click',e=>{ if(!e.target.closest('#location-form') && !e.target.closest('#location-results')) closeLocationResults(); });
+
+  // Section 8 Day-by-Day Board Filter
+  el('btn-board-all').addEventListener('click',()=>{ S.boardFilter='all'; renderTable(); });
+  el('btn-board-snow').addEventListener('click',()=>{ S.boardFilter='snow'; renderTable(); });
+
+  el('btn-refresh').addEventListener('click',loadAll);
   el('btn-winter-scan').addEventListener('click',()=>scanNationalWinterAlerts(true));
-  el('btn-refresh').addEventListener('click',()=>loadAll(true));
-  el('btn-retry').addEventListener('click',()=>loadAll(true));
+  el('btn-retry').addEventListener('click',loadAll);
   el('banner-dismiss').addEventListener('click',()=>el('banner').classList.add('hidden'));
   el('btn-toggle-hourly').addEventListener('click',()=>{
     S.hourlyCollapsed=!S.hourlyCollapsed;
+    el('hourly-wrap').classList.toggle('hidden',S.hourlyCollapsed);
     el('btn-toggle-hourly').textContent=S.hourlyCollapsed?'Expand':'Collapse';
-    renderHourly();
+    el('btn-toggle-hourly').setAttribute('aria-expanded', S.hourlyCollapsed?'false':'true');
+    if(!S.hourlyCollapsed) renderHourly();
   });
-  let rTimer=null;
-  window.addEventListener('resize',()=>{
-    if(rTimer) clearTimeout(rTimer);
-    rTimer=setTimeout(()=>{
-      renderMeteogram(true);
-      if(winterAlertCandidates.length) renderWinterBoard(winterAlertCandidates,'');
-    },150);
+
+  // Location Search with Combobox Keyboard Navigation
+  let geoTimer=null;
+  const locInput=el('location-query');
+  el('location-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(geoTimer) clearTimeout(geoTimer);
+    if(S.geo && S.geo[S.geoActive]) selectLocation(S.geo[S.geoActive]);
+    else geocodeSearch(locInput.value,true);
   });
+  locInput.addEventListener('focus',()=>{
+    if(!locInput.value.trim() || locInput.value.trim()===SITE.name){
+      showSavedAndRecentDropdown();
+    }
+  });
+  locInput.addEventListener('input',e=>{
+    const q=e.target.value; showLocStatus('');
+    if(geoTimer) clearTimeout(geoTimer);
+    if(q.trim().length<2){
+      if(!q.trim()) showSavedAndRecentDropdown();
+      else hideLocResults();
+      return;
+    }
+    geoTimer=setTimeout(()=>geocodeSearch(q,false),280);
+  });
+  locInput.addEventListener('keydown',e=>{
+    if(!S.geo || !S.geo.length) return;
+    if(e.key==='ArrowDown'){
+      e.preventDefault();
+      S.geoActive=(S.geoActive+1)%S.geo.length;
+      updateGeoActive();
+    } else if(e.key==='ArrowUp'){
+      e.preventDefault();
+      S.geoActive=(S.geoActive-1+S.geo.length)%S.geo.length;
+      updateGeoActive();
+    } else if(e.key==='Escape'){
+      e.preventDefault();
+      hideLocResults();
+    }
+  });
+  document.addEventListener('click',e=>{
+    const f=el('location-form'), r=el('location-results');
+    if(f&&r&&!f.contains(e.target)&&!r.contains(e.target)) hideLocResults();
+  });
+
   bindMeteogram();
+  let resizeT=null;
+  window.addEventListener('resize',()=>{
+    if(resizeT) clearTimeout(resizeT);
+    resizeT=setTimeout(()=>{
+      if(S.view) renderMeteogram();
+      if(winterAlertCandidates.length) renderWinterBoard(winterAlertCandidates,'');
+    },120);
+  });
 }
 
+/* ============================ BOOT ============================ */
 restoreSelectedLocation();
 S.cacheKey=locationCacheKey();
-el('location-query').value=SITE.name;
 updateSiteLabels();
+el('location-query').value=SITE.name;
 wire();
-syncControls();
-loadAll(false);
+loadAll();
 </script>
 </body>
 </html>
