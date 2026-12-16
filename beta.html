@@ -15,6 +15,13 @@
 <script>
 tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui','sans-serif'], mono: ['JetBrains Mono','monospace'] } } } };
 </script>
+<style>
+.wx-scroll::-webkit-scrollbar{height:8px}
+.wx-scroll::-webkit-scrollbar-track{background:#e2e8f0;border-radius:9999px}
+.wx-scroll::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:9999px}
+.wx-scroll::-webkit-scrollbar-thumb:hover{background:#64748b}
+.wx-scroll{scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
 <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
@@ -154,7 +161,9 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 </div>
 </div>
 <div id="chances-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4"></div>
-<div id="chances-strip" class="grid grid-cols-5 lg:grid-cols-10 gap-2"></div>
+<div class="wx-scroll overflow-x-auto pb-1">
+<div id="chances-strip" class="grid grid-cols-5 lg:grid-cols-10 gap-2 min-w-[560px] lg:min-w-0"></div>
+</div>
 </section>
 
 <section aria-label="Temperature, Rain, Snow and Run-to-Run Summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -290,8 +299,6 @@ eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&long
 gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum&models=gfs025&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=${tzEnc}&forecast_days=15`
 };
 }
-/* Fetch ONLY the 84-hour RRFS cycles (00/06/12/18Z) via the Single Runs API,
-   stepping back one cycle at a time until a full run is available. */
 async function fetchRrfs84h() {
 const now = Date.now();
 const t = new Date(now);
@@ -524,7 +531,6 @@ let data = detR.status === 'fulfilled' ? detR.value : null;
 if (!data) data = await fetchJson(urls.fallback + ts);
 if (!data?.daily?.time?.length || !data?.hourly?.time?.length) throw new Error('Incomplete deterministic forecast payload.');
 ensureModelArrays(data);
-/* RRFS: prefer the 84-hour single-run cycle; fall back to seamless only if unavailable. */
 STATE.rrfs84hUsed = false;
 let rr = await fetchRrfs84h();
 if (rr) STATE.rrfs84hUsed = true;
@@ -671,9 +677,11 @@ return `<div class="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 text
 <div class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-700 mb-2"><span class="w-2 h-2 rounded-full ${ac}"></span>${al}</div>
 <div class="flex justify-between text-emerald-700 font-mono mb-0.5"><span>Rain</span><span>${pct(day.probs.rain10)}%</span></div>${bar(day.probs.rain10, 'bg-emerald-500')}
 <div class="flex justify-between text-blue-700 font-mono mt-1.5 mb-0.5"><span>Snow</span><span>${pct(day.probs.snow01)}%</span></div>${bar(day.probs.snow01, 'bg-blue-500')}
-<div class="text-[10px] text-slate-500 font-mono mt-1">≥0.1 in QPF: ${pct(day.probs.qpf01)}%</div>
-<div class="text-[10px] text-slate-500 font-mono">≥0.5 in QPF: ${pct(day.probs.qpf05)}%</div>
-<div class="text-[10px] text-slate-500 font-mono">≥1 in QPF: ${pct(day.probs.qpf1)}%</div></div>`;
+<div class="mt-1 space-y-0.5 font-mono text-[9px] sm:text-[10px] text-slate-500">
+<div class="flex justify-between gap-1 whitespace-nowrap"><span>≥0.1 QPF:</span><span>${pct(day.probs.qpf01)}%</span></div>
+<div class="flex justify-between gap-1 whitespace-nowrap"><span>≥0.5 QPF:</span><span>${pct(day.probs.qpf05)}%</span></div>
+<div class="flex justify-between gap-1 whitespace-nowrap"><span>≥1.0 QPF:</span><span>${pct(day.probs.qpf1)}%</span></div>
+</div></div>`;
 }).join('');
 const total = (m, thr) => { const k = m[0]?.length || 0; if (!k) return null; let vm = 0, hits = 0;
 for (let j = 0; j < k; j++) { let t = 0, ok = true; for (let i = 0; i < n; i++) { const v = m[i]?.[j]; if (v == null || !Number.isFinite(v)) { ok = false; break; } t += v; } if (ok) { vm++; if (t >= thr) hits++; } }
@@ -1048,7 +1056,6 @@ else if (hi != null && hi <= 20) tags.push(pill('Very Cold', 'bg-indigo-100 text
 else if (hi != null && hi <= 32) tags.push(pill('Below Freezing', 'bg-sky-100 text-sky-800 border-sky-200'));
 if (hi != null && hi >= 90) tags.push(pill('Hot', 'bg-orange-600 text-white border-orange-700'));
 else if (hi != null && hi >= 85) tags.push(pill('Warm', 'bg-amber-100 text-amber-800 border-amber-200'));
-if (!tags.length) tags.push(pill('Dry', 'bg-slate-100 text-slate-500 border-slate-200'));
 return { html: tags.slice(0, 4).join(''), snow, rain, iceRisk };
 }
 function renderTable(dates, labels, m) {
