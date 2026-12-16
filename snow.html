@@ -60,9 +60,26 @@ tailwind.config = {
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <span class="text-lg sm:text-xl leading-none" aria-hidden="true">❄️</span>
-          <h1 id="site-title" class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate max-w-[220px] sm:max-w-none">Clinton, MA</h1>
+          <h1 id="site-title" class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate max-w-[200px] sm:max-w-none">Clinton, MA</h1>
           <button id="btn-fav-toggle" type="button" aria-label="Save location to favorites" title="Save or remove favorite location" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-amber-500 hover:bg-amber-50 text-sm leading-none">☆</button>
-          <span class="hidden sm:inline-block text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800">Snow &amp; Storm Tracker</span>
+
+          <!-- Smart Town / ZIP Search Widget -->
+          <div id="location-search-wrap" class="relative">
+            <form id="location-form" class="flex items-center" role="search" aria-label="Change forecast location">
+              <label class="sr-only" for="location-query">Search town or ZIP code</label>
+              <div class="relative flex items-center">
+                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <input id="location-query" type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="location-results" aria-activedescendant="" autocomplete="off" spellcheck="false" placeholder="Search town or ZIP…" aria-label="Search town or ZIP code" class="w-44 sm:w-52 pl-7 pr-7 py-1 text-xs rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all" />
+                <button id="location-search-clear" type="button" aria-label="Clear search" class="hidden absolute right-1.5 text-slate-400 hover:text-slate-700 p-0.5 rounded">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </form>
+            <div id="location-results" class="hidden absolute left-0 top-full mt-1.5 w-72 sm:w-80 max-w-[92vw] max-h-80 overflow-y-auto wx-scroll rounded-xl border border-slate-200 bg-white shadow-xl z-50 text-xs" role="listbox" aria-label="Location search results"></div>
+            <div id="location-status" class="sr-only" aria-live="polite"></div>
+          </div>
+
+          <span class="hidden md:inline-block text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800">Snow &amp; Storm Tracker</span>
           <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium">
             <span id="fetch-dot" class="h-2 w-2 rounded-full bg-slate-400"></span><span id="fetch-stamp">Loading forecast…</span>
           </span>
@@ -73,16 +90,6 @@ tailwind.config = {
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
-        <div class="relative flex-1 sm:flex-initial">
-          <form id="location-form" class="flex items-center gap-1.5" role="search" aria-label="Change forecast location">
-            <label class="sr-only" for="location-query">Town or ZIP code</label>
-            <input id="location-query" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="location-results" aria-activedescendant="" value="Clinton, MA" autocomplete="off" spellcheck="false" placeholder="Town or ZIP code" class="w-full sm:w-40 xl:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-500" />
-            <button id="location-submit" type="submit" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shrink-0">Search</button>
-          </form>
-          <div id="location-results" class="hidden absolute left-0 sm:left-auto sm:right-0 top-full mt-1 w-80 max-w-[92vw] max-h-80 overflow-y-auto wx-scroll rounded-xl border border-slate-200 bg-white shadow-xl z-50" role="listbox" aria-label="Location search results"></div>
-          <div id="location-status" class="hidden absolute right-0 top-full mt-1 text-[11px] text-slate-600 whitespace-nowrap bg-white px-2 py-0.5 rounded border border-slate-200"></div>
-        </div>
-
         <div class="inline-flex rounded-lg bg-slate-100 p-0.5 sm:p-1 border border-slate-200" role="group" aria-label="Forecast horizon">
           <button id="btn-h-7" data-horizon="7" type="button" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">7d</button>
           <button id="btn-h-10" data-horizon="10" type="button" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white">10d</button>
@@ -4686,14 +4693,19 @@ async function loadAll(){
 }
 
 /* ============================ LOCATION SEARCH ============================ */
-function showLocStatus(msg){
-  const s=el('location-status');
-  if(!msg){ s.classList.add('hidden'); s.textContent=''; return; }
-  s.textContent=msg; s.classList.remove('hidden');
+const PINNED_PRESETS = [
+  { name:'Clinton', admin1:'Massachusetts', country_code:'US', country:'United States', latitude:42.4168, longitude:-71.6828, timezone:'America/New_York', isDefault:true },
+  { name:'Apex', admin1:'North Carolina', country_code:'US', country:'United States', latitude:35.7327, longitude:-78.8503, timezone:'America/New_York', isDefault:false }
+];
+let _geoSearchCtrl = null;
+
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 }
 function hideLocResults(){
   const box=el('location-results'), input=el('location-query');
-  box.classList.add('hidden'); box.replaceChildren(); S.geo=null;
+  if(box){ box.classList.add('hidden'); box.replaceChildren(); }
+  S.geo=null;
   if(input){
     input.setAttribute('aria-expanded','false');
     input.setAttribute('aria-activedescendant','');
@@ -4702,53 +4714,110 @@ function hideLocResults(){
 function updateGeoActive(){
   const box=el('location-results'), input=el('location-query');
   if(!box || !S.geo || !S.geo.length) return;
-  const btns=box.querySelectorAll('[role="option"]');
-  btns.forEach((b,idx)=>{
+  const opts=box.querySelectorAll('[role="option"]');
+  opts.forEach((b,idx)=>{
     const active=idx===S.geoActive;
     b.setAttribute('aria-selected', active?'true':'false');
     b.classList.toggle('bg-blue-50', active);
     b.classList.toggle('text-blue-900', active);
   });
-  if(input && btns[S.geoActive]){
-    input.setAttribute('aria-activedescendant', btns[S.geoActive].id);
+  if(input && opts[S.geoActive]){
+    input.setAttribute('aria-activedescendant', opts[S.geoActive].id);
   }
 }
-function showLocResults(list, heading=''){
-  const box=el('location-results'), input=el('location-query');
-  box.replaceChildren(); S.geo=list; S.geoActive=0;
-  if(!list || !list.length){ hideLocResults(); return; }
-  if(heading){
-    const h=document.createElement('div');
-    h.className='px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200';
-    h.textContent=heading;
-    box.appendChild(h);
+function removeRecentItem(lat, lon, ev){
+  if(ev) ev.stopPropagation();
+  const recs=getRecents().filter(r=>!(Math.abs(r.lat-lat)<0.01 && Math.abs(r.lon-lon)<0.01));
+  try{ localStorage.setItem('snow_recents_v1', JSON.stringify(recs)); }catch(e){}
+  const q=(el('location-query')?.value||'').trim();
+  renderLocDropdown(S.geo || [], false, q);
+}
+function renderLocDropdown(results, loading=false, queryText=''){
+  const box=el('location-results'), input=el('location-query'), live=el('location-status');
+  if(!box) return;
+  const allOptions=[];
+  let html='';
+
+  if(loading){
+    html+=`<div class="px-3.5 py-3 text-slate-500 flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"></span>Searching "${escapeHtml(queryText)}"…</div>`;
+  } else if(queryText && (!results || !results.length)){
+    html+=`<div class="px-3.5 py-3 text-slate-500">No towns or ZIP codes matched "<b>${escapeHtml(queryText)}</b>". Try "Town, ST" or a 5-digit ZIP.</div>`;
+  } else if(results && results.length){
+    html+=`<div class="px-3.5 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Search Results</div>`;
+    results.forEach(g=>{
+      const idx=allOptions.length;
+      allOptions.push(g);
+      const disp=locationDisplay(g);
+      const coords=`${Math.abs(g.latitude).toFixed(2)}° ${g.latitude>=0?'N':'S'}, ${Math.abs(g.longitude).toFixed(2)}° ${g.longitude>=0?'E':'W'}`;
+      const zip=(g.postcodes&&g.postcodes[0])?g.postcodes[0]:'';
+      html+=`<button type="button" id="loc-opt-${idx}" role="option" aria-selected="${idx===0?'true':'false'}" data-opt-idx="${idx}" class="loc-opt-btn w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition-colors ${idx===0?'bg-blue-50 text-blue-900':''}">
+        <div class="min-w-0">
+          <div class="font-semibold text-slate-900 truncate">${escapeHtml(disp)}</div>
+          <div class="text-[10px] font-mono text-slate-500">${coords}${g.timezone?' · '+escapeHtml(g.timezone):''}</div>
+        </div>
+        ${zip?`<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(zip)}</span>`:''}
+      </button>`;
+    });
   }
-  list.forEach((g,idx)=>{
-    const b=document.createElement('button'); b.type='button'; b.id=`loc-opt-${idx}`;
-    b.setAttribute('role','option'); b.setAttribute('aria-selected', idx===0?'true':'false');
-    b.className='w-full text-left px-3 py-2 text-xs hover:bg-blue-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between gap-2 '+(idx===0?'bg-blue-50 text-blue-900':'');
-    const name=document.createElement('span'); name.className='font-semibold text-slate-900 truncate'; name.textContent=locationDisplay(g);
-    const meta=document.createElement('span'); meta.className='font-mono text-[11px] text-slate-500 shrink-0';
-    meta.textContent=(g.postcodes&&g.postcodes[0])?g.postcodes[0]:`${Math.abs(g.latitude).toFixed(2)}°, ${Math.abs(g.longitude).toFixed(2)}°`;
-    b.append(name,meta);
-    b.addEventListener('mouseenter',()=>{ S.geoActive=idx; updateGeoActive(); });
-    b.addEventListener('click',()=>selectLocation(g));
-    box.appendChild(b);
+
+  // Pinned, Saved & Recent Towns
+  const favs=getFavorites().map(f=>({ name:f.name, latitude:f.lat, longitude:f.lon, timezone:f.tz, country_code:f.countryCode, admin1:'', country:'', isFav:true }));
+  const recs=getRecents().filter(r=>
+    !PINNED_PRESETS.some(p=>Math.abs(p.latitude-r.lat)<0.01 && Math.abs(p.longitude-r.lon)<0.01) &&
+    !favs.some(f=>Math.abs(f.latitude-r.lat)<0.01 && Math.abs(f.longitude-r.lon)<0.01)
+  ).map(r=>({ name:r.name, latitude:r.lat, longitude:r.lon, timezone:r.tz, country_code:r.countryCode, admin1:'', country:'', isRecent:true }));
+
+  html+=`<div class="px-3.5 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Pinned &amp; Recent Towns</div>`;
+
+  PINNED_PRESETS.forEach(p=>{
+    const idx=allOptions.length;
+    allOptions.push(p);
+    const active=Math.abs(SITE.lat-p.latitude)<0.01 && Math.abs(SITE.lon-p.longitude)<0.01;
+    const disp=locationDisplay(p);
+    html+=`<button type="button" id="loc-opt-${idx}" role="option" aria-selected="${idx===0?'true':'false'}" data-opt-idx="${idx}" class="loc-opt-btn w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active?'bg-blue-50/70':''}">
+      <span class="font-semibold text-slate-900">${escapeHtml(disp)}${p.isDefault?' <span class="text-[10px] font-normal text-slate-500">(Default)</span>':''}</span>
+      <span class="text-[10px] font-mono text-slate-500">${active?'Active':'Preset'}</span>
+    </button>`;
   });
+
+  favs.filter(f=>!PINNED_PRESETS.some(p=>Math.abs(p.latitude-f.latitude)<0.01 && Math.abs(p.longitude-f.longitude)<0.01)).forEach(f=>{
+    const idx=allOptions.length;
+    allOptions.push(f);
+    const active=Math.abs(SITE.lat-f.latitude)<0.01 && Math.abs(SITE.lon-f.longitude)<0.01;
+    html+=`<button type="button" id="loc-opt-${idx}" role="option" aria-selected="${idx===0?'true':'false'}" data-opt-idx="${idx}" class="loc-opt-btn w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active?'bg-blue-50/70':''}">
+      <span class="font-semibold text-slate-900 truncate">★ ${escapeHtml(f.name)}</span>
+      <span class="text-[10px] font-mono text-amber-600 shrink-0">Saved</span>
+    </button>`;
+  });
+
+  recs.slice(0,5).forEach(r=>{
+    const idx=allOptions.length;
+    allOptions.push(r);
+    const active=Math.abs(SITE.lat-r.latitude)<0.01 && Math.abs(SITE.lon-r.longitude)<0.01;
+    html+=`<div id="loc-opt-${idx}" role="option" tabindex="0" aria-selected="${idx===0?'true':'false'}" data-opt-idx="${idx}" class="loc-opt-btn w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 cursor-pointer transition-colors ${active?'bg-blue-50/70':''}">
+      <div class="min-w-0 truncate font-medium text-slate-800">${escapeHtml(r.name)}</div>
+      <button type="button" data-del-lat="${r.latitude}" data-del-lon="${r.longitude}" title="Remove from recent" aria-label="Remove ${escapeHtml(r.name)} from recent locations" class="loc-del-recent text-slate-400 hover:text-rose-600 px-1 rounded text-[11px]">✕</button>
+    </div>`;
+  });
+
+  S.geo=allOptions;
+  S.geoActive=0;
+  if(live){
+    live.textContent=loading?'Searching…':(queryText && (!results||!results.length)?'No matching towns or ZIP codes.':(results&&results.length?`${results.length} result${results.length>1?'s':''} available.`:''));
+  }
+  box.innerHTML=html;
   box.classList.remove('hidden');
   if(input){
     input.setAttribute('aria-expanded','true');
-    input.setAttribute('aria-activedescendant','loc-opt-0');
+    input.setAttribute('aria-activedescendant', allOptions.length?'loc-opt-0':'');
   }
 }
-function showSavedAndRecentDropdown(){
-  const favs=getFavorites().map(f=>({ name:f.name, latitude:f.lat, longitude:f.lon, timezone:f.tz, country_code:f.countryCode, admin1:'', country:'' }));
-  const recs=getRecents().filter(r=>!favs.some(f=>Math.abs(f.latitude-r.lat)<0.01&&Math.abs(f.longitude-r.lon)<0.01))
-    .map(r=>({ name:r.name, latitude:r.lat, longitude:r.lon, timezone:r.tz, country_code:r.countryCode, admin1:'', country:'' }));
-  const combined=favs.concat(recs).slice(0,8);
-  if(combined.length){
-    showLocResults(combined, favs.length?'Saved & Recent Locations':'Recent Locations');
-  }
+function clearLocationSearch(){
+  const inp=el('location-query'), clr=el('location-search-clear');
+  if(inp) inp.value='';
+  if(clr) clr.classList.add('hidden');
+  renderLocDropdown([], false, '');
+  if(inp) inp.focus();
 }
 function selectLocation(g){
   const lat=num(g.latitude), lon=num(g.longitude);
@@ -4763,8 +4832,10 @@ function selectLocation(g){
   S.obs = null; S.alerts = []; S.nwsSnowByDate = new Map();
   S.view = null; S.hover = null; S.pinnedDay = null; S.hrPinnedIdx = null; S.hrHoverIdx = null;
   S.expandedBoardDays = new Set();
-  el('location-query').value = label;
-  hideLocResults(); showLocStatus('');
+  const inp=el('location-query'), clr=el('location-search-clear');
+  if(inp) inp.value='';
+  if(clr) clr.classList.add('hidden');
+  hideLocResults();
   updateSiteLabels(); saveSelectedLocation();
 
   if(loadCache()){
@@ -4779,19 +4850,66 @@ function selectLocation(g){
 }
 async function geocodeSearch(raw, autoPick){
   const q=String(raw||'').trim();
-  if(!q){ showLocStatus('Enter a town or ZIP code.'); return; }
-  showLocStatus('Searching…');
+  if(!q){ renderLocDropdown([], false, ''); return; }
+  if(_geoSearchCtrl){ try{ _geoSearchCtrl.abort(); }catch(e){} }
+  _geoSearchCtrl=new AbortController();
+  const signal=_geoSearchCtrl.signal;
+
+  const isUsZip=/^\d{5}(?:-\d{4})?$/.test(q);
+  const zip5=isUsZip ? q.slice(0,5) : null;
+  const commaParts=q.split(',').map(s=>s.trim()).filter(Boolean);
+  const townPart=commaParts[0] || q;
+  const regionPart=commaParts[1] || '';
+
+  const fetchGeo=async(nameStr, count=10, cc='')=>{
+    const u=`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nameStr)}&count=${count}&language=en&format=json${cc?`&countryCode=${cc}`:''}`;
+    const j=await getJSON(u,{ signal },8000);
+    return (j && Array.isArray(j.results)) ? j.results : [];
+  };
+
   try{
-    const url=`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`;
-    const j=await getJSON(url,{},10000);
-    const results=(j && Array.isArray(j.results)) ? j.results : [];
-    const usFirst=results.slice().sort((a,b)=>((b.country_code==='US')-(a.country_code==='US'))||((b.population||0)-(a.population||0)));
-    if(!usFirst.length){ hideLocResults(); showLocStatus('No matching town or ZIP.'); return; }
-    showLocStatus('');
-    if(autoPick) selectLocation(usFirst[0]);
-    else showLocResults(usFirst, 'Search Results');
+    let rawResults=[];
+    if(zip5){
+      rawResults=await fetchGeo(zip5, 10, 'US');
+      if(!rawResults.length) rawResults=await fetchGeo(zip5, 10);
+    } else {
+      rawResults=await fetchGeo(q, 10);
+      if(!rawResults.length && commaParts.length>1){
+        rawResults=await fetchGeo(townPart, 15);
+      }
+    }
+
+    let formatted=rawResults.slice();
+    if(regionPart){
+      const rLow=regionPart.toLowerCase();
+      const fullState=(CODE_TO_STATE[regionPart.toUpperCase()] || '').toLowerCase();
+      const filtered=formatted.filter(r=>{
+        const a=(r.admin1||'').toLowerCase();
+        const disp=locationDisplay(r).toLowerCase();
+        return a===rLow || (fullState && a===fullState) || disp.endsWith(`, ${rLow}`);
+      });
+      if(filtered.length) formatted=filtered;
+    }
+
+    if(zip5){
+      formatted.sort((a,b)=>((b.postcodes&&b.postcodes.includes(zip5))?1:0)-((a.postcodes&&a.postcodes.includes(zip5))?1:0));
+    } else {
+      formatted.sort((a,b)=>((b.country_code==='US')-(a.country_code==='US'))||((b.population||0)-(a.population||0)));
+    }
+
+    const top=formatted.slice(0,8);
+    if(autoPick && top.length){
+      selectLocation(top[0]);
+      return;
+    }
+    if(el('location-query')?.value.trim()===q){
+      renderLocDropdown(top, false, q);
+    }
   }catch(e){
-    hideLocResults(); showLocStatus('Location lookup failed.');
+    if(e && e.name==='AbortError') return;
+    if(el('location-query')?.value.trim()===q){
+      renderLocDropdown([], false, q);
+    }
   }
 }
 
@@ -4907,48 +5025,79 @@ function wire(){
     if(!S.hourlyCollapsed) renderHourly();
   });
 
-  // Location Search with Combobox Keyboard Navigation
+  // Location Search with Combobox Keyboard Navigation & Clear Button
   let geoTimer=null;
   const locInput=el('location-query');
+  const locClear=el('location-search-clear');
+  const locResults=el('location-results');
+  const locWrap=el('location-search-wrap');
+
+  if(locClear) locClear.addEventListener('click', clearLocationSearch);
+
   el('location-form').addEventListener('submit',e=>{
     e.preventDefault();
     if(geoTimer) clearTimeout(geoTimer);
+    const val=locInput.value.trim();
     if(S.geo && S.geo[S.geoActive]) selectLocation(S.geo[S.geoActive]);
-    else geocodeSearch(locInput.value,true);
+    else if(val) geocodeSearch(val,true);
   });
   locInput.addEventListener('focus',()=>{
-    if(!locInput.value.trim() || locInput.value.trim()===SITE.name){
-      showSavedAndRecentDropdown();
-    }
+    const val=locInput.value.trim();
+    if(!val) renderLocDropdown([], false, '');
+    else if(S.geo && S.geo.length) locResults.classList.remove('hidden');
   });
   locInput.addEventListener('input',e=>{
-    const q=e.target.value; showLocStatus('');
+    const val=e.target.value.trim();
+    if(locClear) locClear.classList.toggle('hidden', !val);
     if(geoTimer) clearTimeout(geoTimer);
-    if(q.trim().length<2){
-      if(!q.trim()) showSavedAndRecentDropdown();
-      else hideLocResults();
+    if(!val){
+      renderLocDropdown([], false, '');
       return;
     }
-    geoTimer=setTimeout(()=>geocodeSearch(q,false),280);
+    renderLocDropdown([], true, val);
+    geoTimer=setTimeout(()=>geocodeSearch(val,false),240);
   });
   locInput.addEventListener('keydown',e=>{
-    if(!S.geo || !S.geo.length) return;
     if(e.key==='ArrowDown'){
+      if(!S.geo || !S.geo.length) return;
       e.preventDefault();
       S.geoActive=(S.geoActive+1)%S.geo.length;
       updateGeoActive();
     } else if(e.key==='ArrowUp'){
+      if(!S.geo || !S.geo.length) return;
       e.preventDefault();
       S.geoActive=(S.geoActive-1+S.geo.length)%S.geo.length;
       updateGeoActive();
     } else if(e.key==='Escape'){
       e.preventDefault();
       hideLocResults();
+      locInput.blur();
+    }
+  });
+  locResults.addEventListener('mouseover',e=>{
+    const opt=e.target.closest('.loc-opt-btn');
+    if(opt){
+      const idx=Number(opt.dataset.optIdx);
+      if(Number.isFinite(idx) && S.geoActive!==idx){
+        S.geoActive=idx;
+        updateGeoActive();
+      }
+    }
+  });
+  locResults.addEventListener('click',e=>{
+    const delBtn=e.target.closest('.loc-del-recent');
+    if(delBtn){
+      removeRecentItem(Number(delBtn.dataset.delLat), Number(delBtn.dataset.delLon), e);
+      return;
+    }
+    const opt=e.target.closest('.loc-opt-btn');
+    if(opt){
+      const g=S.geo && S.geo[Number(opt.dataset.optIdx)];
+      if(g) selectLocation(g);
     }
   });
   document.addEventListener('click',e=>{
-    const f=el('location-form'), r=el('location-results');
-    if(f&&r&&!f.contains(e.target)&&!r.contains(e.target)) hideLocResults();
+    if(locWrap && !locWrap.contains(e.target)) hideLocResults();
   });
 
   bindMeteogram();
@@ -4968,7 +5117,7 @@ restoreSelectedLocation();
 restoreUiPrefs();
 S.cacheKey = locationCacheKey();
 updateSiteLabels();
-el('location-query').value = SITE.name;
+el('location-query').value = '';
 wire();
 if(loadCache()){
   el('skeleton').classList.add('hidden');
