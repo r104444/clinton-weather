@@ -1091,6 +1091,35 @@ note.textContent = 'Levels per day — snow: 1 / 3 / 6 in = snow / heavy / major
 if (prev && events.length) { const e = events[0]; chip.textContent = `Newer run: ${phrase(e)[1]} ${formatWeekdayShort(e.date)}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
 }
 
+function getEnsembleCacheKey() {
+return `wx_ens_cache_v1_${getLocationSlug()}`;
+}
+function loadEnsembleCache() {
+try {
+const raw = localStorage.getItem(getEnsembleCacheKey());
+return raw ? JSON.parse(raw) : {};
+} catch (e) { return {}; }
+}
+function saveEnsembleCache(epsPayload, gefsPayload) {
+try {
+const existing = loadEnsembleCache();
+const now = Date.now();
+if (epsPayload) existing.eps = { savedAt: now, data: epsPayload };
+if (gefsPayload) existing.gefs = { savedAt: now, data: gefsPayload };
+const key = getEnsembleCacheKey();
+const serialized = JSON.stringify(existing);
+try {
+localStorage.setItem(key, serialized);
+} catch (quotaErr) {
+for (let i = localStorage.length - 1; i >= 0; i--) {
+const k = localStorage.key(i);
+if (k && k.startsWith('wx_ens_cache_v1_') && k !== key) localStorage.removeItem(k);
+}
+localStorage.setItem(key, serialized);
+}
+} catch (e) {}
+}
+
 async function fetchWeatherData(isManualRefresh = false) {
 if (STATE.activeFetch && !isManualRefresh) { STATE.pendingRefetch = true; return; }
 if (STATE.fetchController) { try { STATE.fetchController.abort(); } catch (e) {} }
@@ -1126,21 +1155,52 @@ STATE.rrfsAvailable = data._cleanRrfs.hasAnyData; STATE.rawData = data;
 const sKey = Object.keys(data.daily_units || {}).find(k => k.startsWith('snowfall_sum'));
 STATE.snowUnit = String(data.daily_units?.[sKey] || 'cm');
 STATE.snowUnits = { ecmwf: String(data.daily_units?.snowfall_sum_ecmwf_ifs025 || STATE.snowUnit), gfs: String(data.daily_units?.snowfall_sum_gfs_seamless || STATE.snowUnit), rrfs: String(data.daily_units?.snowfall_sum_ncep_rrfs_conus || STATE.snowUnit) };
-STATE.ensembleData = { ecmwf_eps: null, gefs: null, blended: null };
-if (epsR.status === 'fulfilled') STATE.ensembleData.ecmwf_eps = parseEnsemblePayload(epsR.value);
-if (gefsR.status === 'fulfilled') STATE.ensembleData.gefs = parseEnsemblePayload(gefsR.value);
-const comb = combineRawEnsembleJsons(epsR.value, gefsR.value);
+const cachedEns = loadEnsembleCache();
+const staleNotes = [];
+let epsJson = null;
+if (epsR.status === 'fulfilled' && epsR.value?.daily?.time?.length) {
+epsJson = epsR.value;
+} else if (cachedEns.eps?.data) {
+epsJson = cachedEns.eps.data;
+staleNotes.push(`ECMWF EPS (${fmtAge((Date.now() - cachedEns.eps.savedAt) / 60000)})`);
+}
+let gefsJson = null;
+if (gefsR.status === 'fulfilled' && gefsR.value?.daily?.time?.length) {
+gefsJson = gefsR.value;
+} else if (cachedEns.gefs?.data) {
+gefsJson = cachedEns.gefs.data;
+staleNotes.push(`GEFS (${fmtAge((Date.now() - cachedEns.gefs.savedAt) / 60000)})`);
+}
+if ((epsR.status === 'fulfilled' && epsJson) || (gefsR.status === 'fulfilled' && gefsJson)) {
+saveEnsembleCache(
+epsR.status === 'fulfilled' ? epsJson : null,
+gefsR.status === 'fulfilled' ? gefsJson : null
+);
+}
+STATE.ensembleData = {
+ecmwf_eps: epsJson ? parseEnsemblePayload(epsJson) : null,
+gefs: gefsJson ? parseEnsemblePayload(gefsJson) : null,
+blended: null
+};
+const comb = combineRawEnsembleJsons(epsJson, gefsJson);
 if (comb) STATE.ensembleData.blended = parseEnsemblePayload(comb);
 if (!STATE.ensembleData[STATE.ensembleModel]) STATE.ensembleModel = STATE.ensembleData.blended ? 'blended' : (STATE.ensembleData.ecmwf_eps ? 'ecmwf_eps' : 'gefs');
 updateEnsembleButtons(); syncUrlState();
 STATE.lastFetchTime = new Date(); updateFreshBadge();
 evaluateRunToRunShift(data, runsMeta || {}); fetchAlerts(ctrl.signal, gen);
 sk.classList.add('hidden'); content.classList.remove('hidden'); renderDashboard();
-const failed = [];
-if (epsR.status !== 'fulfilled') failed.push('ECMWF EPS');
-if (gefsR.status !== 'fulfilled') failed.push('GEFS');
-if (STATE.kfitObs && !STATE.kfitObs.ok) failed.push('ASOS Obs');
-if (isManualRefresh) showBanner(failed.length ? `Forecast refreshed; ${failed.join(', ')} temporarily unavailable.` : `Loaded ${fetchName} forecasts and observations.`, 'success');
+const unavailable = [];
+if (!epsJson) unavailable.push('ECMWF EPS');
+if (!gefsJson) unavailable.push('GEFS');
+if (STATE.kfitObs && !STATE.kfitObs.ok) unavailable.push('ASOS Obs');
+if (staleNotes.length || unavailable.length) {
+const parts = [];
+if (staleNotes.length) parts.push(`using cached ${staleNotes.join(', ')}`);
+if (unavailable.length) parts.push(`${unavailable.join(', ')} unavailable`);
+showBanner(`Forecast refreshed; ${parts.join(' · ')}.`, 'info');
+} else if (isManualRefresh) {
+showBanner(`Loaded ${fetchName} forecasts and observations.`, 'success');
+}
 } catch (e) {
 if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc || e.name === 'AbortError') return;
 console.error('Model fetch failed:', e); sk.classList.add('hidden');
