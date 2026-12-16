@@ -676,7 +676,7 @@ const S = {
   ensTs:{ eps:null, gefs:null },
   staleEns:{ eps:false, gefs:false },
   obs:null, alerts:[], nwsSnowByDate:new Map(), meta:{},
-  view:null, hover:null, pinnedDay:null, geo:null, geoQuery:'', geoActive:0, meteoGeo:null, hourlyData:null, charts:{}, cacheKey:'snow_v5_42.417_-71.683'
+  view:null, hover:null, pinnedDay:null, geo:null, geoQuery:'', geoActive:0, meteoGeo:null, hourlyData:null, charts:{}, cacheKey:'snow_v5_42.42_-71.68'
 };
 
 /* ============================ SMALL UTILITIES ============================ */
@@ -723,7 +723,15 @@ function isValidTimeZone(tz){
 function sanitizeLocName(raw){
   return String(raw||'').replace(/[<>]/g,'').trim().slice(0,80);
 }
-function locationCacheKey(){ return `snow_v5_${Number(SITE.lat).toFixed(3)}_${Number(SITE.lon).toFixed(3)}`; }
+function locationCacheKey(lat = SITE.lat, lon = SITE.lon){
+  return `snow_v5_${Number(lat).toFixed(2)}_${Number(lon).toFixed(2)}`;
+}
+function legacyLocationCacheKey(lat = SITE.lat, lon = SITE.lon){
+  return `snow_v5_${Number(lat).toFixed(3)}_${Number(lon).toFixed(3)}`;
+}
+function ensembleCacheKey(lat = SITE.lat, lon = SITE.lon){
+  return `snow_ens_v5_${Number(lat).toFixed(2)}_${Number(lon).toFixed(2)}`;
+}
 
 /* ============================ FORMATTING HELPERS ============================ */
 function fmtDepth(inches, dec=1){
@@ -1425,6 +1433,20 @@ function memberKeys(daily, base){
   out.sort((a,b)=>a.idx-b.idx);
   return out;
 }
+function hasValidEnsembleData(ens){
+  if(!ens || !Array.isArray(ens.dates) || !ens.dates.length || !Array.isArray(ens.snowIn)) return false;
+  for(let i = 0; i < ens.snowIn.length; i++){
+    const row = ens.snowIn[i];
+    if(!Array.isArray(row)) continue;
+    for(let j = 0; j < row.length; j++){
+      if(row[j] !== null && row[j] !== undefined && Number.isFinite(Number(row[j]))){
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function parseEns(json, system, maxDays){
   if(!json || !json.daily || !json.daily.time) return null;
   const dates=json.daily.time;
@@ -1456,7 +1478,8 @@ function parseEns(json, system, maxDays){
     });
     snowIn.push(sn); tMean.push(tm); tMax.push(tx); tMin.push(tn); rainIn.push(rn);
   });
-  return { system, systems:[system], memberIds:ids.slice(), memberSystem:new Array(ids.length).fill(system), memberCount:ids.length, dates, snowIn, snowUnit:'inch', tMean, tMax, tMin, rainIn, maxDays };
+  const parsed = { system, systems:[system], memberIds:ids.slice(), memberSystem:new Array(ids.length).fill(system), memberCount:ids.length, dates, snowIn, snowUnit:'inch', tMean, tMax, tMin, rainIn, maxDays };
+  return hasValidEnsembleData(parsed) ? parsed : null;
 }
 function combineEns(a,b){
   if(!a) return b; if(!b) return a;
@@ -2094,8 +2117,13 @@ async function scanNationalWinterAlerts(force=false){
 }
 
 function recompute(){
-  const raw = S.ens==='eps' ? S.ensRaw.eps : S.ens==='gefs' ? S.ensRaw.gefs : S.ensRaw.blended;
-  const ens = buildEnsStats(raw);
+  let raw = S.ens==='eps' ? S.ensRaw.eps : S.ens==='gefs' ? S.ensRaw.gefs : S.ensRaw.blended;
+  if(!hasValidEnsembleData(raw)){
+    if(hasValidEnsembleData(S.ensRaw.blended)){ raw = S.ensRaw.blended; S.ens = 'blended'; }
+    else if(hasValidEnsembleData(S.ensRaw.eps)){ raw = S.ensRaw.eps; S.ens = 'eps'; }
+    else if(hasValidEnsembleData(S.ensRaw.gefs)){ raw = S.ensRaw.gefs; S.ens = 'gefs'; }
+  }
+  const ens = hasValidEnsembleData(raw) ? buildEnsStats(raw) : null;
   if(!ens){ S.view=null; return; }
   const n=Math.min(S.horizon, ens.maxDays, ens.days.length, (S.det.daily.time||[]).length);
   const detMax=[];
@@ -4303,7 +4331,7 @@ function pruneOldWxCaches(storage){
     const entries = [];
     for(let i = 0; i < storage.length; i++){
       const k = storage.key(i);
-      if(k && k.startsWith('snow_v5_') && k !== S.cacheKey){
+      if(k && (k.startsWith('snow_v5_') || k.startsWith('snow_ens_v5_')) && k !== S.cacheKey && k !== ensembleCacheKey()){
         let ts = 0;
         try{ ts = JSON.parse(storage.getItem(k) || '{}').ts || 0; }catch(e){}
         entries.push({ k, ts });
@@ -4389,40 +4417,96 @@ function readTieredCache(key){
   return null;
 }
 
+function readCachedEnsembleFallback(){
+  const keysToTry = [ensembleCacheKey(), locationCacheKey(), legacyLocationCacheKey()];
+  for(const store of [() => localStorage, () => sessionStorage]){
+    try{
+      const st = store();
+      for(let i = 0; i < st.length; i++){
+        const k = st.key(i);
+        const m = k && k.match(/^snow_(?:ens_)?v5_(-?\d+\.\d+)_(-?\d+\.\d+)$/);
+        if(m){
+          const dLat = Math.abs(Number(m[1]) - SITE.lat);
+          const dLon = Math.abs(Number(m[2]) - SITE.lon);
+          if(dLat <= 0.08 && dLon <= 0.08 && !keysToTry.includes(k)) keysToTry.push(k);
+        }
+      }
+    }catch(e){}
+  }
+
+  let bestEps = null, bestEpsTs = 0;
+  let bestGefs = null, bestGefsTs = 0;
+  for(const k of keysToTry){
+    try{
+      const raw = readTieredCache(k);
+      if(!raw) continue;
+      const c = JSON.parse(raw);
+      if(!c) continue;
+      if(hasValidEnsembleData(c.eps)){
+        const ts = c.epsTs || c.ts || 0;
+        if(!bestEps || ts > bestEpsTs){ bestEps = c.eps; bestEpsTs = ts; }
+      }
+      if(hasValidEnsembleData(c.gefs)){
+        const ts = c.gefsTs || c.ts || 0;
+        if(!bestGefs || ts > bestGefsTs){ bestGefs = c.gefs; bestGefsTs = ts; }
+      }
+    }catch(e){}
+  }
+  return { eps: bestEps, epsTs: bestEpsTs || null, gefs: bestGefs, gefsTs: bestGefsTs || null };
+}
+
 function saveCache(){
   const now = Date.now();
+  const prevEns = readCachedEnsembleFallback();
+  const epsToSave = hasValidEnsembleData(S.ensRaw.eps) ? S.ensRaw.eps : prevEns.eps;
+  const gefsToSave = hasValidEnsembleData(S.ensRaw.gefs) ? S.ensRaw.gefs : prevEns.gefs;
+  const epsTsToSave = hasValidEnsembleData(S.ensRaw.eps) ? (S.ensTs.eps || now) : prevEns.epsTs;
+  const gefsTsToSave = hasValidEnsembleData(S.ensRaw.gefs) ? (S.ensTs.gefs || now) : prevEns.gefsTs;
+
+  if(epsToSave || gefsToSave){
+    writeTieredCache(ensembleCacheKey(), {
+      v: 2, ts: now, epsTs: epsTsToSave, gefsTs: gefsTsToSave, eps: epsToSave, gefs: gefsToSave
+    });
+  }
+
   const payload = {
     v: 2,
     ts: now,
     detTs: S.detTs || now,
-    epsTs: S.ensTs.eps || null,
-    gefsTs: S.ensTs.gefs || null,
+    epsTs: epsTsToSave,
+    gefsTs: gefsTsToSave,
     det: S.det,
-    eps: S.ensRaw.eps,
-    gefs: S.ensRaw.gefs
+    eps: epsToSave,
+    gefs: gefsToSave
   };
   writeTieredCache(S.cacheKey, payload);
 }
 
 function loadCache(){
   try{
-    const raw = readTieredCache(S.cacheKey);
-    if(!raw) return false;
-    const c = JSON.parse(raw);
-    if(!c || !c.det || !c.det.daily || !Array.isArray(c.det.daily.time)) return false;
+    const raw = readTieredCache(S.cacheKey) || readTieredCache(legacyLocationCacheKey());
+    const c = raw ? JSON.parse(raw) : null;
+    const ensFallback = readCachedEnsembleFallback();
 
-    S.det = c.det;
-    S.detTs = c.detTs || c.ts || Date.now();
-    S.ensRaw.eps = c.eps || null;
-    S.ensRaw.gefs = c.gefs || null;
+    const eps = (c && hasValidEnsembleData(c.eps)) ? c.eps : ensFallback.eps;
+    const gefs = (c && hasValidEnsembleData(c.gefs)) ? c.gefs : ensFallback.gefs;
+    const hasDet = !!(c && c.det && c.det.daily && Array.isArray(c.det.daily.time));
+    if(!hasDet && !eps && !gefs) return false;
+
+    if(hasDet){
+      S.det = c.det;
+      S.detTs = c.detTs || c.ts || Date.now();
+    }
+    S.ensRaw.eps = eps || null;
+    S.ensRaw.gefs = gefs || null;
     S.ensTs = {
-      eps: c.eps ? (c.epsTs || c.ts || null) : null,
-      gefs: c.gefs ? (c.gefsTs || c.ts || null) : null
+      eps: eps ? ((c && hasValidEnsembleData(c.eps) ? (c.epsTs || c.ts) : ensFallback.epsTs) || Date.now()) : null,
+      gefs: gefs ? ((c && hasValidEnsembleData(c.gefs) ? (c.gefsTs || c.ts) : ensFallback.gefsTs) || Date.now()) : null
     };
     S.staleEns = { eps: !!S.ensRaw.eps, gefs: !!S.ensRaw.gefs };
     S.ensRaw.blended = combineEns(S.ensRaw.eps, S.ensRaw.gefs);
-    if(c.ts) S.lastFetch = new Date(c.ts);
-    return true;
+    if(c && c.ts) S.lastFetch = new Date(c.ts);
+    return hasDet;
   }catch(e){
     return false;
   }
@@ -4449,25 +4533,26 @@ function mergeRrfs(det, rrfs){
 }
 
 function mergeEnsembleCache(prev, prevTs, fresh){
-  if(!fresh){
-    return { data: prev || null, ts: prev ? prevTs : null, usedCache: !!prev };
+  const validPrev = hasValidEnsembleData(prev) ? prev : null;
+  if(!hasValidEnsembleData(fresh)){
+    return { data: validPrev, ts: validPrev ? prevTs : null, usedCache: !!validPrev };
   }
   const now = Date.now();
-  if(!prev || !Array.isArray(prev.dates)){
+  if(!validPrev || !Array.isArray(validPrev.dates)){
     return { data: fresh, ts: now, usedCache: false };
   }
-  const byDate = new Map(prev.dates.map((dt, i) => [dt, i]));
-  const sameMembers = prev.memberCount === fresh.memberCount;
+  const byDate = new Map(validPrev.dates.map((dt, i) => [dt, i]));
+  const sameMembers = validPrev.memberCount === fresh.memberCount;
   let usedCache = false;
   fresh.dates.forEach((dt, i) => {
     const validCount = fresh.snowIn[i].filter(v => v !== null && Number.isFinite(v)).length;
     if(validCount === 0 && sameMembers && byDate.has(dt)){
       const pi = byDate.get(dt);
-      fresh.snowIn[i] = prev.snowIn[pi].slice();
-      fresh.tMean[i] = prev.tMean[pi].slice();
-      if(fresh.tMax && prev.tMax) fresh.tMax[i] = prev.tMax[pi].slice();
-      if(fresh.tMin && prev.tMin) fresh.tMin[i] = prev.tMin[pi].slice();
-      fresh.rainIn[i] = prev.rainIn[pi].slice();
+      fresh.snowIn[i] = validPrev.snowIn[pi].slice();
+      fresh.tMean[i] = validPrev.tMean[pi].slice();
+      if(fresh.tMax && validPrev.tMax) fresh.tMax[i] = validPrev.tMax[pi].slice();
+      if(fresh.tMin && validPrev.tMin) fresh.tMin[i] = validPrev.tMin[pi].slice();
+      fresh.rainIn[i] = validPrev.rainIn[pi].slice();
       usedCache = true;
     }
   });
@@ -4517,6 +4602,19 @@ async function loadAll(){
     S.det = det;
     S.detTs = Date.now();
     S.cycleSig = cycleSignature(meta);
+
+    // Hydrate cached ensemble fallback even if S.det was already in memory before loadAll()
+    if(!hasValidEnsembleData(S.ensRaw.eps) || !hasValidEnsembleData(S.ensRaw.gefs)){
+      const cachedEns = readCachedEnsembleFallback();
+      if(!hasValidEnsembleData(S.ensRaw.eps) && cachedEns.eps){
+        S.ensRaw.eps = cachedEns.eps;
+        S.ensTs.eps = cachedEns.epsTs;
+      }
+      if(!hasValidEnsembleData(S.ensRaw.gefs) && cachedEns.gefs){
+        S.ensRaw.gefs = cachedEns.gefs;
+        S.ensTs.gefs = cachedEns.gefsTs;
+      }
+    }
 
     // Never overwrite existing S.ensRaw.eps / S.ensRaw.gefs with null if an ensemble request fails
     const epsMerged = mergeEnsembleCache(S.ensRaw.eps, S.ensTs.eps, epsFresh);
