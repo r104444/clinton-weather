@@ -103,7 +103,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 <div id="nws-chip" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Checking NWS alerts…</div>
 <div id="run-trend-chip" class="hidden inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700"></div>
 </div>
-<div id="hero-outlook-stats" class="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+<div id="hero-outlook-stats" class="mt-3 grid grid-cols-4 sm:grid-cols-7 gap-1.5"></div>
 </div>
 </div>
 </section>
@@ -187,7 +187,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
 <p id="kpi-snow-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Modeled snow accumulation (in)</p>
 </div>
 <div class="md:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100"><span class="text-sm font-bold text-slate-900">Run-to-Run Shift <span class="font-normal text-xs text-slate-500">· newest vs. previous run, next 10 days</span></span><span id="kpi-shift-cycle" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Baseline Saved</span></div>
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100"><span class="text-sm font-bold text-slate-900">Run-to-Run Shift <span class="font-normal text-xs text-slate-500">· storms and rain events that changed since the previous run</span></span><span id="kpi-shift-cycle" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Baseline Saved</span></div>
 <div id="kpi-shift-body" class="mt-3"><p class="text-sm text-slate-500">Loading model runs…</p></div>
 <p id="kpi-shift-note" class="mt-2 text-[11px] text-slate-500"></p>
 </div>
@@ -497,13 +497,14 @@ const p = run.finally(() => { if (STATE._obsP === p) STATE._obsP = null; });
 STATE._obsP = p; return p;
 }
 function evaluateRunToRunShift(data, runsMeta) {
-const key = `wx_run_snapshot_imp_v1_${STATE.locationKey}`;
+const key = `wx_run_snapshot_imp_v2_${STATE.locationKey}`;
 const d = data.daily, wd = Math.min(10, d.time.length), dates = d.time.slice(0, wd);
 const snap = () => {
 const eI = runsMeta.ECMWF?.init || 0, gI = runsMeta.GFS?.init || 0;
 const mean = a => { const v = (a || []).slice(0, wd).filter(x => x != null && Number.isFinite(x)); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
 const sum = (a, snow = false, u = 'cm') => (a || []).slice(0, wd).reduce((acc, v) => { if (v == null || !Number.isFinite(v)) return acc; return acc + (snow ? snowValueToInches(v, u) : Number(v)); }, 0);
-return { cycleSig: `${eI}_${gI}`, ecmwfInit: eI, gfsInit: gI, savedAt: Date.now(), dates, ecmwfAvgHi: mean(d.temperature_2m_max_ecmwf_ifs025), gfsAvgHi: mean(d.temperature_2m_max_gfs_seamless), ecmwfRain10d: sum(d.rain_sum_ecmwf_ifs025), gfsRain10d: sum(d.rain_sum_gfs_seamless), ecmwfSnow10d: sum(d.snowfall_sum_ecmwf_ifs025, true, STATE.snowUnits.ecmwf), gfsSnow10d: sum(d.snowfall_sum_gfs_seamless, true, STATE.snowUnits.gfs) };
+const arr = (a, snow, u) => d.time.slice(0, 15).map((_, i) => { const v = a?.[i]; return v == null || !Number.isFinite(v) ? null : (snow ? snowValueToInches(v, u) : Number(v)); });
+return { cycleSig: `${eI}_${gI}`, ecmwfInit: eI, gfsInit: gI, savedAt: Date.now(), dates, allDates: d.time.slice(0, 15), eRain: arr(d.rain_sum_ecmwf_ifs025), gRain: arr(d.rain_sum_gfs_seamless), eSnow: arr(d.snowfall_sum_ecmwf_ifs025, true, STATE.snowUnits.ecmwf), gSnow: arr(d.snowfall_sum_gfs_seamless, true, STATE.snowUnits.gfs), ecmwfAvgHi: mean(d.temperature_2m_max_ecmwf_ifs025), gfsAvgHi: mean(d.temperature_2m_max_gfs_seamless), ecmwfRain10d: sum(d.rain_sum_ecmwf_ifs025), gfsRain10d: sum(d.rain_sum_gfs_seamless), ecmwfSnow10d: sum(d.snowfall_sum_ecmwf_ifs025, true, STATE.snowUnits.ecmwf), gfsSnow10d: sum(d.snowfall_sum_gfs_seamless, true, STATE.snowUnits.gfs) };
 };
 const cur = snap();
 let prev = null; try { const r = localStorage.getItem(key); if (r) prev = JSON.parse(r); } catch (e) {}
@@ -519,34 +520,38 @@ const body = document.getElementById('kpi-shift-body'), cyc = document.getElemen
 const c = STATE.runShiftComparison; if (!body || !c) return;
 const cur = c.current, prev = c.hasDelta ? c.previous : null;
 const fz = ts => ts ? `${String(new Date(ts * 1000).getUTCHours()).padStart(2, '0')}Z` : '—';
-const MODELS = [{ n: 'ECMWF', dot: 'bg-sky-600', i: 'ecmwfInit', p: 'ecmwf' }, { n: 'GFS', dot: 'bg-amber-500', i: 'gfsInit', p: 'gfs' }];
-const METRICS = [
-{ t: 'Avg high', u: '°F', dec: 1, th: 0.3, vth: 0.8, f: m => `${m.p}AvgHi`, up: ['warmer', 'text-rose-700 bg-rose-50 border-rose-200'], dn: ['colder', 'text-sky-700 bg-sky-50 border-sky-200'] },
-{ t: 'Snow', u: ' in', dec: 1, th: 0.1, vth: 0.3, f: m => `${m.p}Snow10d`, up: ['more', 'text-blue-700 bg-blue-50 border-blue-200'], dn: ['less', 'text-slate-700 bg-slate-100 border-slate-200'] },
-{ t: 'Rain', u: ' in', dec: 2, th: 0.03, vth: 0.1, f: m => `${m.p}Rain10d`, up: ['wetter', 'text-emerald-700 bg-emerald-50 border-emerald-200'], dn: ['drier', 'text-amber-700 bg-amber-50 border-amber-200'] }
-];
+const MODELS = [{ n: 'ECMWF', i: 'ecmwfInit', r: 'eRain', s: 'eSnow' }, { n: 'GFS', i: 'gfsInit', r: 'gRain', s: 'gSnow' }];
 const changed = m => !!prev && !!prev[m.i] && !!cur[m.i] && prev[m.i] !== cur[m.i];
-const dOf = (mt, m) => (changed(m) && cur[mt.f(m)] != null && prev[mt.f(m)] != null) ? cur[mt.f(m)] - prev[mt.f(m)] : null;
-const sgn = (d, th) => d == null ? null : Math.abs(d) < th ? 0 : Math.sign(d);
-const val = (v, mt) => v == null ? '—' : `${v.toFixed(mt.dec)}${mt.u}`;
-const pill = 'inline-flex items-center px-1.5 py-0.5 rounded-full border font-semibold text-[11px]';
-const cell = (d, mt, m) => { const now = val(cur[mt.f(m)], mt); if (!prev) return `<span class="font-mono font-semibold text-slate-900">${now}</span>`; if (!changed(m)) return `<span class="font-mono font-semibold text-slate-900">${now}</span> <span class="text-[11px] text-slate-400">same run</span>`; const s = sgn(d, mt.th), b = prev[mt.f(m)] != null ? prev[mt.f(m)].toFixed(mt.dec) : '—';
-const ch = d == null ? '' : !s ? `<span class="${pill} text-slate-600 bg-slate-50 border-slate-200">no change</span>` : `<span class="${pill} ${(s > 0 ? mt.up : mt.dn)[1]}">${s > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(mt.dec)} ${(s > 0 ? mt.up : mt.dn)[0]}</span>`;
-return `<span class="font-mono text-xs text-slate-500">${b}→<b class="text-slate-900 text-sm">${now}</b></span> ${ch}`; };
-const GR = 'grid grid-cols-[62px_1fr_1fr] sm:grid-cols-[80px_1fr_1fr_64px] items-center gap-x-3 px-3';
-const rows = METRICS.map(mt => { const ds = MODELS.map(m => dOf(mt, m)), both = ds.every(d => d != null), agree = both && sgn(ds[0], mt.th) === sgn(ds[1], mt.th);
-return `<div class="${GR} py-1.5 text-sm"><span class="font-medium text-slate-700">${mt.t}</span>${MODELS.map((m, k) => `<span class="flex flex-wrap items-center gap-x-1.5">${cell(ds[k], mt, m)}</span>`).join('')}<span class="hidden sm:block text-[11px] font-semibold text-right ${agree ? 'text-emerald-700' : 'text-amber-700'}">${both ? (agree ? '✓ agree' : 'split') : ''}</span></div>`; }).join('');
-const avgD = mt => { const v = MODELS.map(m => dOf(mt, m)).filter(d => d != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-const [aT, aS, aR] = METRICS.map(avgD), words = [];
-if (aT != null && Math.abs(aT) >= METRICS[0].vth) words.push(aT > 0 ? 'warmer' : 'colder');
-if (aS != null && Math.abs(aS) >= METRICS[1].vth) words.push(aS > 0 ? 'snowier' : 'less snow');
-if (aR != null && Math.abs(aR) >= METRICS[2].vth) words.push(aR > 0 ? 'wetter' : 'drier');
-const sg = (v, dec, u) => v == null ? '—' : `${v > 0.0005 ? '+' : v < -0.0005 ? '−' : ''}${Math.abs(v).toFixed(dec)}${u}`;
-const head = !prev ? ['Baseline saved', 'reload after the next model run to see changes'] : !words.length ? ['Little change', `high ${sg(aT, 1, '°F')} · snow ${sg(aS, 1, ' in')} · rain ${sg(aR, 2, ' in')}`] : [words.join(', ').replace(/^./, ch => ch.toUpperCase()) + ' than last run', `avg change: high ${sg(aT, 1, '°F')} · snow ${sg(aS, 1, ' in')} · rain ${sg(aR, 2, ' in')}`];
-body.innerHTML = `<div class="flex flex-wrap items-baseline gap-x-2 mb-2"><span class="text-base font-bold text-slate-900">${head[0]}</span><span class="text-xs text-slate-500">${head[1]}</span></div><div class="rounded-lg border border-slate-200 divide-y divide-slate-100"><div class="${GR} py-1 text-[11px] font-semibold bg-slate-50 rounded-t-lg"><span></span>${MODELS.map(m => `<span class="flex items-center gap-1.5 text-slate-700"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.n}</span>`).join('')}<span class="hidden sm:block"></span></div>${rows}</div>`;
+const TY = { snow: { th: [0.1, 1, 3, 6], names: ['', 'Light snow', 'Snow', 'Heavy snow', 'Major snowstorm'], min: 0.5, ic: '❄️', bd: 'border-l-blue-500', bg: 'bg-blue-600 text-white', dec: 1, f: m => m.s }, rain: { th: [0.05, 0.25, 0.75, 1.5], names: ['', 'Light rain', 'Rain', 'Heavy rain', 'Soaker'], min: 0.1, ic: '🌧️', bd: 'border-l-emerald-500', bg: 'bg-emerald-600 text-white', dec: 2, f: m => m.r } };
+const tier = (v, t) => TY[t].th.filter(x => v >= x).length;
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+const idx = prev && prev.allDates ? new Map(prev.allDates.map((d, i) => [d, i])) : null;
+const events = [];
+(cur.allDates || []).forEach((date, ci) => ['snow', 'rain'].forEach(t => {
+const F = TY[t].f, ms = MODELS.filter(m => (!prev || changed(m)) && cur[F(m)]?.[ci] != null);
+if (!ms.length) return;
+const cv = avg(ms.map(m => cur[F(m)][ci])), ct = tier(cv, t);
+if (!prev) { if (ct >= 2) events.push({ date, t, cv, ct, pt: 0, who: ms.length > 1 ? 'ECMWF & GFS avg' : ms[0].n }); return; }
+const pi = idx ? idx.get(date) : undefined; if (pi === undefined) return;
+const ps = ms.filter(m => prev[F(m)]?.[pi] != null); if (!ps.length) return;
+const pv = avg(ps.map(m => prev[F(m)][pi])), cv2 = avg(ps.map(m => cur[F(m)][ci])), pt = tier(pv, t), ct2 = tier(cv2, t);
+if (pt === ct2 || Math.abs(cv2 - pv) < TY[t].min || (Math.max(pt, ct2) < 2 && Math.abs(ct2 - pt) < 2)) return;
+events.push({ date, t, pv, cv: cv2, pt, ct: ct2, who: ps.length > 1 ? 'ECMWF & GFS' : ps[0].n });
+}));
+events.sort((a, b) => prev ? (Math.abs(b.ct - b.pt) - Math.abs(a.ct - a.pt)) || (Math.max(b.ct, b.pt) - Math.max(a.ct, a.pt)) || a.date.localeCompare(b.date) : (b.ct - a.ct) || a.date.localeCompare(b.date));
+const shown = events.slice(0, 6), N = e => TY[e.t].names;
+const phrase = e => e.pt === 0 ? ['New', `${N(e)[e.ct]} showing up`] : e.ct === 0 ? ['Gone', `${N(e)[e.pt]} dropped out`] : e.ct > e.pt ? ['▲ Stronger', `${N(e)[e.pt]} → ${N(e)[e.ct]}`] : ['▼ Weaker', `${N(e)[e.pt]} → ${N(e)[e.ct]}`];
+const row = e => { const d = TY[e.t].dec, up = e.ct > e.pt, ph = prev ? phrase(e) : null;
+return `<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 border-l-4 ${TY[e.t].bd}"><span class="text-base">${TY[e.t].ic}</span><span class="font-bold text-sm text-slate-900">${formatDayLabel(e.date)}</span>${ph ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold ${up ? TY[e.t].bg : 'bg-slate-200 text-slate-700'}">${ph[0]}</span><span class="text-sm text-slate-700">${ph[1]}</span>` : `<span class="text-sm text-slate-700">${N(e)[e.ct]}</span>`}<span class="font-mono text-xs text-slate-500">${prev ? `${e.pv.toFixed(d)} → ${e.cv.toFixed(d)} in` : `${e.cv.toFixed(d)} in`}</span><span class="ml-auto text-[11px] text-slate-400">${e.who}</span></div>`; };
+let head, sub, list = '';
+if (!prev) { head = 'Tracking starts now'; sub = events.length ? 'Next model run will flag storms or heavy rain that appear, grow, shrink or vanish. Biggest signals right now:' : 'Next model run will flag storms or heavy rain that appear, grow, shrink or vanish. No notable events in the forecast now.'; }
+else if (!events.length) { head = 'No major changes'; sub = 'Snow and rain events look the same as the previous run.'; }
+else { head = events.length === 1 ? `${phrase(events[0])[1]} · ${formatWeekdayShort(events[0].date)}` : `${events.length} events changed`; sub = 'Daily totals, before → now (average of the models that updated).'; }
+if (shown.length) list = `<div class="mt-2 rounded-lg border border-slate-200 divide-y divide-slate-100 overflow-hidden">${shown.map(row).join('')}</div>${events.length > shown.length ? `<p class="text-[11px] text-slate-400 mt-1">+${events.length - shown.length} smaller changes</p>` : ''}`;
+body.innerHTML = `<div class="text-base font-bold text-slate-900 leading-tight">${head}</div><div class="text-xs text-slate-500 mt-0.5">${sub}</div>${list}`;
 cyc.textContent = MODELS.map(m => changed(m) ? `${m.n} ${fz(prev[m.i])}→${fz(cur[m.i])}` : `${m.n} ${fz(cur[m.i])}`).join(' · ');
-note.textContent = prev ? 'Format: before→now. "Same run" = that model has no newer cycle yet. Saved in this browser.' : '';
-if (words.length) { chip.textContent = `Newer runs: ${words.join(', ')}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
+note.textContent = 'Levels per day — snow: 1 / 3 / 6 in = snow / heavy / major · rain: 0.25 / 0.75 / 1.5 in = rain / heavy / soaker.';
+if (prev && events.length) { const e = events[0]; chip.textContent = `Newer run: ${phrase(e)[1]} ${formatWeekdayShort(e.date)}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
 }
 async function fetchWeatherData(isManualRefresh = false) {
 if (STATE.activeFetch) { STATE.pendingRefetch = true; return; } STATE.activeFetch = true;
@@ -696,14 +701,13 @@ else if (bestSnow >= 0 && (days[bestSnow].probs.snow01 || 0) >= 0.3) { const d =
 else if (nextIdx >= 0) { const d = days[nextIdx], amt = nextType === 'Snow' ? snowAmt(d) : rainAmt(d); hd.textContent = `🌧️ ${nextType} likely ${when(nextIdx)} · ${pct(nextProb)}%`; sub.textContent = `About ${amt} in expected. ${freezeNights ? freezeNights + ' freezing night' + (freezeNights === 1 ? '' : 's') + ' · ' : ''}highs ${trendVal} (${trend}).`; }
 else { hd.textContent = `☀️ Mostly dry next ${n} days`; sub.textContent = `${freezeNights ? freezeNights + ' freezing night' + (freezeNights === 1 ? '' : 's') + ' · ' : ''}highs ${trendVal} (${trend}). No strong rain/snow signal.`; }
 if (stats) {
-const nextAmt = nextIdx >= 0 ? (nextType === 'Snow' ? snowAmt(days[nextIdx]) : rainAmt(days[nextIdx])) : 0;
-const tiles = [
-{ label: 'Next precip', value: nextIdx >= 0 ? `${when(nextIdx)} · ${nextType}` : 'None', sub: nextIdx >= 0 ? `${pct(nextProb)}% · ${nextAmt} in` : 'Dry stretch', accent: 'text-sky-700' },
-{ label: 'Peak snow', value: bestSnow >= 0 ? when(bestSnow) : '—', sub: bestSnow >= 0 ? `${formatSnowIn(bestSnowAmt, 'inch')} in · ${pct(days[bestSnow].probs.snow01)}%` : 'No signal', accent: 'text-blue-700' },
-{ label: 'Freeze nights', value: `${freezeNights}`, sub: `of ${n} nights ≤32°F`, accent: 'text-cyan-700' },
-{ label: 'Highs trend', value: trendVal, sub: `${arrow} ${trend}`, accent: trend === 'warming' ? 'text-amber-700' : trend === 'cooling' ? 'text-sky-700' : 'text-slate-600' }
-];
-stats.innerHTML = tiles.map(t => `<div class="rounded-lg border border-slate-200 bg-white/70 px-3 py-2"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${t.label}</div><div class="text-sm font-bold ${t.accent} leading-tight mt-0.5">${t.value}</div><div class="text-[11px] text-slate-500 mt-0.5">${t.sub}</div></div>`).join('');
+const dayHtml = (d, i) => { const r = d.rain ? d.rain.mean : 0, sn = d.snow ? d.snow.mean : 0, pr = d.probs || {}, hasS = sn >= 0.1, hasR = r >= 0.05;
+const ic = hasS && hasR ? '🌨️' : hasS ? '❄️' : hasR ? '🌧️' : '<span class="text-slate-300">—</span>';
+const bd = hasS && hasR ? 'border-pink-300 bg-pink-50/70' : hasS ? 'border-blue-300 bg-blue-50/70' : hasR ? 'border-emerald-300 bg-emerald-50/70' : 'border-slate-200 bg-white/70';
+const p = Math.round(100 * Math.max(hasS ? (pr.snow01 || 0) : 0, hasR ? (pr.rain10 || 0) : 0));
+const lines = (hasS ? `<div class="text-[11px] font-semibold text-blue-700">${formatSnowIn(sn, 'inch')} in snow</div>` : '') + (hasR ? `<div class="text-[11px] font-semibold text-emerald-700">${formatRainIn(r).toFixed(2)} in rain</div>` : '') || '<div class="text-[11px] text-slate-400">Dry</div>';
+return `<div class="rounded-lg border ${bd} px-1.5 py-2 text-center"><div class="text-[11px] font-bold text-slate-700">${i === 0 ? 'Today' : formatWeekdayShort(d.date)}</div><div class="text-lg leading-none my-1">${ic}</div><div class="text-xs font-bold font-mono text-slate-900">${d.max ? Math.round(d.max.mean) : '--'}°<span class="font-normal text-slate-400">/${d.min ? Math.round(d.min.mean) : '--'}°</span></div><div class="mt-1">${lines}</div>${p ? `<div class="text-[10px] text-slate-500">${p}% of members</div>` : ''}</div>`; };
+stats.innerHTML = days.slice(0, 7).map(dayHtml).join('');
 }
 }
 function renderChances() {
