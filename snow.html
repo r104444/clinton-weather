@@ -740,7 +740,7 @@ const S = {
   wlElevLimitFt:(()=>{ try{ const raw=localStorage.getItem('wl_elev_limit_ft'); if(raw===null) return 1500; const v=Number(raw); return [0,1000,1500,2500].includes(v)?v:1500; }catch(e){ return 1500; } })(),
   busy:false, gen:0, lastFetch:null, cycleSig:null, hourlyCollapsed:false,
   det:null, detTs:null, detMetaSig:null, detRuns:{},
-  rrfsSource:null, rrfsRunInit:null,
+  rrfsSource:null, rrfsRunInit:null, rrfsTs:null,
   ensRaw:{ eps:null, aifs:null, gefs:null, blended:null },
   ensTs:{ eps:null, aifs:null, gefs:null },
   ensRunInit:{ eps:null, aifs:null, gefs:null },
@@ -1120,14 +1120,35 @@ function banner(msg, kind){
   el('banner-text').textContent=msg;
   if(bannerKind!=='err') startBannerTimer(BANNER_AUTO_HIDE_MS);
 }
+/* Newest time ANY feed (ECMWF/GFS, RRFS, EPS, AIFS, GEFS) received new data, shown in the site's time zone */
+function dataFeedTimes(){
+  const items=[['ECMWF/GFS',S.detTs],['RRFS 3km',S.rrfsTs],['ECMWF EPS',S.ensTs&&S.ensTs.eps],['AIFS ENS',S.ensTs&&S.ensTs.aifs],['NOAA GEFS',S.ensTs&&S.ensTs.gefs]];
+  return items.filter(x=>x[1]&&Number.isFinite(x[1])).map(x=>({label:x[0],t:x[1]}));
+}
+function fmtDataStamp(ms){
+  const tz=isValidTimeZone(SITE.tz)?SITE.tz:'UTC';
+  const d=new Date(ms);
+  const sameDay=d.toLocaleDateString('en-US',{timeZone:tz})===new Date().toLocaleDateString('en-US',{timeZone:tz});
+  const t=d.toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'});
+  return sameDay?t:d.toLocaleDateString('en-US',{timeZone:tz,month:'numeric',day:'numeric'})+' '+t;
+}
+function dataUpdatedStamp(){
+  const f=dataFeedTimes();
+  const latest=f.length?Math.max(...f.map(x=>x.t)):(S.lastFetch?S.lastFetch.getTime():null);
+  return latest?fmtDataStamp(latest):'cached';
+}
 function setFresh(state, customText){
   const d=el('fetch-dot');
   d.className='h-2 w-2 rounded-full '+(state==='ok'?'bg-emerald-600':(state==='warn'||state==='partial')?'bg-amber-500':'bg-rose-600');
+  const f=dataFeedTimes();
+  const badge=el('fetch-stamp').parentElement;
+  if(badge) badge.title=f.length
+    ? 'New data last arrived:\n'+f.slice().sort((a,b)=>b.t-a.t).map(x=>x.label+': '+fmtDataStamp(x.t)).join('\n')
+    : 'Time new model data was last added to this page';
   if(customText){ el('fetch-stamp').textContent=customText; return; }
-  if(S.lastFetch){
-    const tz=isValidTimeZone(SITE.tz)?SITE.tz:'UTC';
-    const stamp=S.lastFetch.toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'});
-    el('fetch-stamp').textContent=(state==='ok'?'Current · ':state==='partial'?'Partial · ':state==='warn'?'Cached · ':'Last good · ')+stamp;
+  if(f.length||S.lastFetch){
+    const stamp=dataUpdatedStamp();
+    el('fetch-stamp').textContent=(state==='ok'?'Data updated ':state==='partial'?'Partial · ':state==='warn'?'Cached · ':'Last good · ')+stamp;
   } else {
     el('fetch-stamp').textContent=state==='err'?'Forecast unavailable':'Loading forecast…';
   }
@@ -1860,6 +1881,7 @@ async function saveCache(){
     detRuns: S.detRuns || {},
     rrfsSource: S.rrfsSource || null,
     rrfsRunInit: S.rrfsRunInit || null,
+    rrfsTs: S.rrfsTs || null,
     epsTs: epsTsToSave,
     aifsTs: aifsTsToSave,
     gefsTs: gefsTsToSave,
@@ -1881,6 +1903,7 @@ async function saveCache(){
     detRuns: S.detRuns || {},
     rrfsSource: S.rrfsSource || null,
     rrfsRunInit: S.rrfsRunInit || null,
+    rrfsTs: S.rrfsTs || null,
     epsTs: epsTsToSave,
     aifsTs: aifsTsToSave,
     gefsTs: gefsTsToSave,
@@ -1927,6 +1950,7 @@ async function hydrateCachedForecast(bypassMem = false){
     S.detRuns = record.detRuns || {};
     S.rrfsSource = record.rrfsSource || null;
     S.rrfsRunInit = record.rrfsRunInit || (S.detRuns.RRFS && S.detRuns.RRFS.init) || null;
+    S.rrfsTs = record.rrfsTs || S.rrfsTs || null;
   }
 
   S.ensRaw.eps = eps;
@@ -5425,6 +5449,7 @@ async function fetchAll(options = {}){
     S.detRuns = {};
     S.rrfsSource = null;
     S.rrfsRunInit = null;
+    S.rrfsTs = null;
     S.ensRaw = { eps:null, aifs:null, gefs:null, blended:null };
     S.ensTs = { eps:null, aifs:null, gefs:null };
     S.ensRunInit = { eps:null, aifs:null, gefs:null };
@@ -5450,7 +5475,7 @@ async function fetchAll(options = {}){
       el('error-box').classList.add('hidden');
       el('app').classList.remove('hidden');
       renderAll(true);
-      setFresh('warn', `Cached · ${formatCacheAge(S.lastFetch ? S.lastFetch.getTime() : S.detTs)}`);
+      setFresh('warn', `Cached · ${dataUpdatedStamp()}`);
     }
   } else {
     hydrated = true;
@@ -5477,7 +5502,7 @@ async function fetchAll(options = {}){
       el('error-box').classList.add('hidden');
       el('app').classList.remove('hidden');
       renderAll(true);
-      setFresh('warn', `Cached · ${formatCacheAge(S.lastFetch ? S.lastFetch.getTime() : S.detTs)}`);
+      setFresh('warn', `Cached · ${dataUpdatedStamp()}`);
       banner(`${lockout.reason} (${formatLockoutRemaining(lockout.until)} remaining). Showing saved forecast.`, 'warn');
       scheduleWinterScan();
     } else {
@@ -5519,7 +5544,7 @@ async function fetchAll(options = {}){
     el('error-box').classList.add('hidden');
     el('app').classList.remove('hidden');
     renderAll(true);
-    setFresh('ok', `Up to date · ${formatCacheAge(S.lastFetch ? S.lastFetch.getTime() : S.detTs)}`);
+    setFresh('ok', `Data updated ${dataUpdatedStamp()}`);
     if(manual){
       banner(
         metaResult.failed
@@ -5589,6 +5614,7 @@ async function fetchAll(options = {}){
             S.det = nextDet;
             S.rrfsSource = rrfsRes.source;
             S.rrfsRunInit = rrfsRes.runInit || (meta.RRFS && meta.RRFS.init) || S.rrfsRunInit;
+            S.rrfsTs = Date.now();
             S.detRuns = Object.assign({}, S.detRuns, {
               RRFS: meta.RRFS ? { init: meta.RRFS.init, mod: meta.RRFS.mod } : (S.rrfsRunInit ? { init: S.rrfsRunInit } : null)
             });
@@ -5695,7 +5721,7 @@ async function fetchAll(options = {}){
       const hasAifs = hasValidEnsembleData(S.ensRaw.aifs);
       const hasGefs = hasValidEnsembleData(S.ensRaw.gefs);
       if(rateLimitErr){
-        setFresh('warn', `Cached · ${formatCacheAge(S.lastFetch ? S.lastFetch.getTime() : S.detTs)}`);
+        setFresh('warn', `Cached · ${dataUpdatedStamp()}`);
         banner(`${rateLimitErr.reason} Showing cached weather data.`, 'warn');
       } else if(!hasEps && !hasAifs && !hasGefs){
         setFresh('partial');
@@ -5731,7 +5757,7 @@ async function fetchAll(options = {}){
       el('error-box').classList.add('hidden');
       el('app').classList.remove('hidden');
       renderAll(true);
-      setFresh('warn', `Cached · ${formatCacheAge(S.lastFetch ? S.lastFetch.getTime() : S.detTs)}`);
+      setFresh('warn', `Cached · ${dataUpdatedStamp()}`);
       banner(e instanceof OpenMeteoRateLimitError ? e.message : 'Live update failed — showing saved cached forecast.', 'warn');
       scheduleWinterScan();
     } else {
@@ -6157,7 +6183,7 @@ function wire(){
           el('error-box').classList.add('hidden');
           el('app').classList.remove('hidden');
           renderAll(true);
-          setFresh('ok', `Synced · ${formatCacheAge(S.lastFetch ? S.lastFetch.getTime() : S.detTs)}`);
+          setFresh('ok', `Data updated ${dataUpdatedStamp()}`);
         }
       } else if(msg.type === 'SHARED_FORECAST_UPDATED' && msg.source !== 'snow' && !S.busy &&
                 Math.abs(Number(msg.lat) - Number(SITE.lat)) < 0.002 &&
