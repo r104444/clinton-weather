@@ -56,10 +56,14 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 
 <a id="nav-snow-link" href="snow.html" title="Open dedicated Snow & Storm Tracker for this location" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 transition-colors">❄️ Snow Tracker</a>
 
-<span id="fresh-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium">
+<div id="cache-popover-wrap" class="relative">
+<button id="fresh-badge" type="button" onclick="toggleCachePopover(event)" aria-haspopup="true" aria-expanded="false" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer">
 <span id="fresh-badge-dot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
 <span id="fetch-timestamp">Checking model cycles...</span>
-</span>
+<span id="fresh-badge-caret" class="text-[9px] text-slate-400">▾</span>
+</button>
+<div id="cache-popover" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-[330px] sm:w-[390px] rounded-xl bg-white border border-slate-200 shadow-2xl z-50 overflow-hidden text-xs"></div>
+</div>
 </div>
 <p class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + AIFS ENS (51) + NOAA GEFS (31) · Deterministic IFS / GFS / RRFS 3km (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
 <div id="model-runs" class="hidden sm:flex flex-nowrap items-center gap-x-2 xl:gap-x-3 mt-1 text-[10.5px] xl:text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-hidden"><span class="text-slate-400">Loading model runs…</span></div>
@@ -85,7 +89,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </header>
 
 <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-5">
-<div id="status-banner" class="hidden rounded-lg border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3"><span id="status-banner-text"></span><button onclick="hideBanner()" class="text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded">Dismiss</button></div>
+<div id="status-banner" class="hidden rounded-lg border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3"><span id="status-banner-text" class="flex-1 min-w-0"></span><div class="flex items-center gap-1.5 shrink-0"><button id="status-banner-action" type="button" class="hidden px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition-colors">Update Now</button><button type="button" onclick="hideBanner()" class="text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded">Dismiss</button></div></div>
 <div id="error-state" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-6 text-center space-y-3">
 <h2 class="text-base font-semibold text-rose-900">Unable to Load Live Model Data</h2>
 <p id="error-message" class="text-sm text-rose-700 max-w-md mx-auto">Network error while contacting Open-Meteo API.</p>
@@ -439,12 +443,16 @@ Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener 
 <script>
 /* ---- Tunables & Caching Architecture Constants ---- */
 const CONFIG = {
-  CACHE_SCHEMA_VERSION: 'v3',
+  CACHE_SCHEMA_VERSION: 'v4',
+  LEGACY_SCHEMA_VERSION: 'v3',
   GEFS_FORECAST_DAYS: 10,            // GFS 0.25 ensemble only reaches 10 days; asking for 15 doubled the cost for empty days. Matches snow.html so both pages share one request.
   FORECAST_DAYS: 15,                 // Optional: setting to 14 halves Open-Meteo's >2-week horizon multiplier
-  METADATA_TTL_MS: 12 * 60 * 1000,   // Cache Open-Meteo meta.json for 12 minutes
-  PROPAGATION_BUFFER_SEC: 10 * 60,   // Wait 10 minutes after last_run_availability_time for eventual consistency
-  METADATA_CHECK_INTERVAL_MS: 12 * 60 * 1000, // Periodic metadata check while tab is visible
+  METADATA_TTL_MS: 10 * 60 * 1000,   // Cache Open-Meteo meta.json for 10 minutes
+  PROPAGATION_BUFFER_SEC: 2 * 60,    // Wait 2 minutes for automatic polling (manual refresh bypasses instantly)
+  REPLICA_RETRY_MS: 2 * 60 * 1000,   // Retry when meta.json flipped but API replica returned identical bytes
+  REPLICA_MAX_RETRIES: 3,            // Stop auto-retrying after 3 identical replica responses per cycle
+  ERROR_RETRY_MS: 3 * 60 * 1000,     // Backoff after a transient error on automatic polling
+  METADATA_CHECK_INTERVAL_MS: 10 * 60 * 1000, // Periodic metadata check while tab is visible
   OBS_TTL_MS: 10 * 60 * 1000,        // NWS ASOS observation refresh interval
   OBS_FALLBACK_TTL_MS: 5 * 60 * 1000,// Cache Open-Meteo fallback current conditions for 5 minutes
   ALERTS_TTL_MS: 5 * 60 * 1000,      // NWS alerts refresh interval
@@ -558,10 +566,15 @@ const WxCache = (() => {
   }
 
   async function idbGet(key) {
-    if (window.WxSharedCacheHealth) return window.WxSharedCacheHealth.getRecord(key);
-    if (memFallback.has(key)) return memFallback.get(key);
+    if (window.WxSharedCacheHealth) {
+      const rec = await window.WxSharedCacheHealth.getRecord(key);
+      return (rec && rec._deleted) ? null : rec;
+    }
     const db = await openDb();
-    if (!db) return null;
+    if (!db) {
+      const fb = memFallback.get(key) || null;
+      return (fb && fb._deleted) ? null : fb;
+    }
     return new Promise(resolve => {
       let settled = false;
       const done = v => { if (!settled) { settled = true; resolve(v); } };
@@ -637,14 +650,41 @@ const WxCache = (() => {
     }
   }
 
-  function buildLocationCachePrefix(lat = STATE.lat, lon = STATE.lon, tz = STATE.tz) {
+  async function idbDelete(key) {
+    memFallback.delete(key);
+    if (window.WxSharedCacheHealth) {
+      if (typeof window.WxSharedCacheHealth.deleteRecord === 'function') {
+        return window.WxSharedCacheHealth.deleteRecord(key);
+      }
+      // Tombstone fallback when wx-shared.js wraps IndexedDB without deleteRecord
+      return window.WxSharedCacheHealth.putRecord(key, { key, savedAt: 0, _deleted: true }, 'wx_');
+    }
+    const db = await openDb();
+    if (!db) return false;
+    return new Promise(resolve => {
+      let settled = false;
+      const done = v => { if (!settled) { settled = true; resolve(v); } };
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(key);
+        tx.oncomplete = () => done(true);
+        tx.onerror = () => done(false);
+        tx.onabort = () => done(false);
+      } catch (e) {
+        if (e && e.name === 'InvalidStateError') dbPromise = null;
+        done(false);
+      }
+    });
+  }
+
+  function buildLocationCachePrefix(lat = STATE.lat, lon = STATE.lon, tz = STATE.tz, version = CONFIG.CACHE_SCHEMA_VERSION) {
     const la = Number(lat).toFixed(4);
     const lo = Number(lon).toFixed(4);
     const tzClean = String(tz || 'America/New_York').replace(/[^a-zA-Z0-9_-]/g, '_');
-    return `wx_${CONFIG.CACHE_SCHEMA_VERSION}_${la}_${lo}_${tzClean}_d${CONFIG.FORECAST_DAYS}`;
+    return `wx_${version}_${la}_${lo}_${tzClean}_d${CONFIG.FORECAST_DAYS}`;
   }
 
-  return { idbGet, idbSet, lsGet, lsSet, buildLocationCachePrefix };
+  return { idbGet, idbSet, idbDelete, lsGet, lsSet, buildLocationCachePrefix };
 })();
 
 /* ======================== RATE-LIMIT LOCKOUT GUARD (DELEGATES TO WxSharedApiGuard) ======================== */
@@ -829,17 +869,32 @@ async function fetchJson(url, options = {}, timeoutMs = 18000) {
   }
 }
 
+function raceWithSignal(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      val => { signal.removeEventListener('abort', onAbort); resolve(val); },
+      err => { signal.removeEventListener('abort', onAbort); reject(err); }
+    );
+  });
+}
+
 function dedupedFetchJson(url, options = {}, timeoutMs = 18000) {
   if (_inFlightRequests.has(url)) {
-    return _inFlightRequests.get(url);
+    return raceWithSignal(_inFlightRequests.get(url), options.signal);
   }
-  const p = fetchJson(url, options, timeoutMs);
+  const sharedOpts = { ...options };
+  delete sharedOpts.signal; // Don't let one caller's abort cancel the shared request for all callers
+  const p = fetchJson(url, sharedOpts, timeoutMs);
   const cleanup = () => {
     if (_inFlightRequests.get(url) === p) _inFlightRequests.delete(url);
   };
   p.then(cleanup, cleanup);
   _inFlightRequests.set(url, p);
-  return p;
+  return raceWithSignal(p, options.signal);
 }
 
 function abortableSleep(ms, signal) {
@@ -1550,13 +1605,25 @@ if (STATE.ensembleModel === 'gefs') return gefs ? `Data from GEFS ${gefs} run` :
 if (!eps && !aifs && !gefs) return 'Model run times unavailable';
 return `Data from EPS ${eps || '—'} + AIFS ${aifs || '—'} + GEFS ${gefs || '—'} runs`;
 }
-function showBanner(msg, type = 'info') {
-const b = document.getElementById('status-banner'), t = document.getElementById('status-banner-text');
+function showBanner(msg, type = 'info', actionLabel = null, actionFn = null) {
+const b = document.getElementById('status-banner'), t = document.getElementById('status-banner-text'), act = document.getElementById('status-banner-action');
 b.classList.remove('hidden', 'bg-sky-50', 'border-sky-200', 'text-sky-900', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
 if (type === 'success') b.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
 else if (type === 'warn') b.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
 else b.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-900');
-t.textContent = msg; clearTimeout(window._bannerT); window._bannerT = setTimeout(hideBanner, type === 'warn' ? 8000 : 5000);
+t.textContent = msg;
+if (act) {
+  if (actionLabel && typeof actionFn === 'function') {
+    act.textContent = actionLabel;
+    act.onclick = () => { actionFn(); };
+    act.classList.remove('hidden');
+  } else {
+    act.classList.add('hidden');
+    act.onclick = null;
+  }
+}
+clearTimeout(window._bannerT);
+if (!actionLabel) window._bannerT = setTimeout(hideBanner, type === 'warn' ? 8000 : 5000);
 }
 function hideBanner() { document.getElementById('status-banner').classList.add('hidden'); }
 
@@ -1839,47 +1906,67 @@ return parsed;
 }
 return {};
 }
-function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}) {
-const key = getEnsembleCacheKey();
-const existing = { ...loadEnsembleCache() };
-const now = Date.now();
-const compact = p => p ? ({
-memberCount: p.memberCount,
-snowUnit: p.snowUnit || 'inch',
-dates: p.dates,
-maxM: p.maxM,
-minM: p.minM,
-rainM: p.rainM,
-snowM: p.snowM
-}) : null;
-if (epsParsed) existing.eps = { savedAt: now, runSig: runSigs.eps || existing.eps?.runSig || null, parsed: compact(epsParsed) };
-if (aifsParsed) existing.aifs = { savedAt: now, runSig: runSigs.aifs || existing.aifs?.runSig || null, parsed: compact(aifsParsed) };
-if (gefsParsed) existing.gefs = { savedAt: now, runSig: runSigs.gefs || existing.gefs?.runSig || null, parsed: compact(gefsParsed) };
-_memEnsembleCache.set(key, existing);
+function fnv1aHash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+function hashDetModelPayload(payload, modelId) {
+  if (!payload) return null;
+  try {
+    const d = {}, h = {};
+    Object.keys(payload.daily || {}).forEach(k => { if (k === 'time' || k.endsWith(`_${modelId}`)) d[k] = payload.daily[k]; });
+    Object.keys(payload.hourly || {}).forEach(k => { if (k === 'time' || k.endsWith(`_${modelId}`)) h[k] = payload.hourly[k]; });
+    return fnv1aHash(JSON.stringify({ d, h }));
+  } catch (e) { return null; }
+}
+function hashEnsembleParsed(p) {
+  if (!p) return null;
+  try { return fnv1aHash(JSON.stringify([p.dates, p.maxM, p.minM, p.rainM, p.snowM])); }
+  catch (e) { return null; }
+}
+function getRrfsSynopticInitSec(rrfsMetaEntry) {
+  if (rrfsMetaEntry && rrfsMetaEntry.init) {
+    const d = new Date(rrfsMetaEntry.init * 1000);
+    const hr = d.getUTCHours();
+    if (hr % 6 === 0) return rrfsMetaEntry.init;
+    return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(hr / 6) * 6) / 1000);
+  }
+  return null;
+}
 
-// Also persist to IndexedDB per-location so multiple towns survive indefinitely without localStorage quota pressure
-const locPrefix = WxCache.buildLocationCachePrefix();
-if (epsParsed) WxCache.idbSet(`${locPrefix}_ens_eps`, existing.eps);
-if (aifsParsed) WxCache.idbSet(`${locPrefix}_ens_aifs`, existing.aifs);
-if (gefsParsed) WxCache.idbSet(`${locPrefix}_ens_gefs`, existing.gefs);
-
-let serialized = '';
-try { serialized = JSON.stringify(existing); } catch (e) { serialized = ''; }
-if (serialized) {
-for (const tierName of ['localStorage', 'sessionStorage']) {
-try {
-const st = window[tierName];
-if (!st) continue;
-try {
-st.setItem(key, serialized);
-} catch (quotaErr) {
-pruneStorageTier(st, key);
-st.setItem(key, serialized);
-}
-break;
-} catch (e) {}
-}
-}
+async function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}, hashes = {}, inits = {}) {
+  const locPrefix = WxCache.buildLocationCachePrefix();
+  const key = `wx_ens_mem_${locPrefix}`;
+  const existing = { ...(_memEnsembleCache.get(key) || {}) };
+  const now = Date.now();
+  const compact = p => p ? ({
+    memberCount: p.memberCount,
+    snowUnit: p.snowUnit || 'inch',
+    dates: p.dates,
+    maxM: p.maxM,
+    minM: p.minM,
+    rainM: p.rainM,
+    snowM: p.snowM
+  }) : null;
+  const writes = [];
+  if (epsParsed) {
+    existing.eps = { savedAt: now, runSig: runSigs.eps || existing.eps?.runSig || null, hash: hashes.eps || hashEnsembleParsed(epsParsed), init: inits.eps || existing.eps?.init || null, parsed: compact(epsParsed) };
+    writes.push(WxCache.idbSet(`${locPrefix}_ens_eps`, existing.eps));
+  }
+  if (aifsParsed) {
+    existing.aifs = { savedAt: now, runSig: runSigs.aifs || existing.aifs?.runSig || null, hash: hashes.aifs || hashEnsembleParsed(aifsParsed), init: inits.aifs || existing.aifs?.init || null, parsed: compact(aifsParsed) };
+    writes.push(WxCache.idbSet(`${locPrefix}_ens_aifs`, existing.aifs));
+  }
+  if (gefsParsed) {
+    existing.gefs = { savedAt: now, runSig: runSigs.gefs || existing.gefs?.runSig || null, hash: hashes.gefs || hashEnsembleParsed(gefsParsed), init: inits.gefs || existing.gefs?.init || null, parsed: compact(gefsParsed) };
+    writes.push(WxCache.idbSet(`${locPrefix}_ens_gefs`, existing.gefs));
+  }
+  _memEnsembleCache.set(key, existing);
+  if (writes.length) await Promise.all(writes);
 }
 function hydrateCachedEnsemble(entry) {
 if (!entry) return null;
@@ -1912,7 +1999,7 @@ function markFeedUpdated(locPrefix, feed) {
 
 /* Hydrate deterministic, RRFS, and ensemble feeds from IndexedDB / localStorage before making network requests */
 async function hydrateLocationFromCache(locPrefix) {
-  const [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
+  let [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
     WxCache.idbGet(`${locPrefix}_det`),
     WxCache.idbGet(`${locPrefix}_rrfs84`),
     WxCache.idbGet(`${locPrefix}_rrfs_seamless`),
@@ -1921,7 +2008,26 @@ async function hydrateLocationFromCache(locPrefix) {
     WxCache.idbGet(`${locPrefix}_ens_gefs`)
   ]);
 
-  const legacyEns = loadEnsembleCache();
+  // Seamless v3 -> v4 read migration so replacing index.html triggers zero wasted API calls
+  if (!detRec && !rrfs84Rec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
+    const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
+    const [v3Det, v3Rr84, v3RrSl, v3Eps, v3Aifs, v3Gefs] = await Promise.all([
+      WxCache.idbGet(`${v3Prefix}_det`),
+      WxCache.idbGet(`${v3Prefix}_rrfs84`),
+      WxCache.idbGet(`${v3Prefix}_rrfs_seamless`),
+      WxCache.idbGet(`${v3Prefix}_ens_eps`),
+      WxCache.idbGet(`${v3Prefix}_ens_aifs`),
+      WxCache.idbGet(`${v3Prefix}_ens_gefs`)
+    ]);
+    detRec = v3Det || detRec;
+    rrfs84Rec = v3Rr84 || rrfs84Rec;
+    rrfsSlRec = v3RrSl || rrfsSlRec;
+    epsIdbRec = v3Eps || epsIdbRec;
+    aifsIdbRec = v3Aifs || aifsIdbRec;
+    gefsIdbRec = v3Gefs || gefsIdbRec;
+  }
+
+  const legacyEns = (!epsIdbRec || !aifsIdbRec || !gefsIdbRec) ? loadEnsembleCache() : {};
   const epsEntry = epsIdbRec || legacyEns.eps || null;
   const aifsEntry = aifsIdbRec || legacyEns.aifs || null;
   const gefsEntry = gefsIdbRec || legacyEns.gefs || null;
@@ -1994,36 +2100,91 @@ function getRunSignature(metaEntry) {
   return `${metaEntry.init}_${metaEntry.mod || metaEntry.avail || 0}`;
 }
 
-function isModelUpdateReady(metaEntry, cachedRunSig) {
+const _replicaRetryState = new Map();
+function replicaRetryKey(feed, sig) { return `${WxCache.buildLocationCachePrefix()}_${feed}_${sig}`; }
+function getReplicaRetryInfo(feed, sig) {
+  if (!sig) return { attempts: 0, lastAt: 0 };
+  const k = replicaRetryKey(feed, sig);
+  if (_replicaRetryState.has(k)) return _replicaRetryState.get(k);
+  const saved = WxCache.lsGet(`wx_rep_${k}`);
+  return saved || { attempts: 0, lastAt: 0 };
+}
+function noteReplicaIdentical(feed, sig) {
+  if (!sig) return;
+  const k = replicaRetryKey(feed, sig);
+  const prev = getReplicaRetryInfo(feed, sig);
+  const next = { attempts: prev.attempts + 1, lastAt: Date.now() };
+  _replicaRetryState.set(k, next);
+  WxCache.lsSet(`wx_rep_${k}`, next);
+}
+function clearReplicaRetry(feed, sig) {
+  if (!sig) return;
+  const k = replicaRetryKey(feed, sig);
+  _replicaRetryState.delete(k);
+  try { localStorage.removeItem(`wx_rep_${k}`); } catch (e) {}
+}
+
+let _bufferWakeTimer = null;
+function scheduleBufferWakeup(minReadyInSec) {
+  clearTimeout(_bufferWakeTimer);
+  if (!Number.isFinite(minReadyInSec) || minReadyInSec <= 0) return;
+  const delayMs = Math.min(10 * 60 * 1000, Math.max(2000, Math.ceil(minReadyInSec * 1000) + 1500));
+  _bufferWakeTimer = setTimeout(() => {
+    _bufferWakeTimer = null;
+    if (!document.hidden && !STATE.activeFetch) fetchWeatherData(false);
+  }, delayMs);
+}
+
+function isModelUpdateReady(metaEntry, cachedRunSig, isManualRefresh = false, feedKey = '') {
   if (!metaEntry || !metaEntry.init) {
-    // Metadata unavailable: only fetch if we have no cached data at all
-    return { shouldFetch: !cachedRunSig, reason: cachedRunSig ? 'meta_unavailable_keep_cache' : 'cold_cache_no_meta', isPendingPropagation: false };
+    return { shouldFetch: !cachedRunSig, reason: cachedRunSig ? 'meta_unavailable_keep_cache' : 'cold_cache_no_meta', isPendingPropagation: false, readyInSec: 0 };
   }
   const latestSig = getRunSignature(metaEntry);
   if (cachedRunSig === latestSig) {
-    return { shouldFetch: false, reason: 'up_to_date', isPendingPropagation: false };
+    return { shouldFetch: false, reason: 'up_to_date', isPendingPropagation: false, readyInSec: 0 };
   }
-  // Enforce Open-Meteo's 10-minute propagation buffer after last_run_availability_time
-  const nowSec = Math.floor(Date.now() / 1000);
-  const availSec = metaEntry.avail || metaEntry.mod || metaEntry.init;
-  if (availSec && (nowSec - availSec) < CONFIG.PROPAGATION_BUFFER_SEC) {
-    return {
-      shouldFetch: false,
-      reason: 'propagation_buffer',
-      isPendingPropagation: true,
-      readyInSec: CONFIG.PROPAGATION_BUFFER_SEC - (nowSec - availSec)
-    };
+  // Manual refresh or Update Now immediately bypasses buffer & replica-retry backoff
+  if (!isManualRefresh) {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const availSec = metaEntry.avail || metaEntry.mod || metaEntry.init;
+    const elapsed = nowSec - availSec;
+    // Clock-skew guard: only enforce buffer when elapsed is in [0, PROPAGATION_BUFFER_SEC)
+    if (availSec && elapsed >= 0 && elapsed < CONFIG.PROPAGATION_BUFFER_SEC) {
+      return {
+        shouldFetch: false,
+        reason: 'propagation_buffer',
+        isPendingPropagation: true,
+        readyInSec: CONFIG.PROPAGATION_BUFFER_SEC - elapsed
+      };
+    }
+    if (feedKey) {
+      const rep = getReplicaRetryInfo(feedKey, latestSig);
+      if (rep.attempts >= CONFIG.REPLICA_MAX_RETRIES) {
+        return { shouldFetch: false, reason: 'replica_max_retries', isPendingPropagation: false, readyInSec: 0 };
+      }
+      if (rep.lastAt && (Date.now() - rep.lastAt) < CONFIG.REPLICA_RETRY_MS) {
+        return { shouldFetch: false, reason: 'replica_retry_wait', isPendingPropagation: true, readyInSec: Math.ceil((CONFIG.REPLICA_RETRY_MS - (Date.now() - rep.lastAt)) / 1000) };
+      }
+    }
   }
-  return { shouldFetch: true, reason: cachedRunSig ? 'new_run_available' : 'cold_cache', isPendingPropagation: false };
+  return { shouldFetch: true, reason: cachedRunSig ? 'new_run_available' : 'cold_cache', isPendingPropagation: false, readyInSec: 0 };
 }
 
 function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
-  const ecmwfCheck = isModelUpdateReady(runsMeta.ECMWF, cacheSnapshot.detRec?.ecmwfRunSig);
-  const gfsCheck = isModelUpdateReady(runsMeta.GFS, cacheSnapshot.detRec?.gfsRunSig);
-  const rrfsCheck = isModelUpdateReady(runsMeta.RRFS, cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig);
-  const epsCheck = isModelUpdateReady(runsMeta.EPS, cacheSnapshot.epsEntry?.runSig);
-  const aifsCheck = isModelUpdateReady(runsMeta.AIFS, cacheSnapshot.aifsEntry?.runSig);
-  const gefsCheck = isModelUpdateReady(runsMeta.GEFS, cacheSnapshot.gefsEntry?.runSig);
+  const ecmwfCheck = isModelUpdateReady(runsMeta.ECMWF, cacheSnapshot.detRec?.ecmwfRunSig, isManualRefresh, 'ecmwf');
+  const gfsCheck = isModelUpdateReady(runsMeta.GFS, cacheSnapshot.detRec?.gfsRunSig, isManualRefresh, 'gfs');
+  const rrfsSynopticInit = getRrfsSynopticInitSec(runsMeta.RRFS);
+  const cachedRrfsSynoptic = cacheSnapshot.rrfs84Rec?.synopticInit || cacheSnapshot.rrfsSlRec?.synopticInit || null;
+  const cachedRrfsHours = cacheSnapshot.rrfs84Rec?.payload?.hourly?.temperature_2m_ncep_rrfs_conus?.filter(v => v != null).length
+                       || cacheSnapshot.rrfs84Rec?.payload?.hourly?.temperature_2m?.filter(v => v != null).length || 0;
+  const rrfsNeedsSynoptic = !cacheSnapshot.rrfs84Rec || cachedRrfsHours < 72 || (rrfsSynopticInit && rrfsSynopticInit !== cachedRrfsSynoptic);
+  const rrfsMetaForCheck = rrfsNeedsSynoptic ? runsMeta.RRFS : null;
+  const rrfsCheck = rrfsNeedsSynoptic
+    ? isModelUpdateReady(rrfsMetaForCheck, cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig, isManualRefresh, 'rrfs')
+    : { shouldFetch: false, reason: 'up_to_date', isPendingPropagation: false, readyInSec: 0 };
+  const epsCheck = isModelUpdateReady(runsMeta.EPS, cacheSnapshot.epsEntry?.runSig, isManualRefresh, 'eps');
+  const aifsCheck = isModelUpdateReady(runsMeta.AIFS, cacheSnapshot.aifsEntry?.runSig, isManualRefresh, 'aifs');
+  const gefsCheck = isModelUpdateReady(runsMeta.GEFS, cacheSnapshot.gefsEntry?.runSig, isManualRefresh, 'gefs');
 
   const canRetryMissing = feed => isManualRefresh || missingFeedRetryOk(feed);
   const needDet = !cacheSnapshot.hasDet || ecmwfCheck.shouldFetch || gfsCheck.shouldFetch;
@@ -2032,25 +2193,27 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
   const needAifs = !cacheSnapshot.aifsParsed ? canRetryMissing('aifs') : aifsCheck.shouldFetch;
   const needGefs = !cacheSnapshot.gefsParsed ? canRetryMissing('gefs') : gefsCheck.shouldFetch;
 
-  const anyPendingPropagation = [ecmwfCheck, gfsCheck, rrfsCheck, epsCheck, aifsCheck, gefsCheck].some(c => c.isPendingPropagation);
+  const checks = [ecmwfCheck, gfsCheck, rrfsCheck, epsCheck, aifsCheck, gefsCheck];
+  const anyPendingPropagation = checks.some(c => c.isPendingPropagation);
+  const minReadyInSec = checks.filter(c => c.isPendingPropagation && c.readyInSec > 0).reduce((m, c) => Math.min(m, c.readyInSec), Infinity);
+  if (anyPendingPropagation && Number.isFinite(minReadyInSec)) scheduleBufferWakeup(minReadyInSec);
+
   const anyNewerAvailableButUnfetched = (
     (runsMeta.ECMWF && getRunSignature(runsMeta.ECMWF) !== cacheSnapshot.detRec?.ecmwfRunSig) ||
     (runsMeta.GFS && getRunSignature(runsMeta.GFS) !== cacheSnapshot.detRec?.gfsRunSig) ||
-    (runsMeta.RRFS && getRunSignature(runsMeta.RRFS) !== (cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig)) ||
+    (rrfsNeedsSynoptic && runsMeta.RRFS && getRunSignature(runsMeta.RRFS) !== (cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig)) ||
     (runsMeta.EPS && getRunSignature(runsMeta.EPS) !== cacheSnapshot.epsEntry?.runSig) ||
     (runsMeta.AIFS && getRunSignature(runsMeta.AIFS) !== cacheSnapshot.aifsEntry?.runSig) ||
     (runsMeta.GEFS && getRunSignature(runsMeta.GEFS) !== cacheSnapshot.gefsEntry?.runSig)
   );
 
   return {
-    needDet,
-    needRrfs,
-    needEps,
-    needAifs,
-    needGefs,
+    needDet, needRrfs, needEps, needAifs, needGefs,
+    ecmwfCheck, gfsCheck, rrfsCheck, epsCheck, aifsCheck, gefsCheck,
     anyNeeded: needDet || needRrfs || needEps || needAifs || needGefs,
     anyPendingPropagation,
-    anyNewerAvailableButUnfetched
+    anyNewerAvailableButUnfetched,
+    minReadyInSec: Number.isFinite(minReadyInSec) ? minReadyInSec : 0
   };
 }
 
@@ -3227,47 +3390,160 @@ ${infos.length ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap
 
 function getActiveModelIds() { const l = []; if (STATE.visibleModels.ecmwf) l.push('ecmwf_ifs025'); if (STATE.visibleModels.gfs) l.push('gfs_seamless'); if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) l.push('ncep_rrfs_conus'); return l.length ? l : ['ecmwf_ifs025', 'gfs_seamless']; }
 function renderDashboard() { if (!STATE.rawData) return; updateHorizonLabels(); renderHero(); renderEnsembleMeteogram(); renderPrecipEns(); renderOutlook(); renderKpis(); renderHourlySection(); renderComparisonTable(); }
+let _forceRedownloadArmed = false, _forceRedownloadTimer = null;
+function fmtStampLocal(ts) {
+  if (!ts) return '—';
+  const d = ts instanceof Date ? ts : new Date(ts);
+  const fmtT = d.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' });
+  const dayKey = x => x.toLocaleDateString('en-US', { timeZone: STATE.tz });
+  return (dayKey(d) === dayKey(new Date()) ? '' : d.toLocaleDateString('en-US', { timeZone: STATE.tz, month: 'numeric', day: 'numeric' }) + ' ') + fmtT;
+}
+function fmtCycleZ(initSec) {
+  if (!initSec) return '—';
+  return String(new Date(initSec * 1000).getUTCHours()).padStart(2, '0') + 'Z';
+}
+function toggleCachePopover(ev) {
+  if (ev) ev.stopPropagation();
+  const pop = document.getElementById('cache-popover');
+  const btn = document.getElementById('fresh-badge');
+  if (!pop) return;
+  const isHidden = pop.classList.contains('hidden');
+  if (isHidden) {
+    renderCachePopover();
+    pop.classList.remove('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+  } else {
+    pop.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+}
+document.addEventListener('click', e => {
+  const wrap = document.getElementById('cache-popover-wrap');
+  const pop = document.getElementById('cache-popover');
+  const btn = document.getElementById('fresh-badge');
+  if (wrap && pop && !wrap.contains(e.target) && !pop.classList.contains('hidden')) {
+    pop.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+async function forceClearCurrentCache() {
+  const locPrefix = WxCache.buildLocationCachePrefix();
+  const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
+  const suffixes = ['_det', '_rrfs84', '_rrfs_seamless', '_ens_eps', '_ens_aifs', '_ens_gefs'];
+  await Promise.all([
+    ...suffixes.map(s => WxCache.idbDelete(locPrefix + s)),
+    ...suffixes.map(s => WxCache.idbDelete(v3Prefix + s))
+  ]);
+  _memEnsembleCache.clear();
+  try {
+    localStorage.removeItem(feedUpdatedKey(locPrefix));
+    localStorage.removeItem(getEnsembleCacheKey());
+  } catch (e) {}
+  STATE.rawData = null;
+  STATE.ensembleData = { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null };
+  STATE.feedUpdatedAt = {};
+  showBanner(`Cleared cache for ${STATE.locationName}. Downloading fresh model data…`, 'info');
+  const pop = document.getElementById('cache-popover');
+  if (pop) pop.classList.add('hidden');
+  fetchWeatherData(true, true);
+}
+
+function handleForceRedownloadClick() {
+  if (!_forceRedownloadArmed) {
+    _forceRedownloadArmed = true;
+    clearTimeout(_forceRedownloadTimer);
+    _forceRedownloadTimer = setTimeout(() => { _forceRedownloadArmed = false; renderCachePopover(); }, 5000);
+    renderCachePopover();
+    return;
+  }
+  _forceRedownloadArmed = false;
+  clearTimeout(_forceRedownloadTimer);
+  forceClearCurrentCache();
+}
+
+async function renderCachePopover() {
+  const pop = document.getElementById('cache-popover');
+  if (!pop) return;
+  const locPrefix = WxCache.buildLocationCachePrefix();
+  const snap = await hydrateLocationFromCache(locPrefix);
+  const meta = STATE.modelRunsMeta || {};
+  const fu = STATE.feedUpdatedAt || {};
+
+  const feeds = [
+    { key: 'ecmwf', label: 'ECMWF IFS', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: snap.detRec?.ecmwfInit, updatedAt: fu.det },
+    { key: 'gfs', label: 'GFS', dot: 'bg-amber-500', meta: meta.GFS, cachedSig: snap.detRec?.gfsRunSig, cachedInit: snap.detRec?.gfsInit, updatedAt: fu.det },
+    { key: 'rrfs', label: 'RRFS 3km', dot: 'bg-emerald-600', meta: meta.RRFS, cachedSig: snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig, cachedInit: snap.rrfs84Rec?.synopticInit || snap.rrfsSlRec?.synopticInit, updatedAt: fu.rrfs },
+    { key: 'eps', label: 'ECMWF EPS', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init, updatedAt: fu.eps },
+    { key: 'aifs', label: 'AIFS ENS', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init, updatedAt: fu.aifs },
+    { key: 'gefs', label: 'NOAA GEFS', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init, updatedAt: fu.gefs }
+  ];
+
+  const rows = feeds.map(f => {
+    const chk = isModelUpdateReady(f.meta, f.cachedSig, false, f.key);
+    const serverZ = f.meta?.init ? fmtCycleZ(f.meta.init) : '—';
+    const cachedZ = f.cachedInit ? fmtCycleZ(f.cachedInit) : (f.cachedSig ? fmtCycleZ(Number(String(f.cachedSig).split('_')[0])) : '—');
+    let pill = '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">Current</span>';
+    if (!f.cachedSig) pill = '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold text-[10px]">Missing</span>';
+    else if (chk.shouldFetch) pill = '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">Update Ready</span>';
+    else if (chk.isPendingPropagation) pill = `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold text-[10px]">Pending ${Math.ceil(chk.readyInSec / 60)}m</span>`;
+
+    return `<div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 last:border-b-0">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full ${f.dot} shrink-0"></span>
+          <span class="font-semibold text-slate-900">${f.label}</span>
+          ${pill}
+        </div>
+        <div class="text-[10px] font-mono text-slate-500 mt-0.5">Cached ${cachedZ} · Server ${serverZ} · ${fmtStampLocal(f.updatedAt)}</div>
+      </div>
+      <button type="button" onclick="fetchWeatherData(true, true)" title="Check & update now" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-colors">↻</button>
+    </div>`;
+  }).join('');
+
+  const anyReady = feeds.some(f => isModelUpdateReady(f.meta, f.cachedSig, false, f.key).shouldFetch || isModelUpdateReady(f.meta, f.cachedSig, false, f.key).isPendingPropagation);
+
+  pop.innerHTML = `
+    <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+      <div>
+        <div class="font-bold text-slate-900">Cache &amp; Model Updates</div>
+        <div class="text-[10px] text-slate-500">Schema ${CONFIG.CACHE_SCHEMA_VERSION} · ${escapeHtml(STATE.locationName)}</div>
+      </div>
+      <button type="button" onclick="fetchWeatherData(true, true)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${anyReady ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'}">${anyReady ? 'Update Available' : 'Check for Updates'}</button>
+    </div>
+    <div class="divide-y divide-slate-100">${rows}</div>
+    <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+      <button type="button" onclick="handleForceRedownloadClick()" class="px-2 py-1 rounded border text-[10.5px] font-semibold transition-colors ${_forceRedownloadArmed ? 'bg-rose-600 text-white border-rose-700' : 'bg-white hover:bg-rose-50 text-rose-700 border-slate-300'}">${_forceRedownloadArmed ? 'Click Again to Confirm' : 'Force Re-download All'}</button>
+      <button type="button" onclick="forceClearCurrentCache()" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[10.5px] font-medium transition-colors">Clear Cache</button>
+    </div>`;
+}
+
 function updateFreshBadge() {
   const tsEl = document.getElementById('fetch-timestamp');
   const dotEl = document.getElementById('fresh-badge-dot');
-  const badgeEl = document.getElementById('fresh-badge');
   const lockout = RateLimitGuard.getLockout();
 
-  // Latest time ANY feed (ECMWF/GFS, RRFS, EPS, AIFS, GEFS) received new data
   const feedLabels = { det: 'ECMWF/GFS', rrfs: 'RRFS 3km', eps: 'ECMWF EPS', aifs: 'AIFS ENS', gefs: 'GEFS' };
   const fu = STATE.feedUpdatedAt || {};
   const stamps = Object.keys(feedLabels).filter(k => fu[k]).map(k => ({ k, t: new Date(fu[k]) }));
   let latest = stamps.length ? new Date(Math.max(...stamps.map(x => x.t.getTime()))) : STATE.lastFetchTime;
-  const fmtT = d => d.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' });
-  const dayKey = d => d.toLocaleDateString('en-US', { timeZone: STATE.tz });
-  const fmtStamp = d => (dayKey(d) === dayKey(new Date()) ? '' : d.toLocaleDateString('en-US', { timeZone: STATE.tz, month: 'numeric', day: 'numeric' }) + ' ') + fmtT(d);
-  if (badgeEl) {
-    badgeEl.title = stamps.length
-      ? 'New data last arrived:\n' + stamps.sort((a, b) => b.t - a.t).map(x => `${feedLabels[x.k]}: ${fmtStamp(x.t)}`).join('\n')
-      : 'Time new model data was last added to this page';
-  }
 
   if (lockout) {
     if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-amber-500';
-    if (tsEl) {
-      const timeStr = latest ? fmtStamp(latest) : 'Saved';
-      tsEl.textContent = `Cached (${timeStr}) · API limit (${RateLimitGuard.formatRemaining(lockout)})`;
-    }
+    if (tsEl) tsEl.textContent = `Cached (${latest ? fmtStampLocal(latest) : 'Saved'}) · API limit (${RateLimitGuard.formatRemaining(lockout)})`;
     return;
   }
 
   if (STATE.dataIsStaleBehindMeta) {
     if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-amber-500';
-    if (tsEl && latest) {
-      tsEl.textContent = `Cached ${fmtStamp(latest)} · Newer run pending`;
-    }
+    if (tsEl && latest) tsEl.textContent = `Cached ${fmtStampLocal(latest)} · Update pending`;
     return;
   }
 
   if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-emerald-600';
-  if (latest && tsEl) {
-    tsEl.textContent = `Data updated ${fmtStamp(latest)}`;
-  }
+  if (latest && tsEl) tsEl.textContent = `Data updated ${fmtStampLocal(latest)}`;
+  const pop = document.getElementById('cache-popover');
+  if (pop && !pop.classList.contains('hidden')) renderCachePopover();
 }
 
 function updateHorizonLabels() {
@@ -4725,7 +5001,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || STATE.activeFetch) return;
   const cachedMeta = WxCache.lsGet(`wx_model_runs_meta_${CONFIG.CACHE_SCHEMA_VERSION}`);
   const metaExpired = !cachedMeta || (Date.now() - cachedMeta.savedAt) >= CONFIG.METADATA_TTL_MS;
-  if (metaExpired) {
+  if (metaExpired || STATE.dataIsStaleBehindMeta) {
     fetchWeatherData(false);
   } else {
     fetchObservation(false);
