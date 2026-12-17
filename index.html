@@ -2113,8 +2113,8 @@ try {
   }
 
   // Step 3: Check Open-Meteo model metadata FIRST (cached 12m in localStorage; uncounted by Open-Meteo)
-  // Even on manual refresh, use cached metadata if still within TTL unless metadata is missing
-  const runsMeta = await fetchModelRuns(ctrl.signal, false);
+  // Manual refresh bypasses cached metadata so newly posted model runs are detected immediately
+  const runsMeta = await fetchModelRuns(ctrl.signal, isManualRefresh);
   if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc) return;
 
   // Also kick off decoupled NWS observations and alerts (they obey their own TTLs)
@@ -2466,8 +2466,11 @@ if (!forceNetwork && cachedMeta && cachedMeta.results && (Date.now() - cachedMet
 const results = await Promise.all(MODEL_RUNS.map(async m => {
   for (const dom of m.domains) {
     try {
-      // Static metadata URL without random cache-busters so browser/CDN caching works cleanly
-      const j = await dedupedFetchJson(`https://api.open-meteo.com/data/${dom}/static/meta.json`, { signal }, 10000);
+      // Bypass browser/CDN and wx-shared.js 10m meta cache on manual refresh; meta.json is uncounted
+      const metaUrl = forceNetwork
+        ? `https://api.open-meteo.com/data/${dom}/static/meta.json?_t=${Date.now()}`
+        : `https://api.open-meteo.com/data/${dom}/static/meta.json`;
+      const j = await dedupedFetchJson(metaUrl, forceNetwork ? { signal, cache: 'no-store' } : { signal }, 10000);
       if (j && j.last_run_initialisation_time) return { m, j };
     } catch (e) {}
   }
