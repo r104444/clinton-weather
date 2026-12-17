@@ -628,7 +628,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Model Forecast Precip Comparison (inches liquid equivalent)</h2>
 <span id="bufr-station-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">BUFR-Style Stacked View</span>
 </div>
-<p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Precipitation rate, totals and phase type for each deterministic model and the ensemble, stacked for side-by-side comparison.</p>
+<p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Hourly precipitation rate, totals and phase type across 0Z, 6Z, 12Z, and 18Z cycles for ECMWF, GFS, and RRFS.</p>
 </div></div>
 
 </div>
@@ -6472,11 +6472,122 @@ document.addEventListener('visibilitychange', () => {
 
 
 /* ======================== BUFR-STYLE MODEL PRECIP COMPARISON ======================== */
-const BUFR_STATE = { mode: 'all', days: 10, hoverIdx: null, geom: null };
+const BUFR_STATE = { mode: 'det', days: 10, hoverIdx: null, geom: null };
+const BUFR_MAX_RUNS = 4;
 
 function _bufrRunTag(metaKey) {
   const s = formatRunInitStamp(STATE.modelRunsMeta?.[metaKey]);
   return s ? s : 'LATEST';
+}
+
+function _bufrHistKey() {
+  return `wx_bufr_det_hist_v1_${WxCache.buildLocationCachePrefix()}`;
+}
+
+function _bufrLoadHist() {
+  const rec = WxCache.lsGet(_bufrHistKey());
+  return (rec && typeof rec === 'object') ? rec : {};
+}
+
+function _bufrSaveDetRun(modelId, metaKey, runTag, timesH, bars, total, rainT, snowT, mixT) {
+  const metaEntry = STATE.modelRunsMeta?.[metaKey];
+  const initTs = metaEntry?.init || 0;
+  const runKey = initTs ? `${initTs}` : `${runTag}_${timesH[0] || ''}`;
+  const hist = _bufrLoadHist();
+  const list = Array.isArray(hist[modelId]) ? hist[modelId] : [];
+  // Compact bars: map ISO hour -> [val, phaseCode] (r/s/m/n) to keep localStorage tiny
+  const pMap = { rain: 'r', snow: 's', mix: 'm' };
+  const byHour = {};
+  for (let i = 0; i < timesH.length; i++) {
+    const b = bars[i];
+    if (!b) continue;
+    byHour[timesH[i]] = [Math.round(b.val * 1000) / 1000, pMap[b.phase] || 'n'];
+  }
+  const entry = {
+    runKey,
+    runTag,
+    initTs,
+    savedAt: Date.now(),
+    total: Math.round(total * 1000) / 1000,
+    rain: Math.round(rainT * 1000) / 1000,
+    snow: Math.round(snowT * 1000) / 1000,
+    mix: Math.round(mixT * 1000) / 1000,
+    byHour
+  };
+  const filtered = list.filter(e => e && e.runKey !== runKey);
+  filtered.unshift(entry);
+  filtered.sort((a, b) => (b.initTs || b.savedAt || 0) - (a.initTs || a.savedAt || 0));
+  hist[modelId] = filtered.slice(0, BUFR_MAX_RUNS);
+  WxCache.lsSet(_bufrHistKey(), hist);
+  return hist[modelId];
+}
+
+function _bufrExtractCycleHour(runTag, initTs) {
+  if (initTs) return new Date(initTs * 1000).getUTCHours();
+  const m = String(runTag || '').match(/(\d{1,2})Z/i);
+  return m ? Number(m[1]) : null;
+}
+
+function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTag) {
+  const hist = _bufrLoadHist();
+  const list = Array.isArray(hist[modelId]) ? hist[modelId] : [];
+  const codeToPhase = { r: ['rain', '#22c55e'], s: ['snow', '#3b82f6'], m: ['mix', '#ec4899'], n: [null, '#e2e8f0'] };
+  const byCycle = new Map();
+  const curHr = _bufrExtractCycleHour(curRunTag, curInitTs);
+  if (curHr !== null) byCycle.set(curHr, { row: curRow, ts: curInitTs || Date.now() / 1000 });
+  for (const e of list) {
+    if (!e) continue;
+    const hr = _bufrExtractCycleHour(e.runTag, e.initTs);
+    if (hr === null) continue;
+    const existing = byCycle.get(hr);
+    const eTs = e.initTs || (e.savedAt ? e.savedAt / 1000 : 0);
+    if (existing && existing.ts >= eTs) continue;
+    let total = 0, rainT = 0, snowT = 0, mixT = 0;
+    const bars = timesH.map(t => {
+      const pair = e.byHour?.[t];
+      if (!pair) return null;
+      const [val, code] = pair;
+      const [phase, color] = codeToPhase[code] || [null, '#e2e8f0'];
+      total += val;
+      if (phase === 'rain') rainT += val;
+      else if (phase === 'snow') snowT += val;
+      else if (phase === 'mix') mixT += val;
+      return { val, phase, color };
+    });
+    byCycle.set(hr, {
+      ts: eTs,
+      row: {
+        title: `${e.runTag} ${label}`,
+        sub: 'Cached run',
+        total, rain: rainT, snow: snowT, mix: mixT,
+        isDaily: false,
+        isCached: true,
+        bars
+      }
+    });
+  }
+  let newestHr = null, newestTs = -Infinity;
+  for (const [hr, entry] of byCycle.entries()) {
+    if (entry.ts >= newestTs) {
+      newestTs = entry.ts;
+      newestHr = hr;
+    }
+  }
+  const baseHr = newestHr !== null ? Math.floor(newestHr / 6) * 6 : 18;
+  const targetCycles = [0, 6, 12, 18].map(off => (baseHr - off + 24) % 24);
+  return targetCycles.map(hr => {
+    const found = byCycle.get(hr);
+    if (found) return found.row;
+    const zLbl = String(hr).padStart(2, '0') + 'Z';
+    return {
+      title: `${zLbl} ${label}`,
+      sub: 'No cached run',
+      total: 0, rain: 0, snow: 0, mix: 0,
+      isDaily: false,
+      isCached: true,
+      bars: timesH.map(() => null)
+    };
+  });
 }
 
 function renderBufrComparison() {
@@ -6558,21 +6669,20 @@ function renderBufrComparison() {
     };
   };
 
+  const pushDetWithCycles = (label, metaKey, id, snowUnit) => {
+    const cur = buildDetRow(label, metaKey, id, snowUnit);
+    const runTag = _bufrRunTag(metaKey);
+    const metaEntry = STATE.modelRunsMeta?.[metaKey];
+    _bufrSaveDetRun(id, metaKey, runTag, timesH, cur.bars, cur.total, cur.rain, cur.snow, cur.mix);
+    const cycleRows = _bufrBuildCycleRows(label, id, timesH, cur, metaEntry?.init || 0, runTag);
+    cycleRows.forEach(r => rows.push(r));
+  };
+
   const rows = [];
-  if (BUFR_STATE.mode === 'det' || BUFR_STATE.mode === 'all') {
-    rows.push(buildDetRow('ECMWF IFS', 'ECMWF', 'ecmwf_ifs025', STATE.snowUnits.ecmwf));
-    rows.push(buildDetRow('GFS', 'GFS', 'gfs_seamless', STATE.snowUnits.gfs));
-    if (STATE.rrfsAvailable) {
-      rows.push(buildDetRow('RRFS 3km', 'RRFS', 'ncep_rrfs_conus', STATE.snowUnits.rrfs));
-    }
-  }
-  if (BUFR_STATE.mode === 'ens' || BUFR_STATE.mode === 'all') {
-    const e1 = buildEnsRow('ECMWF EPS', 'EPS', STATE.ensembleData?.ecmwf_eps);
-    const e2 = buildEnsRow('AIFS ENS', 'AIFS', STATE.ensembleData?.aifs_ens);
-    const e3 = buildEnsRow('NOAA GEFS', 'GEFS', STATE.ensembleData?.gefs);
-    if (e1) rows.push(e1);
-    if (e2) rows.push(e2);
-    if (e3) rows.push(e3);
+  pushDetWithCycles('ECMWF IFS', 'ECMWF', 'ecmwf_ifs025', STATE.snowUnits.ecmwf);
+  pushDetWithCycles('GFS', 'GFS', 'gfs_seamless', STATE.snowUnits.gfs);
+  if (STATE.rrfsAvailable) {
+    pushDetWithCycles('RRFS 3km', 'RRFS', 'ncep_rrfs_conus', STATE.snowUnits.rrfs);
   }
 
   if (!rows.length) {
@@ -6818,6 +6928,34 @@ initMeteogramInteractions();
 initPrecipEnsInteractions();
 initHourlyInteractions();
 fetchWeatherData(false, false);
+
+async function loadBufrHistorySnapshot() {
+  try {
+    // Cache-bust query string ensures GitHub Pages serves the newest commit
+    const res = await fetch(`./bufr-history.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    console.warn('Could not load bufr-history.json:', err);
+    return null;
+  }
+}
+
+// Call this during your app's initialization (e.g., inside DOMContentLoaded / init()):
+async function hydrateBufrFromSnapshot() {
+  const snapshot = await loadBufrHistorySnapshot();
+  if (!snapshot || !snapshot.models) return;
+
+  // Attach to window / seed existing cache or state before calling renderBufrComparison()
+  window.BUFR_HISTORY = snapshot.models;
+
+  if (typeof renderBufrComparison === 'function') {
+    renderBufrComparison(snapshot.models);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', hydrateBufrFromSnapshot);
+
 </script>
 </body>
 </html>
