@@ -1115,7 +1115,7 @@ async function queryOpenMeteoGeocode(rawQuery) {
   const regionPart = commaParts[1] || '';
 
   const fetchGeo = async (nameStr, count = 15) => {
-    const u = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nameStr)}&count=${count}&language=en&format=json`;
+    const u = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nameStr)}&count=${count}&language=en&format=json&countryCode=US`;
     const j = await dedupedFetchJson(u, { signal }, 8000);
     const items = Array.isArray(j.results) ? j.results : [];
     return items.filter(isConusLocation);
@@ -1151,9 +1151,7 @@ async function queryOpenMeteoGeocode(rawQuery) {
       formatted.sort((a, b) => ((b.postcodes || []).includes(zip5) ? 1 : 0) - ((a.postcodes || []).includes(zip5) ? 1 : 0));
     }
     const finalRes = formatted.slice(0, 8);
-    if (finalRes.length) {
-      WxCache.lsSet(normKey, { savedAt: Date.now(), results: finalRes });
-    }
+    WxCache.lsSet(normKey, { savedAt: Date.now(), results: finalRes });
     _geoLastQuery = q.toLowerCase();
     return finalRes;
   })();
@@ -1182,7 +1180,7 @@ function renderLocationDropdown(results, loading = false, queryText = '') {
   } else if (conusResults.length) {
     html += `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">CONUS Search Results</div>`;
     html += conusResults.map((r, idx) => `
-<button type="button" data-search-idx="${idx}" class="wx-search-result-btn w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition-colors">
+<button type="button" onclick="selectSearchResult(${idx})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition-colors">
 <div class="min-w-0">
 <div class="font-semibold text-slate-900 truncate">${escapeHtml(r.name)}</div>
 <div class="text-[10px] font-mono text-slate-500">${formatCoords(r.lat, r.lon, 2)} · ${escapeHtml(r.tz)}</div>
@@ -1265,17 +1263,6 @@ function initLocationSearch() {
   const wrap = document.getElementById('location-search-wrap');
   const dd = document.getElementById('location-search-dropdown');
   if (!inp || !wrap || !dd) return;
-
-  // Use mousedown for result selection so blur/outside-click handlers never swallow clicks
-  dd.addEventListener('mousedown', e => {
-    const btn = e.target.closest('.wx-search-result-btn');
-    if (!btn) return;
-    e.preventDefault();
-    const idx = Number(btn.getAttribute('data-search-idx'));
-    if (Number.isInteger(idx) && idx >= 0) {
-      selectSearchResult(idx);
-    }
-  });
 
   inp.addEventListener('focus', () => {
     renderLocationDropdown(_geoLastResults, false, inp.value.trim());
@@ -1546,8 +1533,8 @@ if (STATE.showHourlyModels) { hmBtn.className = 'inline-flex items-center gap-1.
 else { hmBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs font-semibold border border-slate-200 transition-colors'; hmBtn.querySelector('span:last-child').textContent = 'Model Lines: OFF'; }
 }
 const w = document.getElementById('wind-dew-wrapper'), wb = document.getElementById('btn-toggle-wind');
-if (STATE.showWindLayer) { w.classList.remove('hidden'); wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors'; wb.querySelector('span:last-child').textContent = 'Wind & Chill: ON'; }
-else { w.classList.add('hidden'); wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; wb.querySelector('span:last-child').textContent = 'Wind & Chill: OFF'; }
+if (STATE.showWindLayer) { if (w) w.classList.remove('hidden'); if (wb) { wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors'; const wl = wb.querySelector('span:last-child'); if (wl) wl.textContent = 'Wind & Chill: ON'; } }
+else { if (w) w.classList.add('hidden'); if (wb) { wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; const wl = wb.querySelector('span:last-child'); if (wl) wl.textContent = 'Wind & Chill: OFF'; } }
 }
 
 function formatCoords(lat, lon, d = 2) { return `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? 'E' : 'W'}`; }
