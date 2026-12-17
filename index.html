@@ -463,6 +463,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 <div id="pens-controls" class="flex flex-wrap items-center gap-2 shrink-0"></div>
 </div>
+<div id="pens-sys-summary" class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-mono" aria-label="Ensemble system breakdown"></div>
 <div id="pens-summary" class="pens-summary" aria-label="Precipitation ensemble summary"></div>
 <div id="pens-legend" class="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[11.5px] text-slate-600">
 <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-medium">
@@ -486,6 +487,16 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <div id="pens-canvas-wrap" class="relative w-full h-[370px] sm:h-[400px]"><canvas id="precipEnsCanvas" class="w-full h-full block cursor-crosshair" role="img" aria-label="Ensemble precipitation box-and-whisker chart"></canvas></div>
 <div id="pens-strip" class="border-t border-slate-300 bg-white select-none"></div>
 <div id="pens-tooltip" class="hidden pointer-events-none absolute z-20 w-80 rounded-xl bg-white/95 backdrop-blur-md text-slate-900 border border-slate-200 p-3 shadow-2xl text-xs"></div>
+</div>
+<div id="ensemble-model-comparison-card" class="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+<div>
+<h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Ensemble Model Comparison</h3>
+<p id="ens-comp-subtitle" class="text-[11px] text-slate-500">Member rain, snow &amp; liquid means across EPS, AIFS &amp; GEFS</p>
+</div>
+<span id="ens-comp-badge" class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">3 Systems</span>
+</div>
+<div id="ens-model-comparison-body" class="mt-2.5 grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
 </div>
 </section>
 
@@ -3539,7 +3550,7 @@ STATE.meteogramGeometry = null; STATE.precipGeometry = null;
 const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
 setTxt('ens-meteogram-subtitle', msg); setTxt('ens-member-badge', 'No ensemble data');
 setTxt('pens-sub', msg); setTxt('pens-layout-badge', 'No ensemble data');
-['ensemble-strip-container', 'pens-strip', 'pens-controls', 'pens-summary'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+['ensemble-strip-container', 'pens-strip', 'pens-controls', 'pens-sys-summary', 'pens-summary', 'ens-model-comparison-body'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
 ['ens-tooltip', 'pens-tooltip'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
 }
 
@@ -3594,6 +3605,80 @@ el.innerHTML =
   stat('', 'Peak Days', 'Mean', `<span class="text-emerald-700 text-[13.5px]">${pkLabel(pkR, pkRV, 2)}</span>`, `Snow: ${pkLabel(pkS, pkSV, 1)}`);
 }
 
+
+function renderEnsembleModelComparison(n) {
+  const sysStrip = document.getElementById('pens-sys-summary');
+  const body = document.getElementById('ens-model-comparison-body');
+  const badge = document.getElementById('ens-comp-badge');
+  const sub = document.getElementById('ens-comp-subtitle');
+  if (!sysStrip || !body) return;
+  const defs = [
+    { key: 'ecmwf_eps', name: 'ECMWF EPS', dot: '#0284c7', border: 'border-sky-200' },
+    { key: 'aifs_ens', name: 'AIFS ENS', dot: '#4f46e5', border: 'border-indigo-200' },
+    { key: 'gefs', name: 'NOAA GEFS', dot: '#d97706', border: 'border-amber-200' }
+  ];
+  const sumMat = (mat, capN, factor = 1) => {
+    if (!mat || !mat.length) return [];
+    const lim = Math.min(capN, mat.length), K = mat[0]?.length || 0, out = [];
+    for (let j = 0; j < K; j++) {
+      let s = 0, c = 0;
+      for (let i = 0; i < lim; i++) {
+        const v = mat[i]?.[j];
+        if (v != null && Number.isFinite(Number(v))) { s += Number(v) * factor; c++; }
+      }
+      if (c > 0) out.push(s);
+    }
+    return out.sort((a, b) => a - b);
+  };
+  const avg = a => a.length ? a.reduce((u, w) => u + w, 0) / a.length : 0;
+  const rows = defs.map(d => {
+    const p = STATE.ensembleData?.[d.key];
+    if (!p || !p.days?.length) return { ...d, available: false, count: 0, daysN: 0, rainMean: 0, snowMean: 0, liqMean: 0, snow1Pct: 0, hiMean: null };
+    const dn = Math.min(n, p.days.length);
+    const rArr = sumMat(p.rainM, dn, 1);
+    const sArr = sumMat(p.snowM, dn, 1);
+    const lArr = rArr.map((rv, j) => rv + (sArr[j] || 0) / 10);
+    const s1 = sArr.length ? Math.round(sArr.filter(v => v >= 1).length / sArr.length * 100) : 0;
+    const highs = p.days.slice(0, dn).map(x => x.max?.mean).filter(v => v != null && Number.isFinite(v));
+    return {
+      ...d, available: true, count: p.memberCount || rArr.length || sArr.length, daysN: dn,
+      rainMean: avg(rArr), snowMean: avg(sArr), liqMean: avg(lArr), snow1Pct: s1,
+      hiMean: highs.length ? avg(highs) : null
+    };
+  });
+  const availRows = rows.filter(r => r.available);
+  if (badge) badge.textContent = `${availRows.length}/3 Active`;
+  if (sub) sub.textContent = `Member rain, snow & liquid means across EPS, AIFS & GEFS (${n}-day horizon)`;
+
+  sysStrip.innerHTML = `<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">System Split:</span>` + rows.map(r => {
+    if (!r.available) return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-400"><i class="w-1.5 h-1.5 rounded-full bg-slate-300"></i>${r.name}: n/a</span>`;
+    const active = STATE.ensembleModel === r.key;
+    return `<button type="button" onclick="setEnsembleModel('${r.key}')" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border transition-colors ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}"><i class="w-1.5 h-1.5 rounded-full" style="background:${r.dot}"></i><b>${r.name}</b> (${r.count}m, ${r.daysN}d): <span class="${active ? 'text-sky-300' : 'text-blue-700'}">${r.snowMean.toFixed(1)}" sn</span> · <span class="${active ? 'text-emerald-300' : 'text-emerald-700'}">${r.rainMean.toFixed(2)}" rn</span></button>`;
+  }).join('');
+
+  body.innerHTML = rows.map(r => {
+    if (!r.available) {
+      return `<div class="rounded-lg border border-slate-200 bg-white/70 p-2.5 opacity-65"><div class="flex items-center justify-between text-xs font-bold text-slate-600"><span class="inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-slate-300"></i>${r.name}</span><span class="font-mono text-[10px] text-slate-400">Unavailable</span></div><p class="text-[11px] text-slate-400 mt-1">No member data cached for this system.</p></div>`;
+    }
+    const sel = STATE.ensembleModel === r.key;
+    return `<div onclick="setEnsembleModel('${r.key}')" class="cursor-pointer rounded-lg border ${sel ? 'border-slate-900 bg-white ring-1 ring-slate-900/15' : `${r.border} bg-white hover:border-slate-300`} p-2.5 transition-all">
+      <div class="flex items-center justify-between gap-1.5">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900"><i class="w-2 h-2 rounded-full shrink-0" style="background:${r.dot}"></i>${r.name}</span>
+        <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${r.count} mbrs · ${r.daysN}d</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 mt-2 font-mono text-center">
+        <div class="rounded bg-blue-50/80 border border-blue-100 py-1 px-1"><div class="text-[9px] uppercase text-blue-600 font-bold">Snow</div><div class="text-xs font-bold text-blue-900">${r.snowMean.toFixed(1)}"</div></div>
+        <div class="rounded bg-emerald-50/80 border border-emerald-100 py-1 px-1"><div class="text-[9px] uppercase text-emerald-600 font-bold">Rain</div><div class="text-xs font-bold text-emerald-900">${r.rainMean.toFixed(2)}"</div></div>
+        <div class="rounded bg-slate-50 border border-slate-200/80 py-1 px-1"><div class="text-[9px] uppercase text-slate-500 font-bold">Liq</div><div class="text-xs font-bold text-slate-800">${r.liqMean.toFixed(2)}"</div></div>
+      </div>
+      <div class="mt-1.5 flex items-center justify-between text-[10.5px] font-mono text-slate-500">
+        <span>≥1" snow: <b class="text-slate-700">${r.snow1Pct}%</b></span>
+        <span>Avg Hi: <b class="text-slate-700">${r.hiMean != null ? Math.round(r.hiMean) + '°F' : '—'}</b></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 function renderPrecipEns(rebuildStrip = true) {
 const cv = document.getElementById('precipEnsCanvas'), ens = STATE.ensembleData[STATE.ensembleModel];
 if (cv && !ens && STATE.rawData) { showEnsembleUnavailable(); return; }
@@ -3632,6 +3717,7 @@ document.getElementById('pens-title').textContent = `${mName} | ${cum ? 'Running
 document.getElementById('pens-sub').textContent = `${n}-day · ${ens.memberCount} members · ${buildEnsembleRunStamp()} · ${STATE.locationName}${isBoth ? ' · independent Rain (top) & Snow (bottom) scales' : ''}`;
 
 renderPensSummary(ens, n, days);
+renderEnsembleModelComparison(n);
 
 const rect = cv.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
 const W = Math.max(320, rect.width), H = Math.max(220, rect.height);
@@ -4257,31 +4343,7 @@ function ssnStorm() {
 <div class="ssn-mono text-[11px] mt-1.5 pt-1.5 border-t border-slate-100 flex flex-wrap gap-x-2 gap-y-0.5">${w.dets.map(d => `<span style="color:${SSN_DCOL[d.nm]};font-weight:700">${d.nm} ${ssnF(d.v)}"</span>`).join('')}</div>
 ${w.warm ? '<div class="ssn-warn">⚠️ Warm / rain-mix risk in window</div>' : ''}</div>`;
 
-  const sysRows = M.srcs.map(s => {
-    const vals = M.members.filter(m => m.src === s.s).map(m => m.total).sort((a, b) => a - b);
-    const mu = ssnMean(vals), med = ssnQ(vals, .5), p75 = ssnQ(vals, .75), p25 = ssnQ(vals, .25);
-    const pct1 = vals.length ? Math.round(ssnGE(vals, 1) / vals.length * 100) : 0;
-    return { s, n: vals.length, mu, med, p25, p75, pct1 };
-  });
-  const maxSysMean = Math.max(.25, ...sysRows.map(r => r.mu));
-  const sysCard = `<div class="ssn-side-card"><h3><span>Model System Split</span><span class="ssn-mono font-semibold text-slate-500">${M.n}D</span></h3>${sysRows.map(r => `<div class="ssn-sys-row"><div class="ssn-sys-top"><span class="font-semibold text-slate-800 inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full shrink-0" style="background:${r.s.col}"></i>${r.s.s} <span class="text-[10px] font-normal text-slate-400">(${r.n})</span></span><span class="ssn-mono font-bold text-slate-900">${ssnF(r.mu)}" avg</span></div><div class="ssn-sys-bar"><i style="width:${Math.max(r.mu > 0 ? 5 : 0, Math.min(100, (r.mu / maxSysMean) * 100))}%;background:${r.s.col}"></i></div><div class="ssn-sys-sub"><span>Med ${ssnF(r.med)}" · IQR ${ssnF(r.p25)}–${ssnF(r.p75)}"</span><span>≥1": <b>${r.pct1}%</b></span></div></div>`).join('')}</div>`;
 
-  let snowiestIdx = 0, snowiestMean = -1, traceDays = 0, mixDays = 0;
-  M.dates.forEach((d, i) => {
-    const dayVals = M.members.map(m => m.daily[i]).filter(v => v != null);
-    const dMu = ssnMean(dayVals);
-    if (dMu > snowiestMean) { snowiestMean = dMu; snowiestIdx = i; }
-    if (dMu < 0.1) traceDays++;
-    const avgT = ssnMean(M.members.map(m => m.tmax[i]).filter(v => v != null));
-    const avgR = ssnMean(M.members.map(m => m.rain[i]).filter(v => v != null));
-    if (avgT >= 36 || avgR >= 0.1) mixDays++;
-  });
-  const snapCard = `<div class="ssn-side-card"><h3><span>${M.n}-Day Snapshot</span><span class="ssn-mono font-semibold text-slate-500">METRICS</span></h3><div class="ssn-snap-grid">
-<div class="ssn-snap"><div class="ssn-snap-k">Snowiest Day</div><div class="ssn-snap-v text-blue-700">${ssnWd(M.dates[snowiestIdx])}</div><div class="ssn-snap-s">${ssnMd(M.dates[snowiestIdx])} · ${ssnF(snowiestMean)}" avg</div></div>
-<div class="ssn-snap"><div class="ssn-snap-k">Quiet Days</div><div class="ssn-snap-v">${traceDays} of ${M.n}d</div><div class="ssn-snap-s">&lt;0.1" mean snow</div></div>
-<div class="ssn-snap"><div class="ssn-snap-k">Warm / Mix</div><div class="ssn-snap-v ${mixDays > 0 ? 'text-amber-700' : 'text-emerald-700'}">${mixDays} of ${M.n}d</div><div class="ssn-snap-s">Tmax ≥36° or rain</div></div>
-<div class="ssn-snap"><div class="ssn-snap-k">10–90% Spread</div><div class="ssn-snap-v">${ssnF(sw.q90 - sw.q10)}"</div><div class="ssn-snap-s">P10 ${ssnF(sw.q10)}–P90 ${ssnF(sw.q90)}"</div></div>
-</div></div>`;
 
   const top = wins.slice().sort((a, b) => b.mean - a.mean)[0];
   const strip = top ? `<div class="ssn-strip"><div class="flex flex-wrap items-center justify-between gap-2 mb-2.5"><span class="ssn-cap">Top window odds · ${top.a === top.b ? ssnMd(M.dates[top.a]) : ssnMd(M.dates[top.a]) + '–' + ssnMd(M.dates[top.b])}</span><span class="ssn-mono text-[11px] text-slate-600">≥1 in: ${top.per.map(p => `${p.s} ${p.c1}/${p.n} (${p.n ? Math.round(p.c1 / p.n * 100) : 0}%)`).join(' · ')}</span></div>
@@ -4306,7 +4368,7 @@ ${w.warm ? '<div class="ssn-warn">⚠️ Warm / rain-mix risk in window</div>' :
   const winsBlock = `<div><div class="flex items-center justify-between gap-2"><span class="ssn-cap">Storm windows</span><span class="ssn-chip ssn-chip-slate">${wins.length} event${wins.length === 1 ? '' : 's'}</span></div><p class="text-[11px] text-slate-500 mt-1">Days with ≥30% of ${N} members ≥0.1 in.</p>${wins.length ? `<div class="ssn-win-stack">${wins.map(winCard).join('')}</div>` : '<div class="ssn-win text-xs text-slate-600 mt-2">No storm window detected (&lt;30% of members ≥0.1 in).</div>'}</div>`;
 
   root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">❄️</span><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Storm Windows &amp; Snowfall Accumulation</h2><span class="ssn-chip ssn-chip-sky">${M.n} days</span>${badge}</div><p class="ssn-sub">${M.n}-day cumulative snowfall per member, distribution quantiles, and deterministic runs.</p></div></div><button type="button" data-act="pack" class="ssn-toggle ${SSN.pack ? '' : 'off'}"><i></i>Snowpack: ${SSN.pack ? 'ON' : 'OFF'}</button></div>
-<div class="ssn-split"><div class="ssn-left">${winsBlock}${sysCard}${snapCard}</div>
+<div class="ssn-split"><div class="ssn-left">${winsBlock}</div>
 <div class="min-w-0"><div class="ssn-kpis">${kpi(M.n + '-day new snow', ssnMean(tot).toFixed(1) + ' in', `IQR ${ssnF(sw.q25)}–${ssnF(sw.q75)} · P90 ${ssnF(sw.q90)}`, 'text-blue-700', 'ssn-kpi-blue')}${kpi('Current snowpack', off || cur.toFixed(1) + ' in', off ? 'Snowpack model off' : `P10–P90: ${ssnF(ssnQ(M.day0, .1))}–${ssnF(ssnQ(M.day0, .9))} in`)}${kpi('Peak snowpack', off || pkV.toFixed(1) + ' in', off ? 'Snowpack model off' : 'Peaks ' + ssnLong(M.dates[pkI]), 'text-sky-700', 'ssn-kpi-sky')}${kpi('End of ' + M.n + 'd pack', off || end.toFixed(1) + ' in', off ? 'Snowpack model off' : `Net ${net >= 0 ? '+' : ''}${net.toFixed(1)} in after melt`)}</div>
 <div class="flex flex-wrap items-center justify-between gap-2 text-xs mt-3 mb-1"><div class="flex flex-wrap items-center gap-3 font-semibold">${M.srcs.map(s => `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${N} members · Max ${ssnF(sw.max)}"</span></div>
 <div class="ssn-swarm">${sw.svg}${pctLadder}<div class="ssn-note">${fm}</div></div>
