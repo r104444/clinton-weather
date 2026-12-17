@@ -743,8 +743,8 @@ Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener 
 const CONFIG = {
   CACHE_SCHEMA_VERSION: 'v4',
   LEGACY_SCHEMA_VERSION: 'v3',
-  GEFS_FORECAST_DAYS: 10,            // GFS 0.25 ensemble only reaches 10 days; asking for 15 doubled the cost for empty days.
-  FORECAST_DAYS: 15,                 // Optional: setting to 14 halves Open-Meteo's >2-week horizon multiplier
+  GEFS_FORECAST_DAYS: 10,
+  FORECAST_DAYS: 15,
   METADATA_TTL_MS: 10 * 60 * 1000,   // Cache Open-Meteo meta.json for 10 minutes
   PROPAGATION_BUFFER_SEC: 120,    // Wait 2 minutes for automatic polling (manual refresh bypasses instantly)
   REPLICA_RETRY_MS: 2 * 60 * 1000,   // Retry when meta.json flipped but API replica returned identical bytes
@@ -986,8 +986,7 @@ const WxCache = (() => {
 
 /* ======================== RATE-LIMIT LOCKOUT GUARD (DELEGATES TO WxSharedApiGuard) ======================== */
 const RateLimitGuard = (() => {
-  // Artificial client-side Open-Meteo request lockouts removed
-  function getLockout() { return null; }
+function getLockout() { return null; }
   function setLockout() { return null; }
   function formatRemaining() { return ''; }
   return { getLockout, setLockout, formatRemaining };
@@ -1002,8 +1001,7 @@ if (_wxBroadcast) {
     const msg = ev?.data;
     if (!msg) return;
     if (msg.type === 'cache_updated' && msg.locationPrefix === WxCache.buildLocationCachePrefix() && !STATE.activeFetch) {
-      // Same-dashboard tab: hydrate the exact cache record without another API request.
-      hydrateLocationFromCache(msg.locationPrefix).then(hydrated => {
+hydrateLocationFromCache(msg.locationPrefix).then(hydrated => {
         if (hydrated.hasDet) { renderDashboard(); updateFreshBadge(); }
       });
       return;
@@ -1012,8 +1010,7 @@ if (_wxBroadcast) {
         Math.abs(Number(msg.lat) - Number(STATE.lat)) < 0.002 &&
         Math.abs(Number(msg.lon) - Number(STATE.lon)) < 0.002 &&
         (!msg.tz || msg.tz === STATE.tz)) {
-      // Other dashboard updated this location. Recheck this dashboard's own cache and model metadata.
-      hydrateLocationFromCache(WxCache.buildLocationCachePrefix()).then(hydrated => {
+hydrateLocationFromCache(WxCache.buildLocationCachePrefix()).then(hydrated => {
         if (hydrated.hasDet) { renderDashboard(); updateFreshBadge(); }
         if (!STATE.activeFetch && !document.hidden) fetchWeatherData(false);
       });
@@ -1147,8 +1144,8 @@ function dedupedFetchJson(url, options = {}, timeoutMs = 18000) {
     return raceWithSignal(_inFlightRequests.get(url), options.signal);
   }
   const sharedOpts = { ...options };
-  delete sharedOpts.signal; // Don't let one caller's abort cancel the shared request for all callers
-  const p = fetchJson(url, sharedOpts, timeoutMs);
+  delete sharedOpts.signal;
+const p = fetchJson(url, sharedOpts, timeoutMs);
   const cleanup = () => {
     if (_inFlightRequests.get(url) === p) _inFlightRequests.delete(url);
   };
@@ -1174,8 +1171,7 @@ async function fetchEnsembleWithRetry(url, options = {}, staggerMs = 0) {
   const signal = options.signal;
   if (staggerMs > 0) await abortableSleep(staggerMs, signal);
   let lastErr = null;
-  // At most 1 controlled retry for transient network / 502 / 503 / 504 errors; NEVER retry 429 or 400.
-  for (let attempt = 0; attempt < 2; attempt++) {
+for (let attempt = 0; attempt < 2; attempt++) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     try {
       return await dedupedFetchJson(url, options, 20000);
@@ -1245,8 +1241,7 @@ function isConusLocation(item) {
   if (cc !== 'US') return false;
   const admin1 = String(item?.admin1 || '').trim();
   const stateAbbr = (US_STATE_ABBR[admin1.toLowerCase()] || admin1).toUpperCase();
-  // Exclude US territories, keep all 50 US states + DC
-  if (['PR', 'GU', 'VI', 'AS', 'MP', 'UM'].includes(stateAbbr)) return false;
+if (['PR', 'GU', 'VI', 'AS', 'MP', 'UM'].includes(stateAbbr)) return false;
   return true;
 }
 
@@ -1254,9 +1249,7 @@ async function queryOpenMeteoGeocode(rawQuery) {
   const q = rawQuery.trim();
   if (!q) return [];
   const normKey = `wx_geo_us_${CONFIG.CACHE_SCHEMA_VERSION}_${q.toLowerCase().replace(/\s+/g, ' ')}`;
-
-  // 1. Check persistent localStorage geocoding cache (24h TTL)
-  const cached = WxCache.lsGet(normKey);
+const cached = WxCache.lsGet(normKey);
   if (cached && Array.isArray(cached.results) && (Date.now() - cached.savedAt) < CONFIG.GEO_CACHE_TTL_MS) {
     const validCached = cached.results.filter(isConusLocation);
     if (validCached.length) {
@@ -1264,9 +1257,7 @@ async function queryOpenMeteoGeocode(rawQuery) {
       return validCached;
     }
   }
-
-  // 2. Deduplicate identical in-flight search
-  if (_geoInFlightPromise && _geoInFlightQuery === q.toLowerCase()) {
+if (_geoInFlightPromise && _geoInFlightQuery === q.toLowerCase()) {
     return _geoInFlightPromise;
   }
 
@@ -1278,8 +1269,7 @@ async function queryOpenMeteoGeocode(rawQuery) {
   const commaParts = q.split(',').map(s => s.trim()).filter(Boolean);
   let townPart = commaParts[0] || q;
   let regionPart = commaParts[1] || '';
-  // Also support "Town ST" (space-separated state abbreviation) when no comma is used
-  if (!regionPart && commaParts.length === 1 && !zip5) {
+if (!regionPart && commaParts.length === 1 && !zip5) {
     const m = townPart.match(/^(.+?)\s+([A-Za-z]{2})$/);
     if (m && US_STATE_NAMES[m[2].toUpperCase()]) {
       townPart = m[1].trim();
@@ -1538,8 +1528,7 @@ const tzEnc = encodeURIComponent(STATE.tz);
 const candidateInits = [];
 
 if (rrfsMetaEntry && rrfsMetaEntry.init) {
-  // Snap to the 6-hour synoptic cycle (00/06/12/18Z) if metadata reports an 84h cycle, or use exact init
-  const initSec = rrfsMetaEntry.init;
+const initSec = rrfsMetaEntry.init;
   const d = new Date(initSec * 1000);
   const hr = d.getUTCHours();
   if (hr % 6 === 0) {
@@ -1590,7 +1579,6 @@ const base = parts[0];
 parts.slice(1).forEach(j => ['daily', 'hourly', 'daily_units', 'hourly_units'].forEach(sec => { Object.entries(j[sec]).forEach(([k, v]) => { if (k !== 'time') base[sec][k] = v; }); }));
 return base;
 }
-
 
 /* ---- Favorites & Location Persistence ---- */
 const SHARED_FAV_KEY = 'snow_favorites_v1';
@@ -1733,7 +1721,6 @@ if (typeof hxSyncControls === 'function') {
   const wb = document.getElementById('btn-toggle-wind');
   if (wb) wb.classList.toggle('on', !!STATE.showWindLayer);
 }
-// Removed dead #wind-dew-wrapper lookup (element absent from static DOM)
 }
 
 function formatCoords(lat, lon, d = 2) { return `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? 'E' : 'W'}`; }
@@ -1786,6 +1773,30 @@ return { phase: 'rain', label: `Rain${twF != null ? ` (Tw ${Math.round(twF)}°F)
 }
 
 function getLocationNowIsoHour() { return new Date().toLocaleString('sv-SE', { timeZone: STATE.tz }).slice(0, 13).replace(' ', 'T') + ':00'; }
+function wxValidNum(v) { return v !== null && v !== undefined && Number.isFinite(Number(v)); }
+function wxSum(arr, conv) {
+  let s = 0;
+  for (let i = 0; i < (arr ? arr.length : 0); i++) {
+    const v = arr[i];
+    if (wxValidNum(v)) s += conv ? conv(Number(v), i) : Number(v);
+  }
+  return s;
+}
+function wxMean(arr, conv) {
+  if (!arr || !arr.length) return null;
+  let s = 0, c = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const v = arr[i];
+    if (wxValidNum(v)) { s += conv ? conv(Number(v), i) : Number(v); c++; }
+  }
+  return c ? s / c : null;
+}
+function wxQuantile(sortedArr, q) {
+  if (!sortedArr || !sortedArr.length) return null;
+  if (sortedArr.length === 1) return sortedArr[0];
+  const pos = (sortedArr.length - 1) * q, b = Math.floor(pos), r = pos - b;
+  return sortedArr[b + 1] !== undefined ? sortedArr[b] + r * (sortedArr[b + 1] - sortedArr[b]) : sortedArr[b];
+}
 function computeQuantile(s, q) { if (!s || !s.length) return null; if (s.length === 1) return s[0]; const pos = (s.length - 1) * q, b = Math.floor(pos), r = pos - b; return s[b + 1] !== undefined ? s[b] + r * (s[b + 1] - s[b]) : s[b]; }
 function summarizeEnsembleMatrices(dates, maxM, minM, rainM, snowM, snowUnit = 'inch') {
 const valid = v => v !== null && v !== undefined && Number.isFinite(Number(v));
@@ -1983,7 +1994,6 @@ STATE.lastObsFetchTime = 0;
 STATE.lastAlertsFetchTime = 0;
 STATE.dataIsStaleBehindMeta = false;
 syncUrlState();
-// Load cached data for the new location immediately (false = metadata-driven, not forced)
 fetchWeatherData(false);
 }
 
@@ -2198,13 +2208,6 @@ const ENS_CACHE_PREFIX = 'wx_ens_cache_v2_';
 function getEnsembleCacheKey() {
 return `${ENS_CACHE_PREFIX}${getLocationSlug()}`;
 }
-function pruneStorageTier(storage, keepKey) {
-try {
-for (let i = storage.length - 1; i >= 0; i--) {
-const k = storage.key(i);
-if (k && (k.startsWith('wx_ens_cache_v1_') || (k.startsWith(ENS_CACHE_PREFIX) && k !== keepKey))) {
-storage.removeItem(k);
-}
 }
 } catch (e) {}
 }
@@ -2328,9 +2331,7 @@ async function hydrateLocationFromCache(locPrefix) {
     WxCache.idbGet(`${locPrefix}_ens_aifs`),
     WxCache.idbGet(`${locPrefix}_ens_gefs`)
   ]);
-
-  // Seamless v3 -> v4 read migration so replacing index.html triggers zero wasted API calls
-  if (!detRec && !rrfs84Rec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
+if (!detRec && !rrfs84Rec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
     const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
     const [v3Det, v3Rr84, v3RrSl, v3Eps, v3Aifs, v3Gefs] = await Promise.all([
       WxCache.idbGet(`${v3Prefix}_det`),
@@ -2464,13 +2465,11 @@ function isModelUpdateReady(metaEntry, cachedRunSig, isManualRefresh = false, fe
   if (cachedRunSig === latestSig) {
     return { shouldFetch: false, reason: 'up_to_date', isPendingPropagation: false, readyInSec: 0 };
   }
-  // Manual refresh or Update Now immediately bypasses buffer & replica-retry backoff
-  if (!isManualRefresh) {
+if (!isManualRefresh) {
     const nowSec = Math.floor(Date.now() / 1000);
     const availSec = metaEntry.avail || metaEntry.mod || metaEntry.init;
     const elapsed = nowSec - availSec;
-    // Clock-skew guard: only enforce buffer when elapsed is in [0, PROPAGATION_BUFFER_SEC)
-    if (availSec && elapsed >= 0 && elapsed < CONFIG.PROPAGATION_BUFFER_SEC) {
+if (availSec && elapsed >= 0 && elapsed < CONFIG.PROPAGATION_BUFFER_SEC) {
       return {
         shouldFetch: false,
         reason: 'propagation_buffer',
@@ -2588,8 +2587,7 @@ const fetchLoc = STATE.locationKey, fetchName = STATE.locationName;
 const locPrefix = WxCache.buildLocationCachePrefix();
 
 try {
-  // Step 1 & 2: Immediately load cached forecasts for the selected location and render existing dashboard
-  const cacheSnap = await hydrateLocationFromCache(locPrefix);
+const cacheSnap = await hydrateLocationFromCache(locPrefix);
   if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc) return;
 
   const pickAvailableEnsembleKey = (data, preferred) => {
@@ -2612,18 +2610,11 @@ try {
     sk.classList.remove('hidden');
     content.classList.add('hidden');
   }
-
-  // Step 3: Check Open-Meteo model metadata FIRST (cached 12m in localStorage; uncounted by Open-Meteo)
-  // Manual refresh bypasses cached metadata so newly posted model runs are detected immediately
-  const runsMeta = await fetchModelRuns(ctrl.signal, isManualRefresh || forceMetaCheck);
+const runsMeta = await fetchModelRuns(ctrl.signal, isManualRefresh || forceMetaCheck);
   if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc) return;
-
-  // Also kick off decoupled NWS observations and alerts (they obey their own TTLs)
-  const obsPromise = fetchObservation(isManualRefresh);
+const obsPromise = fetchObservation(isManualRefresh);
   const alertsPromise = fetchAlerts(ctrl.signal, gen, isManualRefresh);
-
-  // Step 4 & 5: Compare latest model run info against saved run signatures
-  const plan = evaluateFeedNeeds(runsMeta || {}, cacheSnap, isManualRefresh);
+const plan = evaluateFeedNeeds(runsMeta || {}, cacheSnap, isManualRefresh);
   STATE.dataIsStaleBehindMeta = !!plan.anyNewerAvailableButUnfetched;
 
   // Check rate-limit lockout before attempting any quota-counted forecast fetches
@@ -2641,9 +2632,7 @@ try {
   }
 
   console.debug('[wx] feed plan', { needDet: plan.needDet, needRrfs: plan.needRrfs, needEps: plan.needEps, needAifs: plan.needAifs, needGefs: plan.needGefs, pendingPropagation: plan.anyPendingPropagation });
-
-  // Step 6: If no model has updated, make ZERO forecast API requests
-  if (!plan.anyNeeded && cacheSnap.hasDet) {
+if (!plan.anyNeeded && cacheSnap.hasDet) {
     evaluateRunToRunShift(STATE.rawData, runsMeta || {});
     updateFreshBadge();
     if (isManualRefresh) {
@@ -2656,9 +2645,7 @@ try {
     await Promise.allSettled([obsPromise, alertsPromise]);
     return;
   }
-
-  // Step 7: Download ONLY the feeds that actually need updating, coordinated across tabs
-  const urls = buildApiUrls();
+const urls = buildApiUrls();
   let detPayload = null;
   let detUpdated = false;
   let rrfs84Payload = null;
@@ -2671,8 +2658,7 @@ try {
   const changedFeeds = [];
 
   await withCrossTabLock(`lock_${locPrefix}`, async () => {
-    // Re-read cache inside the lock in case another tab completed the download while we waited
-    const freshSnap = await hydrateLocationFromCache(locPrefix);
+const freshSnap = await hydrateLocationFromCache(locPrefix);
     const freshPlan = evaluateFeedNeeds(runsMeta || {}, freshSnap, isManualRefresh);
 
     if (freshSnap.detRec?.payload) detPayload = freshSnap.detRec.payload;
@@ -2829,8 +2815,7 @@ try {
               runSig: rrSig
             });
           } else if (!rrfs84Payload && !rrfsSlPayload && !ctrl.signal.aborted && !RateLimitGuard.getLockout()) {
-            // Only fall back to seamless RRFS when no cached RRFS payload exists at all
-            const rrSl = await dedupedFetchJson(urls.rrfsSeamless, { signal: ctrl.signal });
+const rrSl = await dedupedFetchJson(urls.rrfsSeamless, { signal: ctrl.signal });
             if (rrSl?.daily?.time?.length) {
               if (!sameForecastContent(rrfsSlPayload, rrSl)) { changedFeeds.push('RRFS'); markFeedUpdated(locPrefix, 'rrfs'); }
               rrfsSlPayload = rrSl;
@@ -2908,8 +2893,7 @@ try {
   sk.classList.add('hidden');
   content.classList.remove('hidden');
   renderDashboard();
-  // Only wake the other dashboard/tabs when something actually changed (prevents refresh ping-pong).
-  if (changedFeeds.length) notifyOtherTabsCacheUpdated(locPrefix);
+if (changedFeeds.length) notifyOtherTabsCacheUpdated(locPrefix);
 
   await Promise.allSettled([obsPromise, alertsPromise]);
 
@@ -2945,8 +2929,8 @@ try {
   if (gen === STATE.fetchGeneration) {
     STATE.activeFetch = false;
     icon.classList.remove('animate-spin');
-    updateFreshBadge(); // Ensures the pill never stays stuck on "Checking..."
-    if (STATE.pendingRefetch) {
+    updateFreshBadge();
+if (STATE.pendingRefetch) {
       STATE.pendingRefetch = false;
       setTimeout(() => fetchWeatherData(false), 0);
     }
@@ -3010,8 +2994,7 @@ if (!forceNetwork && cachedMeta && cachedMeta.results && (Date.now() - cachedMet
 const results = await Promise.all(MODEL_RUNS.map(async m => {
   for (const dom of m.domains) {
     try {
-      // Bypass browser/CDN and wx-shared.js 10m meta cache on manual refresh; meta.json is uncounted
-      const metaUrl = forceNetwork
+const metaUrl = forceNetwork
         ? `https://api.open-meteo.com/data/${dom}/static/meta.json?_t=${Date.now()}`
         : `https://api.open-meteo.com/data/${dom}/static/meta.json`;
       const j = await dedupedFetchJson(metaUrl, { signal, cache: 'no-store' }, 10000);
@@ -3025,8 +3008,7 @@ if (signal?.aborted) return STATE.modelRunsMeta || {};
 
 const anySucceeded = results.some(r => r.j !== null);
 if (!anySucceeded && cachedMeta?.meta) {
-  // Never treat a failed metadata request as proof that no new data exists; preserve previous metadata
-  STATE.modelRunsMeta = cachedMeta.meta;
+STATE.modelRunsMeta = cachedMeta.meta;
   if (cachedMeta.results) renderModelRunsBar(cachedMeta.results);
   return STATE.modelRunsMeta;
 }
@@ -3096,7 +3078,7 @@ let bestSnow = -1, bestSnowAmt = 0;
 days.forEach((d, i) => { if (d.snow && (d.probs.snow01 || 0) >= 0.15 && d.snow.mean > bestSnowAmt) { bestSnowAmt = d.snow.mean; bestSnow = i; } });
 const freezeNights = days.filter(d => d.min && d.min.mean <= 32).length;
 const hiMean = d => d.max ? d.max.mean : null;
-const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+const avg = a => wxMean(a);
 const a3 = avg(days.slice(0, 3).map(hiMean)), b3 = avg(days.slice(3, 6).map(hiMean));
 let trend = 'steady', trendVal = '—';
 if (a3 != null && b3 != null) { const dl = b3 - a3; trend = dl > 2 ? 'warming' : dl < -2 ? 'cooling' : 'steady'; trendVal = `${Math.round(a3)}→${Math.round(b3)}°F`; }
@@ -3113,7 +3095,7 @@ const tempTile = tile('Highs', trendVal, `${arrow} ${trend}`);
 const frzTile = tile('Freezing nights', `${freezeNights} of ${n}`, 'lows ≤ 32°F');
 const pill = (cls, txt, tip) => `<span title="${tip}" class="ml-1 align-middle inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cls}">${txt}</span>`;
 const wrap = tiles => `<div class="mt-1.5 flex flex-wrap items-stretch gap-1.5">${tiles}</div>`;
-const validNum = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+const validNum = wxValidNum;
 const memberCount = ens.memberCount || 0;
 const calcPeakDayProb = (mat, thr, cmp = '>=') => {
   let bestIdx = -1, bestFrac = -1, bestHits = 0, bestTotal = 0;
@@ -3431,8 +3413,6 @@ ctx.beginPath();
 ctx.roundRect(cx - bw / 2, yTop, bw, h0, 2.5);
 ctx.fill();
 ctx.stroke();
-
-// Median bar
 ctx.strokeStyle = '#0f172a';
 ctx.lineWidth = 2.1;
 ctx.lineCap = 'butt';
@@ -3440,8 +3420,6 @@ ctx.beginPath();
 ctx.moveTo(cx - bw / 2 + 0.5, yFn(s.med));
 ctx.lineTo(cx + bw / 2 - 0.5, yFn(s.med));
 ctx.stroke();
-
-// Mean diamond
 const ym = yFn(s.mean);
 const dr = 3.9;
 ctx.fillStyle = '#ffffff';
@@ -3530,8 +3508,8 @@ const lSums = (() => {
   }
   return out.sort((a, b) => a - b);
 })();
-const mean = a => a.length ? a.reduce((u, w) => u + w, 0) / a.length : 0;
-const q = (a, p) => a.length ? (computeQuantile(a, p) || 0) : 0;
+const mean = a => wxMean(a) || 0;
+const q = (a, p) => wxQuantile(a, p) || 0;
 let pkR = 0, pkRV = -1, pkS = 0, pkSV = -1;
 days.forEach((d, i) => {
   const rm = d.rain?.mean || 0, sm = d.snow?.mean || 0;
@@ -3971,7 +3949,7 @@ if (!ens || !ens.days[0]?.probs || !STATE.rawData) { box.innerHTML = '<p class="
 const n = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, n), EE = STATE.ensembleData.ecmwf_eps, EA = STATE.ensembleData.aifs_ens, EG = STATE.ensembleData.gefs;
 const tot = (e, a, b) => { const L = [], S = [], Rr = [], K = e.snowM[0]?.length || 0; for (let j = 0; j < K; j++) { let s = 0, r = 0, ok = 1; for (let i = a; i <= b; i++) { const u = e.snowM[i]?.[j], w = e.rainM[i]?.[j]; if (u == null || w == null) { ok = 0; break; } s += u; r += w; } if (ok) { S.push(s); Rr.push(r); L.push(r + s / 10); } } return { L, S, R: Rr }; };
 const chn = (e, a, b) => { if (!e) return null; const { L } = tot(e, a, b); return L.length ? L.filter(v => v >= .1).length / L.length : null; };
-const q = (a, p) => computeQuantile([...a].sort((u, w) => u - w), p) || 0, mean = a => a.length ? a.reduce((u, w) => u + w, 0) / a.length : 0;
+const q = (a, p) => wxQuantile([...a].sort((u, w) => u - w), p) || 0, mean = a => wxMean(a) || 0;
 const act = days.map(d => (d.probs.qpf01 || 0) >= .3), evs = []; for (let i = 0; i < n; i++) { if (!act[i]) continue; let b = i; while (b + 1 < n && act[b + 1]) b++; evs.push([i, b]); i = b; }
 const D = STATE.rawData.daily, SU = STATE.snowUnits, cl = STATE.rawData._cleanRrfs;
 const dets = [['ECMWF', D.rain_sum_ecmwf_ifs025, D.snowfall_sum_ecmwf_ifs025, SU.ecmwf, 'bg-sky-600'], ['GFS', D.rain_sum_gfs_seamless, D.snowfall_sum_gfs_seamless, SU.gfs, 'bg-amber-500'], ['RRFS', cl.rain, cl.snow, SU.rrfs, 'bg-emerald-600']];
@@ -4055,8 +4033,8 @@ const SSN_SRC = [{ key: 'ecmwf_eps', s: 'EPS', name: 'ECMWF EPS', col: '#ea580c'
 const SSN_DCOL = { ECMWF: '#0284c7', GFS: '#f59e0b', RRFS: '#059669' };
 const SSN_BINS = [['0.0', '#f8fafc', '#94a3b8'], ['<0.1', '#f1f5f9', '#64748b'], ['0.1-1', '#e0f2fe', '#075985'], ['1-3', '#7dd3fc', '#0c4a6e'], ['3-6', '#60a5fa', '#0f172a'], ['6-10', '#2563eb', '#fff'], ['10-16', '#4338ca', '#fff'], ['16+', '#7c3aed', '#fff']];
 const ssnBin = v => v <= 0 ? SSN_BINS[0] : v < .1 ? SSN_BINS[1] : v < 1 ? SSN_BINS[2] : v < 3 ? SSN_BINS[3] : v < 6 ? SSN_BINS[4] : v < 10 ? SSN_BINS[5] : v < 16 ? SSN_BINS[6] : SSN_BINS[7];
-const ssnMean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-const ssnQ = (a, p) => a.length ? (computeQuantile(a, p) || 0) : 0;
+const ssnMean = a => wxMean(a) || 0;
+const ssnQ = (a, p) => wxQuantile(a, p) || 0;
 const ssnF = v => v == null || !Number.isFinite(v) ? '—' : (Math.round(v * 10) / 10).toFixed(1);
 const ssnDt = (iso, o) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o)); };
 const ssnWd = i => ssnDt(i, { weekday: 'short' }), ssnMd = i => ssnDt(i, { month: 'short', day: 'numeric' }), ssnLong = i => ssnDt(i, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -4083,8 +4061,7 @@ function ssnBuild() {
     const daily = dates.map(d => { const i = di.get(d), v = (i == null || !arr) ? null : arr[i]; return v == null ? null : snowValueToInches(v, u); });
     return { nm, col: SSN_DCOL[nm], daily, total: daily.reduce((a, v) => a + (v || 0), 0), has: daily.some(v => v != null) };
   }).filter(d => d.has);
-  // Snowpack: start 0, + new snow, - melt (0.06 in/°F above 32 + 3x rain), 3%/day settling
-  members.forEach(m => { let p = 0; m.pack = dates.map((_, i) => { p += m.daily[i] || 0; const t = m.tmax[i]; p = Math.max(0, p - ((t != null && t > 32) ? (t - 32) * .06 : 0) - (m.rain[i] || 0) * 3) * .97; return p; }); });
+members.forEach(m => { let p = 0; m.pack = dates.map((_, i) => { p += m.daily[i] || 0; const t = m.tmax[i]; p = Math.max(0, p - ((t != null && t > 32) ? (t - 32) * .06 : 0) - (m.rain[i] || 0) * 3) * .97; return p; }); });
   const pack = dates.map((_, i) => ssnMean(members.map(m => m.pack[i])));
   const day0 = members.map(m => m.pack[0]).sort((a, b) => a - b);
   const counts = {}; members.forEach(m => counts[m.src] = (counts[m.src] || 0) + 1);
@@ -4115,9 +4092,7 @@ function ssnSwarm(M) {
   const step = mx <= 2 ? .5 : mx <= 6 ? 1 : mx <= 12 ? 2 : mx <= 30 ? 5 : mx <= 60 ? 10 : 20, xMax = Math.max(step * 2, Math.ceil(mx / step) * step), X = v => L + Math.min(v, xMax) / xMax * pw;
   const q10 = ssnQ(sorted, .1), q25 = ssnQ(sorted, .25), q75 = ssnQ(sorted, .75), med = ssnQ(sorted, .5), q90 = ssnQ(sorted, .9), mu = ssnMean(tot);
   const pMin = sorted[0] || 0, pMax = sorted[sorted.length - 1] || 0;
-
-  // Background density histogram strip along the bottom of the swarm plot
-  const bins = 24, binCounts = new Array(bins).fill(0);
+const bins = 24, binCounts = new Array(bins).fill(0);
   tot.forEach(v => {
     const idx = Math.min(bins - 1, Math.max(0, Math.floor((v / xMax) * bins)));
     binCounts[idx]++;
@@ -4133,9 +4108,7 @@ function ssnSwarm(M) {
     const inIqr = xCenter >= q25 && xCenter <= q75;
     return `<rect x="${bx.toFixed(1)}" y="${(histYBase - bh).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${inIqr ? '#60a5fa' : '#cbd5e1'}" fill-opacity="${inIqr ? '0.68' : '0.58'}"><title>${((idx / bins) * xMax).toFixed(1)}–${(((idx + 1) / bins) * xMax).toFixed(1)}" : ${c} member${c === 1 ? '' : 's'}</title></rect>`;
   }).join('');
-
-  // Beeswarm dot placement
-  const r = 4.1, s = r * .86, maxK = Math.floor((ph / 2 - r) / s) * 2, placed = [];
+const r = 4.1, s = r * .86, maxK = Math.floor((ph / 2 - r) / s) * 2, placed = [];
   [...M.members].sort((a, b) => a.total - b.total).forEach(m => {
     const x0 = X(m.total); let done = false;
     for (let c = 0; c < 40 && !done; c++) for (let k = 0; k <= maxK && !done; k++) {
@@ -4149,9 +4122,7 @@ function ssnSwarm(M) {
   for (let t = 0; t <= xMax + 1e-9; t += step) {
     g += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${histYBase}" stroke="${t === 0 ? '#94a3b8' : '#e2e8f0'}" ${t === 0 ? '' : 'stroke-dasharray="2 4"'}/><text x="${X(t)}" y="${H - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="#475569" font-family="JetBrains Mono,monospace">${t === 0 ? '0' : (Number.isInteger(t) ? t : t.toFixed(1)) + '"'}</text>`;
   }
-
-  // Subtle tail zone label on the right when most members sit left of Q90
-  const xQ90 = X(q90);
+const xQ90 = X(q90);
   const tailWidth = (W - R) - xQ90;
   let tailSvg = '';
   if (tailWidth > 140) {
@@ -4205,9 +4176,7 @@ function ssnStorm() {
 <div class="flex justify-between text-xs mt-2.5"><span>Peak: <b>${ssnWd(M.dates[w.peak])}</b></span><span>Consensus: <b class="${w.cons === 'Low' ? 'text-rose-700' : w.cons === 'High' ? 'text-emerald-700' : 'text-amber-700'}">${w.cons}</b></span></div>
 <div class="ssn-mono text-[11px] mt-1.5 pt-1.5 border-t border-slate-100">${w.dets.map(d => `<span style="color:${SSN_DCOL[d.nm]};font-weight:700">${d.nm} ${ssnF(d.v)}</span>`).join(' · ')}</div>
 ${w.warm ? '<div class="ssn-warn">⚠️ Warm / rain-mix risk in window</div>' : ''}</div>`;
-
-  // Left-column filler cards: Model System Split + Snow Outlook Snapshot
-  const sysRows = M.srcs.map(s => {
+const sysRows = M.srcs.map(s => {
     const vals = M.members.filter(m => m.src === s.s).map(m => m.total).sort((a, b) => a - b);
     const mu = ssnMean(vals), med = ssnQ(vals, .5), p75 = ssnQ(vals, .75), p25 = ssnQ(vals, .25), pMax = vals[vals.length - 1] || 0;
     const pct1 = vals.length ? Math.round(ssnGE(vals, 1) / vals.length * 100) : 0;
@@ -6057,21 +6026,8 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-
 /* ======================== BUFR-STYLE MODEL PRECIP COMPARISON ======================== */
 const BUFR_STATE = { mode: 'all', days: 10, hoverIdx: null, geom: null };
-
-function setBufrMode() {
-  BUFR_STATE.mode = 'all';
-  BUFR_STATE.hoverIdx = null;
-  renderBufrComparison();
-}
-
-function setBufrHorizon() {
-  BUFR_STATE.days = 10;
-  BUFR_STATE.hoverIdx = null;
-  renderBufrComparison();
-}
 
 function _bufrRunTag(metaKey) {
   const s = formatRunInitStamp(STATE.modelRunsMeta?.[metaKey]);
