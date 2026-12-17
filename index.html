@@ -810,6 +810,7 @@ charts: { hourly: null, hourlyPrecip: null, hourlyWind: null }
 
 /* Ensemble daily variables requested from the ensemble endpoints. */
 const ENS_SHARED_DAILY = 'temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,precipitation_sum';
+const ENS_SHARED_HOURLY = 'temperature_2m,precipitation,rain,snowfall,wind_speed_10m';
 const BASE_DAILY = 'temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum';
 const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowfall,wind_speed_10m,wind_gusts_10m';
 
@@ -1526,9 +1527,9 @@ const q = `latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hour
 return {
 combined: `https://api.open-meteo.com/v1/forecast?${q}&models=ecmwf_ifs025,gfs_seamless`,
 rrfsSeamless: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_rrfs_conus&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=4`,
-eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=ecmwf_ifs025&forecast_days=${CONFIG.FORECAST_DAYS}`,
-aifs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=ecmwf_aifs025_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`,
-gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=gfs025&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`
+eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=ecmwf_ifs025&forecast_days=${CONFIG.FORECAST_DAYS}`,
+aifs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=ecmwf_aifs025_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`,
+gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=gfs025&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`
 };
 }
 
@@ -1852,8 +1853,62 @@ const maxM = dates.map((_, i) => maxKeys.map(k => valid(json.daily[k]?.[i]) ? r1
 const minM = dates.map((_, i) => minKeys.map(k => valid(json.daily[k]?.[i]) ? r1(Number(json.daily[k][i])) : null));
 const rainM = dates.map((_, i) => rainKeys.map(k => valid(json.daily[k]?.[i]) ? r3(Number(json.daily[k][i])) : null));
 const snowM = dates.map((_, i) => snowKeys.map(k => valid(json.daily[k]?.[i]) ? r3(Number(json.daily[k][i]) * snowIn) : null));
-return summarizeEnsembleMatrices(dates, maxM, minM, rainM, snowM, 'inch');
+const summary = summarizeEnsembleMatrices(dates, maxM, minM, rainM, snowM, 'inch');
+summary.subDayWindows = buildSubDayEnsembleWindows(json, snowIn, 6);
+summary.hourlyWindows = buildSubDayEnsembleWindows(json, snowIn, 1);
+return summary;
 }
+function buildSubDayEnsembleWindows(json, snowIn, windowHours = 6) {
+  if (!json || !json.hourly || !Array.isArray(json.hourly.time) || !json.hourly.time.length) return null;
+  const times = json.hourly.time;
+  const hKeys = Object.keys(json.hourly);
+  const tempKeys = hKeys.filter(k => k === 'temperature_2m' || k.startsWith('temperature_2m_member'));
+  const rainKeys = hKeys.filter(k => k === 'rain' || k.startsWith('rain_member'));
+  const snowKeys = hKeys.filter(k => k === 'snowfall' || k.startsWith('snowfall_member'));
+  const precipKeys = hKeys.filter(k => k === 'precipitation' || k.startsWith('precipitation_member'));
+  if (!tempKeys.length && !rainKeys.length && !snowKeys.length && !precipKeys.length) return null;
+  const valid = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+  const r1 = v => Math.round(v * 10) / 10;
+  const r3 = v => Math.round(v * 1000) / 1000;
+  const wHrs = Math.max(1, Math.min(24, Number(windowHours) || 6));
+  const buckets = new Map();
+  times.forEach((iso, idx) => {
+    const dateStr = iso.slice(0, 10);
+    const hr = Number(iso.slice(11, 13)) || 0;
+    const bStart = Math.floor(hr / wHrs) * wHrs;
+    const key = `${dateStr}T${String(bStart).padStart(2, '0')}`;
+    if (!buckets.has(key)) buckets.set(key, { key, date: dateStr, startHour: bStart, endHour: Math.min(24, bStart + wHrs), indices: [] });
+    buckets.get(key).indices.push(idx);
+  });
+  const aggWindow = (b, keys, mode, scale = 1) => keys.map(k => {
+    const arr = json.hourly[k] || [];
+    const vals = b.indices.map(i => arr[i]).filter(valid).map(v => Number(v) * scale);
+    if (!vals.length) return null;
+    if (mode === 'max') return r1(Math.max(...vals));
+    if (mode === 'min') return r1(Math.min(...vals));
+    return r3(vals.reduce((a, c) => a + c, 0));
+  });
+  return Array.from(buckets.values()).map(b => {
+    const tMax = aggWindow(b, tempKeys, 'max', 1).filter(valid).sort((a, b2) => a - b2);
+    const tMin = aggWindow(b, tempKeys, 'min', 1).filter(valid).sort((a, b2) => a - b2);
+    const rain = aggWindow(b, rainKeys, 'sum', 1).filter(valid).sort((a, b2) => a - b2);
+    const snow = aggWindow(b, snowKeys, 'sum', snowIn).filter(valid).sort((a, b2) => a - b2);
+    const qpf = aggWindow(b, precipKeys, 'sum', 1).filter(valid).sort((a, b2) => a - b2);
+    const distW = arr => {
+      if (!arr.length) return null;
+      const sum = arr.reduce((a, c) => a + c, 0);
+      return { count: arr.length, min: arr[0], p10: computeQuantile(arr, 0.10), p25: computeQuantile(arr, 0.25), median: computeQuantile(arr, 0.5), mean: sum / arr.length, p75: computeQuantile(arr, 0.75), p90: computeQuantile(arr, 0.90), max: arr[arr.length - 1] };
+    };
+    const fracW = (arr, thr) => arr.length ? arr.filter(v => v >= thr).length / arr.length : null;
+    return {
+      key: b.key, date: b.date, startHour: b.startHour, endHour: b.endHour,
+      label: `${String(b.startHour).padStart(2, '0')}-${String(b.endHour).padStart(2, '0')}h`,
+      max: distW(tMax), min: distW(tMin), rain: distW(rain), snow: distW(snow), qpf: distW(qpf),
+      probs: { qpf01: fracW(qpf, 0.1), snow01: fracW(snow, 0.1), snow1: fracW(snow, 1), rain10: fracW(rain, 0.1) }
+    };
+  });
+}
+
 function combineParsedEnsembles(epsParsed, aifsParsed, gefsParsed) {
 const sources = [epsParsed, aifsParsed, gefsParsed].filter(Boolean);
 if (!sources.length) return null;
