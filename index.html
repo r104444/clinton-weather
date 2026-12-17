@@ -1528,14 +1528,16 @@ document.getElementById('btn-horizon-15').className = STATE.horizon === 15 ? 'px
 const detBtn = document.getElementById('btn-ens-det-overlay'), detLeg = document.getElementById('ens-det-legend');
 if (STATE.showDetOverlay) { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50'; detBtn.querySelector('span:last-child').textContent = 'Det. Overlay: ON'; detLeg.classList.remove('hidden'); }
 else { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-slate-100 text-slate-500 border-slate-200'; detBtn.querySelector('span:last-child').textContent = 'Det. Overlay: OFF'; detLeg.classList.add('hidden'); }
-const hmBtn = document.getElementById('btn-toggle-hourly-models');
-if (hmBtn) {
-if (STATE.showHourlyModels) { hmBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; hmBtn.querySelector('span:last-child').textContent = 'Model Lines: ON'; }
-else { hmBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs font-semibold border border-slate-200 transition-colors'; hmBtn.querySelector('span:last-child').textContent = 'Model Lines: OFF'; }
+if (typeof hxSyncControls === 'function') {
+  hxSyncControls();
+} else {
+  const hmBtn = document.getElementById('btn-toggle-hourly-models');
+  if (hmBtn) hmBtn.classList.toggle('on', !!STATE.showHourlyModels);
+  const wb = document.getElementById('btn-toggle-wind');
+  if (wb) wb.classList.toggle('on', !!STATE.showWindLayer);
 }
-const w = document.getElementById('wind-dew-wrapper'), wb = document.getElementById('btn-toggle-wind');
-if (STATE.showWindLayer) { w.classList.remove('hidden'); wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors'; wb.querySelector('span:last-child').textContent = 'Wind & Chill: ON'; }
-else { w.classList.add('hidden'); wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; wb.querySelector('span:last-child').textContent = 'Wind & Chill: OFF'; }
+const w = document.getElementById('wind-dew-wrapper');
+if (w) w.classList.toggle('hidden', !STATE.showWindLayer);
 }
 
 function formatCoords(lat, lon, d = 2) { return `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? 'E' : 'W'}`; }
