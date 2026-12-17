@@ -2033,19 +2033,42 @@ function mergeEnsembleCache(prev, prevTs, fresh){
   const byDate = new Map(validPrev.dates.map((dt, i) => [dt, i]));
   const sameMembers = validPrev.memberCount === fresh.memberCount;
   let usedCache = false;
-  fresh.dates.forEach((dt, i) => {
-    const validCount = fresh.snowIn[i].filter(v => v !== null && Number.isFinite(v)).length;
-    if(validCount === 0 && sameMembers && byDate.has(dt)){
-      const pi = byDate.get(dt);
-      fresh.snowIn[i] = validPrev.snowIn[pi].slice();
-      fresh.tMean[i] = validPrev.tMean[pi].slice();
-      if(fresh.tMax && validPrev.tMax) fresh.tMax[i] = validPrev.tMax[pi].slice();
-      if(fresh.tMin && validPrev.tMin) fresh.tMin[i] = validPrev.tMin[pi].slice();
-      fresh.rainIn[i] = validPrev.rainIn[pi].slice();
+  const mergedSnowIn = fresh.snowIn.map((row, i) => {
+    const dt = fresh.dates[i];
+    const validCount = Array.isArray(row) ? row.filter(v => v !== null && Number.isFinite(v)).length : 0;
+    if(validCount === 0 && sameMembers && byDate.has(dt) && Array.isArray(validPrev.snowIn[byDate.get(dt)])){
       usedCache = true;
+      return validPrev.snowIn[byDate.get(dt)].slice();
     }
+    return Array.isArray(row) ? row.slice() : row;
   });
-  return { data: fresh, ts: usedCache ? (prevTs || now) : now, usedCache };
+  const mergedTMean = fresh.tMean.map((row, i) => {
+    const dt = fresh.dates[i];
+    const validCount = Array.isArray(fresh.snowIn[i]) ? fresh.snowIn[i].filter(v => v !== null && Number.isFinite(v)).length : 0;
+    if(validCount === 0 && sameMembers && byDate.has(dt) && Array.isArray(validPrev.tMean[byDate.get(dt)])){
+      return validPrev.tMean[byDate.get(dt)].slice();
+    }
+    return Array.isArray(row) ? row.slice() : row;
+  });
+  const mapOptionalSeries = (fArr, pArr) => {
+    if(!Array.isArray(fArr)) return fArr;
+    return fArr.map((row, i) => {
+      const dt = fresh.dates[i];
+      const validCount = Array.isArray(fresh.snowIn[i]) ? fresh.snowIn[i].filter(v => v !== null && Number.isFinite(v)).length : 0;
+      if(validCount === 0 && sameMembers && byDate.has(dt) && Array.isArray(pArr) && Array.isArray(pArr[byDate.get(dt)])){
+        return pArr[byDate.get(dt)].slice();
+      }
+      return Array.isArray(row) ? row.slice() : row;
+    });
+  };
+  const outEns = Object.assign({}, fresh, {
+    snowIn: mergedSnowIn,
+    tMean: mergedTMean,
+    tMax: mapOptionalSeries(fresh.tMax, validPrev.tMax),
+    tMin: mapOptionalSeries(fresh.tMin, validPrev.tMin),
+    rainIn: mapOptionalSeries(fresh.rainIn, validPrev.rainIn)
+  });
+  return { data: outEns, ts: usedCache ? (prevTs || now) : now, usedCache };
 }
 
 /* ============================ CLICKABLE NWS ALERT MODAL ============================ */
@@ -3453,7 +3476,7 @@ function hourlySlice(){
     perModelDepth[m.key]=arr;
   });
   for(let i=i0;i<i1;i++){
-    const vals=blendModels.map(m=>perModelDepth[m.key][i-i0]).filter(v=>v!==null);
+    const vals=blendModels.map(m=>(perModelDepth[m.key]||[])[i-i0]).filter(v=>v!==null && v!==undefined);
     depth.push(vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null);
   }
   const phases=[], splits=[];
@@ -5311,9 +5334,10 @@ function renderTable(){
       <td class="py-2.5 px-4 whitespace-nowrap space-x-1">${sigs}</td></tr>`);
 
     if(isExpanded){
-      const eStat=memberHitsFor(S.ensRaw.eps, i, S.threshold);
-      const aStat=memberHitsFor(S.ensRaw.aifs, i, S.threshold);
-      const gStat=memberHitsFor(S.ensRaw.gefs, i, S.threshold);
+      const rawDayIdx = Math.max(0, ens.dates.indexOf(d.date));
+      const eStat=memberHitsFor(S.ensRaw.eps, rawDayIdx, S.threshold);
+      const aStat=memberHitsFor(S.ensRaw.aifs, rawDayIdx, S.threshold);
+      const gStat=memberHitsFor(S.ensRaw.gefs, rawDayIdx, S.threshold);
       rows.push(`<tr class="bg-slate-50/90 text-xs">
         <td colspan="${colSpan}" class="py-3 px-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -5499,7 +5523,7 @@ async function fetchAll(options = {}){
   }
 
   // Step 1: Hydrate cached weather payload immediately (before any network call)
-  let hydrated = false;
+  let hydrated = Boolean(S.det);
   if(!S.det){
     hydrated = await hydrateCachedForecast();
     if(gen !== S.gen){ S.busy = false; return; }
