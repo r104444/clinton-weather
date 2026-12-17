@@ -1735,10 +1735,40 @@ function rrfsSeenSet(kind, init){
     if(init > (Number(o[k])||0)){ o[k]=init; localStorage.setItem(RRFS_SEEN_STORE, JSON.stringify(o)); }
   }catch(e){}
 }
+// RRFS metadata can advance on hourly (non-synoptic) cycles, but fetchRrfsBest() always downloads the 6h-snapped
+// 84h run. Compare on the snapped cycle so a new hourly init that maps to an already-downloaded run is not re-fetched.
+function rrfsSnapInit(init){
+  const n = Number(init) || 0;
+  return n ? Math.floor(n / 21600) * 21600 : 0;
+}
 function rrfsHasNewerInit(latest){
   if(!latest || !latest.init || !isRunPropagationReady(latest)) return false;
-  const consumed = Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0, rrfsSeenGet('consumed'));
-  return !consumed || latest.init > consumed;
+  const consumed = rrfsSnapInit(Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0, rrfsSeenGet('consumed')));
+  return !consumed || rrfsSnapInit(latest.init) > consumed;
+}
+function detHasRrfs(det){
+  return Boolean(det && det.hourly && Array.isArray(det.hourly.temperature_2m_ncep_rrfs_conus) && det.hourly.temperature_2m_ncep_rrfs_conus.some(v => v !== null));
+}
+// A fresh ECMWF/GFS payload has no RRFS columns. Re-align the already-downloaded RRFS columns onto the new time axes
+// instead of downloading RRFS again.
+function carryOverRrfs(oldDet, newDet){
+  if(!oldDet || !newDet || !detHasRrfs(oldDet)) return false;
+  const sfx = '_ncep_rrfs_conus';
+  ['daily','hourly'].forEach(part => {
+    const o = oldDet[part], n = newDet[part];
+    if(!o || !n || !Array.isArray(o.time) || !Array.isArray(n.time)) return;
+    const idx = new Map(n.time.map((t, i) => [t, i]));
+    Object.keys(o).forEach(k => {
+      if(k === 'time' || !k.endsWith(sfx) || !Array.isArray(o[k])) return;
+      const arr = new Array(n.time.length).fill(null);
+      o.time.forEach((t, i) => {
+        const j = idx.get(t);
+        if(j !== undefined) arr[j] = o[k][i];
+      });
+      n[k] = arr;
+    });
+  });
+  return detHasRrfs(newDet);
 }
 
 function rrfsAvailableHere(lat = SITE.lat, lon = SITE.lon, cc = SITE.countryCode){
@@ -5586,7 +5616,9 @@ async function fetchAll(options = {}){
       let nextDet = S.det;
       if(recheckDetCore){
         try{
+          const prevDetForRrfs = S.det;
           nextDet = await getJSON(u.detCore, {}, 22000, 1);
+          carryOverRrfs(prevDetForRrfs, nextDet);
           S.det = nextDet;
           S.detTs = Date.now();
           S.detRuns = Object.assign({}, S.detRuns, {
@@ -5601,13 +5633,14 @@ async function fetchAll(options = {}){
       }
 
       // RRFS 84h single-run (or seamless fallback) only when RRFS updated or detCore replaced RRFS columns
-      if(!rateLimitErr && (recheckRrfs || (recheckDetCore && rrfsInScope && nextDet))){
+      const rrfsCarriedOrPresent = detHasRrfs(nextDet);
+      if(!rateLimitErr && rrfsInScope && nextDet && (recheckRrfs || !rrfsCarriedOrPresent)){
         try{
-          const rrfsRes = await fetchRrfsBest(meta.RRFS, recheckHasRrfs);
+          const rrfsRes = await fetchRrfsBest(meta.RRFS, rrfsCarriedOrPresent);
           if(rrfsRes && rrfsRes.data && nextDet){
-            const prevRrfsInit = Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0);
-            const dlRrfsInit = (meta.RRFS && meta.RRFS.init) || rrfsRes.runInit || 0;
-            rrfsInitAdvanced = dlRrfsInit > Math.max(prevRrfsInit, rrfsSeenGet('consumed'), rrfsSeenGet('announced'));
+            const prevRrfsInit = rrfsSnapInit(Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0));
+            const dlRrfsInit = rrfsSnapInit((meta.RRFS && meta.RRFS.init) || rrfsRes.runInit || 0);
+            rrfsInitAdvanced = dlRrfsInit > Math.max(prevRrfsInit, rrfsSnapInit(rrfsSeenGet('consumed')), rrfsSnapInit(rrfsSeenGet('announced')));
             rrfsSeenSet('consumed', dlRrfsInit);
             rrfsSeenSet('announced', dlRrfsInit);
             mergeRrfs(nextDet, rrfsRes.data);
@@ -5618,7 +5651,7 @@ async function fetchAll(options = {}){
             S.detRuns = Object.assign({}, S.detRuns, {
               RRFS: meta.RRFS ? { init: meta.RRFS.init, mod: meta.RRFS.mod } : (S.rrfsRunInit ? { init: S.rrfsRunInit } : null)
             });
-            if(!recheckDetCore) downloadedFeeds.push('RRFS');
+            if(!recheckDetCore || !rrfsCarriedOrPresent) downloadedFeeds.push('RRFS');
           }
         }catch(err){
           if(err instanceof OpenMeteoRateLimitError) rateLimitErr = err;
