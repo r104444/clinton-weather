@@ -132,19 +132,40 @@
     apiMemory.delete(key);
   }
 
+  let diagBuffer = null;
+  let diagFlushTimer = null;
+
+  function flushDiagnostics() {
+    if (diagFlushTimer) { clearTimeout(diagFlushTimer); diagFlushTimer = null; }
+    if (!diagBuffer) return;
+    safeWrite(CFG.DIAGNOSTICS_KEY, diagBuffer.slice(-CFG.MAX_DIAGNOSTICS));
+  }
+
+  function ensureDiagBuffer() {
+    if (!diagBuffer) {
+      const old = safeRead(CFG.DIAGNOSTICS_KEY, []);
+      diagBuffer = Array.isArray(old) ? old.slice(-CFG.MAX_DIAGNOSTICS) : [];
+    }
+    return diagBuffer;
+  }
+
   function log(event, details = {}) {
     const entry = { at: Date.now(), event, details, tab: TAB_ID };
-    const old = safeRead(CFG.DIAGNOSTICS_KEY, []);
-    const list = Array.isArray(old) ? old : [];
+    const list = ensureDiagBuffer();
     list.push(entry);
-    safeWrite(CFG.DIAGNOSTICS_KEY, list.slice(-CFG.MAX_DIAGNOSTICS));
+    if (list.length > CFG.MAX_DIAGNOSTICS) list.splice(0, list.length - CFG.MAX_DIAGNOSTICS);
+    if (!diagFlushTimer) {
+      diagFlushTimer = setTimeout(flushDiagnostics, 150);
+    }
     try { window.dispatchEvent(new CustomEvent('wx-cache-health', { detail: entry })); } catch (_) {}
   }
 
   function diagnostics() {
-    const value = safeRead(CFG.DIAGNOSTICS_KEY, []);
-    return Array.isArray(value) ? value : [];
+    return ensureDiagBuffer().slice();
   }
+
+  window.addEventListener('pagehide', flushDiagnostics);
+  window.addEventListener('beforeunload', flushDiagnostics);
 
   function recordTimestamp(record) {
     return Number(record?.updatedAt || record?.savedAt || record?.ts || 0) || 0;
@@ -499,7 +520,7 @@
           outcome = 'writing';
           store.put(record);
         };
-        if (!checkQuality) { putNow(); return; }
+        if (!checkQuality || isApiCacheKey(key)) { putNow(); return; }
         const getReq = store.get(key);
         getReq.onsuccess = () => {
           const previous = getReq.result || null;
@@ -651,20 +672,16 @@
     try { return new URL(extractUrl(input), baseHref()); }
     catch (_) { return null; }
   }
-  function isMetaUrl(input) {
-    const u = parseUrl(input);
+  function isMetaParsed(u) {
     return !!u && OPEN_METEO_HOSTS.has(u.hostname.toLowerCase()) && u.pathname.endsWith('/static/meta.json');
   }
-  function quotaUrl(input) {
-    const u = parseUrl(input);
+  function isQuotaParsed(u) {
     return !!u && !u.pathname.endsWith('/static/meta.json') && OPEN_METEO_HOSTS.has(u.hostname.toLowerCase());
   }
-  function isGeocodeUrl(href) {
-    const u = parseUrl(href);
+  function isGeocodeParsed(u) {
     return !!u && u.hostname.toLowerCase() === 'geocoding-api.open-meteo.com';
   }
-  function isNwsPointsUrl(input) {
-    const u = parseUrl(input);
+  function isNwsPointsParsed(u) {
     return !!u && u.hostname.toLowerCase() === 'api.weather.gov' && NWS_POINTS_RE.test(u.pathname);
   }
   function hashText(value) {
@@ -681,8 +698,7 @@
      Two pages asking for the same data with different parameter order share one
      cache entry and one network request. Geocoding drops "count" so a larger
      cached search can answer a smaller one. */
-  function canonicalUrl(href, dropParams = []) {
-    const u = new URL(href, baseHref());
+  function canonicalUrlFromParsed(u, dropParams = []) {
     const dropSet = dropParams.length ? new Set(dropParams) : null;
     const entries = [];
     u.searchParams.forEach((value, name) => {
@@ -696,6 +712,9 @@
     const qs = entries.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
     return qs ? `${u.origin}${u.pathname}?${qs}` : `${u.origin}${u.pathname}`;
   }
+  function canonicalUrl(href, dropParams = []) {
+    return canonicalUrlFromParsed(new URL(href, baseHref()), dropParams);
+  }
 
   function listCount(value) {
     return value ? new Set(String(value).split(',').map(s => s.trim()).filter(Boolean)).size : 0;
@@ -703,9 +722,8 @@
 
   /* Estimated weight of a request, in Open-Meteo "API calls". Deliberately a little
      pessimistic: variables x models x locations x forecast length. */
-  function estimateCost(href) {
+  function estimateCostFromParsed(u) {
     try {
-      const u = new URL(href, baseHref());
       if (u.hostname.toLowerCase() === 'geocoding-api.open-meteo.com') return 1;
       const p = u.searchParams;
       const locations = Math.max(1, String(p.get('latitude') || '').split(',').map(s => s.trim()).filter(Boolean).length);
@@ -730,8 +748,11 @@
     }
   }
 
-  function ttlFor(href) {
-    const u = parseUrl(href);
+  function estimateCost(href) {
+    try { return estimateCostFromParsed(new URL(href, baseHref())); } catch (_) { return 1; }
+  }
+
+  function ttlForParsed(u) {
     if (!u) return API.RESPONSE_TTL_MS;
     const host = u.hostname.toLowerCase();
     if (host === 'geocoding-api.open-meteo.com') return API.GEOCODE_TTL_MS;
@@ -870,11 +891,18 @@
       usage.count = round2(usage.count + cost);
       usage.calls += 1;
       const bucket = Math.floor(now / WINDOW_BUCKET_MS) * WINDOW_BUCKET_MS;
-      const existingBucket = usage.recent.find(e => e[0] === bucket);
-      if (existingBucket) existingBucket[1] = round2(existingBucket[1] + cost);
-      else {
+      const lastBucket = usage.recent[usage.recent.length - 1];
+      if (lastBucket && lastBucket[0] === bucket) {
+        lastBucket[1] = round2(lastBucket[1] + cost);
+      } else if (!lastBucket || bucket > lastBucket[0]) {
         usage.recent.push([bucket, cost]);
-        usage.recent.sort((a, b) => a[0] - b[0]);
+      } else {
+        const existingBucket = usage.recent.find(e => e[0] === bucket);
+        if (existingBucket) existingBucket[1] = round2(existingBucket[1] + cost);
+        else {
+          usage.recent.push([bucket, cost]);
+          usage.recent.sort((a, b) => a[0] - b[0]);
+        }
       }
 
       fallbackDaily = usage;
@@ -1079,20 +1107,23 @@
   async function guardedApiFetch(input, init) {
     const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     if (method !== 'GET') return nativeFetch(input, init);
-    if (isMetaUrl(input)) return guardedMetaFetch(input, init);
-    if (isNwsPointsUrl(input)) return guardedStaticFetch(input, init, API.NWS_PREFIX, API.NWS_POINTS_TTL_MS, 'nws-points');
-    if (!quotaUrl(input)) return nativeFetch(input, init);
+    const parsed = parseUrl(input);
+    if (!parsed) return nativeFetch(input, init);
+    if (isMetaParsed(parsed)) return guardedMetaFetch(input, init);
+    if (isNwsPointsParsed(parsed)) return guardedStaticFetch(input, init, API.NWS_PREFIX, API.NWS_POINTS_TTL_MS, 'nws-points');
+    if (!isQuotaParsed(parsed)) return nativeFetch(input, init);
 
     const signal = requestSignal(input, init);
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
-    const rawUrl = new URL(extractUrl(input), baseHref()).href;
-    const geo = isGeocodeUrl(rawUrl);
-    const url = canonicalUrl(rawUrl, geo ? ['count'] : []);
-    const geoCount = geo ? Math.max(1, Number(new URL(rawUrl).searchParams.get('count')) || 10) : 0;
+    const rawUrl = parsed.href;
+    const geo = isGeocodeParsed(parsed);
+    const url = canonicalUrlFromParsed(parsed, geo ? ['count'] : []);
+    const geoCount = geo ? Math.max(1, Number(parsed.searchParams.get('count')) || 10) : 0;
     const urlHash = hashText(url);
     const key = API.RESPONSE_PREFIX + urlHash;
-    const cacheOpts = geo ? { geoCount } : { runAware: ttlFor(rawUrl) === API.RESPONSE_TTL_MS };
+    const responseTtl = ttlForParsed(parsed);
+    const cacheOpts = geo ? { geoCount } : { runAware: responseTtl === API.RESPONSE_TTL_MS };
 
     const inFlightKey = geo ? `${key}_${geoCount}` : key;
     if (localInFlight.has(inFlightKey)) {
@@ -1108,7 +1139,7 @@
       const lock = currentLockout();
       if (lock) return makeBlockedResponse(lock.reason || 'Shared Open-Meteo rate-limit lockout active.', Number(lock.until), !!lock.isDailyLimit);
 
-      const cost = estimateCost(rawUrl);
+      const cost = estimateCostFromParsed(parsed);
       const slot = await reserveSlot(cost);
       if (!slot.allowed) {
         if (slot.scope === 'day') {
@@ -1160,7 +1191,7 @@
         try {
           const body = JSON.parse(bodyText);
           if (body && typeof body === 'object') {
-            await saveApiResponse(key, url, body, ttlFor(rawUrl), API.RESPONSE_PREFIX, geo ? { geoCount } : {});
+            await saveApiResponse(key, url, body, responseTtl, API.RESPONSE_PREFIX, geo ? { geoCount } : {});
           }
         } catch (_) { /* Non-JSON responses are deliberately not cached. */ }
       }
@@ -1267,14 +1298,41 @@
   }
 
   window.addEventListener('storage', event => {
-    if (event.key === API.LOCKOUT_KEY && event.newValue) {
-      log('shared-api-lockout-storage-sync');
+    if (event.key === API.LOCKOUT_KEY) {
+      if (event.newValue) {
+        try {
+          const parsed = JSON.parse(event.newValue);
+          if (parsed && typeof parsed === 'object') fallbackLockout = parsed;
+        } catch (_) {}
+        log('shared-api-lockout-storage-sync');
+      } else {
+        fallbackLockout = null;
+      }
+    } else if (event.key === API.DAILY_KEY && event.newValue) {
+      try {
+        const parsed = JSON.parse(event.newValue);
+        if (parsed && typeof parsed === 'object' && parsed.day === utcDay()) {
+          if (fallbackDaily.day !== parsed.day || Number(parsed.count || 0) > Number(fallbackDaily.count || 0)) {
+            fallbackDaily = parsed;
+          }
+        }
+      } catch (_) {}
+    } else if (event.key === CFG.DIAGNOSTICS_KEY) {
+      diagBuffer = null;
     }
   });
 
+  const scheduleHealthCheck = () => {
+    const run = () => healthCheck().catch(() => {});
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(run, { timeout: 2500 });
+    } else {
+      setTimeout(run, 1500);
+    }
+  };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => healthCheck().catch(() => {}), { once: true });
+    document.addEventListener('DOMContentLoaded', scheduleHealthCheck, { once: true });
   } else {
-    healthCheck().catch(() => {});
+    scheduleHealthCheck();
   }
 })();
