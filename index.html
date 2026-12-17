@@ -325,29 +325,79 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 </section>
 
-<section aria-label="Rain, Snow and Run-to-Run Summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-rain-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Rain · Dec 17–31</span><span class="text-[11px] font-mono text-emerald-700">Rain Only (in)</span></div>
-<div class="mt-3 space-y-1.5 text-sm">
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF Det</span><span id="kpi-rain-ecmwf" class="font-mono font-semibold text-slate-900">--</span></div>
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span> GFS Det</span><span id="kpi-rain-gfs" class="font-mono font-semibold text-slate-900">--</span></div>
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-emerald-700 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS (84h)</span><span id="kpi-rain-rrfs" class="font-mono font-semibold text-slate-900">--</span></div>
+<section aria-label="Rain, Snow and Run-to-Run Summary" class="space-y-2.5">
+<div class="flex flex-wrap items-center justify-between gap-2 px-1">
+<div class="flex flex-wrap items-center gap-2">
+<span id="kpi-window-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-bold tracking-tight">15-Day Window · Dec 17–31</span>
+<span id="kpi-ens-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-mono font-semibold">Ensemble active</span>
+<span id="kpi-rrfs-pill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-mono">RRFS 3km: first 84h only</span>
 </div>
-<p id="kpi-rain-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Liquid rain excluding modeled snowfall</p>
+<div class="inline-flex items-center gap-1 text-[10.5px] text-slate-500 font-mono">
+<span class="inline-block w-2 h-2 rounded-sm bg-emerald-500/35 border border-emerald-700"></span><span>25–75% IQR</span>
+<span class="mx-1 text-slate-300">·</span>
+<span class="inline-block w-2 h-2 rounded-full bg-sky-600"></span><span>E</span>
+<span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span><span>G</span>
+<span class="inline-block w-2 h-2 rounded-full bg-emerald-600"></span><span>R</span>
 </div>
-<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-snow-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Snow · Dec 17–31</span><span class="text-[11px] font-mono text-blue-700">Snowfall (in)</span></div>
-<div class="mt-3 space-y-1.5 text-sm">
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF Det</span><span id="kpi-snow-ecmwf" class="font-mono font-semibold text-slate-900">--</span></div>
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span> GFS Det</span><span id="kpi-snow-gfs" class="font-mono font-semibold text-slate-900">--</span></div>
-<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-emerald-700 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> RRFS (84h)</span><span id="kpi-snow-rrfs" class="font-mono font-semibold text-slate-900">--</span></div>
 </div>
-<p id="kpi-snow-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Modeled snow accumulation (in)</p>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+<span id="kpi-rain-label" class="text-[11px] font-bold uppercase tracking-wider text-slate-700 truncate">15-Day Rain · Dec 17–31</span>
+<span class="text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Rain (in)</span>
 </div>
-<div class="md:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100"><span class="text-sm font-bold text-slate-900">Run-to-Run Shift <span class="font-normal text-xs text-slate-500">· storms and rain events that changed since the previous run</span></span><span id="kpi-shift-cycle" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Baseline Saved</span></div>
+<div id="kpi-rain-ens" class="mt-2.5">
+<div class="flex items-baseline justify-between gap-2">
+<div><span class="text-2xl font-bold font-mono tabular-nums text-slate-900">--</span><span class="text-[11px] text-slate-500 ml-1">ens mean</span></div>
+<span class="text-[10.5px] font-mono text-slate-500">IQR --</span>
+</div>
+</div>
+<div id="kpi-rain-range" class="mt-2"></div>
+<div id="kpi-rain-probs" class="mt-2 flex flex-wrap gap-1"></div>
+<div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-xs">
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span>ECMWF Det</span><span id="kpi-rain-ecmwf" class="font-mono font-semibold text-slate-900">--</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span>GFS Det</span><span id="kpi-rain-gfs" class="font-mono font-semibold text-slate-900">--</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-emerald-700 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>RRFS <span class="text-[9.5px] font-mono px-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">84h</span></span><span id="kpi-rain-rrfs" class="font-mono font-semibold text-slate-900">--</span></div>
+</div>
+</div>
+<p id="kpi-rain-note" class="mt-2.5 text-[10.5px] text-slate-500 border-t border-slate-100 pt-2 leading-snug">Liquid rain excluding modeled snowfall</p>
+</div>
+<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+<span id="kpi-snow-label" class="text-[11px] font-bold uppercase tracking-wider text-slate-700 truncate">15-Day Snow · Dec 17–31</span>
+<span class="text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 shrink-0">Snow (in)</span>
+</div>
+<div id="kpi-snow-ens" class="mt-2.5">
+<div class="flex items-baseline justify-between gap-2">
+<div><span class="text-2xl font-bold font-mono tabular-nums text-slate-900">--</span><span class="text-[11px] text-slate-500 ml-1">ens mean</span></div>
+<span class="text-[10.5px] font-mono text-slate-500">IQR --</span>
+</div>
+</div>
+<div id="kpi-snow-range" class="mt-2"></div>
+<div id="kpi-snow-probs" class="mt-2 flex flex-wrap gap-1"></div>
+<div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-xs">
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span>ECMWF Det</span><span id="kpi-snow-ecmwf" class="font-mono font-semibold text-slate-900">--</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span>GFS Det</span><span id="kpi-snow-gfs" class="font-mono font-semibold text-slate-900">--</span></div>
+<div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-emerald-700 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>RRFS <span class="text-[9.5px] font-mono px-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">84h</span></span><span id="kpi-snow-rrfs" class="font-mono font-semibold text-slate-900">--</span></div>
+</div>
+</div>
+<p id="kpi-snow-note" class="mt-2.5 text-[10.5px] text-slate-500 border-t border-slate-100 pt-2 leading-snug">Modeled snow accumulation (in)</p>
+</div>
+<div class="md:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+<div>
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+<span class="text-sm font-bold text-slate-900">Run-to-Run Shift <span class="font-normal text-xs text-slate-500">· vs. previous model cycle</span></span>
+<div class="flex items-center gap-1.5">
+<span id="kpi-shift-window" class="text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-semibold">15d</span>
+<span id="kpi-shift-cycle" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Baseline Saved</span>
+</div>
+</div>
 <div id="kpi-shift-body" class="mt-3"><p class="text-sm text-slate-500">Loading model runs…</p></div>
-<p id="kpi-shift-note" class="mt-2 text-[11px] text-slate-500"></p>
+</div>
+<p id="kpi-shift-note" class="mt-2.5 pt-2 border-t border-slate-100 text-[10.5px] text-slate-500"></p>
+</div>
 </div>
 </section>
 
@@ -1995,9 +2045,26 @@ if (!prev) { head = 'Tracking starts now'; sub = events.length ? 'Next model run
 else if (!events.length) { head = 'No major changes'; sub = 'Snow and rain events look the same as the previous run.'; }
 else { head = events.length === 1 ? `${phrase(events[0])[1]} · ${formatWeekdayShort(events[0].date)}` : `${events.length} events changed`; { const dl = (u, w) => [u, w].filter(Number.isFinite), av = a => a.length ? a.reduce((u, w) => u + w, 0) / a.length : 0, f = (v, d) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d), de = (c.dEcmwfRainIn || 0) + (c.dEcmwfSnowIn || 0) / 10, dg = (c.dGfsRainIn || 0) + (c.dGfsSnowIn || 0) / 10; sub = `Chronological · ${wd}-day totals vs. previous run: snow ${f(av(dl(c.dEcmwfSnowIn, c.dGfsSnowIn)), 1)} in, rain ${f(av(dl(c.dEcmwfRainIn, c.dGfsRainIn)), 2)} in · ${Math.sign(de) === Math.sign(dg) ? 'ECMWF and GFS moved the same way' : 'ECMWF and GFS moved opposite ways'}. Daily totals shown before → now.`; } }
 if (shown.length) list = `<div class="mt-2 rounded-lg border border-slate-200 divide-y divide-slate-100 overflow-hidden">${shown.map(row).join('')}</div>${events.length > shown.length ? `<p class="text-[11px] text-slate-400 mt-1">+${events.length - shown.length} smaller changes</p>` : ''}`;
-body.innerHTML = `<div class="text-base font-bold text-slate-900 leading-tight">${head}</div><div class="text-xs text-slate-500 mt-0.5">${sub}</div>${list}`;
+const swEl = document.getElementById('kpi-shift-window');
+const swRng = formatHorizonWindowRange(cur.allDates, wd);
+if (swEl) swEl.textContent = `${wd}d${swRng ? ' · ' + swRng : ''}`;
+let deltaStrip = '';
+if (prev) {
+  const fmtD = (v, dec, u = '') => v == null || !Number.isFinite(v) ? '—' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(dec)}${u}`;
+  const dTile = (lbl, main, sub2, tone) => `<div class="rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 py-1.5"><div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">${lbl}</div><div class="text-sm font-bold font-mono ${tone}">${main}</div><div class="text-[9.5px] font-mono text-slate-500 truncate">${sub2}</div></div>`;
+  const snAvg = [c.dEcmwfSnowIn, c.dGfsSnowIn].filter(Number.isFinite);
+  const rnAvg = [c.dEcmwfRainIn, c.dGfsRainIn].filter(Number.isFinite);
+  const hiAvg = [c.dEcmwfHiF, c.dGfsHiF].filter(Number.isFinite);
+  const av = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  deltaStrip = `<div class="grid grid-cols-3 gap-2 mt-2.5">`
+    + dTile(`${wd}d Snow Δ`, fmtD(av(snAvg), 1, '"'), `E ${fmtD(c.dEcmwfSnowIn, 1)} · G ${fmtD(c.dGfsSnowIn, 1)}`, 'text-blue-700')
+    + dTile(`${wd}d Rain Δ`, fmtD(av(rnAvg), 2, '"'), `E ${fmtD(c.dEcmwfRainIn, 2)} · G ${fmtD(c.dGfsRainIn, 2)}`, 'text-emerald-700')
+    + dTile(`Avg High Δ`, fmtD(av(hiAvg), 1, '°'), `E ${fmtD(c.dEcmwfHiF, 1)} · G ${fmtD(c.dGfsHiF, 1)}`, 'text-slate-900')
+    + `</div>`;
+}
+body.innerHTML = `<div class="text-base font-bold text-slate-900 leading-tight">${head}</div><div class="text-xs text-slate-500 mt-0.5">${sub}</div>${deltaStrip}${list}`;
 cyc.textContent = MODELS.map(m => changed(m) ? `${m.n} ${fz(prev[m.i])}→${fz(cur[m.i])}` : `${m.n} ${fz(cur[m.i])}`).join(' · ');
-note.textContent = 'Levels per day — snow: 1 / 3 / 6 in = snow / heavy / major · rain: 0.25 / 0.75 / 1.5 in = rain / heavy / soaker.';
+note.textContent = 'Event tiers per day — snow: 1 / 3 / 6 in · rain: 0.25 / 0.75 / 1.5 in · Δ compares active window totals vs. previous cycle.';
 if (prev && events.length) { const e = events[0]; chip.textContent = `Newer run: ${phrase(e)[1]} ${formatWeekdayShort(e.date)}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
 }
 
@@ -4005,7 +4072,7 @@ cfg.forEach(c => { const b = document.getElementById(c.id), on = STATE.visibleMo
 }
 function setEnsembleModel(m) {
 if (!STATE.ensembleData[m]) { showBanner('That ensemble feed is currently unavailable.', 'info'); return; }
-STATE.ensembleModel = m; STATE.hoverDayIdx = null; STATE.precipHoverIdx = null; updateEnsembleButtons(); syncUrlState(); renderHero(); renderEnsembleMeteogram(); renderPrecipEns(); renderOutlook();
+STATE.ensembleModel = m; STATE.hoverDayIdx = null; STATE.precipHoverIdx = null; updateEnsembleButtons(); syncUrlState(); renderHero(); renderEnsembleMeteogram(); renderPrecipEns(); renderKpis(); renderOutlook();
 }
 function updateEnsembleButtons() {
 const ec = STATE.ensembleData.ecmwf_eps?.memberCount || 51, ac = STATE.ensembleData.aifs_ens?.memberCount || 51, gc = STATE.ensembleData.gefs?.memberCount || 31, bc = STATE.ensembleData.blended?.memberCount || (ec + ac + gc);
@@ -4364,6 +4431,19 @@ if (STATE.hoverDayIdx !== null) {
 
 function renderKpis() {
 const d = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs, h = Math.min(STATE.horizon, d.time.length);
+const rng = formatHorizonWindowRange(d.time, h);
+const rrfsDays = cleanRrfs?.validHours ? cleanRrfs.validHours.filter(v => v >= 6).length : 0;
+const rrfsRng = rrfsDays > 0 ? formatHorizonWindowRange(d.time, Math.min(rrfsDays, h)) : '';
+const winPill = document.getElementById('kpi-window-pill');
+if (winPill) winPill.textContent = `${h}-Day Forecast Window${rng ? ' · ' + rng : ''}`;
+const rrfsPill = document.getElementById('kpi-rrfs-pill');
+if (rrfsPill) rrfsPill.textContent = rrfsDays > 0 ? `RRFS 3km: ${rrfsRng} (84h)` : 'RRFS 3km: N/A';
+
+const ens = STATE.ensembleData?.[STATE.ensembleModel];
+const ensNames = { blended: 'Blended', ecmwf_eps: 'ECMWF EPS', aifs_ens: 'AIFS ENS', gefs: 'GEFS' };
+const ensPill = document.getElementById('kpi-ens-pill');
+if (ensPill) ensPill.textContent = ens ? `${ensNames[STATE.ensembleModel] || 'Ensemble'} · ${ens.memberCount} members` : 'Ensemble unavailable';
+
 const sumRain = a => (a || []).slice(0, h).reduce((acc, v) => acc + (v != null && Number.isFinite(v) ? Number(v) : 0), 0);
 const sumSnow = (a, u) => (a || []).slice(0, h).reduce((acc, v) => { if (v == null || !Number.isFinite(v)) return acc; const i = snowValueToInches(v, u); return acc + (i != null ? i : 0); }, 0);
 const rE = sumRain(d.rain_sum_ecmwf_ifs025), rG = sumRain(d.rain_sum_gfs_seamless), rR = sumRain(cleanRrfs.rain);
@@ -4374,8 +4454,92 @@ document.getElementById('kpi-rain-rrfs').textContent = STATE.rrfsAvailable ? `${
 document.getElementById('kpi-snow-ecmwf').textContent = `${sE.toFixed(1)} in`;
 document.getElementById('kpi-snow-gfs').textContent = `${sG.toFixed(1)} in`;
 document.getElementById('kpi-snow-rrfs').textContent = STATE.rrfsAvailable ? `${sR.toFixed(1)} in` : 'N/A';
-document.getElementById('kpi-rain-note').textContent = `Liquid rain across the ${h}-day window`;
-document.getElementById('kpi-snow-note').textContent = `Snowfall across the ${h}-day window`;
+
+const getMemberSums = (e, key) => {
+  if (!e || !e[key]) return [];
+  const mat = e[key], nD = Math.min(h, mat.length), K = mat[0]?.length || 0, out = [];
+  for (let j = 0; j < K; j++) {
+    let s = 0, cnt = 0;
+    for (let i = 0; i < nD; i++) {
+      const v = mat[i]?.[j];
+      if (v != null && Number.isFinite(Number(v))) { s += Number(v); cnt++; }
+    }
+    if (cnt > 0) out.push(s);
+  }
+  return out.sort((a, b) => a - b);
+};
+
+const renderEnsBlock = (prefix, key, dec, thrs, barColor, detDots, noteDefault) => {
+  const heroEl = document.getElementById(`${prefix}-ens`);
+  const rngEl = document.getElementById(`${prefix}-range`);
+  const probEl = document.getElementById(`${prefix}-probs`);
+  const noteEl = document.getElementById(`${prefix}-note`);
+  const vals = getMemberSums(ens, key);
+  if (!vals.length) {
+    if (heroEl) heroEl.innerHTML = `<div class="text-xs text-slate-400">Ensemble totals unavailable</div>`;
+    if (rngEl) rngEl.innerHTML = '';
+    if (probEl) probEl.innerHTML = '';
+    if (noteEl) noteEl.textContent = `${noteDefault} · ${rng || h + 'd'}`;
+    return;
+  }
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const p10 = computeQuantile(vals, 0.10) || 0;
+  const p25 = computeQuantile(vals, 0.25) || 0;
+  const med = computeQuantile(vals, 0.50) || 0;
+  const p75 = computeQuantile(vals, 0.75) || 0;
+  const p90 = computeQuantile(vals, 0.90) || 0;
+  const maxVal = Math.max(p90, ...detDots.map(x => x.v || 0), dec === 2 ? 0.5 : 1.0) * 1.12;
+  const px = v => Math.max(0, Math.min(100, (v / maxVal) * 100));
+
+  if (heroEl) {
+    heroEl.innerHTML = `
+      <div class="flex items-baseline justify-between gap-2">
+        <div><span class="text-2xl font-bold font-mono tabular-nums text-slate-900">${mean.toFixed(dec)}</span><span class="text-xs font-mono text-slate-500 ml-0.5">"</span><span class="text-[10.5px] text-slate-500 ml-1">mean</span></div>
+        <span class="text-[10.5px] font-mono font-semibold text-slate-600" title="25th to 75th percentile across ${vals.length} members">IQR ${p25.toFixed(dec)}–${p75.toFixed(dec)}"</span>
+      </div>
+      <div class="text-[10px] font-mono text-slate-500 mt-0.5">Med ${med.toFixed(dec)}" · 10–90%: ${p10.toFixed(dec)}–${p90.toFixed(dec)}"</div>`;
+  }
+  if (rngEl) {
+    const dotsHtml = detDots.filter(x => x.v != null && Number.isFinite(x.v)).map(x =>
+      `<span title="${x.n}: ${x.v.toFixed(dec)} in" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full border border-white shadow-sm" style="left:${px(x.v).toFixed(1)}%;background:${x.c}"></span>`
+    ).join('');
+    rngEl.innerHTML = `
+      <div class="relative h-3 rounded-full bg-slate-100 border border-slate-200 overflow-visible" title="Bar shows 10–90% range (line) and 25–75% IQR (box); dots show deterministic models">
+        <div class="absolute top-1/2 -translate-y-1/2 h-[2px] bg-slate-400 rounded-full" style="left:${px(p10).toFixed(1)}%;width:${Math.max(1, px(p90) - px(p10)).toFixed(1)}%"></div>
+        <div class="absolute top-0.5 bottom-0.5 rounded-[3px] border" style="left:${px(p25).toFixed(1)}%;width:${Math.max(2, px(p75) - px(p25)).toFixed(1)}%;background:${barColor.bg};border-color:${barColor.bd}"></div>
+        <div class="absolute top-0 bottom-0 w-[2px] bg-slate-900" style="left:${px(med).toFixed(1)}%"></div>
+        ${dotsHtml}
+      </div>`;
+  }
+  if (probEl) {
+    probEl.innerHTML = thrs.map(t => {
+      const pct = Math.round((vals.filter(v => v >= t).length / vals.length) * 100);
+      const cls = pct >= 60 ? barColor.hiChip : pct >= 25 ? barColor.midChip : 'bg-slate-50 text-slate-500 border-slate-200';
+      return `<span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border ${cls}">≥${t}" ${pct}%</span>`;
+    }).join('');
+  }
+  if (noteEl) {
+    const parts = [];
+    [['EPS', 'ecmwf_eps'], ['AIFS', 'aifs_ens'], ['GEFS', 'gefs']].forEach(([lbl, sk]) => {
+      const sv = getMemberSums(STATE.ensembleData?.[sk], key);
+      if (sv.length) parts.push(`${lbl} ${(sv.reduce((a, b) => a + b, 0) / sv.length).toFixed(dec)}"`);
+    });
+    const ensDays = Math.min(h, ens?.dates?.length || h);
+    const ensRng = ens?.dates ? formatHorizonWindowRange(ens.dates, ensDays) : rng;
+    noteEl.textContent = (parts.length ? `${parts.join(' · ')} · ` : '') + (ensDays < h ? `GEFS/ens thru ${ensRng}` : `${ensRng}`);
+  }
+};
+
+renderEnsBlock('kpi-rain', 'rainM', 2, [0.5, 1, 2],
+  { bg: 'rgba(16,185,129,0.28)', bd: '#047857', hiChip: 'bg-emerald-100 text-emerald-900 border-emerald-300', midChip: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  [{ n: 'ECMWF Det', v: rE, c: '#0284c7' }, { n: 'GFS Det', v: rG, c: '#f59e0b' }, STATE.rrfsAvailable ? { n: 'RRFS (84h)', v: rR, c: '#059669' } : {}],
+  'Liquid rain'
+);
+renderEnsBlock('kpi-snow', 'snowM', 1, [1, 3, 6],
+  { bg: 'rgba(59,130,246,0.28)', bd: '#1d4ed8', hiChip: 'bg-blue-100 text-blue-900 border-blue-300', midChip: 'bg-blue-50 text-blue-700 border-blue-200' },
+  [{ n: 'ECMWF Det', v: sE, c: '#0284c7' }, { n: 'GFS Det', v: sG, c: '#f59e0b' }, STATE.rrfsAvailable ? { n: 'RRFS (84h)', v: sR, c: '#059669' } : {}],
+  'Snowfall'
+);
 }
 
 /* ======================== 84-HOUR HOURLY TRACE v2: ONE TIMELINE, FOUR LANES ======================== */
