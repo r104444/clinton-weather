@@ -1071,24 +1071,18 @@ let _geoSearchTimer = null, _geoSearchCtrl = null, _geoLastResults = [], _geoLas
 
 function isConusLocation(item) {
   const cc = String(item?.country_code || item?.countryCode || '').toUpperCase();
-  if (cc && cc !== 'US') return false;
+  if (cc !== 'US') return false;
   const admin1 = String(item?.admin1 || '').trim();
   const stateAbbr = (US_STATE_ABBR[admin1.toLowerCase()] || admin1).toUpperCase();
-  // Exclude non-CONUS US states and territories (Alaska, Hawaii, Puerto Rico, Guam, USVI, AS, MP)
-  if (['AK', 'HI', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM'].includes(stateAbbr)) return false;
-  const lat = Number(item?.latitude ?? item?.lat);
-  const lon = Number(item?.longitude ?? item?.lon);
-  if (Number.isFinite(lat) && Number.isFinite(lon)) {
-    // Bounding check for Continental United States (48 states + DC)
-    if (lat < 24.396308 || lat > 49.384358 || lon < -124.848974 || lon > -66.885444) return false;
-  }
+  // Exclude US territories, keep all 50 US states + DC
+  if (['PR', 'GU', 'VI', 'AS', 'MP', 'UM'].includes(stateAbbr)) return false;
   return true;
 }
 
 async function queryOpenMeteoGeocode(rawQuery) {
   const q = rawQuery.trim();
   if (!q) return [];
-  const normKey = `wx_geo_conus_${CONFIG.CACHE_SCHEMA_VERSION}_${q.toLowerCase().replace(/\s+/g, ' ')}`;
+  const normKey = `wx_geo_us_${CONFIG.CACHE_SCHEMA_VERSION}_${q.toLowerCase().replace(/\s+/g, ' ')}`;
 
   // 1. Check persistent localStorage geocoding cache (24h TTL)
   const cached = WxCache.lsGet(normKey);
@@ -1111,10 +1105,18 @@ async function queryOpenMeteoGeocode(rawQuery) {
   const isUsZip = /^\d{5}(?:-\d{4})?$/.test(q);
   const zip5 = isUsZip ? q.slice(0, 5) : null;
   const commaParts = q.split(',').map(s => s.trim()).filter(Boolean);
-  const townPart = commaParts[0] || q;
-  const regionPart = commaParts[1] || '';
+  let townPart = commaParts[0] || q;
+  let regionPart = commaParts[1] || '';
+  // Also support "Town ST" (space-separated state abbreviation) when no comma is used
+  if (!regionPart && commaParts.length === 1 && !zip5) {
+    const m = townPart.match(/^(.+?)\s+([A-Za-z]{2})$/);
+    if (m && US_STATE_NAMES[m[2].toUpperCase()]) {
+      townPart = m[1].trim();
+      regionPart = m[2].toUpperCase();
+    }
+  }
 
-  const fetchGeo = async (nameStr, count = 15) => {
+  const fetchGeo = async (nameStr, count = 20) => {
     const u = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nameStr)}&count=${count}&language=en&format=json&countryCode=US`;
     const j = await dedupedFetchJson(u, { signal }, 8000);
     const items = Array.isArray(j.results) ? j.results : [];
@@ -1126,12 +1128,11 @@ async function queryOpenMeteoGeocode(rawQuery) {
     if (zip5) {
       rawResults = await fetchGeo(zip5, 15);
     } else {
-      const primaryQuery = regionPart ? `${townPart} ${regionPart}` : townPart;
-      rawResults = await fetchGeo(primaryQuery, 15);
+      rawResults = await fetchGeo(townPart, 20);
       if (!rawResults.length && regionPart) {
-        rawResults = await fetchGeo(townPart, 20);
+        rawResults = await fetchGeo(`${townPart} ${regionPart}`, 15);
       }
-      if (!rawResults.length && primaryQuery !== q) {
+      if (!rawResults.length && townPart !== q) {
         rawResults = await fetchGeo(q, 15);
       }
     }
@@ -1145,7 +1146,7 @@ async function queryOpenMeteoGeocode(rawQuery) {
         const n = r.name.toLowerCase();
         return a === rLow || abbr === rLow || (fullState && a === fullState) || n.endsWith(`, ${rLow}`);
       });
-      if (filtered.length) formatted = filtered;
+      formatted = filtered;
     }
     if (zip5) {
       formatted.sort((a, b) => ((b.postcodes || []).includes(zip5) ? 1 : 0) - ((a.postcodes || []).includes(zip5) ? 1 : 0));
@@ -1174,11 +1175,11 @@ function renderLocationDropdown(results, loading = false, queryText = '') {
   const saved = getSavedLocations().filter(isConusLocation);
   let html = '';
   if (loading) {
-    html += `<div class="px-3.5 py-3 text-slate-500 flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-full border-2 border-sky-600 border-t-transparent animate-spin"></span>Searching CONUS "${escapeHtml(queryText)}"…</div>`;
+    html += `<div class="px-3.5 py-3 text-slate-500 flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-full border-2 border-sky-600 border-t-transparent animate-spin"></span>Searching US "${escapeHtml(queryText)}"…</div>`;
   } else if (queryText && !conusResults.length) {
-    html += `<div class="px-3.5 py-3 text-slate-500">No CONUS towns or ZIP codes matched "<b>${escapeHtml(queryText)}</b>". Try "Town, ST" or a 5-digit ZIP.</div>`;
+    html += `<div class="px-3.5 py-3 text-slate-500">No US towns or ZIP codes matched "<b>${escapeHtml(queryText)}</b>". Try "Town, ST" or a 5-digit ZIP.</div>`;
   } else if (conusResults.length) {
-    html += `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">CONUS Search Results</div>`;
+    html += `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">US Search Results</div>`;
     html += conusResults.map((r, idx) => `
 <button type="button" onclick="selectSearchResult(${idx})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition-colors">
 <div class="min-w-0">
