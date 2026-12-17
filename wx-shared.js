@@ -271,6 +271,7 @@
     META_PREFIX: 'wx_meta_response_v1_',
     RESPONSE_TTL_MS: 5 * 60 * 1000,            // forecast / ensemble / current conditions
     GEOCODE_TTL_MS: 24 * 60 * 60 * 1000,       // place search results barely change
+    ARCHIVE_TTL_MS: 30 * 24 * 60 * 60 * 1000,  // historical data never changes
     SINGLE_RUN_TTL_MS: 6 * 60 * 60 * 1000,     // a pinned model run is immutable
     META_TTL_MS: 10 * 60 * 1000,
     NON_DAILY_LOCKOUT_MS: 15 * 60 * 1000,
@@ -310,7 +311,7 @@
   }
   function isOpenMeteoHost(host) {
     return ['api.open-meteo.com', 'ensemble-api.open-meteo.com',
-      'single-runs-api.open-meteo.com', 'geocoding-api.open-meteo.com'].includes(host);
+      'single-runs-api.open-meteo.com', 'geocoding-api.open-meteo.com', 'archive-api.open-meteo.com'].includes(host);
   }
   function isMetaUrl(input) {
     try {
@@ -383,6 +384,7 @@
       const u = new URL(href, location.href);
       const host = u.hostname.toLowerCase();
       if (host === 'geocoding-api.open-meteo.com') return API.GEOCODE_TTL_MS;
+      if (host === 'archive-api.open-meteo.com') return API.ARCHIVE_TTL_MS;
       if (host === 'single-runs-api.open-meteo.com' && u.searchParams.get('run')) return API.SINGLE_RUN_TTL_MS;
     } catch (_) {}
     return API.RESPONSE_TTL_MS;

@@ -202,7 +202,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <span class="inline-flex items-center gap-1.5 font-medium"><span class="inline-flex flex-col items-center justify-between h-3.5 w-3"><span class="w-2.5 h-[2px] bg-blue-600"></span><span class="w-[2px] h-full bg-blue-600"></span><span class="w-2.5 h-[2px] bg-blue-600"></span></span>10–90%</span>
 <span class="inline-flex items-center gap-1.5 font-medium"><span class="w-4 h-[2px] bg-black relative inline-flex items-center justify-center"><span class="w-2 h-2 border-2 border-black bg-white inline-block"></span></span>Ensemble Mean</span>
 <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-4 border-t border-dashed border-slate-800 inline-block"></span>32°F Freezing</span>
-<span class="inline-flex items-center gap-1.5 text-rose-600"><span class="w-4 h-[1.5px] bg-rose-600 inline-block"></span>Period Avg</span>
+<span class="inline-flex items-center gap-1.5 text-rose-600" title="Average daily high/low for these dates over the last 10 years (Open-Meteo archive / ERA5), smoothed over 7 days"><span class="w-4 border-t-2 border-dashed border-rose-600 inline-block"></span>Historical Avg (10-yr)</span>
 </div>
 <div id="ens-det-legend" class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-700">
 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow"></span> ECMWF Det</span>
@@ -489,7 +489,7 @@ visibleModels: { ecmwf: true, gfs: true, rrfs: true },
 ensembleModel: 'blended', ensembleTempMode: 'high', showDetOverlay: true, precipMode: 'both', precipCum: false, precipMembers: true,
 hoverDayIdx: null, precipHoverIdx: null, hourlyHoverIdx: null, hourlyTraceCache: null, meteogramGeometry: null, precipGeometry: null, rrfsAvailable: false, rrfs84hUsed: false,
 rawData: null, kfitObs: null, modelRunsMeta: {}, runShiftComparison: null,
-activeAlerts: [], dismissedAlertIds: new Set(), activeAlertModalIdx: 0,
+activeAlerts: [], dismissedAlertIds: new Set(), _alertAutoTimers: {}, activeAlertModalIdx: 0,
 ensembleData: { ecmwf_eps: null, gefs: null, blended: null },
 ensembleSavedAt: { ecmwf_eps: null, gefs: null },
 ensembleLocationKey: null,
@@ -719,7 +719,8 @@ function isQuotaCountedOpenMeteoUrl(url) {
     return host === 'api.open-meteo.com' ||
            host === 'ensemble-api.open-meteo.com' ||
            host === 'single-runs-api.open-meteo.com' ||
-           host === 'geocoding-api.open-meteo.com';
+           host === 'geocoding-api.open-meteo.com' ||
+           host === 'archive-api.open-meteo.com';
   } catch (e) {
     return false;
   }
@@ -1557,6 +1558,8 @@ STATE.runShiftComparison = null;
 STATE.kfitObs = null;
 STATE.activeAlerts = [];
 STATE.dismissedAlertIds = new Set();
+Object.values(STATE._alertAutoTimers).forEach(clearTimeout);
+STATE._alertAutoTimers = {};
 STATE.lastObsFetchTime = 0;
 STATE.lastAlertsFetchTime = 0;
 STATE.dataIsStaleBehindMeta = false;
@@ -3179,6 +3182,93 @@ else { b.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg 
 syncUrlState(); renderEnsembleMeteogram();
 }
 
+/* ======================== HISTORICAL AVERAGE (10-YEAR CLIMATOLOGY) ========================
+   Replaces the old "Period Avg" line (which was just the mean of the forecast itself).
+   For each forecast date we average the daily high/low on that calendar date over the last 10 complete
+   years (Open-Meteo archive / ERA5 reanalysis), smoothed over 7 days. One ~48-day window per year is
+   fetched once, cached for 45 days per location, and routed through wx-shared.js so it is counted,
+   cached and paused when the daily budget runs low (about 35 API calls per location per month). */
+const CLIMO = { YEARS: 10, MIN_YEARS: 6, BEHIND: 3, AHEAD: 44, TTL_MS: 45 * 86400000, RETRY_MS: 30 * 60000 };
+const _climoMem = new Map(), _climoFail = new Map();
+let _climoBusy = null;
+const climoMD = iso => String(iso).slice(5, 10);
+const climoStorageKey = () => `wx_climo_v1_${Number(STATE.lat).toFixed(2)}_${Number(STATE.lon).toFixed(2)}`;
+function loadClimo() {
+  const k = climoStorageKey();
+  if (_climoMem.has(k)) return _climoMem.get(k);
+  try {
+    const r = JSON.parse(localStorage.getItem(k) || 'null');
+    if (r && r.hi && r.lo && (Date.now() - r.savedAt) < CLIMO.TTL_MS) { _climoMem.set(k, r); return r; }
+  } catch (e) {}
+  return null;
+}
+function getClimoForDays(days) {
+  const c = loadClimo();
+  if (!c) return null;
+  const hi = days.map(d => c.hi[climoMD(d.date)] ?? null), lo = days.map(d => c.lo[climoMD(d.date)] ?? null);
+  // Cached window no longer covers the displayed dates -> treat as missing so it refreshes.
+  if (hi.filter(v => v != null).length < days.length * 0.8) return null;
+  return { hi, lo, years: c.years };
+}
+function climoRequests() {
+  const DAY = 86400000, now = Date.now(), t = new Date(now);
+  const t0 = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+  const a = new Date(t0 - CLIMO.BEHIND * DAY), b = new Date(t0 + CLIMO.AHEAD * DAY);
+  const crosses = b.getUTCFullYear() > a.getUTCFullYear(), reqs = [];
+  for (let y = t.getUTCFullYear(); y > t.getUTCFullYear() - CLIMO.YEARS - 4 && reqs.length < CLIMO.YEARS; y--) {
+    const s = Date.UTC(y, a.getUTCMonth(), a.getUTCDate());
+    const e = Date.UTC(y + (crosses ? 1 : 0), b.getUTCMonth(), b.getUTCDate());
+    if (e > now - 7 * DAY) continue; // archive data lags about 5 days
+    reqs.push([new Date(s).toISOString().slice(0, 10), new Date(e).toISOString().slice(0, 10)]);
+  }
+  return reqs;
+}
+async function buildClimatology() {
+  const tzEnc = encodeURIComponent(STATE.tz), reqs = climoRequests();
+  const acc = { hi: {}, lo: {} };
+  let order = null, ok = 0, blocked = false;
+  const add = (bucket, k, v) => { if (v == null || !Number.isFinite(Number(v))) return; (bucket[k] = bucket[k] || []).push(Number(v)); };
+  const one = async ([s, e]) => {
+    const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${STATE.lat}&longitude=${STATE.lon}&start_date=${s}&end_date=${e}&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=${tzEnc}`;
+    const j = await dedupedFetchJson(url, {}, 20000);
+    const t = j?.daily?.time, hi = j?.daily?.temperature_2m_max, lo = j?.daily?.temperature_2m_min;
+    if (!Array.isArray(t) || !Array.isArray(hi) || !Array.isArray(lo)) throw new Error('Bad archive payload');
+    t.forEach((d, i) => { const k = climoMD(d); add(acc.hi, k, hi[i]); add(acc.lo, k, lo[i]); });
+    if (!order) order = t.map(climoMD);
+    ok++;
+  };
+  for (let i = 0; i < reqs.length && !blocked; i += 5) {
+    const res = await Promise.allSettled(reqs.slice(i, i + 5).map(one));
+    blocked = res.some(r => r.status === 'rejected' && (r.reason?.status === 429 || r.reason?.isRateLimitLockout));
+  }
+  if (ok < CLIMO.MIN_YEARS || !order) return null;
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const smooth = bucket => {
+    const raw = order.map(k => bucket[k] ? mean(bucket[k]) : null), out = {};
+    order.forEach((k, i) => {
+      const vals = [];
+      for (let j = i - 3; j <= i + 3; j++) if (raw[j] != null) vals.push(raw[j]);
+      if (vals.length) out[k] = Math.round(mean(vals) * 10) / 10;
+    });
+    return out;
+  };
+  return { savedAt: Date.now(), years: ok, hi: smooth(acc.hi), lo: smooth(acc.lo) };
+}
+function ensureClimatology() {
+  if (_climoBusy) return;
+  const key = climoStorageKey();
+  if (Date.now() - (_climoFail.get(key) || 0) < CLIMO.RETRY_MS) return;
+  if (RateLimitGuard.getLockout()) return;
+  if (window.WxSharedApiGuard?.lowPriorityOk && !window.WxSharedApiGuard.lowPriorityOk()) return;
+  _climoFail.set(key, Date.now()); // treated as an attempt; cleared on success
+  _climoBusy = buildClimatology().then(rec => {
+    if (!rec) return;
+    _climoMem.set(key, rec); _climoFail.delete(key);
+    try { localStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
+    if (climoStorageKey() === key) renderEnsembleMeteogram();
+  }).catch(() => {}).finally(() => { _climoBusy = null; });
+}
+
 function renderEnsembleMeteogram() {
 const canvas = document.getElementById('ensembleMeteogramCanvas'), strip = document.getElementById('ensemble-strip-container'), ens = STATE.ensembleData[STATE.ensembleModel];
 if (!canvas || !ens || !STATE.rawData) { if (canvas && !ens && STATE.rawData) showEnsembleUnavailable(); return; }
@@ -3199,6 +3289,9 @@ days.forEach((d, i) => {
 if (mode !== 'low' && d.max) { vals.push(d.max.p10, d.max.p90); if (STATE.showDetOverlay) { [dets.ecmwfMax[i], dets.gfsMax[i], dets.rrfsMax[i]].forEach(v => { if (v != null) vals.push(v); }); } }
 if (mode !== 'high' && d.min) { vals.push(d.min.p10, d.min.p90); if (STATE.showDetOverlay) { [dets.ecmwfMin[i], dets.gfsMin[i], dets.rrfsMin[i]].forEach(v => { if (v != null) vals.push(v); }); } }
 });
+const climo = getClimoForDays(days);
+if (!climo) ensureClimatology();
+else { if (mode !== 'low') climo.hi.forEach(v => { if (v != null) vals.push(v); }); if (mode !== 'high') climo.lo.forEach(v => { if (v != null) vals.push(v); }); }
 const rawMin = Math.min(...vals), rawMax = Math.max(...vals);
 const step = (rawMax - rawMin) > 55 ? 10 : 5;
 const yMin = Math.floor((rawMin - 3) / step) * step, yMax = Math.ceil((rawMax + 3) / step) * step;
@@ -3225,15 +3318,25 @@ const y = yToPx(t); ctx.strokeStyle = t === 32 ? '#0f172a' : '#cbd5e1'; ctx.line
 ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(margin.left + plotW, y); ctx.stroke(); ctx.setLineDash([]);
 ctx.fillStyle = t === 32 ? '#0284c7' : '#1e293b'; ctx.fillText(`${t}°`, margin.left - 7, y);
 }
-const drawPeriodAvg = (arr, label) => {
+const drawHistAvg = (arr, label, color, labelSlot) => {
+const pts = arr.map((v, i) => v == null ? null : [margin.left + (i + 0.5) * colW, yToPx(v)]);
 const valid = arr.filter(v => v != null); if (!valid.length) return;
-const avg = valid.reduce((a, b) => a + b, 0) / valid.length, y = yToPx(avg);
-ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(margin.left + plotW, y); ctx.stroke();
-ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(margin.left + plotW - 96, y - 15, 92, 13);
-ctx.fillStyle = '#dc2626'; ctx.font = '700 10px "Inter", sans-serif'; ctx.textAlign = 'right'; ctx.fillText(`${label} ${avg.toFixed(1)}°F`, margin.left + plotW - 6, y - 8);
+ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]); ctx.beginPath();
+let pen = false;
+pts.forEach(p => { if (!p) { pen = false; return; } if (!pen) { ctx.moveTo(p[0], p[1]); pen = true; } else ctx.lineTo(p[0], p[1]); });
+ctx.stroke(); ctx.setLineDash([]);
+ctx.fillStyle = color; pts.forEach(p => { if (p) { ctx.beginPath(); ctx.arc(p[0], p[1], 2.2, 0, Math.PI * 2); ctx.fill(); } });
+const avg = valid.reduce((a, b) => a + b, 0) / valid.length, ly = margin.top + 9 + labelSlot * 15;
+ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(margin.left + plotW - 128, ly - 8, 124, 13);
+ctx.fillStyle = color; ctx.font = '700 10px "Inter", sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+ctx.fillText(`${label} ${avg.toFixed(0)}°F`, margin.left + plotW - 6, ly);
+ctx.restore();
 };
-if (mode !== 'low') drawPeriodAvg(days.map(d => d.max?.mean), 'AVG HI');
-if (mode === 'low') drawPeriodAvg(days.map(d => d.min?.mean), 'AVG LO');
+if (climo) {
+let slot = 0;
+if (mode !== 'low') drawHistAvg(climo.hi, 'HIST AVG HI', '#dc2626', slot++);
+if (mode !== 'high') drawHistAvg(climo.lo, 'HIST AVG LO', '#7c3aed', slot++);
+}
 const drawSeries = (key, boxFill, whiskerStroke, isSplit, side) => {
 const boxW = isSplit ? Math.min(18, Math.max(7, colW * 0.30)) : Math.min(26, Math.max(10, colW * 0.46));
 const xShift = isSplit ? (side === 'left' ? -boxW * 0.62 : boxW * 0.62) : 0; const capW = boxW * 0.42; const pts = [];
@@ -4286,6 +4389,11 @@ chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 round
 chip.title = 'Click to read full NWS alert text';
 }
 
+visibleAlerts.forEach(a => {
+  // Banners fade away 5 seconds after they first appear; the chip above still opens the full alert text.
+  if (!a.id || STATE._alertAutoTimers[a.id]) return;
+  STATE._alertAutoTimers[a.id] = setTimeout(() => { STATE.dismissedAlertIds.add(a.id); renderAlertsUI(); }, 5000);
+});
 if (container) {
 container.innerHTML = visibleAlerts.map(a => {
 const idx = alerts.indexOf(a);
