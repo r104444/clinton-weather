@@ -259,16 +259,10 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 @keyframes cacheSpin{to{transform:rotate(360deg)}}
 .cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 14px;display:flex;align-items:center;justify-content:space-between}
 
-/* Flippable 10d / 15d Ensemble Probability Bubble Card */
-.ens-flip-scene{perspective:1200px}
-.ens-flip-inner{display:grid;transform-style:preserve-3d;transition:transform .52s cubic-bezier(.22,1,.36,1)}
-.ens-flip-inner.is-flipped{transform:rotateY(180deg)}
-.ens-flip-face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0}
-.ens-flip-back{transform:rotateY(180deg)}
-.ens-bubble{position:relative;border-radius:14px;border:1px solid rgba(148,163,184,.28);padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
-.ens-bubble:hover{transform:translateY(-2px);box-shadow:0 8px 18px -10px rgba(15,23,42,.22)}
-.ens-bubble-orb{position:absolute;right:-10px;bottom:-12px;border-radius:9999px;pointer-events:none;transition:transform .2s ease}
-.ens-bubble:hover .ens-bubble-orb{transform:scale(1.08)}
+/* Ensemble Probability Bubble Card (matched to Blended EPS+AIFS+GEFS style) */
+.ens-bubble{position:relative;border-radius:8px;border:1px solid #e2e8f0;padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;background:#f8fafc;transition:border-color .15s ease,box-shadow .15s ease}
+.ens-bubble:hover{border-color:#cbd5e1;box-shadow:0 2px 8px -4px rgba(15,23,42,.12)}
+.ens-bubble-orb{position:absolute;right:-10px;bottom:-12px;border-radius:9999px;pointer-events:none;opacity:.65}
 </style>
 <script src="./wx-shared.js"></script>
 </head>
@@ -2721,7 +2715,7 @@ try {
     updateEnsembleButtons();
     sk.classList.add('hidden');
     content.classList.remove('hidden');
-    renderDashboard();
+  renderDashboard();
     updateFreshBadge();
   } else {
     sk.classList.remove('hidden');
@@ -3282,52 +3276,41 @@ const buildHorizonBubbles = (horizonSpan) => {
   ];
 };
 
-const renderFace = (targetHorizon, isBack = false) => {
+const renderFace = (targetHorizon) => {
   const span = Math.max(1, Math.min(targetHorizon, ens.days.length));
   const bubbles = buildHorizonBubbles(span);
-  const flipBtn = `<button type="button" onclick="setHorizon(${targetHorizon === 10 ? 15 : 10})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-mono text-[10px] font-bold shadow-xs transition-colors cursor-pointer" title="Flip between 10-day and 15-day ensemble bubbles">↻ Flip to ${targetHorizon === 10 ? 15 : 10}d</button>`;
   const tilesHtml = bubbles.map(b => {
     const scale = 0.78 + (b.obj.pct / 100) * 0.42;
     const orbSize = Math.round(38 + (b.obj.pct / 100) * 34);
     const activeTxt = b.obj.pct > 0 ? b.txt : 'text-slate-400';
-    return `<div class="ens-bubble ${b.ring}" style="background:${b.bg}">
+    return `<div class="ens-bubble">
       <span class="ens-bubble-orb" style="width:${orbSize}px;height:${orbSize}px;background:${b.orb}"></span>
-      <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-600 truncate relative z-10">${escapeHtml(b.lbl)}</div>
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-600 truncate relative z-10">${escapeHtml(b.lbl)}</div>
       <div class="flex items-center justify-between gap-1.5 my-1 relative z-10">
         <span class="font-mono font-extrabold leading-none ${activeTxt}" style="font-size:${(0.95 * scale).toFixed(2)}rem">${b.obj.pct}%</span>
-        <span class="inline-flex items-center justify-center rounded-full bg-white/85 border border-slate-200/80 font-mono text-[9.5px] font-semibold text-slate-700 px-1.5 py-0.5 shrink-0">${b.obj.hits}/${b.obj.total}</span>
+        <span class="inline-flex items-center justify-center rounded bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold text-slate-700 px-1.5 py-0.5 shrink-0">${b.obj.hits}/${b.obj.total}</span>
       </div>
-      <div class="text-[9.5px] font-mono text-slate-500 truncate relative z-10">${escapeHtml(b.obj.detail)}</div>
+      <div class="text-[10px] font-mono text-slate-500 truncate relative z-10">${escapeHtml(b.obj.detail)}</div>
     </div>`;
   }).join('');
 
-  return `<div class="ens-flip-face ${isBack ? 'ens-flip-back' : ''} rounded-xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/70 to-sky-50/40 p-2.5 sm:p-3 shadow-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-sky-100/80 border border-sky-200 text-xs shrink-0" aria-hidden="true">🫧</span>
-        <div class="min-w-0">
-          <div class="text-[10px] font-bold uppercase tracking-widest text-slate-600 leading-none">Ensemble Member Bubbles · ${span}-Day Window</div>
-          <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members (bubble scale = % share)</div>
+  return `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 sm:p-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Bubbles | ${span}-Day Window</h2>
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${memberCount}-Member Plume Active</span>
         </div>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">${span}d · ${memberCount} mbrs</span>
-        ${flipBtn}
+        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members (bubble scale = % share)</p>
       </div>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-2.5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3">
       ${tilesHtml}
     </div>
   </div>`;
 };
 
-const isFlipped = STATE.horizon === 10;
-hd.innerHTML = `<div class="ens-flip-scene">
-  <div id="hero-flip-inner" class="ens-flip-inner ${isFlipped ? 'is-flipped' : ''}">
-    ${renderFace(15, false)}
-    ${renderFace(10, true)}
-  </div>
-</div>`;
+hd.innerHTML = renderFace(STATE.horizon);
 sub.innerHTML = '';
 }
 
@@ -5311,16 +5294,8 @@ function setHorizon(days) {
   STATE.hoverDayIdx = null;
   STATE.precipHoverIdx = null;
   syncUrlState();
-  const flipInner = document.getElementById('hero-flip-inner');
-  if (flipInner) {
-    flipInner.classList.toggle('is-flipped', days === 10);
-    setTimeout(() => {
-      if (STATE.horizon === days) { renderDashboard(); if (STATE.rawData) evaluateRunToRunShift(STATE.rawData, STATE.modelRunsMeta || {}); }
-    }, 240);
-  } else {
-    renderDashboard();
+  renderDashboard();
     if (STATE.rawData) evaluateRunToRunShift(STATE.rawData, STATE.modelRunsMeta || {});
-  }
 }
 function toggleModel(key) {
 const next = { ...STATE.visibleModels, [key]: !STATE.visibleModels[key] };
