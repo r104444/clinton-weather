@@ -61,7 +61,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <span id="fetch-timestamp">Checking model cycles...</span>
 </span>
 </div>
-<p class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + NOAA GEFS (31) · Deterministic IFS / GFS / RRFS 3km (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
+<p class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + AIFS ENS (51) + NOAA GEFS (31) · Deterministic IFS / GFS / RRFS 3km (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
 <div id="model-runs" class="hidden sm:flex flex-nowrap items-center gap-x-2 xl:gap-x-3 mt-1 text-[10.5px] xl:text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-hidden"><span class="text-slate-400">Loading model runs…</span></div>
 </div>
 
@@ -177,15 +177,16 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200">
 <div>
 <div class="flex flex-wrap items-center gap-2">
-<h2 id="ens-meteogram-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+GEFS | Daily High Temperature [°F]</h2>
-<span id="ens-member-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">82-Member Plume Active</span>
+<h2 id="ens-meteogram-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+AIFS+GEFS | Daily High Temperature [°F]</h2>
+<span id="ens-member-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">133-Member Plume Active</span>
 </div>
 <p id="ens-meteogram-subtitle" class="text-xs text-slate-600 mt-0.5">15-day Ensemble Probability Meteogram · Clinton, MA</p>
 </div>
 <div class="flex flex-wrap items-center gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Model Source">
-<button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Blended (82)</button>
+<button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Blended (133)</button>
 <button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">ECMWF EPS (51)</button>
+<button id="btn-ens-aifs" type="button" onclick="setEnsembleModel('aifs_ens')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">AIFS ENS (51)</button>
 <button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">NOAA GEFS (31)</button>
 </div>
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Meteogram Mode">
@@ -222,7 +223,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200">
 <div>
 <div class="flex flex-wrap items-center gap-2">
-<h2 id="pens-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+GEFS | Daily Rain &amp; Snowfall [in]</h2>
+<h2 id="pens-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+AIFS+GEFS | Daily Rain &amp; Snowfall [in]</h2>
 <span id="pens-layout-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Stacked Tracks</span>
 </div>
 <p id="pens-sub" class="text-xs text-slate-600 mt-0.5"></p>
@@ -490,8 +491,8 @@ ensembleModel: 'blended', ensembleTempMode: 'high', showDetOverlay: true, precip
 hoverDayIdx: null, precipHoverIdx: null, hourlyHoverIdx: null, hourlyTraceCache: null, meteogramGeometry: null, precipGeometry: null, rrfsAvailable: false, rrfs84hUsed: false,
 rawData: null, kfitObs: null, modelRunsMeta: {}, runShiftComparison: null,
 activeAlerts: [], dismissedAlertIds: new Set(), _alertAutoTimers: {}, activeAlertModalIdx: 0,
-ensembleData: { ecmwf_eps: null, gefs: null, blended: null },
-ensembleSavedAt: { ecmwf_eps: null, gefs: null },
+ensembleData: { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null },
+ensembleSavedAt: { ecmwf_eps: null, aifs_ens: null, gefs: null },
 ensembleLocationKey: null,
 lastFetchTime: null,
 lastObsFetchTime: 0,
@@ -1125,6 +1126,7 @@ return {
 combined: `https://api.open-meteo.com/v1/forecast?${q}&models=ecmwf_ifs025,gfs_seamless`,
 rrfsSeamless: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_rrfs_conus&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=4`,
 eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=ecmwf_ifs025&forecast_days=${CONFIG.FORECAST_DAYS}`,
+aifs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=ecmwf_aifs025_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`,
 gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=gfs025&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`
 };
 }
@@ -1288,7 +1290,7 @@ STATE.locationKey = pr.key; STATE.locationName = pr.name; STATE.lat = pr.lat; ST
 STATE.countryCode = pr.countryCode; STATE.stationId = pr.station; STATE.stationName = pr.stationName;
 }
 const h = Number(p.get('h')); if (h === 10 || h === 15) STATE.horizon = h;
-const ens = p.get('ens'); if (ens === 'ecmwf_eps' || ens === 'gefs' || ens === 'blended') STATE.ensembleModel = ens;
+const ens = p.get('ens'); if (ens === 'ecmwf_eps' || ens === 'aifs_ens' || ens === 'gefs' || ens === 'blended') STATE.ensembleModel = ens;
 const em = p.get('emode'); if (em === 'high' || em === 'low' || em === 'both') STATE.ensembleTempMode = em;
 const pm = p.get('pmode'); if (pm === 'both' || pm === 'liquid' || pm === 'rain' || pm === 'snow') STATE.precipMode = pm;
 if (p.get('det') === '0') STATE.showDetOverlay = false;
@@ -1452,28 +1454,28 @@ const rainM = dates.map((_, i) => rainKeys.map(k => valid(json.daily[k]?.[i]) ? 
 const snowM = dates.map((_, i) => snowKeys.map(k => valid(json.daily[k]?.[i]) ? r3(Number(json.daily[k][i]) * snowIn) : null));
 return summarizeEnsembleMatrices(dates, maxM, minM, rainM, snowM, 'inch');
 }
-function combineParsedEnsembles(epsParsed, gefsParsed) {
-if (!epsParsed && !gefsParsed) return null;
-if (!epsParsed) return gefsParsed;
-if (!gefsParsed) return epsParsed;
-const eMap = new Map(epsParsed.dates.map((d, i) => [d, i]));
-const gMap = new Map(gefsParsed.dates.map((d, i) => [d, i]));
-const allDates = Array.from(new Set([...epsParsed.dates, ...gefsParsed.dates])).sort();
-const eK = epsParsed.memberCount || 0;
-const gK = gefsParsed.memberCount || 0;
-const mergeMat = (eMat, gMat) => allDates.map(d => {
-const ei = eMap.get(d);
-const gi = gMap.get(d);
-const eRow = (ei !== undefined && eMat?.[ei]) ? eMat[ei] : new Array(eK).fill(null);
-const gRow = (gi !== undefined && gMat?.[gi]) ? gMat[gi] : new Array(gK).fill(null);
-return eRow.concat(gRow);
+function combineParsedEnsembles(epsParsed, aifsParsed, gefsParsed) {
+const sources = [epsParsed, aifsParsed, gefsParsed].filter(Boolean);
+if (!sources.length) return null;
+if (sources.length === 1) return sources[0];
+const allDates = Array.from(new Set(sources.flatMap(s => s.dates))).sort();
+const maps = sources.map(s => new Map(s.dates.map((d, i) => [d, i])));
+const mergeMat = key => allDates.map(d => {
+let row = [];
+sources.forEach((s, si) => {
+const idx = maps[si].get(d);
+const k = s.memberCount || 0;
+const sMat = s[key];
+row = row.concat((idx !== undefined && sMat?.[idx]) ? sMat[idx] : new Array(k).fill(null));
+});
+return row;
 });
 return summarizeEnsembleMatrices(
 allDates,
-mergeMat(epsParsed.maxM, gefsParsed.maxM),
-mergeMat(epsParsed.minM, gefsParsed.minM),
-mergeMat(epsParsed.rainM, gefsParsed.rainM),
-mergeMat(epsParsed.snowM, gefsParsed.snowM),
+mergeMat('maxM'),
+mergeMat('minM'),
+mergeMat('rainM'),
+mergeMat('snowM'),
 'inch'
 );
 }
@@ -1500,11 +1502,12 @@ if (d.toLocaleDateString('en-US', { timeZone: 'UTC' }) === new Date().toLocaleDa
 return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) + ' ' + z;
 }
 function buildEnsembleRunStamp() {
-const meta = STATE.modelRunsMeta || {}; const eps = formatRunInitStamp(meta.EPS), gefs = formatRunInitStamp(meta.GEFS);
+const meta = STATE.modelRunsMeta || {}; const eps = formatRunInitStamp(meta.EPS), aifs = formatRunInitStamp(meta.AIFS), gefs = formatRunInitStamp(meta.GEFS);
 if (STATE.ensembleModel === 'ecmwf_eps') return eps ? `Data from EPS ${eps} run` : 'EPS run time unavailable';
+if (STATE.ensembleModel === 'aifs_ens') return aifs ? `Data from AIFS ${aifs} run` : 'AIFS run time unavailable';
 if (STATE.ensembleModel === 'gefs') return gefs ? `Data from GEFS ${gefs} run` : 'GEFS run time unavailable';
-if (!eps && !gefs) return 'Model run times unavailable';
-return `Data from EPS ${eps || '—'} + GEFS ${gefs || '—'} runs`;
+if (!eps && !aifs && !gefs) return 'Model run times unavailable';
+return `Data from EPS ${eps || '—'} + AIFS ${aifs || '—'} + GEFS ${gefs || '—'} runs`;
 }
 function showBanner(msg, type = 'info') {
 const b = document.getElementById('status-banner'), t = document.getElementById('status-banner-text');
@@ -1551,8 +1554,8 @@ const footerLoc = document.getElementById('footer-location-label');
 if (footerLoc) footerLoc.textContent = `${STATE.locationName} (${formatCoords(STATE.lat, STATE.lon, 4)})`;
 
 STATE.rawData = null;
-STATE.ensembleData = { ecmwf_eps: null, gefs: null, blended: null };
-STATE.ensembleSavedAt = { ecmwf_eps: null, gefs: null };
+STATE.ensembleData = { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null };
+STATE.ensembleSavedAt = { ecmwf_eps: null, aifs_ens: null, gefs: null };
 STATE.ensembleLocationKey = null;
 STATE.runShiftComparison = null;
 STATE.kfitObs = null;
@@ -1791,7 +1794,7 @@ return parsed;
 }
 return {};
 }
-function saveEnsembleCache(epsParsed, gefsParsed, runSigs = {}) {
+function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}) {
 const key = getEnsembleCacheKey();
 const existing = { ...loadEnsembleCache() };
 const now = Date.now();
@@ -1805,12 +1808,14 @@ rainM: p.rainM,
 snowM: p.snowM
 }) : null;
 if (epsParsed) existing.eps = { savedAt: now, runSig: runSigs.eps || existing.eps?.runSig || null, parsed: compact(epsParsed) };
+if (aifsParsed) existing.aifs = { savedAt: now, runSig: runSigs.aifs || existing.aifs?.runSig || null, parsed: compact(aifsParsed) };
 if (gefsParsed) existing.gefs = { savedAt: now, runSig: runSigs.gefs || existing.gefs?.runSig || null, parsed: compact(gefsParsed) };
 _memEnsembleCache.set(key, existing);
 
 // Also persist to IndexedDB per-location so multiple towns survive indefinitely without localStorage quota pressure
 const locPrefix = WxCache.buildLocationCachePrefix();
 if (epsParsed) WxCache.idbSet(`${locPrefix}_ens_eps`, existing.eps);
+if (aifsParsed) WxCache.idbSet(`${locPrefix}_ens_aifs`, existing.aifs);
 if (gefsParsed) WxCache.idbSet(`${locPrefix}_ens_gefs`, existing.gefs);
 
 const serialized = JSON.stringify(existing);
@@ -1846,29 +1851,34 @@ return null;
 
 /* Hydrate deterministic, RRFS, and ensemble feeds from IndexedDB / localStorage before making network requests */
 async function hydrateLocationFromCache(locPrefix) {
-  const [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, gefsIdbRec] = await Promise.all([
+  const [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
     WxCache.idbGet(`${locPrefix}_det`),
     WxCache.idbGet(`${locPrefix}_rrfs84`),
     WxCache.idbGet(`${locPrefix}_rrfs_seamless`),
     WxCache.idbGet(`${locPrefix}_ens_eps`),
+    WxCache.idbGet(`${locPrefix}_ens_aifs`),
     WxCache.idbGet(`${locPrefix}_ens_gefs`)
   ]);
 
   const legacyEns = loadEnsembleCache();
   const epsEntry = epsIdbRec || legacyEns.eps || null;
+  const aifsEntry = aifsIdbRec || legacyEns.aifs || null;
   const gefsEntry = gefsIdbRec || legacyEns.gefs || null;
 
   const epsParsed = hydrateCachedEnsemble(epsEntry);
+  const aifsParsed = hydrateCachedEnsemble(aifsEntry);
   const gefsParsed = hydrateCachedEnsemble(gefsEntry);
 
   if (epsParsed) STATE.ensembleSavedAt.ecmwf_eps = epsEntry.savedAt || Date.now();
+  if (aifsParsed) STATE.ensembleSavedAt.aifs_ens = aifsEntry.savedAt || Date.now();
   if (gefsParsed) STATE.ensembleSavedAt.gefs = gefsEntry.savedAt || Date.now();
 
-  if (epsParsed || gefsParsed) {
+  if (epsParsed || aifsParsed || gefsParsed) {
     STATE.ensembleData = {
       ecmwf_eps: epsParsed,
+      aifs_ens: aifsParsed,
       gefs: gefsParsed,
-      blended: combineParsedEnsembles(epsParsed, gefsParsed)
+      blended: combineParsedEnsembles(epsParsed, aifsParsed, gefsParsed)
     };
     STATE.ensembleLocationKey = STATE.locationKey;
   }
@@ -1904,8 +1914,10 @@ async function hydrateLocationFromCache(locPrefix) {
     rrfs84Rec,
     rrfsSlRec,
     epsEntry,
+    aifsEntry,
     gefsEntry,
     epsParsed,
+    aifsParsed,
     gefsParsed
   };
 }
@@ -1944,18 +1956,21 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot) {
   const gfsCheck = isModelUpdateReady(runsMeta.GFS, cacheSnapshot.detRec?.gfsRunSig);
   const rrfsCheck = isModelUpdateReady(runsMeta.RRFS, cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig);
   const epsCheck = isModelUpdateReady(runsMeta.EPS, cacheSnapshot.epsEntry?.runSig);
+  const aifsCheck = isModelUpdateReady(runsMeta.AIFS, cacheSnapshot.aifsEntry?.runSig);
   const gefsCheck = isModelUpdateReady(runsMeta.GEFS, cacheSnapshot.gefsEntry?.runSig);
 
   const needDet = !cacheSnapshot.hasDet || ecmwfCheck.shouldFetch || gfsCheck.shouldFetch;
   const needRrfs = ((!cacheSnapshot.rrfs84Rec && !cacheSnapshot.rrfsSlRec) && missingFeedRetryOk('rrfs')) || rrfsCheck.shouldFetch;
   const needEps = (!cacheSnapshot.epsParsed && missingFeedRetryOk('eps')) || epsCheck.shouldFetch;
+  const needAifs = (!cacheSnapshot.aifsParsed && missingFeedRetryOk('aifs')) || aifsCheck.shouldFetch;
   const needGefs = (!cacheSnapshot.gefsParsed && missingFeedRetryOk('gefs')) || gefsCheck.shouldFetch;
 
-  const anyPendingPropagation = [ecmwfCheck, gfsCheck, rrfsCheck, epsCheck, gefsCheck].some(c => c.isPendingPropagation);
+  const anyPendingPropagation = [ecmwfCheck, gfsCheck, rrfsCheck, epsCheck, aifsCheck, gefsCheck].some(c => c.isPendingPropagation);
   const anyNewerAvailableButUnfetched = (
     (runsMeta.ECMWF && getRunSignature(runsMeta.ECMWF) !== cacheSnapshot.detRec?.ecmwfRunSig) ||
     (runsMeta.GFS && getRunSignature(runsMeta.GFS) !== cacheSnapshot.detRec?.gfsRunSig) ||
     (runsMeta.EPS && getRunSignature(runsMeta.EPS) !== cacheSnapshot.epsEntry?.runSig) ||
+    (runsMeta.AIFS && getRunSignature(runsMeta.AIFS) !== cacheSnapshot.aifsEntry?.runSig) ||
     (runsMeta.GEFS && getRunSignature(runsMeta.GEFS) !== cacheSnapshot.gefsEntry?.runSig)
   );
 
@@ -1963,8 +1978,9 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot) {
     needDet,
     needRrfs,
     needEps,
+    needAifs,
     needGefs,
-    anyNeeded: needDet || needRrfs || needEps || needGefs,
+    anyNeeded: needDet || needRrfs || needEps || needAifs || needGefs,
     anyPendingPropagation,
     anyNewerAvailableButUnfetched
   };
@@ -2016,7 +2032,7 @@ try {
 
   if (cacheSnap.hasDet) {
     if (!STATE.ensembleData[STATE.ensembleModel]) {
-      STATE.ensembleModel = STATE.ensembleData.blended ? 'blended' : (STATE.ensembleData.ecmwf_eps ? 'ecmwf_eps' : (STATE.ensembleData.gefs ? 'gefs' : 'blended'));
+      STATE.ensembleModel = STATE.ensembleData.blended ? 'blended' : (STATE.ensembleData.ecmwf_eps ? 'ecmwf_eps' : (STATE.ensembleData.aifs_ens ? 'aifs_ens' : (STATE.ensembleData.gefs ? 'gefs' : 'blended')));
     }
     updateEnsembleButtons();
     sk.classList.add('hidden');
@@ -2055,7 +2071,7 @@ try {
     return;
   }
 
-  console.debug('[wx] feed plan', { needDet: plan.needDet, needRrfs: plan.needRrfs, needEps: plan.needEps, needGefs: plan.needGefs, pendingPropagation: plan.anyPendingPropagation });
+  console.debug('[wx] feed plan', { needDet: plan.needDet, needRrfs: plan.needRrfs, needEps: plan.needEps, needAifs: plan.needAifs, needGefs: plan.needGefs, pendingPropagation: plan.anyPendingPropagation });
 
   // Step 6: If no model has updated, make ZERO forecast API requests
   if (!plan.anyNeeded && cacheSnap.hasDet) {
@@ -2079,6 +2095,7 @@ try {
   let rrfs84Payload = cacheSnap.rrfs84Rec?.payload || null;
   let rrfsSlPayload = cacheSnap.rrfsSlRec?.payload || null;
   let epsParsed = cacheSnap.epsParsed || null;
+  let aifsParsed = cacheSnap.aifsParsed || null;
   let gefsParsed = cacheSnap.gefsParsed || null;
   const staleNotes = [];
   const fetchErrors = [];
@@ -2093,6 +2110,7 @@ try {
     if (freshSnap.rrfs84Rec?.payload) rrfs84Payload = freshSnap.rrfs84Rec.payload;
     if (freshSnap.rrfsSlRec?.payload) rrfsSlPayload = freshSnap.rrfsSlRec.payload;
     if (freshSnap.epsParsed) epsParsed = freshSnap.epsParsed;
+    if (freshSnap.aifsParsed) aifsParsed = freshSnap.aifsParsed;
     if (freshSnap.gefsParsed) gefsParsed = freshSnap.gefsParsed;
 
     const tasks = [];
@@ -2135,13 +2153,34 @@ try {
               if (!sameEnsembleContent(epsParsed, parsed)) changedFeeds.push('ECMWF EPS');
               epsParsed = parsed;
               STATE.ensembleSavedAt.ecmwf_eps = Date.now();
-              saveEnsembleCache(epsParsed, null, { eps: getRunSignature(runsMeta?.EPS) });
+              saveEnsembleCache(epsParsed, null, null, { eps: getRunSignature(runsMeta?.EPS) });
             }
           }
         } catch (e) {
           if (e.name === 'AbortError' && ctrl.signal.aborted) throw e;
           fetchErrors.push(e);
           if (epsParsed) staleNotes.push(`ECMWF EPS (${fmtAge((Date.now() - (STATE.ensembleSavedAt.ecmwf_eps || Date.now())) / 60000)})`);
+        }
+      })());
+    }
+
+    if (freshPlan.needAifs) {
+      tasks.push((async () => {
+        try {
+          const j = await fetchEnsembleWithRetry(urls.aifs, { signal: ctrl.signal }, 250);
+          if (j?.daily?.time?.length) {
+            const parsed = parseEnsemblePayload(j);
+            if (parsed) {
+              if (!sameEnsembleContent(aifsParsed, parsed)) changedFeeds.push('AIFS ENS');
+              aifsParsed = parsed;
+              STATE.ensembleSavedAt.aifs_ens = Date.now();
+              saveEnsembleCache(null, aifsParsed, null, { aifs: getRunSignature(runsMeta?.AIFS) });
+            }
+          }
+        } catch (e) {
+          if (e.name === 'AbortError' && ctrl.signal.aborted) throw e;
+          fetchErrors.push(e);
+          if (aifsParsed) staleNotes.push(`AIFS ENS (${fmtAge((Date.now() - (STATE.ensembleSavedAt.aifs_ens || Date.now())) / 60000)})`);
         }
       })());
     }
@@ -2156,7 +2195,7 @@ try {
               if (!sameEnsembleContent(gefsParsed, parsed)) changedFeeds.push('GEFS');
               gefsParsed = parsed;
               STATE.ensembleSavedAt.gefs = Date.now();
-              saveEnsembleCache(null, gefsParsed, { gefs: getRunSignature(runsMeta?.GEFS) });
+              saveEnsembleCache(null, null, gefsParsed, { gefs: getRunSignature(runsMeta?.GEFS) });
             }
           }
         } catch (e) {
@@ -2201,6 +2240,7 @@ try {
     await Promise.all(tasks);
     if (freshPlan.needRrfs && !rrfs84Payload && !rrfsSlPayload) noteMissingFeedAttempt('rrfs');
     if (freshPlan.needEps && !epsParsed) noteMissingFeedAttempt('eps');
+    if (freshPlan.needAifs && !aifsParsed) noteMissingFeedAttempt('aifs');
     if (freshPlan.needGefs && !gefsParsed) noteMissingFeedAttempt('gefs');
   });
 
@@ -2232,16 +2272,17 @@ try {
     rrfs: String(assembledData.daily_units?.snowfall_sum_ncep_rrfs_conus || STATE.snowUnit)
   };
 
-  const blendedParsed = combineParsedEnsembles(epsParsed, gefsParsed);
+  const blendedParsed = combineParsedEnsembles(epsParsed, aifsParsed, gefsParsed);
   STATE.ensembleData = {
     ecmwf_eps: epsParsed,
+    aifs_ens: aifsParsed,
     gefs: gefsParsed,
     blended: blendedParsed
   };
   STATE.ensembleLocationKey = fetchLoc;
 
   if (!STATE.ensembleData[STATE.ensembleModel]) {
-    STATE.ensembleModel = STATE.ensembleData.blended ? 'blended' : (STATE.ensembleData.ecmwf_eps ? 'ecmwf_eps' : (STATE.ensembleData.gefs ? 'gefs' : 'blended'));
+    STATE.ensembleModel = STATE.ensembleData.blended ? 'blended' : (STATE.ensembleData.ecmwf_eps ? 'ecmwf_eps' : (STATE.ensembleData.aifs_ens ? 'aifs_ens' : (STATE.ensembleData.gefs ? 'gefs' : 'blended')));
   }
 
   if (detUpdated || !STATE.lastFetchTime) {
@@ -2263,6 +2304,7 @@ try {
 
   const unavailable = [];
   if (!epsParsed) unavailable.push('ECMWF EPS');
+  if (!aifsParsed) unavailable.push('AIFS ENS');
   if (!gefsParsed) unavailable.push('GEFS');
   if (STATE.kfitObs && !STATE.kfitObs.ok) unavailable.push('ASOS Obs');
 
@@ -2325,6 +2367,7 @@ const MODEL_RUNS = [
 { label: 'GFS', dot: 'bg-amber-500', domains: ['ncep_gfs_seamless', 'ncep_gfs025', 'ncep_gfs013'] },
 { label: 'RRFS', dot: 'bg-emerald-600', domains: ['ncep_rrfs_conus'] },
 { label: 'EPS', dot: 'bg-sky-400', domains: ['ecmwf_ifs025_ensemble'] },
+{ label: 'AIFS', dot: 'bg-indigo-500', domains: ['ecmwf_aifs025_ensemble'] },
 { label: 'GEFS', dot: 'bg-amber-400', domains: ['ncep_gefs025'] }
 ];
 
@@ -2744,7 +2787,7 @@ if (wrapEl) {
 wrapEl.className = isBoth ? 'relative w-full h-[360px] sm:h-[385px]' : 'relative w-full h-[290px] sm:h-[310px]';
 }
 
-const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+GEFS');
+const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS ENS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+AIFS+GEFS'));
 const modeTitle = {
 both: 'Rain & Snowfall',
 liquid: 'Total Liquid (rain + snow water)',
@@ -3160,12 +3203,13 @@ if (!STATE.ensembleData[m]) { showBanner('That ensemble feed is currently unavai
 STATE.ensembleModel = m; STATE.hoverDayIdx = null; STATE.precipHoverIdx = null; updateEnsembleButtons(); syncUrlState(); renderHero(); renderEnsembleMeteogram(); renderPrecipEns(); renderOutlook();
 }
 function updateEnsembleButtons() {
-const ec = STATE.ensembleData.ecmwf_eps?.memberCount || 51, gc = STATE.ensembleData.gefs?.memberCount || 31, bc = STATE.ensembleData.blended?.memberCount || (ec + gc);
-const bEl = document.getElementById('btn-ens-blended'), eEl = document.getElementById('btn-ens-ecmwf'), gEl = document.getElementById('btn-ens-gefs');
+const ec = STATE.ensembleData.ecmwf_eps?.memberCount || 51, ac = STATE.ensembleData.aifs_ens?.memberCount || 51, gc = STATE.ensembleData.gefs?.memberCount || 31, bc = STATE.ensembleData.blended?.memberCount || (ec + ac + gc);
+const bEl = document.getElementById('btn-ens-blended'), eEl = document.getElementById('btn-ens-ecmwf'), aEl = document.getElementById('btn-ens-aifs'), gEl = document.getElementById('btn-ens-gefs');
 if (bEl) bEl.textContent = `Blended (${bc})`;
 if (eEl) eEl.textContent = `ECMWF EPS (${ec})`;
+if (aEl) aEl.textContent = `AIFS ENS (${ac})`;
 if (gEl) gEl.textContent = `NOAA GEFS (${gc})`;
-const map = { blended: 'btn-ens-blended', ecmwf_eps: 'btn-ens-ecmwf', gefs: 'btn-ens-gefs' };
+const map = { blended: 'btn-ens-blended', ecmwf_eps: 'btn-ens-ecmwf', aifs_ens: 'btn-ens-aifs', gefs: 'btn-ens-gefs' };
 Object.entries(map).forEach(([k, id]) => {
 const b = document.getElementById(id), on = STATE.ensembleModel === k, avail = !!STATE.ensembleData[k];
 b.className = `px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${on ? 'bg-slate-900 text-white' : (avail ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 opacity-50 cursor-not-allowed')}`;
@@ -3274,7 +3318,7 @@ function renderEnsembleMeteogram() {
 const canvas = document.getElementById('ensembleMeteogramCanvas'), strip = document.getElementById('ensemble-strip-container'), ens = STATE.ensembleData[STATE.ensembleModel];
 if (!canvas || !ens || !STATE.rawData) { if (canvas && !ens && STATE.rawData) showEnsembleUnavailable(); return; }
 const count = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, count), mode = STATE.ensembleTempMode;
-const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+GEFS');
+const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS ENS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+AIFS+GEFS'));
 const modeLabel = mode === 'high' ? 'Daily High Temperature [°F]' : mode === 'low' ? 'Daily Low Temperature [°F]' : 'Daily High & Low Temperature [°F]';
 document.getElementById('ens-meteogram-title').textContent = `${mName} | ${modeLabel}`;
 document.getElementById('ens-member-badge').textContent = `${ens.memberCount}-Member Plume Active`;
