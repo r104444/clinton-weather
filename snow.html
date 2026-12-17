@@ -1075,12 +1075,50 @@ function todayLocalISO(){
   return nowLocalHourISO().slice(0,10);
 }
 let bannerTimer=null;
+let bannerKind='info';
+const BANNER_AUTO_HIDE_MS = 8000;  // green, yellow, and blue banners auto-dismiss after 8 s
+const BANNER_LEAVE_HIDE_MS = 3000; // after mouse leaves / focus exits, dismiss in 3 s
+function clearBannerTimer(){
+  if(bannerTimer){ clearTimeout(bannerTimer); bannerTimer=null; }
+}
+function startBannerTimer(ms){
+  clearBannerTimer();
+  const b=el('banner');
+  if(!b || b.classList.contains('hidden') || bannerKind==='err') return;
+  if(b.matches(':hover') || b.matches(':focus-within')) return;
+  bannerTimer=setTimeout(()=>{ b.classList.add('hidden'); bannerTimer=null; }, ms);
+}
+function bindBannerHover(){
+  const b=el('banner');
+  if(!b || b.dataset.hoverBound==='1') return;
+  b.dataset.hoverBound='1';
+  b.addEventListener('pointerenter', clearBannerTimer);
+  b.addEventListener('focusin', clearBannerTimer);
+  b.addEventListener('pointerleave', ()=>startBannerTimer(BANNER_LEAVE_HIDE_MS));
+  b.addEventListener('focusout', ()=>startBannerTimer(BANNER_LEAVE_HIDE_MS));
+}
 function banner(msg, kind){
-  const b=el('banner'); if(bannerTimer) clearTimeout(bannerTimer);
-  b.classList.remove('hidden','bg-sky-50','border-sky-200','text-sky-900','bg-emerald-50','border-emerald-200','text-emerald-900','bg-amber-50','border-amber-200','text-amber-900');
-  const cls = kind==='ok' ? ['bg-emerald-50','border-emerald-200','text-emerald-900'] : kind==='warn' ? ['bg-amber-50','border-amber-200','text-amber-900'] : ['bg-sky-50','border-sky-200','text-sky-900'];
-  b.classList.add(...cls); el('banner-text').textContent=msg;
-  if(kind!=='err') bannerTimer=setTimeout(()=>b.classList.add('hidden'), kind==='warn'?10000:7500);
+  const b=el('banner');
+  bindBannerHover();
+  clearBannerTimer();
+  bannerKind = kind || 'info';
+  b.classList.remove(
+    'hidden',
+    'bg-sky-50','border-sky-200','text-sky-900',
+    'bg-emerald-50','border-emerald-200','text-emerald-900',
+    'bg-amber-50','border-amber-200','text-amber-900',
+    'bg-rose-50','border-rose-300','text-rose-900'
+  );
+  const cls = bannerKind==='ok'
+    ? ['bg-emerald-50','border-emerald-200','text-emerald-900']
+    : bannerKind==='warn'
+      ? ['bg-amber-50','border-amber-200','text-amber-900']
+      : bannerKind==='err'
+        ? ['bg-rose-50','border-rose-300','text-rose-900']
+        : ['bg-sky-50','border-sky-200','text-sky-900'];
+  b.classList.add(...cls);
+  el('banner-text').textContent=msg;
+  if(bannerKind!=='err') startBannerTimer(BANNER_AUTO_HIDE_MS);
 }
 function setFresh(state, customText){
   const d=el('fetch-dot');
@@ -2198,13 +2236,18 @@ async function fetchObs(gen, force = false){
 }
 
 const POINT_WINTER_RE=/winter|snow|blizzard|\bice storm\b|\bfreezing rain\b|\bsleet\b|\bglaze\b|freezing fog|wind chill|extreme cold|cold weather|freeze|frost/i;
-const ALERT_AUTO_HIDE_MS = 10000; // non-red (yellow/blue) alert banners fade after 10 s
-// Red alerts (Severe/Extreme) and every snow watch/warning stay on screen until the person leaves the page.
+const ALERT_AUTO_HIDE_MS = 8000;            // yellow/blue alerts auto-dismiss after 8 s
+const ALERT_LEAVE_HIDE_MS = 3000;           // after mouse leaves / focus exits, remove in 3 s
+const RED_ALERT_REAPPEAR_MS = 30 * 60 * 1000; // dismissed red alerts reappear after 30 min if still active
+// Red alerts (Severe/Extreme) and every snow watch/warning stay on screen until dismissed.
 function alertIsPersistent(p){
   const sev=p&&p.severity;
   return sev==='Extreme'||sev==='Severe'||SNOW_WATCH_WARNING_RE.test((p&&p.event)||'');
 }
 const alertAutoHidden = new Set();
+const redAlertSnoozeUntil = new Map();
+const redAlertReappearTimers = new Map();
+let lastRenderedAlertFeats = [];
 let alertHideTimers = [];
 const alertAnnounced = new Set();
 // Screen readers: red alerts are announced assertively, once; everything else politely, once.
@@ -2217,27 +2260,56 @@ function announceAlert(key, text, urgent){
   setTimeout(()=>{ d.textContent=text; r.appendChild(d); setTimeout(()=>d.remove(), 15000); }, 60);
 }
 function alertBannerKey(f){ const p=(f&&f.properties)||{}; return `${SITE.lat},${SITE.lon}|${(f&&f.id)||p.id||((p.event||'')+'|'+(p.expires||''))}`; }
+function scheduleRedAlertReappear(bannerKey, delayMs){
+  const prev=redAlertReappearTimers.get(bannerKey);
+  if(prev) clearTimeout(prev);
+  const timer=setTimeout(()=>{
+    redAlertReappearTimers.delete(bannerKey);
+    redAlertSnoozeUntil.delete(bannerKey);
+    if(lastRenderedAlertFeats.length) renderAlertsList(lastRenderedAlertFeats, false);
+  }, Math.max(0, delayMs));
+  redAlertReappearTimers.set(bannerKey, timer);
+}
 function renderAlertsList(feats, forceShow){
+  lastRenderedAlertFeats = Array.isArray(feats) ? feats : [];
   const box=el('alerts-box'), chip=el('alert-chip');
   box.replaceChildren();
   alertHideTimers.forEach(t=>clearTimeout(t.timer)); alertHideTimers=[]; chip.onclick=null; chip.style.cursor='';
-  if(!feats.length){
+  if(!lastRenderedAlertFeats.length){
     chip.className='inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800';
     chip.textContent=`No active NWS alerts`;
   } else {
     const tz=isValidTimeZone(SITE.tz)?SITE.tz:'UTC';
-    feats.forEach(f=>{
+    const nowMs=Date.now();
+    lastRenderedAlertFeats.forEach(f=>{
       const p=f.properties||{};
       const bannerKey=alertBannerKey(f);
       const persistent=alertIsPersistent(p);
-      if(forceShow||persistent) alertAutoHidden.delete(bannerKey);
-      const hidden=alertAutoHidden.has(bannerKey);
+      if(forceShow){
+        alertAutoHidden.delete(bannerKey);
+        redAlertSnoozeUntil.delete(bannerKey);
+        const rt=redAlertReappearTimers.get(bannerKey);
+        if(rt){ clearTimeout(rt); redAlertReappearTimers.delete(bannerKey); }
+      }
+      let hidden = false;
+      if(persistent){
+        const snoozeEnd = redAlertSnoozeUntil.get(bannerKey);
+        if(snoozeEnd && snoozeEnd > nowMs){
+          hidden = true;
+          if(!redAlertReappearTimers.has(bannerKey)) scheduleRedAlertReappear(bannerKey, snoozeEnd - nowMs);
+        } else if(snoozeEnd){
+          redAlertSnoozeUntil.delete(bannerKey);
+        }
+      } else {
+        hidden = alertAutoHidden.has(bannerKey);
+      }
       const isWinter=POINT_WINTER_RE.test(p.event||'');
       const sev=p.severity;
       const tone = persistent ? 'bg-rose-50 hover:bg-rose-100/80 border-rose-300 text-rose-900'
         : sev==='Moderate' ? 'bg-amber-50 hover:bg-amber-100/80 border-amber-300 text-amber-900' : 'bg-sky-50 hover:bg-sky-100/80 border-sky-300 text-sky-900';
-      const card=document.createElement('button');
-      card.type='button';
+      const card=document.createElement('div');
+      card.role='button';
+      card.tabIndex=0;
       card.className=`w-full text-left rounded-xl border px-4 py-3 text-sm transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 ${tone}`;
       const topRow=document.createElement('div');
       topRow.className='flex items-center justify-between gap-2';
@@ -2245,42 +2317,61 @@ function renderAlertsList(feats, forceShow){
       h.textContent=`${isWinter?'❄️':'⚠️'} ${p.event||'Alert'}`;
       const until=p.expires?new Date(p.expires).toLocaleString('en-US',{timeZone:tz,weekday:'short',hour:'numeric',minute:'2-digit'}):'';
       if(until){ const s=document.createElement('span'); s.className='text-xs font-medium opacity-85'; s.textContent='· until '+until; h.appendChild(s); }
+      const actions=document.createElement('div');
+      actions.className='flex items-center gap-1.5 shrink-0';
       const readTag=document.createElement('span');
-      readTag.className='text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/80 border border-current/20 shrink-0';
+      readTag.className='text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/80 border border-current/20';
       readTag.textContent='Read full alert →';
-      topRow.append(h, readTag);
+      actions.appendChild(readTag);
+      if(persistent){
+        const dismissBtn=document.createElement('button');
+        dismissBtn.type='button';
+        dismissBtn.title='Dismiss alert (reappears in 30 min if still active)';
+        dismissBtn.setAttribute('aria-label', `Dismiss ${p.event||'alert'} (reappears in 30 minutes if still active)`);
+        dismissBtn.className='text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 hover:bg-rose-200/70 border border-rose-300 text-rose-900 transition-colors';
+        dismissBtn.textContent='Dismiss ✕';
+        dismissBtn.addEventListener('click', ev=>{
+          ev.stopPropagation();
+          redAlertSnoozeUntil.set(bannerKey, Date.now() + RED_ALERT_REAPPEAR_MS);
+          scheduleRedAlertReappear(bannerKey, RED_ALERT_REAPPEAR_MS);
+          card.remove();
+        });
+        actions.appendChild(dismissBtn);
+      }
+      topRow.append(h, actions);
       const d=document.createElement('div'); d.className='text-xs mt-1 opacity-90 line-clamp-2'; d.textContent=p.headline||p.description||'Click to read full NWS alert text.';
       card.append(topRow,d);
       card.addEventListener('click',()=>openAlertModal(p, null));
+      card.addEventListener('keydown',ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); openAlertModal(p, null); } });
       if(!hidden){
         box.append(card);
         const until2=p.expires?new Date(p.expires).toLocaleString('en-US',{timeZone:tz,weekday:'long',hour:'numeric',minute:'2-digit'}):'';
         announceAlert(bannerKey, `${persistent?'Urgent weather alert':'Weather alert'}: ${p.event||'Alert'}${until2?', until '+until2:''}`, persistent);
         if(!persistent){
-          // Yellow/blue banners fade after 10 s, but hovering or focusing one pauses the countdown.
-          const t={ left:ALERT_AUTO_HIDE_MS, started:0, timer:null };
-          const start=()=>{
+          // Yellow/blue alerts auto-dismiss after 8 s; hovering/focusing pauses, and leaving removes after 3 s.
+          const t={ timer:null };
+          const start=(delayMs)=>{
             if(card.matches(':hover')||card.matches(':focus-within')) return;
-            clearTimeout(t.timer); t.started=Date.now();
-            t.timer=setTimeout(()=>{ alertAutoHidden.add(bannerKey); card.remove(); }, t.left);
+            clearTimeout(t.timer);
+            t.timer=setTimeout(()=>{ alertAutoHidden.add(bannerKey); card.remove(); }, delayMs);
           };
           const pause=()=>{
             if(t.timer===null) return;
             clearTimeout(t.timer); t.timer=null;
-            t.left=Math.max(2000, t.left-(Date.now()-t.started));
           };
           card.addEventListener('pointerenter',pause); card.addEventListener('focusin',pause);
-          card.addEventListener('pointerleave',start); card.addEventListener('focusout',start);
-          start(); alertHideTimers.push(t);
+          card.addEventListener('pointerleave',()=>start(ALERT_LEAVE_HIDE_MS));
+          card.addEventListener('focusout',()=>start(ALERT_LEAVE_HIDE_MS));
+          start(ALERT_AUTO_HIDE_MS); alertHideTimers.push(t);
         }
       }
     });
-    // Red alerts stay put. Yellow/blue banners fade after 10 s each (timers are per card, above); click the alert chip to bring them back.
-    chip.style.cursor='pointer'; chip.title='Click to show alert banners';
-    chip.onclick=()=>renderAlertsList(feats, true);
-    const nWinter=feats.filter(f=>POINT_WINTER_RE.test((f.properties&&f.properties.event)||'')).length;
+    // Red alerts stay until dismissed (and reappear after 30 min if still active). Yellow/blue fade after 8 s (3 s after hover leave).
+    chip.style.cursor='pointer'; chip.title='Click to show all active alert banners';
+    chip.onclick=()=>renderAlertsList(lastRenderedAlertFeats, true);
+    const nWinter=lastRenderedAlertFeats.filter(f=>POINT_WINTER_RE.test((f.properties&&f.properties.event)||'')).length;
     chip.className='inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800';
-    chip.textContent=`${feats.length} active alert${feats.length>1?'s':''}${nWinter?` · ${nWinter} winter`:' (non-winter)'}`;
+    chip.textContent=`${lastRenderedAlertFeats.length} active alert${lastRenderedAlertFeats.length>1?'s':''}${nWinter?` · ${nWinter} winter`:' (non-winter)'}`;
   }
 }
 
