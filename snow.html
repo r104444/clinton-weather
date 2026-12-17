@@ -2615,7 +2615,7 @@ function geometrySamplePoints(geometry, grid){
     const x=minX+(i+0.5)/grid*(maxX-minX), y=minY+(j+0.5)/grid*(maxY-minY);
     if(rings.some(r=>inside(x,y,r))) pts.push({lat:y,lon:x});
   }
-  const stride=Math.max(1,Math.ceil(pts.length/14));
+  const stride=Math.max(1,Math.ceil(pts.length/8));
   return pts.filter((_,i)=>i%stride===0);
 }
 function distanceKm(a,b){
@@ -2636,18 +2636,31 @@ function stiPillStyle(score){
 }
 const M_TO_FT=3.28084;
 function fmtFt(v){ return Math.round(v).toLocaleString('en-US'); }
+const WL_ELEV_CACHE_KEY='wl_elev_ft_v1';
+function elevKey(p){ return `${p.lat.toFixed(3)}_${p.lon.toFixed(3)}`; }
 async function fetchElevationsFt(points){
-  const out=points.map(()=>null);
-  for(let i=0;i<points.length;i+=100){
-    const chunk=points.slice(i,i+100);
+  // Terrain never changes, so every point is cached permanently and only unseen points hit the network.
+  let cache={}; try{ cache=JSON.parse(localStorage.getItem(WL_ELEV_CACHE_KEY)||'{}'); }catch(e){}
+  const out=points.map(p=>{ const v=cache[elevKey(p)]; return v===undefined?null:v; });
+  const need=[]; points.forEach((p,i)=>{ if(out[i]===null && !need.some(n=>elevKey(n.p)===elevKey(p))) need.push({p,i}); });
+  if(!need.length) return out;
+  // Same politeness rules as the ensemble batch: skip when rate-limited or the shared daily budget is nearly spent.
+  if(getRateLimitLockout()) return out;
+  if(window.WxSharedApiGuard && typeof window.WxSharedApiGuard.lowPriorityOk==='function' && !window.WxSharedApiGuard.lowPriorityOk()) return out;
+  for(let i=0;i<need.length;i+=100){
+    const chunk=need.slice(i,i+100);
     try{
-      const lat=chunk.map(p=>p.lat.toFixed(4)).join(','), lon=chunk.map(p=>p.lon.toFixed(4)).join(',');
+      const lat=chunk.map(n=>n.p.lat.toFixed(4)).join(','), lon=chunk.map(n=>n.p.lon.toFixed(4)).join(',');
       const j=await getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`,{},9000,0);
       const arr=j&&j.elevation;
-      if(Array.isArray(arr)) chunk.forEach((_,k)=>{ const v=num(arr[k]); if(v!==null) out[i+k]=Math.round(v*M_TO_FT); });
-    }catch(e){}
+      if(Array.isArray(arr)) chunk.forEach((n,k)=>{ const v=num(arr[k]); if(v!==null) cache[elevKey(n.p)]=Math.round(v*M_TO_FT); });
+    }catch(e){ break; }
   }
-  return out;
+  try{
+    const keys=Object.keys(cache); if(keys.length>3000) keys.slice(0,keys.length-2500).forEach(k=>delete cache[k]);
+    localStorage.setItem(WL_ELEV_CACHE_KEY,JSON.stringify(cache));
+  }catch(e){}
+  return points.map(p=>{ const v=cache[elevKey(p)]; return v===undefined?null:v; });
 }
 // An NWS watch/warning covers a zone (often mountains). If that zone sits far above the town we would load,
 // the alert does not describe the town, so it is flagged "terrainOnly".
