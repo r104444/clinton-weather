@@ -248,23 +248,37 @@
   window.WxSharedCacheHealth = { CFG, TAB_ID, validateRecord, getRecord, putRecord, deleteRecord, healthCheck, diagnostics, log };
 
   /* Shared Open-Meteo request guard. It wraps the real fetch boundary so both
-     dashboards (and their retry helpers) use the same lockout, daily budget,
-     short-lived response cache, metadata run-tracking, and cross-tab lock. */
+     dashboards (and their retry helpers) use the same lockout, weighted daily
+     budget, short-lived response cache, metadata run-tracking, and cross-tab lock.
+
+     Quota model: Open-Meteo's free tier allows 10,000 weighted calls per day
+     (5,000/hour, 600/minute). A request with many variables, many models, many
+     locations or more than 14 days counts as MORE than one call, so this guard
+     estimates each request's weight and stops well before the real limits.
+     The limit is enforced per IP address while these counters are per browser,
+     so the budgets below leave headroom for other devices on the same network. */
   const API = {
-    DAILY_LIMIT: 3000, WARNING_AT: 2200,
+    DAILY_LIMIT: 10000, HOURLY_LIMIT: 5000, MINUTE_LIMIT: 600,   // Open-Meteo reference limits
+    DAILY_BUDGET: 8000,        // hard stop (estimated weighted calls)
+    WARNING_AT: 6000,          // fire a usage warning
+    LOW_PRIORITY_CUTOFF: 4500, // optional/background features pause above this
+    HOURLY_BUDGET: 3500, MINUTE_BUDGET: 400,
     DAILY_KEY: 'wx_shared_api_daily_usage_v1',
     LOCKOUT_KEY: 'wx_shared_api_lockout_v1',
     RUN_STATE_KEY: 'wx_shared_meta_runs_v1',
     CHANNEL: 'wx_shared_api_guard_v1',
     RESPONSE_PREFIX: 'wx_api_response_v1_',
     META_PREFIX: 'wx_meta_response_v1_',
-    RESPONSE_TTL_MS: 5 * 60 * 1000,
+    RESPONSE_TTL_MS: 5 * 60 * 1000,            // forecast / ensemble / current conditions
+    GEOCODE_TTL_MS: 24 * 60 * 60 * 1000,       // place search results barely change
+    SINGLE_RUN_TTL_MS: 6 * 60 * 60 * 1000,     // a pinned model run is immutable
     META_TTL_MS: 10 * 60 * 1000,
-    NON_DAILY_LOCKOUT_MS: 60 * 60 * 1000
+    NON_DAILY_LOCKOUT_MS: 15 * 60 * 1000,
+    FETCH_TIMEOUT_MS: 30000
   };
   const nativeFetch = window.fetch.bind(window);
   const localInFlight = new Map();
-  let fallbackDaily = { day: '', count: 0 };
+  let fallbackDaily = { day: '', count: 0, calls: 0, recent: [] };
   let warnedDay = '';
   const apiChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(API.CHANNEL) : null;
 
@@ -274,6 +288,12 @@
     nextUtc.setUTCHours(24, 0, 0, 0);
     return nextUtc.getTime();
   }
+  function nextUtcHourMs() {
+    const d = new Date();
+    d.setUTCMinutes(0, 0, 0);
+    return d.getTime() + 60 * 60 * 1000;
+  }
+  function round2(n) { return Math.round(n * 100) / 100; }
   function safeRead(key, fallback) {
     try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
     catch (_) { return fallback; }
@@ -305,11 +325,69 @@
       return isOpenMeteoHost(u.hostname.toLowerCase());
     } catch (_) { return false; }
   }
+  function isGeocodeUrl(href) {
+    try { return new URL(href).hostname.toLowerCase() === 'geocoding-api.open-meteo.com'; } catch (_) { return false; }
+  }
   function hashText(value) {
     let h = 2166136261;
     for (let i = 0; i < value.length; i++) { h ^= value.charCodeAt(i); h = Math.imul(h, 16777619); }
     return (h >>> 0).toString(36);
   }
+
+  /* Canonical form of a request URL: parameters sorted, variable lists sorted.
+     Two pages asking for the same data with a different parameter order share one
+     cache entry and one network request. Geocoding drops "count" so a larger
+     cached search can answer a smaller one. */
+  function canonicalUrl(href, dropParams = []) {
+    const u = new URL(href, location.href);
+    const entries = [];
+    u.searchParams.forEach((value, name) => {
+      if (dropParams.includes(name)) return;
+      if (name === 'daily' || name === 'hourly' || name === 'current' || name === 'minutely_15') {
+        value = value.split(',').map(s => s.trim()).filter(Boolean).sort().join(',');
+      }
+      entries.push([name, value]);
+    });
+    entries.sort((a, b) => a[0] === b[0] ? (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) : (a[0] < b[0] ? -1 : 1));
+    const qs = entries.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+    return `${u.origin}${u.pathname}?${qs}`;
+  }
+
+  /* Estimated weight of a request, in Open-Meteo "API calls". Deliberately a little
+     pessimistic: variables x models x locations x forecast length. */
+  function listCount(value) {
+    return value ? new Set(String(value).split(',').map(s => s.trim()).filter(Boolean)).size : 0;
+  }
+  function estimateCost(href) {
+    try {
+      const u = new URL(href, location.href);
+      if (u.hostname.toLowerCase() === 'geocoding-api.open-meteo.com') return 1;
+      const p = u.searchParams;
+      const locations = Math.max(1, String(p.get('latitude') || '').split(',').filter(Boolean).length);
+      const vars = listCount(p.get('daily')) + listCount(p.get('hourly')) + listCount(p.get('current')) + listCount(p.get('minutely_15'));
+      const models = Math.max(1, listCount(p.get('models')));
+      let days = Number(p.get('forecast_days'));
+      if (p.get('start_date') && p.get('end_date')) {
+        const span = (Date.parse(p.get('end_date')) - Date.parse(p.get('start_date'))) / 86400000 + 1;
+        if (Number.isFinite(span) && span > 0) days = span;
+      }
+      if (!Number.isFinite(days) || days <= 0) days = p.get('current') && !p.get('daily') && !p.get('hourly') ? 1 : 7;
+      days += Number(p.get('past_days')) || 0;
+      const varUnits = Math.max(1, Math.max(1, vars) * models / 10);
+      const dayUnits = Math.max(1, days / 14);
+      return Math.max(1, round2(locations * varUnits * dayUnits));
+    } catch (_) { return 1; }
+  }
+  function ttlFor(href) {
+    try {
+      const u = new URL(href, location.href);
+      const host = u.hostname.toLowerCase();
+      if (host === 'geocoding-api.open-meteo.com') return API.GEOCODE_TTL_MS;
+      if (host === 'single-runs-api.open-meteo.com' && u.searchParams.get('run')) return API.SINGLE_RUN_TTL_MS;
+    } catch (_) {}
+    return API.RESPONSE_TTL_MS;
+  }
+
   function currentLockout() {
     const rec = safeRead(API.LOCKOUT_KEY, null);
     if (!rec || !Number(rec.until)) return null;
@@ -324,11 +402,12 @@
     try { apiChannel?.postMessage({ type: 'lockout', record: rec, from: TAB_ID }); } catch (_) {}
     log('shared-api-lockout-set', { until: rec.until, daily: !!rec.isDailyLimit, reason: rec.reason });
   }
-  function makeBlockedResponse(reason, until, daily = false) {
+  function makeBlockedResponse(reason, until, daily = false, kind = '') {
     const wait = Math.max(60, Math.ceil((until - Date.now()) / 1000));
     const body = JSON.stringify({ reason, message: reason, error: reason, isDailyLimit: daily });
     return new Response(body, { status: 429, statusText: 'Too Many Requests',
-      headers: { 'Content-Type': 'application/json', 'Retry-After': String(wait), 'X-Wx-Shared-Guard': daily ? 'daily-budget' : 'lockout' } });
+      headers: { 'Content-Type': 'application/json', 'Retry-After': String(wait),
+        'X-Wx-Shared-Guard': kind || (daily ? 'daily-budget' : 'lockout') } });
   }
   function makeBufferedResponse(bodyText, response, extraHeaders = {}) {
     const headers = new Headers(response.headers);
@@ -343,38 +422,110 @@
     if (navigator?.locks?.request) return navigator.locks.request(name, { mode: 'exclusive' }, fn);
     return fn();
   }
-  async function reserveDailySlot() {
+  /* Lets one caller abort its own wait without cancelling the shared network work
+     that other callers (or the cache) are also depending on. */
+  function raceAbort(promise, signal) {
+    if (!signal) return promise;
+    if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+      signal.addEventListener('abort', onAbort, { once: true });
+      promise.then(
+        v => { signal.removeEventListener('abort', onAbort); resolve(v); },
+        e => { signal.removeEventListener('abort', onAbort); reject(e); }
+      );
+    });
+  }
+
+  /* Usage accounting: weighted daily total plus 10-second buckets for the
+     rolling minute / hour windows. */
+  function windowWait(recent, now, windowMs, cap, cost) {
+    const inWin = recent.filter(e => now - e[0] < windowMs);
+    let sum = inWin.reduce((s, e) => s + e[1], 0);
+    if (sum === 0 || sum + cost <= cap) return 0;
+    for (const e of inWin) {
+      sum -= e[1];
+      if (sum + cost <= cap) return Math.max(1000, e[0] + windowMs - now);
+    }
+    return windowMs;
+  }
+  async function reserveSlot(cost) {
     return underLock('wx-shared-api-daily-counter', async () => {
-      const day = utcDay();
+      const now = Date.now(), day = utcDay();
       let usage = safeRead(API.DAILY_KEY, fallbackDaily);
-      if (!usage || usage.day !== day || !Number.isFinite(Number(usage.count))) usage = { day, count: 0 };
-      if (usage.count >= API.DAILY_LIMIT) return { allowed: false, usage };
-      usage.count += 1;
+      if (!usage || usage.day !== day || !Number.isFinite(Number(usage.count))) usage = { day, count: 0, calls: 0, recent: [] };
+      usage.count = Number(usage.count) || 0;
+      usage.calls = Number(usage.calls) || 0;
+      usage.recent = (Array.isArray(usage.recent) ? usage.recent : [])
+        .filter(e => Array.isArray(e) && now - e[0] < 3600000 + 10000);
+      if (usage.count + cost > API.DAILY_BUDGET) return { allowed: false, scope: 'day', usage, cost };
+      const minuteWait = windowWait(usage.recent, now, 60000, API.MINUTE_BUDGET, cost);
+      if (minuteWait) return { allowed: false, scope: 'minute', retryMs: minuteWait, usage, cost };
+      const hourWait = windowWait(usage.recent, now, 3600000, API.HOURLY_BUDGET, cost);
+      if (hourWait) return { allowed: false, scope: 'hour', retryMs: hourWait, usage, cost };
+
+      usage.count = round2(usage.count + cost);
+      usage.calls += 1;
+      const bucket = Math.floor(now / 10000) * 10000;
+      const last = usage.recent[usage.recent.length - 1];
+      if (last && last[0] === bucket) last[1] = round2(last[1] + cost); else usage.recent.push([bucket, cost]);
       fallbackDaily = usage;
       safeWrite(API.DAILY_KEY, usage);
       if (usage.count >= API.WARNING_AT && warnedDay !== day) {
         warnedDay = day;
-        log('shared-api-usage-warning', { day, count: usage.count, warningAt: API.WARNING_AT, hardLimit: API.DAILY_LIMIT });
+        log('shared-api-usage-warning', { day, count: usage.count, warningAt: API.WARNING_AT, hardLimit: API.DAILY_BUDGET });
         try { window.dispatchEvent(new CustomEvent('wx-api-usage-warning', { detail: usage })); } catch (_) {}
       }
-      if (usage.count % 100 === 0) log('shared-api-usage-checkpoint', { day, count: usage.count });
+      if (Math.floor(usage.count / 100) !== Math.floor((usage.count - cost) / 100)) log('shared-api-usage-checkpoint', { day, count: usage.count, calls: usage.calls });
       try { apiChannel?.postMessage({ type: 'usage', usage, from: TAB_ID }); } catch (_) {}
-      return { allowed: true, usage };
+      return { allowed: true, usage, cost };
     });
   }
-  async function cachedApiResponse(cacheKey, expectedUrl) {
+  async function markDailyExhausted() {
+    return underLock('wx-shared-api-daily-counter', async () => {
+      const day = utcDay();
+      const usage = safeRead(API.DAILY_KEY, null);
+      const next = usage && usage.day === day ? usage : { day, count: 0, calls: 0, recent: [] };
+      next.count = Math.max(Number(next.count) || 0, API.DAILY_LIMIT);
+      safeWrite(API.DAILY_KEY, next);
+      fallbackDaily = next;
+    });
+  }
+
+  /* A cached forecast fetched BEFORE a newer model run became available must not
+     be reused for that run (it would be stamped as current but hold old data). */
+  function newerRunSince(savedAt) {
+    const runs = safeRead(API.RUN_STATE_KEY, {});
+    const now = Date.now();
+    for (const info of Object.values(runs || {})) {
+      const avail = Number(info?.availabilityTime || 0) * 1000;
+      if (avail > savedAt && avail <= now) return true;
+    }
+    return false;
+  }
+
+  async function cachedApiResponse(cacheKey, expectedUrl, opts = {}) {
     const rec = await getRecord(cacheKey);
     if (!rec || !rec.apiBody || Number(rec.cacheUntil) <= Date.now()) return null;
     if (rec.url && rec.url !== expectedUrl) return null;
+    if (opts.runAware && newerRunSince(Number(rec.savedAt || 0))) return null;
+    let body = rec.apiBody;
+    if (opts.geoCount) {
+      const have = Number(rec.geoCount || 0);
+      const results = Array.isArray(body.results) ? body.results : [];
+      // A smaller cached search can only answer a bigger one if it was not truncated.
+      if (have < opts.geoCount && results.length >= have) return null;
+      if (results.length > opts.geoCount) body = { ...body, results: results.slice(0, opts.geoCount) };
+    }
     try {
-      return new Response(JSON.stringify(rec.apiBody), { status: 200,
+      return new Response(JSON.stringify(body), { status: 200,
         headers: { 'Content-Type': 'application/json', 'X-Wx-Shared-Cache': 'hit' } });
     } catch (_) { return null; }
   }
-  async function saveApiResponse(cacheKey, url, body, ttlMs = API.RESPONSE_TTL_MS, prefix = API.RESPONSE_PREFIX) {
+  async function saveApiResponse(cacheKey, url, body, ttlMs = API.RESPONSE_TTL_MS, prefix = API.RESPONSE_PREFIX, extra = {}) {
     const now = Date.now();
     await putRecord(cacheKey, { key: cacheKey, url, savedAt: now, updatedAt: now,
-      cacheUntil: now + ttlMs, apiBody: body }, prefix);
+      cacheUntil: now + ttlMs, apiBody: body, ...extra }, prefix);
   }
   function updateObservedMetaRun(metaUrl, body) {
     if (!body || typeof body !== 'object') return;
@@ -390,20 +541,32 @@
     };
     safeWrite(API.RUN_STATE_KEY, runs);
   }
+  function nativeInitFor(init) {
+    // Shared work gets its own timeout instead of any single caller's AbortSignal.
+    const copy = Object.assign({}, init || {});
+    delete copy.signal;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), API.FETCH_TIMEOUT_MS);
+    copy.signal = ctrl.signal;
+    return { init: copy, done: () => clearTimeout(timer) };
+  }
   async function guardedMetaFetch(input, init) {
     const url = new URL(extractUrl(input), location.href).href;
     const key = API.META_PREFIX + hashText(url);
+    const signal = init?.signal;
     if (localInFlight.has(key)) {
-      const shared = await localInFlight.get(key);
+      const shared = await raceAbort(localInFlight.get(key), signal);
       return shared.clone();
     }
     const work = underLock('wx-shared-meta-request-' + hashText(url), async () => {
       const cached = await cachedApiResponse(key, url);
       if (cached) { log('shared-meta-cache-hit', { urlHash: hashText(url) }); return cached; }
 
+      const native = nativeInitFor(init);
       let response;
-      try { response = await nativeFetch(input, init); }
+      try { response = await nativeFetch(typeof input === 'string' || input instanceof URL ? url : input, native.init); }
       catch (err) { log('shared-meta-network-error', { urlHash: hashText(url), error: String(err) }); throw err; }
+      finally { native.done(); }
 
       let bodyText = '';
       try { bodyText = await response.text(); } catch (_) {}
@@ -419,8 +582,28 @@
       return makeBufferedResponse(bodyText, response);
     });
     localInFlight.set(key, work);
-    try { return (await work).clone(); }
+    try { return (await raceAbort(work, signal)).clone(); }
     finally { if (localInFlight.get(key) === work) localInFlight.delete(key); }
+  }
+  function classifyRateLimit(bodyText, retryMs) {
+    const daily = /daily api request limit|daily request limit|try again tomorrow/i.test(bodyText);
+    const hourly = !daily && /hourly api request limit|next hour|hourly request limit/i.test(bodyText);
+    const minutely = !daily && !hourly && /minutely api request limit|one minute|next minute|minutely request limit/i.test(bodyText);
+    let until, reason;
+    if (daily) {
+      until = retryMs ? Date.now() + retryMs : nextUtcMidnightMs();
+      reason = 'Daily Open-Meteo API request limit reached. Showing cached forecasts.';
+    } else if (hourly) {
+      until = retryMs ? Date.now() + retryMs : nextUtcHourMs();
+      reason = 'Hourly Open-Meteo API request limit reached. Showing cached forecasts until the next hour.';
+    } else if (minutely) {
+      until = Date.now() + (retryMs || 65000);
+      reason = 'Open-Meteo per-minute request limit reached. Showing cached forecasts briefly.';
+    } else {
+      until = Date.now() + (retryMs || API.NON_DAILY_LOCKOUT_MS);
+      reason = 'Open-Meteo rate limit active. Showing cached forecasts.';
+    }
+    return { daily, until, reason };
   }
   async function guardedApiFetch(input, init) {
     const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
@@ -428,31 +611,48 @@
     if (isMetaUrl(input)) return guardedMetaFetch(input, init);
     if (!quotaUrl(input)) return nativeFetch(input, init);
 
-    const url = new URL(extractUrl(input), location.href).href;
+    const rawUrl = new URL(extractUrl(input), location.href).href;
+    const geo = isGeocodeUrl(rawUrl);
+    const url = canonicalUrl(rawUrl, geo ? ['count'] : []);
+    const geoCount = geo ? (Number(new URL(rawUrl).searchParams.get('count')) || 10) : 0;
     const key = API.RESPONSE_PREFIX + hashText(url);
-    if (localInFlight.has(key)) {
-      const shared = await localInFlight.get(key);
+    const signal = init?.signal;
+    const cacheOpts = geo ? { geoCount } : { runAware: ttlFor(rawUrl) === API.RESPONSE_TTL_MS };
+
+    const inFlightKey = geo ? key + '_' + geoCount : key;
+    if (localInFlight.has(inFlightKey)) {
+      const shared = await raceAbort(localInFlight.get(inFlightKey), signal);
       return shared.clone();
     }
     const work = underLock('wx-shared-api-request-' + hashText(url), async () => {
-      // A second tab may have completed this exact request while we waited.
-      const cached = await cachedApiResponse(key, url);
+      // Another tab or the other dashboard may have completed this exact request already.
+      const cached = await cachedApiResponse(key, url, cacheOpts);
       if (cached) { log('shared-api-response-cache-hit', { urlHash: hashText(url) }); return cached; }
 
       const lock = currentLockout();
       if (lock) return makeBlockedResponse(lock.reason || 'Shared Open-Meteo rate-limit lockout active.', lock.until, !!lock.isDailyLimit);
 
-      const slot = await reserveDailySlot();
+      const cost = estimateCost(rawUrl);
+      const slot = await reserveSlot(cost);
       if (!slot.allowed) {
-        const reason = `Daily API request limit exceeded: shared safety cap of ${API.DAILY_LIMIT.toLocaleString()} network requests reached. Showing cached forecasts until the UTC day resets.`;
-        const rec = { until: nextUtcMidnightMs(), setAt: Date.now(), isDailyLimit: true, reason, source: 'shared-safety-cap' };
+        if (slot.scope === 'day') {
+          const reason = `Daily API request limit exceeded: shared safety budget of ${API.DAILY_BUDGET.toLocaleString()} estimated calls reached (Open-Meteo allows ${API.DAILY_LIMIT.toLocaleString()}). Showing cached forecasts until the UTC day resets.`;
+          const rec = { until: nextUtcMidnightMs(), setAt: Date.now(), isDailyLimit: true, reason, source: 'shared-safety-cap' };
+          publishLockout(rec);
+          return makeBlockedResponse(reason, rec.until, true, 'daily-budget');
+        }
+        const label = slot.scope === 'minute' ? 'per-minute' : 'hourly';
+        const reason = `Request pacing: the shared ${label} safety budget is full. Showing cached forecasts and retrying shortly.`;
+        const rec = { until: Date.now() + Math.max(60000, slot.retryMs), setAt: Date.now(), isDailyLimit: false, reason, source: `shared-${slot.scope}-cap` };
         publishLockout(rec);
-        return makeBlockedResponse(reason, rec.until, true);
+        return makeBlockedResponse(reason, rec.until, false, `${slot.scope}-cap`);
       }
 
+      const native = nativeInitFor(init);
       let response;
-      try { response = await nativeFetch(input, init); }
+      try { response = await nativeFetch(typeof input === 'string' || input instanceof URL ? rawUrl : input, native.init); }
       catch (err) { log('shared-api-network-error', { urlHash: hashText(url), error: String(err) }); throw err; }
+      finally { native.done(); }
 
       let bodyText = '';
       try { bodyText = await response.text(); } catch (_) {}
@@ -463,27 +663,28 @@
         const retryDate = Date.parse(retryHeader || '');
         const retryMs = Number.isFinite(retrySeconds) && retrySeconds > 0 ? retrySeconds * 1000
           : (Number.isFinite(retryDate) && retryDate > Date.now() ? retryDate - Date.now() : 0);
-        const daily = /daily api request limit exceeded|daily request limit|try again tomorrow/i.test(bodyText);
-        const until = daily ? (retryMs ? Date.now() + retryMs : nextUtcMidnightMs()) : (Date.now() + (retryMs || API.NON_DAILY_LOCKOUT_MS));
-        publishLockout({ until, setAt: Date.now(), isDailyLimit: daily,
-          reason: daily ? 'Daily Open-Meteo API request limit reached. Showing cached forecasts.' : 'Open-Meteo rate limit active. Showing cached forecasts.',
-          source: 'http-429' });
+        const verdict = classifyRateLimit(bodyText, retryMs);
+        if (verdict.daily) await markDailyExhausted();
+        publishLockout({ until: verdict.until, setAt: Date.now(), isDailyLimit: verdict.daily,
+          reason: verdict.reason, source: 'http-429' });
       } else if (response.ok && bodyText) {
         try {
           const body = JSON.parse(bodyText);
-          if (body && typeof body === 'object') await saveApiResponse(key, url, body);
+          if (body && typeof body === 'object') {
+            await saveApiResponse(key, url, body, ttlFor(rawUrl), API.RESPONSE_PREFIX, geo ? { geoCount } : {});
+          }
         } catch (_) { /* Non-JSON responses are deliberately not cached. */ }
       }
       return makeBufferedResponse(bodyText, response);
     });
-    localInFlight.set(key, work);
-    try { return (await work).clone(); }
-    finally { if (localInFlight.get(key) === work) localInFlight.delete(key); }
+    localInFlight.set(inFlightKey, work);
+    try { return (await raceAbort(work, signal)).clone(); }
+    finally { if (localInFlight.get(inFlightKey) === work) localInFlight.delete(inFlightKey); }
   }
 
   // Use one interception point for both pages. Metadata requests are cached
   // and deduplicated without counting against the daily quota; forecast,
-  // ensemble, single-run and geocoding GETs are counted conservatively.
+  // ensemble, single-run and geocoding GETs are weighted and counted.
   if (!window.__wxSharedFetchGuardInstalled) {
     window.__wxSharedFetchGuardInstalled = true;
     window.fetch = (input, init) => guardedApiFetch(input, init);
@@ -515,13 +716,21 @@
   function apiUsage() {
     const day = utcDay();
     const usage = safeRead(API.DAILY_KEY, fallbackDaily);
-    return usage && usage.day === day ? { day, count: Number(usage.count) || 0,
-      warningAt: API.WARNING_AT, hardLimit: API.DAILY_LIMIT,
-      lockout: currentLockout() } : { day, count: 0, warningAt: API.WARNING_AT,
-      hardLimit: API.DAILY_LIMIT, lockout: currentLockout() };
+    const base = { warningAt: API.WARNING_AT, hardLimit: API.DAILY_BUDGET, officialLimit: API.DAILY_LIMIT,
+      lockout: currentLockout() };
+    return usage && usage.day === day
+      ? { day, count: round2(Number(usage.count) || 0), calls: Number(usage.calls) || 0, ...base }
+      : { day, count: 0, calls: 0, ...base };
+  }
+  /* Optional / background features (e.g. the national winter-alert scan) ask this
+     first and skip their requests once the day's budget is getting used up. */
+  function lowPriorityOk() {
+    const u = apiUsage();
+    return !u.lockout && u.count < API.LOW_PRIORITY_CUTOFF;
   }
   window.WxSharedApiGuard = { config: API, usage: apiUsage, lockout: currentLockout,
-    clearExpiredLockout: currentLockout, hasNewModelRun, observedMetaRuns, diagnostics };
+    clearExpiredLockout: currentLockout, hasNewModelRun, observedMetaRuns, diagnostics,
+    estimateCost, lowPriorityOk, canonicalUrl };
   if (apiChannel) apiChannel.onmessage = event => {
     const msg = event?.data;
     if (!msg || msg.from === TAB_ID) return;
