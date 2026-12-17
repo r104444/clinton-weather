@@ -249,7 +249,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .cache-row-btn:disabled{opacity:.55;cursor:not-allowed}
 .cache-spin{animation:cacheSpin .75s linear infinite}
 @keyframes cacheSpin{to{transform:rotate(360deg)}}
-.cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-y:1px solid #e2e8f0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:4px 12px;display:flex;align-items:center;justify-content:space-between}
+.cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:4px 12px;display:flex;align-items:center;justify-content:space-between}
 
 </style>
 <script src="./wx-shared.js"></script>
@@ -746,16 +746,16 @@ const CONFIG = {
   GEFS_FORECAST_DAYS: 10,            // GFS 0.25 ensemble only reaches 10 days; asking for 15 doubled the cost for empty days.
   FORECAST_DAYS: 15,                 // Optional: setting to 14 halves Open-Meteo's >2-week horizon multiplier
   METADATA_TTL_MS: 10 * 60 * 1000,   // Cache Open-Meteo meta.json for 10 minutes
-  PROPAGATION_BUFFER_SEC: 0,    // Wait 2 minutes for automatic polling (manual refresh bypasses instantly)
+  PROPAGATION_BUFFER_SEC: 120,    // Wait 2 minutes for automatic polling (manual refresh bypasses instantly)
   REPLICA_RETRY_MS: 2 * 60 * 1000,   // Retry when meta.json flipped but API replica returned identical bytes
-  REPLICA_MAX_RETRIES: Infinity,            // Stop auto-retrying after 3 identical replica responses per cycle
+  REPLICA_MAX_RETRIES: 3,            // Stop auto-retrying after 3 identical replica responses per cycle
   ERROR_RETRY_MS: 3 * 60 * 1000,     // Backoff after a transient error on automatic polling
   METADATA_CHECK_INTERVAL_MS: 10 * 60 * 1000, // Periodic metadata check while tab is visible
   OBS_TTL_MS: 10 * 60 * 1000,        // NWS ASOS observation refresh interval
   OBS_FALLBACK_TTL_MS: 5 * 60 * 1000,// Cache Open-Meteo fallback current conditions for 5 minutes
   ALERTS_TTL_MS: 5 * 60 * 1000,      // NWS alerts refresh interval
   GEO_CACHE_TTL_MS: 24 * 60 * 60 * 1000, // Cache geocoding search results for 24 hours
-  DEFAULT_RATE_LIMIT_MS: 0 // Conservative 24h lockout on daily quota 429 without Retry-After
+  DEFAULT_RATE_LIMIT_MS: 24 * 60 * 60 * 1000 // Conservative 24h lockout on daily quota 429 without Retry-After
 };
 
 /* roundRect polyfill (older Safari / WebViews) */
@@ -2560,7 +2560,7 @@ function sameEnsembleContent(a, b) {
 }
 /* A feed that is MISSING from cache (as opposed to outdated) is retried at most every 15 minutes,
    so a feed that keeps failing or is unavailable for a location can't trigger downloads on every refresh. */
-const MISSING_FEED_RETRY_MS = 0;
+const MISSING_FEED_RETRY_MS = 15 * 60 * 1000;
 function missingFeedRetryOk(feed) {
   try {
     const k = `wx_missing_feed_${feed}_${WxCache.buildLocationCachePrefix()}`;
