@@ -797,8 +797,8 @@ function sanitizeLocName(raw){
 function normalizedCoordPart(lat = SITE.lat, lon = SITE.lon){
   return `${Number(lat).toFixed(3)}_${Number(lon).toFixed(3)}`;
 }
-function locationCacheKey(lat = SITE.lat, lon = SITE.lon, tz = SITE.tz){
-  const rrfsTag = rrfsAvailableHere(lat, SITE.countryCode) ? 'rrfs1' : 'rrfs0';
+function locationCacheKey(lat = SITE.lat, lon = SITE.lon, tz = SITE.tz, cc = SITE.countryCode){
+  const rrfsTag = rrfsAvailableHere(lat, lon, cc) ? 'rrfs1' : 'rrfs0';
   return `snow_${CACHE_SCHEMA_VERSION}_${normalizedCoordPart(lat, lon)}_${encodeURIComponent(tz || 'UTC')}_d${FORECAST_DAYS_DET}_e${FORECAST_DAYS_EPS}_${rrfsTag}`;
 }
 function legacyLocationCacheKeys(lat = SITE.lat, lon = SITE.lon){
@@ -1371,9 +1371,10 @@ function openForecastDB(){
   return _idbPromise;
 }
 
-async function idbGetRecord(key){
+async function idbGetRecord(key, bypassMem = false){
+  if(bypassMem) MEM_WX_CACHE.delete(key);
   if(window.WxSharedCacheHealth) return window.WxSharedCacheHealth.getRecord(key);
-  if(MEM_WX_CACHE.has(key)) return MEM_WX_CACHE.get(key);
+  if(!bypassMem && MEM_WX_CACHE.has(key)) return MEM_WX_CACHE.get(key);
   const db = await openForecastDB();
   if(!db) return null;
   return new Promise(resolve => {
@@ -1449,7 +1450,7 @@ function pruneOldLocalCaches(storage){
     const entries = [];
     for(let i = 0; i < storage.length; i++){
       const k = storage.key(i);
-      if(k && (k.startsWith('snow_v') || k.startsWith('snow_ens_v') || k.startsWith('snow_obs_') || k.startsWith('snow_alerts_')) && k !== S.cacheKey && k !== ensembleCacheKey()){
+      if(k && (k.startsWith('snow_v') || k.startsWith('snow_ens_v') || k.startsWith('snow_obs_') || k.startsWith('snow_alerts_') || k.startsWith('snow_om_curr_')) && k !== S.cacheKey && k !== ensembleCacheKey()){
         let ts = 0;
         try{ ts = JSON.parse(storage.getItem(k) || '{}').ts || 0; }catch(e){}
         entries.push({ k, ts });
@@ -1627,8 +1628,8 @@ function cycleSignature(meta){
 }
 
 /* ============================ ENDPOINTS & MODEL-SPECIFIC FETCHERS ============================ */
-function rrfsAvailableHere(lat = SITE.lat, cc = SITE.countryCode){
-  return cc === 'US' && lat >= 24 && lat <= 50 && SITE.lon >= -125 && SITE.lon <= -66;
+function rrfsAvailableHere(lat = SITE.lat, lon = SITE.lon, cc = SITE.countryCode){
+  return cc === 'US' && lat >= 24 && lat <= 50 && lon >= -125 && lon <= -66;
 }
 
 function urls(){
@@ -1797,11 +1798,11 @@ async function saveCache(){
   });
 }
 
-async function hydrateCachedForecast(){
+async function hydrateCachedForecast(bypassMem = false){
   const keysToCheck = [S.cacheKey, ...legacyLocationCacheKeys()];
   let record = null;
   for(const k of keysToCheck){
-    const idbHit = await idbGetRecord(k);
+    const idbHit = await idbGetRecord(k, bypassMem);
     if(idbHit && idbHit.det && idbHit.det.daily && Array.isArray(idbHit.det.daily.time)){
       record = idbHit;
       break;
@@ -1813,9 +1814,9 @@ async function hydrateCachedForecast(){
     }
   }
 
-  let ensRecord = await idbGetRecord(ensembleCacheKey());
+  let ensRecord = await idbGetRecord(ensembleCacheKey(), bypassMem);
   if(!ensRecord){
-    ensRecord = await idbGetRecord(legacyEnsembleCacheKey()) || readCompactLocalCache(legacyEnsembleCacheKey());
+    ensRecord = await idbGetRecord(legacyEnsembleCacheKey(), bypassMem) || readCompactLocalCache(legacyEnsembleCacheKey());
   }
 
   const eps = (record && hasValidEnsembleData(record.eps)) ? record.eps
@@ -4456,9 +4457,11 @@ function drawBeeswarmCanvas(days){
   const placed = computeBeeswarmLayout(rawPts, mg.left, xMax, yCenter, plotW, dotRadius);
   S.beeswarmPoints = placed;
 
-  placed.filter(p => !p.isDet).forEach(p => {
+  for(let idx = 0; idx < placed.length; idx++){
+    const p = placed[idx];
+    if(p.isDet) continue;
     const col = SYS_COLORS[p.sys] || SYS_COLORS.eps;
-    const isFocus = S.beeswarmPinKey === p.key || S.beeswarmHoverIdx === placed.indexOf(p);
+    const isFocus = S.beeswarmPinKey === p.key || S.beeswarmHoverIdx === idx;
     ctx.beginPath();
     ctx.arc(p.x, p.y, isFocus ? p.r + 2.2 : p.r, 0, Math.PI * 2);
     ctx.fillStyle = col.fill;
@@ -4468,12 +4471,14 @@ function drawBeeswarmCanvas(days){
     ctx.strokeStyle = isFocus ? '#0f172a' : '#ffffff';
     ctx.lineWidth = isFocus ? 2 : 1;
     ctx.stroke();
-  });
+  }
 
-  placed.filter(p => p.isDet).forEach(p => {
-    const isFocus = S.beeswarmPinKey === p.key || S.beeswarmHoverIdx === placed.indexOf(p);
+  for(let idx = 0; idx < placed.length; idx++){
+    const p = placed[idx];
+    if(!p.isDet) continue;
+    const isFocus = S.beeswarmPinKey === p.key || S.beeswarmHoverIdx === idx;
     drawDiamond(ctx, p.x, p.y, isFocus ? 9.5 : 7.5, p.color, isFocus ? '#0f172a' : '#ffffff');
-  });
+  }
 
   ctx.restore();
 
@@ -4866,11 +4871,11 @@ function renderHourly(){
       renderHourly();
     });
   });
-  ribbon.addEventListener('mouseleave',()=>{
+  ribbon.onmouseleave=()=>{
     if(S.hrPinnedIdx!==null) return;
     S.hrHoverIdx=null;
     renderHourlyReadout(sl, peakRate>=0.01 ? peakIdx : null);
-  });
+  };
 
   renderHourlyReadout(sl, focusHr!==null ? focusHr : (peakRate>=0.01 ? peakIdx : null));
 
@@ -5349,14 +5354,14 @@ async function fetchAll(options = {}){
       if(gen !== S.gen) return;
 
       // Another tab may have finished downloading and writing to IndexedDB while we waited for the lock
-      const freshAfterLock = await idbGetRecord(S.cacheKey);
+      const freshAfterLock = await idbGetRecord(S.cacheKey, true);
       if(freshAfterLock && freshAfterLock.ts && (!S.detTs || freshAfterLock.ts > S.detTs)){
-        await hydrateCachedForecast();
+        await hydrateCachedForecast(true);
       }
 
       const recheckDetCore = !S.det || hasNewerRun(meta.ECMWF, S.detRuns && S.detRuns.ECMWF) || hasNewerRun(meta.GFS, S.detRuns && S.detRuns.GFS);
       const recheckHasRrfs = Boolean(S.det && S.det.hourly && Array.isArray(S.det.hourly.temperature_2m_ncep_rrfs_conus) && S.det.hourly.temperature_2m_ncep_rrfs_conus.some(v => v !== null));
-      const recheckRrfs = rrfsInScope && (!recheckHasRrfs || hasNewerRun(meta.RRFS, S.rrfsRunInit ? { init: S.rrfsRunInit } : null));
+      const recheckRrfs = rrfsInScope && (!recheckHasRrfs || hasNewerRun(meta.RRFS, S.rrfsRunInit ? { init: S.rrfsRunInit } : (S.detRuns && S.detRuns.RRFS)));
       const recheckEps = !hasValidEnsembleData(S.ensRaw.eps) || hasNewerRun(meta.EPS, S.ensRunInit.eps ? { init: S.ensRunInit.eps } : null);
       const recheckAifs = !hasValidEnsembleData(S.ensRaw.aifs) || hasNewerRun(meta.AIFS, S.ensRunInit.aifs ? { init: S.ensRunInit.aifs } : null);
       const recheckGefs = !hasValidEnsembleData(S.ensRaw.gefs) || hasNewerRun(meta.GEFS, S.ensRunInit.gefs ? { init: S.ensRunInit.gefs } : null);
@@ -5952,7 +5957,7 @@ function wire(){
         syncControls();
         if(msg.record && msg.record.reason) banner(`${msg.record.reason} Showing cached forecast.`, 'warn');
       } else if(msg.type === 'CACHE_UPDATED' && msg.cacheKey === S.cacheKey && !S.busy){
-        const ok = await hydrateCachedForecast();
+        const ok = await hydrateCachedForecast(true);
         if(ok){
           el('skeleton').classList.add('hidden');
           el('error-box').classList.add('hidden');
@@ -5966,7 +5971,7 @@ function wire(){
                 (!msg.tz || msg.tz === SITE.tz)){
         // The General dashboard updated this location. Recheck our own model metadata/cache;
         // fetchAll is metadata-first and downloads only model feeds that actually changed.
-        await hydrateCachedForecast();
+        await hydrateCachedForecast(true);
         if(!S.busy && !document.hidden) fetchAll({ manual:false, locationChanged:false });
       }
     };
