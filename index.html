@@ -94,6 +94,31 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .hx-win:hover{filter:brightness(.97)}
 .hx-win.sel{box-shadow:0 0 0 2px #0f172a}
 .hx-stat{border:1px solid #e2e8f0;border-radius:12px;padding:8px 12px;background:#f8fafc;min-width:0}
+/* ===== Ensemble Precipitation Card (Refreshed) ===== */
+.pens-card{position:relative;background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px -12px rgba(15,23,42,.10)}
+.pens-icon-pill{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#ecfdf5 0%,#eff6ff 100%);border:1px solid #bfdbfe;font-size:14px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.pens-seg{display:inline-flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:3px}
+.pens-seg button{padding:5px 10px;font-size:12px;font-weight:600;border-radius:7px;color:#475569;transition:background .15s,color .15s,box-shadow .15s;white-space:nowrap}
+.pens-seg button:hover{color:#0f172a}
+.pens-seg button.on{background:#0f172a;color:#fff;box-shadow:0 1px 2px rgba(15,23,42,.22)}
+.pens-chip-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#475569;transition:all .15s;white-space:nowrap}
+.pens-chip-toggle i{width:7px;height:7px;border-radius:9999px;background:#94a3b8;transition:background .15s}
+.pens-chip-toggle.on{background:#f0f9ff;border-color:#7dd3fc;color:#075985}
+.pens-chip-toggle.on i{background:#0284c7}
+.pens-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+@media(max-width:900px){.pens-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pens-stat{border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0;transition:border-color .15s,box-shadow .15s}
+.pens-stat:hover{border-color:#cbd5e1;box-shadow:0 2px 8px -4px rgba(15,23,42,.08)}
+.pens-stat-rain{background:linear-gradient(135deg,#f0fdf4 0%,#ffffff 65%);border-color:#bbf7d0}
+.pens-stat-snow{background:linear-gradient(135deg,#eff6ff 0%,#ffffff 65%);border-color:#bfdbfe}
+.pens-stat-liq{background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 65%);border-color:#99f6e4}
+.pens-stat-k{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pens-stat-v{font:700 18px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pens-stat-s{font:500 10.5px/1.3 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pens-frame{position:relative;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.pens-strip-col{transition:background-color .12s,box-shadow .12s}
+.pens-pbar{height:4px;border-radius:9999px;background:#e2e8f0;overflow:hidden}
+.pens-pbar > i{display:block;height:100%;border-radius:9999px}
 </style>
 <script src="./wx-shared.js"></script>
 </head>
@@ -288,40 +313,44 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 </section>
 
-<!-- Improved Ensemble Precipitation Section -->
-<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-<div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200">
-<div>
+<!-- Improved Ensemble Precipitation Section (Refreshed & Upgraded) -->
+<section class="pens-card rounded-2xl p-4 sm:p-5">
+<div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200/80">
+<div class="flex items-start gap-2.5 min-w-0">
+<span class="pens-icon-pill shrink-0 mt-0.5" aria-hidden="true">🌧️</span>
+<div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
-<h2 id="pens-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+AIFS+GEFS | Daily Rain &amp; Snowfall [in]</h2>
-<span id="pens-layout-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Stacked Tracks</span>
+<h2 id="pens-title" class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Blended EPS+AIFS+GEFS | Daily Rain &amp; Snowfall [in]</h2>
+<span id="pens-layout-badge" class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">Split Rain / Snow</span>
 </div>
 <p id="pens-sub" class="text-xs text-slate-600 mt-0.5"></p>
 </div>
-<div id="pens-controls" class="flex flex-wrap items-center gap-2"></div>
 </div>
-<div id="pens-legend" class="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs text-slate-700">
-<div class="flex flex-wrap items-center gap-3.5 font-medium">
-<span class="inline-flex items-center gap-1.5"><span class="w-3 h-3.5 rounded-[2px] bg-slate-300/75 border border-slate-900 inline-block"></span>25–75% IQR</span>
-<span class="inline-flex items-center gap-1.5"><span class="inline-flex flex-col items-center justify-between h-3.5 w-3"><span class="w-2.5 h-[1.5px] bg-slate-700"></span><span class="w-[1.5px] h-full bg-slate-700"></span><span class="w-2.5 h-[1.5px] bg-slate-700"></span></span>10–90%</span>
-<span class="inline-flex items-center gap-1.5"><span class="w-3 h-[2px] bg-slate-950 inline-block"></span>Median</span>
+<div id="pens-controls" class="flex flex-wrap items-center gap-2 shrink-0"></div>
+</div>
+<div id="pens-summary" class="pens-summary" aria-label="Precipitation ensemble summary"></div>
+<div id="pens-legend" class="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[11.5px] text-slate-600">
+<div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-medium">
+<span class="inline-flex items-center gap-1.5"><span class="w-3 h-3.5 rounded-[3px] bg-slate-300/65 border border-slate-800 inline-block"></span>25–75% IQR</span>
+<span class="inline-flex items-center gap-1.5"><span class="inline-flex flex-col items-center justify-between h-3.5 w-3"><span class="w-2.5 h-[1.5px] bg-slate-600"></span><span class="w-[1.5px] h-full bg-slate-600"></span><span class="w-2.5 h-[1.5px] bg-slate-600"></span></span>10–90%</span>
+<span class="inline-flex items-center gap-1.5"><span class="w-3 h-[2px] bg-slate-950 rounded-full inline-block"></span>Median</span>
 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rotate-45 bg-white border-[1.5px] border-slate-950 inline-block"></span>Mean</span>
 <span class="inline-flex items-center gap-1.5 text-slate-500"><span class="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block"></span>Members</span>
 <span id="pens-both-key" class="inline-flex items-center gap-2.5 pl-2.5 border-l border-slate-200">
-<span class="inline-flex items-center gap-1 text-emerald-700 font-semibold"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-500/30 border border-emerald-700 inline-block"></i>Top: Rain</span>
-<span class="inline-flex items-center gap-1 text-blue-700 font-semibold"><i class="w-2.5 h-2.5 rounded-sm bg-blue-500/30 border border-blue-700 inline-block"></i>Bottom: Snow</span>
+<span class="inline-flex items-center gap-1 text-emerald-700 font-semibold"><i class="w-2.5 h-2.5 rounded-[3px] bg-emerald-500/30 border border-emerald-700 inline-block"></i>Top: Rain</span>
+<span class="inline-flex items-center gap-1 text-blue-700 font-semibold"><i class="w-2.5 h-2.5 rounded-[3px] bg-blue-500/30 border border-blue-700 inline-block"></i>Bottom: Snow</span>
 </span>
 </div>
 <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-700">
-<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></i>ECMWF</span>
-<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></i>GFS</span>
-<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></i>RRFS</span>
+<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow-sm inline-block"></i>ECMWF</span>
+<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white shadow-sm inline-block"></i>GFS</span>
+<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow-sm inline-block"></i>RRFS</span>
 </div>
 </div>
-<div class="relative rounded-lg overflow-hidden border border-slate-300 bg-white">
-<div id="pens-canvas-wrap" class="relative w-full h-[360px] sm:h-[385px]"><canvas id="precipEnsCanvas" class="w-full h-full block cursor-crosshair" role="img" aria-label="Ensemble precipitation box-and-whisker chart"></canvas></div>
-<div id="pens-strip" class="border-t border-slate-400 bg-white select-none"></div>
-<div id="pens-tooltip" class="hidden pointer-events-none absolute z-20 w-80 rounded-lg bg-white/95 backdrop-blur-sm text-slate-900 border border-slate-300 p-3 shadow-xl text-xs"></div>
+<div class="pens-frame">
+<div id="pens-canvas-wrap" class="relative w-full h-[370px] sm:h-[400px]"><canvas id="precipEnsCanvas" class="w-full h-full block cursor-crosshair" role="img" aria-label="Ensemble precipitation box-and-whisker chart"></canvas></div>
+<div id="pens-strip" class="border-t border-slate-300 bg-white select-none"></div>
+<div id="pens-tooltip" class="hidden pointer-events-none absolute z-20 w-80 rounded-xl bg-white/95 backdrop-blur-md text-slate-900 border border-slate-200 p-3 shadow-2xl text-xs"></div>
 </div>
 </section>
 
@@ -3157,31 +3186,35 @@ function drawWhiskerColumn(ctx, cx, bw, rgb, s, yFn, showMembers) {
 const y0 = yFn(0);
 if (s.p90 <= 0.001 && s.mean <= 0.001 && s.max <= 0.001) {
 ctx.save();
-ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
 ctx.lineWidth = 2;
+ctx.lineCap = 'round';
 ctx.beginPath();
-ctx.moveTo(cx - bw * 0.35, y0 - 1);
-ctx.lineTo(cx + bw * 0.35, y0 - 1);
+ctx.moveTo(cx - bw * 0.34, y0 - 1);
+ctx.lineTo(cx + bw * 0.34, y0 - 1);
 ctx.stroke();
 ctx.restore();
 return;
 }
 
 if (showMembers) {
+ctx.save();
+ctx.fillStyle = `rgba(${rgb},0.32)`;
 s.v.forEach((val, j) => {
 if (val <= 0.001) return;
-ctx.fillStyle = `rgba(${rgb},0.34)`;
+const jit = (((j * 37) % 19) / 19 - 0.5) * bw * 0.90;
 ctx.beginPath();
-const jit = (((j * 37) % 19) / 19 - 0.5) * bw * 0.88;
-ctx.arc(cx + jit, yFn(val), 1.6, 0, Math.PI * 2);
+ctx.arc(cx + jit, yFn(val), 1.65, 0, Math.PI * 2);
 ctx.fill();
 });
+ctx.restore();
 }
 
 const cp = bw * 0.36;
 ctx.save();
-ctx.strokeStyle = `rgb(${rgb})`;
+ctx.strokeStyle = `rgba(${rgb},0.92)`;
 ctx.lineWidth = 1.6;
+ctx.lineCap = 'round';
 ctx.beginPath();
 ctx.moveTo(cx, yFn(s.p75)); ctx.lineTo(cx, yFn(s.p90));
 ctx.moveTo(cx - cp, yFn(s.p90)); ctx.lineTo(cx + cp, yFn(s.p90));
@@ -3191,25 +3224,33 @@ ctx.stroke();
 
 const yTop = yFn(s.p75);
 const yBot = yFn(s.p25);
-const h0 = Math.max(2.5, yBot - yTop);
-ctx.fillStyle = `rgba(${rgb},0.28)`;
+const h0 = Math.max(3, yBot - yTop);
+const grad = ctx.createLinearGradient(0, yTop, 0, yTop + h0);
+grad.addColorStop(0, `rgba(${rgb},0.36)`);
+grad.addColorStop(1, `rgba(${rgb},0.18)`);
+ctx.fillStyle = grad;
 ctx.strokeStyle = '#0f172a';
-ctx.lineWidth = 1.2;
-ctx.fillRect(cx - bw / 2, yTop, bw, h0);
-ctx.strokeRect(cx - bw / 2, yTop, bw, h0);
-
-ctx.strokeStyle = '#0f172a';
-ctx.lineWidth = 2.0;
+ctx.lineWidth = 1.15;
 ctx.beginPath();
-ctx.moveTo(cx - bw / 2, yFn(s.med));
-ctx.lineTo(cx + bw / 2, yFn(s.med));
+ctx.roundRect(cx - bw / 2, yTop, bw, h0, 2.5);
+ctx.fill();
 ctx.stroke();
 
+// Median bar
+ctx.strokeStyle = '#0f172a';
+ctx.lineWidth = 2.1;
+ctx.lineCap = 'butt';
+ctx.beginPath();
+ctx.moveTo(cx - bw / 2 + 0.5, yFn(s.med));
+ctx.lineTo(cx + bw / 2 - 0.5, yFn(s.med));
+ctx.stroke();
+
+// Mean diamond
 const ym = yFn(s.mean);
-const dr = 3.6;
+const dr = 3.9;
 ctx.fillStyle = '#ffffff';
 ctx.strokeStyle = '#0f172a';
-ctx.lineWidth = 1.5;
+ctx.lineWidth = 1.6;
 ctx.beginPath();
 ctx.moveTo(cx, ym - dr);
 ctx.lineTo(cx + dr, ym);
@@ -3224,16 +3265,19 @@ ctx.restore();
 function drawDetMarkers(ctx, detList, i, cx, bw, yFn) {
 const active = detList.filter(d => d.v[i] != null);
 if (!active.length) return;
-const spread = Math.min(5.5, bw * 0.28);
+const spread = Math.min(6, bw * 0.30);
 active.forEach((d, idx) => {
 const offset = active.length === 1 ? 0 : (idx - (active.length - 1) / 2) * spread;
 const py = yFn(d.v[i]);
 ctx.save();
+ctx.shadowColor = 'rgba(15,23,42,0.22)';
+ctx.shadowBlur = 3;
+ctx.shadowOffsetY = 1;
 ctx.fillStyle = d.col;
 ctx.strokeStyle = '#ffffff';
-ctx.lineWidth = 1.8;
+ctx.lineWidth = 1.9;
 ctx.beginPath();
-ctx.arc(cx + offset, py, 3.8, 0, Math.PI * 2);
+ctx.arc(cx + offset, py, 4.0, 0, Math.PI * 2);
 ctx.fill();
 ctx.stroke();
 ctx.restore();
@@ -3252,22 +3296,73 @@ STATE.meteogramGeometry = null; STATE.precipGeometry = null;
 const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
 setTxt('ens-meteogram-subtitle', msg); setTxt('ens-member-badge', 'No ensemble data');
 setTxt('pens-sub', msg); setTxt('pens-layout-badge', 'No ensemble data');
-['ensemble-strip-container', 'pens-strip', 'pens-controls'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+['ensemble-strip-container', 'pens-strip', 'pens-controls', 'pens-summary'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
 ['ens-tooltip', 'pens-tooltip'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
 }
+
+function renderPensSummary(ens, n, days) {
+const el = document.getElementById('pens-summary');
+if (!el || !ens) return;
+const sumMember = (key) => {
+  const mat = ens[key];
+  if (!mat) return [];
+  const K = mat[0]?.length || 0, out = [];
+  for (let j = 0; j < K; j++) {
+    let s = 0, c = 0;
+    for (let i = 0; i < n; i++) {
+      const v = mat[i]?.[j];
+      if (v != null && Number.isFinite(Number(v))) { s += Number(v); c++; }
+    }
+    if (c > 0) out.push(s);
+  }
+  return out.sort((a, b) => a - b);
+};
+const rSums = sumMember('rainM');
+const sSums = sumMember('snowM');
+const lSums = (() => {
+  const rm = ens.rainM, sm = ens.snowM;
+  const K = Math.max(rm?.[0]?.length || 0, sm?.[0]?.length || 0), out = [];
+  for (let j = 0; j < K; j++) {
+    let s = 0, c = 0;
+    for (let i = 0; i < n; i++) {
+      const rv = rm?.[i]?.[j], sv = sm?.[i]?.[j];
+      if ((rv != null && Number.isFinite(Number(rv))) || (sv != null && Number.isFinite(Number(sv)))) {
+        s += (Number(rv) || 0) + (Number(sv) || 0) / 10; c++;
+      }
+    }
+    if (c > 0) out.push(s);
+  }
+  return out.sort((a, b) => a - b);
+})();
+const mean = a => a.length ? a.reduce((u, w) => u + w, 0) / a.length : 0;
+const q = (a, p) => a.length ? (computeQuantile(a, p) || 0) : 0;
+let pkR = 0, pkRV = -1, pkS = 0, pkSV = -1;
+days.forEach((d, i) => {
+  const rm = d.rain?.mean || 0, sm = d.snow?.mean || 0;
+  if (rm > pkRV) { pkRV = rm; pkR = i; }
+  if (sm > pkSV) { pkSV = sm; pkS = i; }
+});
+const stat = (cls, label, badge, val, sub) => `<div class="pens-stat ${cls}"><div class="pens-stat-k"><span>${label}</span><span class="font-mono text-[9.5px] font-semibold opacity-80">${badge}</span></div><div class="pens-stat-v">${val}</div><div class="pens-stat-s">${sub}</div></div>`;
+const pkLabel = (idx, v, dec) => v >= (dec === 1 ? 0.1 : 0.02) ? `${formatWeekdayShort(days[idx].date)} · ${v.toFixed(dec)}"` : 'Minimal';
+el.innerHTML =
+  stat('pens-stat-rain', `${n}d Rain Mean`, 'Liquid', `${mean(rSums).toFixed(2)}"`, `IQR ${q(rSums, .25).toFixed(2)}–${q(rSums, .75).toFixed(2)}" · P90 ${q(rSums, .90).toFixed(2)}"`) +
+  stat('pens-stat-snow', `${n}d Snow Mean`, 'Depth', `${mean(sSums).toFixed(1)}"`, `IQR ${q(sSums, .25).toFixed(1)}–${q(sSums, .75).toFixed(1)}" · P90 ${q(sSums, .90).toFixed(1)}"`) +
+  stat('pens-stat-liq', `${n}d Total Liquid`, 'R + S/10', `${mean(lSums).toFixed(2)}"`, `IQR ${q(lSums, .25).toFixed(2)}–${q(lSums, .75).toFixed(2)}" · ${ens.memberCount} mbrs`) +
+  stat('', 'Peak Days', 'Mean', `<span class="text-emerald-700 text-[13.5px]">${pkLabel(pkR, pkRV, 2)}</span>`, `Snow: ${pkLabel(pkS, pkSV, 1)}`);
+}
+
 function renderPrecipEns(rebuildStrip = true) {
 const cv = document.getElementById('precipEnsCanvas'), ens = STATE.ensembleData[STATE.ensembleModel];
 if (cv && !ens && STATE.rawData) { showEnsembleUnavailable(); return; }
 if (!cv || !ens || !STATE.rawData) return;
 
 const mode = STATE.precipMode, cum = STATE.precipCum, n = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, n);
-const on = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white', off = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
-const seg = (k, o, cur) => `<div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">${o.map(([v, l]) => `<button type="button" onclick="setPrecip('${k}',${typeof v === 'string' ? `'${v}'` : v})" class="${v === cur ? on : off}">${l}</button>`).join('')}</div>`;
+const seg = (k, o, cur) => `<div class="pens-seg">${o.map(([v, l]) => `<button type="button" onclick="setPrecip('${k}',${typeof v === 'string' ? `'${v}'` : v})" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 
 document.getElementById('pens-controls').innerHTML =
 seg('precipMode', [['both', 'Rain & Snow'], ['liquid', 'Total Liquid'], ['rain', 'Rain'], ['snow', 'Snow']], mode) +
 seg('precipCum', [[false, 'Daily'], [true, 'Running total']], cum) +
-`<button type="button" onclick="setPrecip('precipMembers',${!STATE.precipMembers})" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${STATE.precipMembers ? 'bg-white text-slate-800 border-slate-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">Members: ${STATE.precipMembers ? 'ON' : 'OFF'}</button>`;
+`<button type="button" onclick="setPrecip('precipMembers',${!STATE.precipMembers})" class="pens-chip-toggle ${STATE.precipMembers ? 'on' : ''}"><i></i><span>Members: ${STATE.precipMembers ? 'ON' : 'OFF'}</span></button>`;
 
 const isBoth = mode === 'both';
 const bothKey = document.getElementById('pens-both-key');
@@ -3275,12 +3370,12 @@ if (bothKey) bothKey.classList.toggle('hidden', !isBoth);
 
 const layoutBadge = document.getElementById('pens-layout-badge');
 if (layoutBadge) {
-layoutBadge.textContent = isBoth ? 'Split Rain / Snow Tracks' : `${ens.memberCount}-Member Plume`;
+layoutBadge.textContent = isBoth ? `Split Rain / Snow · ${ens.memberCount} mbrs` : `${ens.memberCount}-Member Plume`;
 }
 
 const wrapEl = document.getElementById('pens-canvas-wrap');
 if (wrapEl) {
-wrapEl.className = isBoth ? 'relative w-full h-[360px] sm:h-[385px]' : 'relative w-full h-[290px] sm:h-[310px]';
+wrapEl.className = isBoth ? 'relative w-full h-[370px] sm:h-[400px]' : 'relative w-full h-[295px] sm:h-[320px]';
 }
 
 const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS ENS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+AIFS+GEFS'));
@@ -3292,6 +3387,8 @@ snow: 'Snowfall'
 }[mode];
 document.getElementById('pens-title').textContent = `${mName} | ${cum ? 'Running Total' : 'Daily'} ${modeTitle} [in]`;
 document.getElementById('pens-sub').textContent = `${n}-day · ${ens.memberCount} members · ${buildEnsembleRunStamp()} · ${STATE.locationName}${isBoth ? ' · independent Rain (top) & Snow (bottom) scales' : ''}`;
+
+renderPensSummary(ens, n, days);
 
 const rect = cv.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
 const W = Math.max(320, rect.width), H = Math.max(220, rect.height);
@@ -3305,6 +3402,34 @@ const m = { t: 14, r: 14, b: 8, l: W < 520 ? 44 : 56 };
 const pw = W - m.l - m.r, ph = H - m.t - m.b, cw = pw / n;
 const nice = v => { const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
 
+const drawPeakCallout = (arr, yFn, topY, labelColor, dec) => {
+  if (cum) return;
+  let bi = -1, bv = 0;
+  arr.forEach((s, i) => { if (s.mean > bv) { bv = s.mean; bi = i; } });
+  const minShow = dec === 1 ? 0.3 : 0.08;
+  if (bi < 0 || bv < minShow) return;
+  const cx = m.l + (bi + 0.5) * cw;
+  const py = Math.max(topY + 12, Math.min(yFn(arr[bi].p90), yFn(arr[bi].mean)) - 10);
+  const txt = `${bv.toFixed(dec)}"`;
+  x.save();
+  x.font = '700 9.5px "JetBrains Mono", monospace';
+  const tw = x.measureText(txt).width + 8;
+  const bx = Math.max(m.l + 2, Math.min(m.l + pw - tw - 2, cx - tw / 2));
+  const by = Math.max(topY + 2, py - 8);
+  x.fillStyle = 'rgba(255,255,255,0.92)';
+  x.strokeStyle = labelColor;
+  x.lineWidth = 1;
+  x.beginPath();
+  x.roundRect(bx, by, tw, 14, 4);
+  x.fill();
+  x.stroke();
+  x.fillStyle = labelColor;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(txt, bx + tw / 2, by + 7.5);
+  x.restore();
+};
+
 if (isBoth) {
 const stRain = buildDistSeries(ens, n, 'rain', cum);
 const stSnow = buildDistSeries(ens, n, 'snow', cum);
@@ -3314,10 +3439,10 @@ const detSnow = buildDetPrecipSeries(n, 'snow', cum);
 
 const allR = stRain.map(s => s.p90).concat(stRain.map(s => s.mean), ...detRain.map(d => d.v.filter(v => v != null)));
 const allS = stSnow.map(s => s.p90).concat(stSnow.map(s => s.mean), ...detSnow.map(d => d.v.filter(v => v != null)));
-const yMaxR = nice(Math.max(Math.max(...allR, 0.01) * 1.22, 0.25));
-const yMaxS = nice(Math.max(Math.max(...allS, 0.01) * 1.22, 1.0));
+const yMaxR = nice(Math.max(Math.max(...allR, 0.01) * 1.24, 0.25));
+const yMaxS = nice(Math.max(Math.max(...allS, 0.01) * 1.24, 1.0));
 
-const trackGap = 18;
+const trackGap = 20;
 const trackH = (ph - trackGap) / 2;
 const topY = m.t;
 const botY = m.t + trackH + trackGap;
@@ -3327,10 +3452,11 @@ const yS = v => botY + trackH - Math.min(v, yMaxS) / yMaxS * trackH;
 
 STATE.precipGeometry = { margin: m, colW: cw, count: n, days, mode, cum, stRain, stSnow, stLiq, detRain, detSnow };
 
+// Alternating day column shading & subtle separators
 for (let i = 0; i < n; i++) {
 const colX = m.l + i * cw;
 if (i % 2 === 1) {
-x.fillStyle = 'rgba(241, 245, 249, 0.65)';
+x.fillStyle = 'rgba(241, 245, 249, 0.55)';
 x.fillRect(colX, topY, cw, trackH);
 x.fillRect(colX, botY, cw, trackH);
 }
@@ -3344,11 +3470,22 @@ x.stroke();
 }
 }
 
+// Active hover highlight column + center crosshair
 if (STATE.precipHoverIdx !== null && STATE.precipHoverIdx >= 0 && STATE.precipHoverIdx < n) {
 const hx = m.l + STATE.precipHoverIdx * cw;
-x.fillStyle = 'rgba(2, 132, 199, 0.10)';
+const hcx = hx + cw / 2;
+x.fillStyle = 'rgba(2, 132, 199, 0.09)';
 x.fillRect(hx, topY, cw, trackH);
 x.fillRect(hx, botY, cw, trackH);
+x.save();
+x.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+x.lineWidth = 1;
+x.setLineDash([3, 3]);
+x.beginPath();
+x.moveTo(hcx, topY); x.lineTo(hcx, topY + trackH);
+x.moveTo(hcx, botY); x.lineTo(hcx, botY + trackH);
+x.stroke();
+x.restore();
 }
 
 x.font = '600 10.5px "JetBrains Mono", monospace';
@@ -3358,42 +3495,46 @@ x.textAlign = 'right';
 for (let k = 0; k <= 3; k++) {
 const frac = k / 3;
 const yrPos = topY + trackH - frac * trackH;
-x.strokeStyle = k === 0 ? '#94a3b8' : '#cbd5e1';
+x.strokeStyle = k === 0 ? '#94a3b8' : '#e2e8f0';
 x.setLineDash(k === 0 ? [] : [2, 3]);
 x.lineWidth = 1;
 x.beginPath(); x.moveTo(m.l, yrPos); x.lineTo(m.l + pw, yrPos); x.stroke();
 x.setLineDash([]);
-x.fillStyle = '#15803d';
-x.fillText((yMaxR * frac).toFixed(yMaxR < 1.5 ? 2 : 1) + '"', m.l - 6, yrPos);
+x.fillStyle = '#047857';
+x.fillText((yMaxR * frac).toFixed(yMaxR < 1.5 ? 2 : 1) + '"', m.l - 7, yrPos);
 
 const ysPos = botY + trackH - frac * trackH;
-x.strokeStyle = k === 0 ? '#94a3b8' : '#cbd5e1';
+x.strokeStyle = k === 0 ? '#94a3b8' : '#e2e8f0';
 x.setLineDash(k === 0 ? [] : [2, 3]);
 x.beginPath(); x.moveTo(m.l, ysPos); x.lineTo(m.l + pw, ysPos); x.stroke();
 x.setLineDash([]);
 x.fillStyle = '#1d4ed8';
-x.fillText((yMaxS * frac).toFixed(1) + '"', m.l - 6, ysPos);
+x.fillText((yMaxS * frac).toFixed(1) + '"', m.l - 7, ysPos);
 }
 
-const drawTrackBadge = (bx, by, text, bg, fg, bd) => {
+const drawTrackBadge = (bx, by, text, dotCol, bg, fg, bd) => {
 x.save();
 x.font = '700 9.5px "Inter", sans-serif';
-const tw = x.measureText(text).width + 12;
+const tw = x.measureText(text).width + 22;
 x.fillStyle = bg;
 x.strokeStyle = bd;
 x.lineWidth = 1;
 x.beginPath();
-x.roundRect(bx, by, tw, 16, 4);
+x.roundRect(bx, by, tw, 17, 5);
 x.fill();
 x.stroke();
+x.fillStyle = dotCol;
+x.beginPath();
+x.arc(bx + 9, by + 8.5, 2.8, 0, Math.PI * 2);
+x.fill();
 x.fillStyle = fg;
 x.textAlign = 'left';
 x.textBaseline = 'middle';
-x.fillText(text, bx + 6, by + 8.5);
+x.fillText(text, bx + 16, by + 9);
 x.restore();
 };
-drawTrackBadge(m.l + 6, topY + 5, cum ? 'CUMULATIVE RAIN [in]' : 'DAILY RAIN [in]', 'rgba(236, 253, 245, 0.94)', '#047857', '#a7f3d0');
-drawTrackBadge(m.l + 6, botY + 5, cum ? 'CUMULATIVE SNOWFALL [in]' : 'DAILY SNOWFALL [in]', 'rgba(239, 246, 255, 0.94)', '#1d4ed8', '#bfdbfe');
+drawTrackBadge(m.l + 7, topY + 6, cum ? 'CUMULATIVE RAIN [in]' : 'DAILY RAIN [in]', '#16a34a', 'rgba(236, 253, 245, 0.94)', '#065f46', '#a7f3d0');
+drawTrackBadge(m.l + 7, botY + 6, cum ? 'CUMULATIVE SNOWFALL [in]' : 'DAILY SNOWFALL [in]', '#2563eb', 'rgba(239, 246, 255, 0.94)', '#1e40af', '#bfdbfe');
 
 const bw = Math.min(22, Math.max(8, cw * 0.44));
 for (let i = 0; i < n; i++) {
@@ -3404,32 +3545,40 @@ drawDetMarkers(x, detRain, i, cx, bw, yR);
 drawDetMarkers(x, detSnow, i, cx, bw, yS);
 }
 
-x.strokeStyle = '#0f172a';
-x.lineWidth = 1.3;
+drawPeakCallout(stRain, yR, topY, '#047857', 2);
+drawPeakCallout(stSnow, yS, botY, '#1d4ed8', 1);
+
+x.strokeStyle = '#334155';
+x.lineWidth = 1.25;
 x.strokeRect(m.l, topY, pw, trackH);
 x.strokeRect(m.l, botY, pw, trackH);
 
 if (rebuildStrip) {
 const fr = (s, t) => s.v.length ? s.v.filter(v => v >= t).length / s.v.length : 0;
-const row = (lab, f, extraCls = '') => `<div class="relative border-b border-slate-200 last:border-b-0 ${extraCls}" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-1.5 text-[9px] font-bold text-slate-600 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-300" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${Array.from({ length: n }, (_, i) => f(i)).join('')}</div></div>`;
-const cell = (i, rgb, a, txt, bold = false) => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1 font-mono ${bold ? 'font-bold' : ''} text-[10px] sm:text-xs border-r last:border-r-0 border-slate-200 text-slate-900 cursor-pointer ${STATE.precipHoverIdx === i ? 'ring-2 ring-inset ring-slate-900' : ''}" style="background:rgba(${rgb},${a.toFixed(2)})">${txt}</div>`;
+const row = (lab, f, extraCls = '') => `<div class="relative border-b border-slate-200 last:border-b-0 ${extraCls}" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-200" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${Array.from({ length: n }, (_, i) => f(i)).join('')}</div></div>`;
+const cell = (i, rgb, a, txt, bold = false) => {
+  const darkText = a < 0.58;
+  return `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1.5 font-mono ${bold ? 'font-bold' : 'font-medium'} text-[10px] sm:text-[11px] border-r last:border-r-0 border-slate-200/80 cursor-pointer ${STATE.precipHoverIdx === i ? 'ring-2 ring-inset ring-sky-600' : ''}" style="background:rgba(${rgb},${a.toFixed(2)});color:${darkText ? '#0f172a' : '#ffffff'}">${txt}</div>`;
+};
 const rThr = cum ? 0.5 : 0.1;
 const sThr = cum ? 3 : 1;
 
 document.getElementById('pens-strip').innerHTML =
-row('', i => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1 border-r last:border-r-0 border-slate-200 cursor-pointer ${STATE.precipHoverIdx === i ? 'bg-sky-100' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white')}"><span class="block text-[10px] font-bold text-slate-900 leading-tight">${formatShortMonthDay(days[i].date)}</span><span class="block text-[10px] text-slate-600 leading-tight">${formatWeekdayShort(days[i].date)}</span></div>`) +
-row('<span class="text-emerald-700">Rain Avg</span>', i => cell(i, '22,163,74', stRain[i].mean < 0.005 ? 0.02 : Math.min(0.68, 0.08 + stRain[i].mean / yMaxR * 1.05), stRain[i].mean.toFixed(2), stRain[i].mean >= 0.1)) +
-row(`<span class="text-emerald-800">Rn ≥${rThr}"</span>`, i => cell(i, '22,163,74', fr(stRain[i], rThr) < 0.02 ? 0.02 : 0.06 + 0.58 * fr(stRain[i], rThr), Math.round(fr(stRain[i], rThr) * 100) + '%'), 'border-b-slate-300') +
-row('<span class="text-blue-700">Snow Avg</span>', i => cell(i, '37,99,235', stSnow[i].mean < 0.05 ? 0.02 : Math.min(0.68, 0.08 + stSnow[i].mean / yMaxS * 1.05), stSnow[i].mean.toFixed(1), stSnow[i].mean >= 0.5)) +
-row(`<span class="text-blue-800">Sn ≥${sThr}"</span>`, i => cell(i, '37,99,235', fr(stSnow[i], sThr) < 0.02 ? 0.02 : 0.06 + 0.58 * fr(stSnow[i], sThr), Math.round(fr(stSnow[i], sThr) * 100) + '%'), 'border-b-slate-300') +
-row('<span class="text-teal-700">Tot Liq</span>', i => cell(i, '13,148,136', stLiq[i].mean < 0.005 ? 0.02 : Math.min(0.55, 0.05 + stLiq[i].mean / Math.max(0.25, yMaxR) * 0.85), stLiq[i].mean.toFixed(2)));
+row('', i => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1.5 border-r last:border-r-0 border-slate-200 cursor-pointer ${STATE.precipHoverIdx === i ? 'bg-sky-100' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white')}"><span class="block text-[10px] font-bold text-slate-900 leading-tight">${formatShortMonthDay(days[i].date)}</span><span class="block text-[9.5px] font-medium text-slate-500 leading-tight">${formatWeekdayShort(days[i].date)}</span></div>`) +
+row('<span class="text-emerald-700">Rain</span>', i => cell(i, '22,163,74', stRain[i].mean < 0.005 ? 0.02 : Math.min(0.72, 0.07 + stRain[i].mean / yMaxR * 1.05), stRain[i].mean.toFixed(2), stRain[i].mean >= 0.1)) +
+row(`<span class="text-emerald-800">≥${rThr}"</span>`, i => cell(i, '22,163,74', fr(stRain[i], rThr) < 0.02 ? 0.02 : 0.06 + 0.62 * fr(stRain[i], rThr), Math.round(fr(stRain[i], rThr) * 100) + '%'), 'border-b-slate-300') +
+row('<span class="text-blue-700">Snow</span>', i => cell(i, '37,99,235', stSnow[i].mean < 0.05 ? 0.02 : Math.min(0.72, 0.07 + stSnow[i].mean / yMaxS * 1.05), stSnow[i].mean.toFixed(1), stSnow[i].mean >= 0.5)) +
+row(`<span class="text-blue-800">≥${sThr}"</span>`, i => cell(i, '37,99,235', fr(stSnow[i], sThr) < 0.02 ? 0.02 : 0.06 + 0.62 * fr(stSnow[i], sThr), Math.round(fr(stSnow[i], sThr) * 100) + '%'), 'border-b-slate-300') +
+row('<span class="text-teal-700">Tot Liq</span>', i => cell(i, '13,148,136', stLiq[i].mean < 0.005 ? 0.02 : Math.min(0.58, 0.05 + stLiq[i].mean / Math.max(0.25, yMaxR) * 0.85), stLiq[i].mean.toFixed(2)));
 }
 } else {
 const rgb = { snow: '37,99,235', rain: '22,163,74', liquid: '13,148,136' }[mode];
+const accent = { snow: '#1d4ed8', rain: '#047857', liquid: '#0f766e' }[mode];
+const dec = mode === 'snow' ? 1 : 2;
 const st = buildDistSeries(ens, n, mode, cum);
 const dets = buildDetPrecipSeries(n, mode, cum);
 const all = st.map(s => s.p90).concat(st.map(s => s.mean), ...dets.map(d => d.v.filter(v => v != null)));
-const yMax = nice(Math.max(Math.max(...all, 0.01) * 1.18, mode === 'snow' ? 1 : 0.25));
+const yMax = nice(Math.max(Math.max(...all, 0.01) * 1.22, mode === 'snow' ? 1 : 0.25));
 const y = v => m.t + ph - Math.min(v, yMax) / yMax * ph;
 
 STATE.precipGeometry = { margin: m, colW: cw, count: n, days, mode, cum, stSingle: st, detSingle: dets };
@@ -3437,7 +3586,7 @@ STATE.precipGeometry = { margin: m, colW: cw, count: n, days, mode, cum, stSingl
 for (let i = 0; i < n; i++) {
 const colX = m.l + i * cw;
 if (i % 2 === 1) {
-x.fillStyle = 'rgba(241, 245, 249, 0.65)';
+x.fillStyle = 'rgba(241, 245, 249, 0.55)';
 x.fillRect(colX, m.t, cw, ph);
 }
 if (i > 0) {
@@ -3448,21 +3597,28 @@ x.beginPath(); x.moveTo(colX, m.t); x.lineTo(colX, m.t + ph); x.stroke();
 }
 
 if (STATE.precipHoverIdx !== null && STATE.precipHoverIdx >= 0 && STATE.precipHoverIdx < n) {
-x.fillStyle = 'rgba(2,132,199,0.10)';
-x.fillRect(m.l + STATE.precipHoverIdx * cw, m.t, cw, ph);
+const hx = m.l + STATE.precipHoverIdx * cw;
+x.fillStyle = 'rgba(2,132,199,0.09)';
+x.fillRect(hx, m.t, cw, ph);
+x.save();
+x.strokeStyle = 'rgba(2,132,199,0.45)';
+x.lineWidth = 1;
+x.setLineDash([3, 3]);
+x.beginPath(); x.moveTo(hx + cw / 2, m.t); x.lineTo(hx + cw / 2, m.t + ph); x.stroke();
+x.restore();
 }
 
-x.font = '600 11px "JetBrains Mono", monospace';
+x.font = '600 10.5px "JetBrains Mono", monospace';
 x.textAlign = 'right';
 x.textBaseline = 'middle';
 for (let k = 0; k <= 4; k++) {
 const v = yMax * k / 4;
-x.strokeStyle = k === 0 ? '#94a3b8' : '#cbd5e1';
+x.strokeStyle = k === 0 ? '#94a3b8' : '#e2e8f0';
 x.setLineDash(k === 0 ? [] : [2, 3]);
 x.beginPath(); x.moveTo(m.l, y(v)); x.lineTo(m.l + pw, y(v)); x.stroke();
 x.setLineDash([]);
-x.fillStyle = '#1e293b';
-x.fillText(v.toFixed(yMax < 2 ? 2 : 1) + '"', m.l - 6, y(v));
+x.fillStyle = '#334155';
+x.fillText(v.toFixed(yMax < 2 ? 2 : 1) + '"', m.l - 7, y(v));
 }
 
 const bw = Math.min(24, Math.max(8, cw * 0.44));
@@ -3471,18 +3627,18 @@ const cx = m.l + (i + 0.5) * cw;
 drawWhiskerColumn(x, cx, bw, rgb, s, y, STATE.precipMembers);
 drawDetMarkers(x, dets, i, cx, bw, y);
 });
+drawPeakCallout(st, y, m.t, accent, dec);
 
-x.strokeStyle = '#0f172a'; x.lineWidth = 1.4; x.strokeRect(m.l, m.t, pw, ph);
+x.strokeStyle = '#334155'; x.lineWidth = 1.25; x.strokeRect(m.l, m.t, pw, ph);
 
 if (rebuildStrip) {
 const th = mode === 'snow' ? (cum ? [1, 3] : [0.1, 1]) : (cum ? [0.5, 1] : [0.1, 0.5]);
 const fr = (s, t) => s.v.length ? s.v.filter(v => v >= t).length / s.v.length : 0;
-const dec = mode === 'snow' ? 1 : 2;
-const row = (lab, f) => `<div class="relative border-b border-slate-200 last:border-b-0" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-1.5 text-[9px] font-bold text-slate-600 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-300" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${st.map(f).join('')}</div></div>`;
-const cell = (i, a, txt) => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1 font-mono text-[10px] sm:text-xs border-r last:border-r-0 border-slate-200 text-slate-900 cursor-pointer ${STATE.precipHoverIdx === i ? 'ring-2 ring-inset ring-slate-900' : ''}" style="background:rgba(${rgb},${a.toFixed(2)})">${txt}</div>`;
+const row = (lab, f) => `<div class="relative border-b border-slate-200 last:border-b-0" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-200" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${st.map(f).join('')}</div></div>`;
+const cell = (i, a, txt, bold = false) => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1.5 font-mono ${bold ? 'font-bold' : 'font-medium'} text-[10px] sm:text-[11px] border-r last:border-r-0 border-slate-200/80 cursor-pointer ${STATE.precipHoverIdx === i ? 'ring-2 ring-inset ring-sky-600' : ''}" style="background:rgba(${rgb},${a.toFixed(2)});color:${a < 0.58 ? '#0f172a' : '#ffffff'}">${txt}</div>`;
 document.getElementById('pens-strip').innerHTML =
-row('', (s, i) => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1 border-r last:border-r-0 border-slate-200 cursor-pointer ${STATE.precipHoverIdx === i ? 'bg-sky-100' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white')}"><span class="block text-[10px] font-bold text-slate-900 leading-tight">${formatShortMonthDay(days[i].date)}</span><span class="block text-[10px] text-slate-600 leading-tight">${formatWeekdayShort(days[i].date)}</span></div>`) +
-row('Mean', (s, i) => cell(i, s.mean < 0.005 ? 0.02 : Math.min(0.75, 0.06 + s.mean / yMax * 1.15), s.mean.toFixed(dec))) +
+row('', (s, i) => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1.5 border-r last:border-r-0 border-slate-200 cursor-pointer ${STATE.precipHoverIdx === i ? 'bg-sky-100' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white')}"><span class="block text-[10px] font-bold text-slate-900 leading-tight">${formatShortMonthDay(days[i].date)}</span><span class="block text-[9.5px] font-medium text-slate-500 leading-tight">${formatWeekdayShort(days[i].date)}</span></div>`) +
+row('Mean', (s, i) => cell(i, s.mean < 0.005 ? 0.02 : Math.min(0.75, 0.07 + s.mean / yMax * 1.1), s.mean.toFixed(dec), s.mean >= (mode === 'snow' ? 0.5 : 0.1))) +
 th.map(t => row(`≥${t}"`, (s, i) => cell(i, fr(s, t) < 0.02 ? 0.02 : 0.05 + 0.65 * fr(s, t), Math.round(fr(s, t) * 100) + '%'))).join('');
 }
 }
@@ -3525,7 +3681,7 @@ const i = Number(el.getAttribute('data-pday-idx'));
 if (el.classList.contains('font-mono')) {
 el.classList.toggle('ring-2', i === idx);
 el.classList.toggle('ring-inset', i === idx);
-el.classList.toggle('ring-slate-900', i === idx);
+el.classList.toggle('ring-sky-600', i === idx);
 } else {
 el.classList.toggle('bg-sky-100', i === idx);
 el.classList.toggle('bg-white', i !== idx && i % 2 === 0);
@@ -3536,43 +3692,52 @@ el.classList.toggle('bg-slate-50', i !== idx && i % 2 === 1);
 }
 const tip = document.getElementById('pens-tooltip'), day = g.days[idx];
 if (!tip || !day) return;
-const fr = (s, t) => s?.v?.length ? Math.round((s.v.filter(v => v >= t).length / s.v.length) * 100) + '%' : '—';
+const pctNum = (s, t) => s?.v?.length ? Math.round((s.v.filter(v => v >= t).length / s.v.length) * 100) : 0;
+const fr = (s, t) => s?.v?.length ? `${pctNum(s, t)}%` : '—';
 const fmtDets = (detArr, dec) => {
 if (!detArr?.length) return '';
 const items = detArr.filter(d => d.v[idx] != null).map(d => {
+const dot = d.nm === 'ECMWF' ? '#0284c7' : (d.nm === 'GFS' ? '#f59e0b' : '#16a34a');
 const cls = d.nm === 'ECMWF' ? 'text-sky-700' : (d.nm === 'GFS' ? 'text-amber-700' : 'text-emerald-700');
-return `<span class="${cls} font-semibold">${d.nm} ${d.v[idx].toFixed(dec)}"</span>`;
+return `<span class="inline-flex items-center gap-1 ${cls} font-semibold"><i class="w-1.5 h-1.5 rounded-full inline-block" style="background:${dot}"></i>${d.nm} ${d.v[idx].toFixed(dec)}"</span>`;
 });
-return items.length ? `<div class="text-[10px] text-slate-600 flex flex-wrap gap-x-2">${items.join('·')}</div>` : '';
+return items.length ? `<div class="text-[10px] text-slate-600 flex flex-wrap gap-x-2.5 gap-y-0.5 pt-1 border-t border-slate-200/70">${items.join('')}</div>` : '';
 };
 
 if (g.mode === 'both') {
 const sr = g.stRain[idx], ss = g.stSnow[idx], sl = g.stLiq[idx];
+const rp = pctNum(sr, 0.1), sp = pctNum(ss, 1);
 tip.innerHTML = `
-<div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2"><span class="font-bold text-slate-900">${formatDayLabel(day.date)}</span><span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${g.cum ? 'Running Total' : 'Daily'}</span></div>
+<div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2"><span class="font-bold text-slate-900">${formatDayLabel(day.date)}</span><span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${g.cum ? 'Running Total' : 'Daily'} · n=${sr.v.length}</span></div>
 <div class="space-y-2 font-mono text-[11px]">
-<div class="rounded bg-emerald-50/70 border border-emerald-200/80 px-2 py-1.5 space-y-0.5">
-<div class="flex justify-between text-emerald-800"><span>Rain Mean:</span><b>${sr.mean.toFixed(2)}" <span class="font-normal text-slate-600">(IQR ${sr.p25.toFixed(2)}–${sr.p75.toFixed(2)}")</span></b></div>
+<div class="rounded-lg bg-emerald-50/75 border border-emerald-200/90 px-2.5 py-1.5 space-y-1">
+<div class="flex justify-between text-emerald-900"><span>Rain Mean</span><b>${sr.mean.toFixed(2)}" <span class="font-normal text-slate-600">(IQR ${sr.p25.toFixed(2)}–${sr.p75.toFixed(2)}")</span></b></div>
+<div class="pens-pbar"><i style="width:${rp}%;background:#16a34a"></i></div>
 <div class="flex justify-between text-[10px] text-slate-600"><span>10–90%: ${sr.p10.toFixed(2)}–${sr.p90.toFixed(2)}"</span><span>≥0.1": ${fr(sr, 0.1)} · ≥0.5": ${fr(sr, 0.5)}</span></div>
 ${fmtDets(g.detRain, 2)}
 </div>
-<div class="rounded bg-blue-50/70 border border-blue-200/80 px-2 py-1.5 space-y-0.5">
-<div class="flex justify-between text-blue-800"><span>Snow Mean:</span><b>${ss.mean.toFixed(1)}" <span class="font-normal text-slate-600">(IQR ${ss.p25.toFixed(1)}–${ss.p75.toFixed(1)}")</span></b></div>
+<div class="rounded-lg bg-blue-50/75 border border-blue-200/90 px-2.5 py-1.5 space-y-1">
+<div class="flex justify-between text-blue-900"><span>Snow Mean</span><b>${ss.mean.toFixed(1)}" <span class="font-normal text-slate-600">(IQR ${ss.p25.toFixed(1)}–${ss.p75.toFixed(1)}")</span></b></div>
+<div class="pens-pbar"><i style="width:${sp}%;background:#2563eb"></i></div>
 <div class="flex justify-between text-[10px] text-slate-600"><span>10–90%: ${ss.p10.toFixed(1)}–${ss.p90.toFixed(1)}"</span><span>≥1": ${fr(ss, 1)} · ≥3": ${fr(ss, 3)}</span></div>
 ${fmtDets(g.detSnow, 1)}
 </div>
-<div class="flex justify-between text-teal-800 pt-0.5 px-1"><span>Total Liquid Equivalent:</span><b>${sl.mean.toFixed(2)}"</b></div>
+<div class="flex justify-between text-teal-800 pt-0.5 px-1 text-[11px]"><span>Total Liquid Eq.</span><b>${sl.mean.toFixed(2)}"</b></div>
 </div>`;
 } else {
 const s = g.stSingle[idx], dec = g.mode === 'snow' ? 1 : 2;
 const lbl = g.mode === 'snow' ? 'Snow' : g.mode === 'rain' ? 'Rain' : 'Total Liquid';
+const pCol = g.mode === 'snow' ? '#2563eb' : g.mode === 'rain' ? '#16a34a' : '#0d9488';
+const pThr = g.mode === 'snow' ? 1 : 0.1;
 tip.innerHTML = `
-<div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2"><span class="font-bold text-slate-900">${formatDayLabel(day.date)}</span><span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${lbl}</span></div>
-<div class="space-y-1 font-mono text-[11px]">
-<div class="flex justify-between"><span>Mean:</span><b>${s.mean.toFixed(dec)} in</b></div>
-<div class="flex justify-between text-slate-600"><span>25–75% IQR:</span><span>${s.p25.toFixed(dec)}–${s.p75.toFixed(dec)} in</span></div>
-<div class="flex justify-between text-slate-600"><span>10–90%:</span><span>${s.p10.toFixed(dec)}–${s.p90.toFixed(dec)} in</span></div>
-<div class="flex justify-between text-slate-500"><span>Max member:</span><span>${s.max.toFixed(dec)} in</span></div>
+<div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2"><span class="font-bold text-slate-900">${formatDayLabel(day.date)}</span><span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${lbl} · n=${s.v.length}</span></div>
+<div class="space-y-1.5 font-mono text-[11px]">
+<div class="flex justify-between"><span>Mean</span><b>${s.mean.toFixed(dec)} in</b></div>
+<div class="pens-pbar"><i style="width:${pctNum(s, pThr)}%;background:${pCol}"></i></div>
+<div class="flex justify-between text-[10px] text-slate-500"><span>Chance ≥${pThr}"</span><b>${fr(s, pThr)}</b></div>
+<div class="flex justify-between text-slate-600"><span>25–75% IQR</span><span>${s.p25.toFixed(dec)}–${s.p75.toFixed(dec)} in</span></div>
+<div class="flex justify-between text-slate-600"><span>10–90%</span><span>${s.p10.toFixed(dec)}–${s.p90.toFixed(dec)} in</span></div>
+<div class="flex justify-between text-slate-500"><span>Max member</span><span>${s.max.toFixed(dec)} in</span></div>
 ${fmtDets(g.detSingle, dec)}
 </div>`;
 }
@@ -3594,7 +3759,7 @@ const strip = document.getElementById('pens-strip');
 if (strip) {
 strip.querySelectorAll('.pens-strip-col').forEach(el => {
 const i = Number(el.getAttribute('data-pday-idx'));
-el.classList.remove('ring-2', 'ring-inset', 'ring-slate-900', 'bg-sky-100');
+el.classList.remove('ring-2', 'ring-inset', 'ring-sky-600', 'bg-sky-100');
 if (!el.classList.contains('font-mono')) {
 el.classList.toggle('bg-white', i % 2 === 0);
 el.classList.toggle('bg-slate-50', i % 2 === 1);
