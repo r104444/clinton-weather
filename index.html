@@ -521,7 +521,16 @@ const WxCache = (() => {
       dbPromise = Promise.resolve(null);
       return dbPromise;
     }
-    dbPromise = new Promise(resolve => {
+    let settled = false;
+    const p = new Promise(resolve => {
+      const done = (val, resetOnNull = false) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (!val && resetOnNull && dbPromise === p) dbPromise = null;
+        resolve(val);
+      };
+      const timer = setTimeout(() => done(null, true), 8000);
       try {
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = () => {
@@ -530,14 +539,21 @@ const WxCache = (() => {
             db.createObjectStore(STORE_NAME, { keyPath: 'key' });
           }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-        req.onblocked = () => resolve(null);
+        req.onsuccess = () => {
+          if (settled) {
+            try { req.result.close(); } catch (_) {}
+            return;
+          }
+          done(req.result, false);
+        };
+        req.onerror = () => done(null, true);
+        req.onblocked = () => done(null, true);
       } catch (e) {
-        resolve(null);
+        done(null, true);
       }
     });
-    return dbPromise;
+    dbPromise = p;
+    return p;
   }
 
   async function idbGet(key) {
@@ -546,17 +562,22 @@ const WxCache = (() => {
     const db = await openDb();
     if (!db) return null;
     return new Promise(resolve => {
+      let settled = false;
+      const done = v => { if (!settled) { settled = true; resolve(v); } };
       try {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const req = tx.objectStore(STORE_NAME).get(key);
         req.onsuccess = () => {
           const res = req.result || null;
           if (res) memFallback.set(key, res);
-          resolve(res);
+          done(res);
         };
-        req.onerror = () => resolve(null);
+        req.onerror = () => done(null);
+        tx.onerror = () => done(null);
+        tx.onabort = () => done(null);
       } catch (e) {
-        resolve(null);
+        if (e && e.name === 'InvalidStateError') dbPromise = null;
+        done(null);
       }
     });
   }
@@ -568,13 +589,17 @@ const WxCache = (() => {
     const db = await openDb();
     if (!db) return false;
     return new Promise(resolve => {
+      let settled = false;
+      const done = v => { if (!settled) { settled = true; resolve(v); } };
       try {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).put(wrapped);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
+        tx.oncomplete = () => done(true);
+        tx.onerror = () => done(false);
+        tx.onabort = () => done(false);
       } catch (e) {
-        resolve(false);
+        if (e && e.name === 'InvalidStateError') dbPromise = null;
+        done(false);
       }
     });
   }
@@ -669,7 +694,7 @@ const RateLimitGuard = (() => {
 
 /* ======================== IN-FLIGHT DEDUPLICATION & CROSS-TAB COORDINATION ======================== */
 const _inFlightRequests = new Map();
-const _wxBroadcast = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('clinton_wx_shared_sync_v2') : null;
+const _wxBroadcast = (() => { try { return typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('clinton_wx_shared_sync_v2') : null; } catch (e) { return null; } })();
 
 if (_wxBroadcast) {
   _wxBroadcast.onmessage = ev => {
@@ -807,9 +832,11 @@ function dedupedFetchJson(url, options = {}, timeoutMs = 18000) {
   if (_inFlightRequests.has(url)) {
     return _inFlightRequests.get(url);
   }
-  const p = fetchJson(url, options, timeoutMs).finally(() => {
+  const p = fetchJson(url, options, timeoutMs);
+  const cleanup = () => {
     if (_inFlightRequests.get(url) === p) _inFlightRequests.delete(url);
-  });
+  };
+  p.then(cleanup, cleanup);
   _inFlightRequests.set(url, p);
   return p;
 }
