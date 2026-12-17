@@ -73,6 +73,28 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-ht td{border-bottom:1px solid #fff;text-align:center;font:500 12px 'JetBrains Mono',monospace}.ssn-dc td{padding:3px 4px}.ssn-de td{padding:9px 4px;font-size:13px}
 .ssn-ht td.ssn-ml2{text-align:left;padding-left:12px;font:600 12px Inter,sans-serif;background:#fff;color:#0f172a;position:sticky;left:0;white-space:nowrap}.ssn-ml2 i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
 .ssn-detrow td.ssn-ml2{background:#f8fafc;font-weight:700}.ssn-ht tbody tr[data-mid]{cursor:pointer}.ssn-ht tbody tr[data-mid]:hover td.ssn-ml2{background:#eff6ff}.ssn-foc td.ssn-ml2{background:#dbeafe;box-shadow:inset 3px 0 0 #2563eb}.ssn-foc td{filter:saturate(1.2)}
+/* 84h Hourly Trace v2 */
+.hx-seg{display:inline-flex;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:2px}
+.hx-seg button{padding:4px 11px;font-size:12px;font-weight:600;border-radius:8px;color:#475569;transition:background .15s,color .15s}
+.hx-seg button:hover{color:#0f172a}
+.hx-seg button.on{background:#0f172a;color:#fff}
+.hx-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:9999px;font-size:12px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#64748b;transition:all .15s}
+.hx-chip i{width:8px;height:8px;border-radius:9999px;background:#cbd5e1}
+.hx-chip.on{background:#f0f9ff;border-color:#7dd3fc;color:#075985}
+.hx-chip.on i{background:#0284c7}
+.hx-ro{border:1px solid #e2e8f0;border-radius:14px;background:linear-gradient(#f8fafc,#fff);padding:11px 14px;min-height:112px}
+.hx-nav{padding:2px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:11px;font-weight:700}
+.hx-nav:hover{background:#f1f5f9}
+.hx-k{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+.hx-v{font:700 19px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;margin-top:2px;white-space:nowrap}
+.hx-s{font-size:10.5px;color:#64748b;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-stage{position:relative;width:100%;overflow:hidden;border-radius:12px}
+#hx-canvas{display:block;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.hx-winrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.hx-win{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:12px;border:1px solid;text-align:left;transition:box-shadow .15s,filter .15s}
+.hx-win:hover{filter:brightness(.97)}
+.hx-win.sel{box-shadow:0 0 0 2px #0f172a}
+.hx-stat{border:1px solid #e2e8f0;border-radius:12px;padding:8px 12px;background:#f8fafc;min-width:0}
 </style>
 <script src="./wx-shared.js"></script>
 </head>
@@ -385,103 +407,76 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 </section>
 
-<!-- Reimagined 84-Hour Hourly Trace Section -->
-<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
-<div>
+<!-- 84-Hour Hourly Trace v2: one shared timeline, four lanes -->
+<section id="hourly-section" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="flex flex-wrap items-start justify-between gap-3">
+<div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
-<h2 class="text-base sm:text-lg font-bold text-slate-900">84-Hour Hourly Trace — Temp, P-Type, QPF &amp; Wind</h2>
-<span id="hourly-zoom-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Synchronized 84h Diagnostics</span>
+<h2 class="text-base sm:text-lg font-bold text-slate-900">84-Hour Hourly Trace</h2>
+<span id="hourly-zoom-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">84h</span>
 </div>
-<p class="text-xs text-slate-600 mt-0.5">Click a storm window to zoom in, or hover and scrub for hour-by-hour model consensus, precipitation type, rain and snow rates, and wind gusts.</p>
+<p class="text-xs text-slate-600 mt-0.5">Temp, precip type, QPF &amp; wind on one shared timeline. Drag or tap across the chart to inspect any hour.</p>
 </div>
 <div class="flex flex-wrap items-center gap-2">
-<div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Hourly Trace Zoom Window">
-<button id="btn-hr-zoom-84" type="button" onclick="setHourlyZoom(84)" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">84h</button>
-<button id="btn-hr-zoom-48" type="button" onclick="setHourlyZoom(48)" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">48h</button>
-<button id="btn-hr-zoom-24" type="button" onclick="setHourlyZoom(24)" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">24h</button>
+<div class="hx-seg" role="group" aria-label="Trace window">
+<button id="btn-hr-zoom-84" type="button" onclick="setHourlyZoom(84)">84h</button>
+<button id="btn-hr-zoom-48" type="button" onclick="setHourlyZoom(48)">48h</button>
+<button id="btn-hr-zoom-24" type="button" onclick="setHourlyZoom(24)">24h</button>
 </div>
-<button id="btn-toggle-hourly-models" type="button" onclick="toggleHourlyModelsOverlay()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors"><span class="w-2 h-2 rounded-full bg-sky-600"></span><span>Model Lines: ON</span></button>
-<button id="btn-toggle-wind" type="button" onclick="toggleWindLayer()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors"><span class="w-2 h-2 rounded-full bg-teal-600"></span><span>Wind &amp; Chill: ON</span></button>
-<button id="btn-toggle-hourly" type="button" onclick="toggleHourlySection()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium border border-slate-300 transition-colors">Collapse</button>
+<button id="btn-toggle-hourly" type="button" onclick="toggleHourlySection()" class="px-3 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-300 transition-colors">Collapse</button>
 </div>
 </div>
 
-<div id="hourly-chart-wrapper" class="space-y-4">
-<div id="hourly-windows" class="space-y-1.5"></div>
-<div id="hourly-tiles" class="grid grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
-
-<!-- Live Synchronized Hour Readout + Interactive Scrubber Bar -->
-<div id="hourly-readout-bar" class="rounded-xl bg-slate-50 border border-slate-200 text-slate-800 px-3.5 py-2.5 space-y-2 text-xs font-mono">
-<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-<div class="flex items-center gap-2">
-<span id="hr-ro-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-sky-600"></span>
-<span id="hr-ro-time" class="font-bold text-slate-900">Hover or scrub any hour for full diagnostics</span>
-<div class="inline-flex items-center gap-1 ml-1">
-<button type="button" onclick="stepHourlyHover(-1)" title="Previous hour (Left Arrow)" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[10px] font-bold">◀</button>
-<button type="button" onclick="stepHourlyHover(1)" title="Next hour (Right Arrow)" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[10px] font-bold">▶</button>
-<button id="hr-ro-reset" type="button" onclick="syncHourlyHover(null)" class="hidden px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-300 text-slate-500 text-[10px]">Reset</button>
-</div>
-</div>
-<div id="hr-ro-metrics" class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-slate-600"></div>
-</div>
-<div id="hr-ro-models" class="hidden flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 border-t border-slate-200/80 text-[10px] text-slate-600"></div>
-<div class="flex items-center gap-2.5 pt-0.5">
-<span class="text-[10px] text-slate-400 shrink-0">Scrub</span>
-<input id="hourly-scrubber" type="range" min="0" max="83" value="0" aria-label="Scrub hourly forecast timeline" class="wx-scrubber w-full" />
-<span id="hourly-scrubber-end" class="text-[10px] text-slate-400 shrink-0">+84h</span>
-</div>
-</div>
-
-<!-- P-Type & Intensity Ribbon -->
-<div>
-<div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-<span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Precipitation Phase &amp; Wet-Bulb (Tw) Ribbon</span>
-<div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-700 font-medium">
-<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background-color:#22c55e;"></span>Rain (Tw &gt; 34.5°F)</span>
-<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background-color:#ec4899;"></span>Wintry Mix / Freezing Rain (30.5–34.5°F)</span>
-<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background-color:#3b82f6;"></span>Snow (Tw &lt; 30.5°F)</span>
-<span class="inline-flex items-center gap-1 text-slate-500"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200"></span>Dry</span>
-<span class="inline-flex items-center gap-1 text-slate-500"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300/60 border border-slate-300"></span>Night (8p–6a)</span>
-</div>
-</div>
-<div id="ptype-timeline-bar" class="h-5 w-full rounded overflow-hidden flex items-end border border-slate-200 bg-slate-100" title="Hourly precipitation phase & intensity across trace"></div>
-<div id="ptype-days" class="relative h-4 text-[10px] font-semibold text-slate-500 mt-0.5"></div>
-<p id="ptype-summary-note" class="text-[11px] text-slate-600 mt-1"></p>
-</div>
-
-<!-- Panel 1: Temperature, Wet-Bulb & Individual Model Spread -->
-<div class="rounded-xl border border-slate-200 bg-slate-50/40 p-3">
-<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-<div class="text-xs font-bold text-slate-800">1. Thermal Profile — Blend Temp, Wet-Bulb (Tw), Dew Point &amp; Model Spread (°F)</div>
-<div class="text-[11px] text-slate-500">Blue ≤ 32°F · Purple dashed = Wet-Bulb · Shaded band = active model spread</div>
-</div>
-<div class="relative w-full h-64"><canvas id="hourlyChart"></canvas></div>
-</div>
-
-<!-- Panel 2: Precipitation Rate, Phase & Cumulative Accumulation -->
-<div class="rounded-xl border border-slate-200 bg-slate-50/40 p-3">
-<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-<div class="text-xs font-bold text-slate-800">2. Hourly Precip Rate (in/h) &amp; Cumulative Accumulation (in)</div>
+<div id="hourly-chart-wrapper" class="mt-3 space-y-3">
 <div class="flex flex-wrap items-center gap-2">
-<span class="text-[11px] text-slate-500 hidden sm:inline">Bars = hourly rate by phase · Line = running total</span>
-<div class="inline-flex rounded-md bg-white p-0.5 border border-slate-200 text-[11px]" role="group" aria-label="Cumulative Accumulation Mode">
-<button id="btn-hr-cum-liquid" type="button" onclick="setHourlyCumMode('liquid')" class="px-2 py-0.5 font-semibold rounded bg-slate-900 text-white">Cum. Liquid</button>
-<button id="btn-hr-cum-snow" type="button" onclick="setHourlyCumMode('snow')" class="px-2 py-0.5 font-semibold rounded text-slate-600 hover:text-slate-900">Cum. Snow</button>
+<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Layers</span>
+<button id="btn-toggle-hourly-models" type="button" onclick="toggleHourlyModelsOverlay()" class="hx-chip"><i></i><span class="hx-t">Model lines</span></button>
+<button id="btn-toggle-wind" type="button" onclick="toggleWindLayer()" class="hx-chip"><i></i><span class="hx-t">Wind &amp; chill</span></button>
+<span class="hidden sm:inline-block w-px h-4 bg-slate-200 mx-1"></span>
+<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Running total</span>
+<div class="hx-seg" role="group" aria-label="Cumulative mode">
+<button id="btn-hr-cum-liquid" type="button" onclick="setHourlyCumMode('liquid')">Liquid</button>
+<button id="btn-hr-cum-snow" type="button" onclick="setHourlyCumMode('snow')">Snow</button>
 </div>
-</div>
-</div>
-<div class="relative w-full h-52"><canvas id="hourlyPrecipChart"></canvas></div>
 </div>
 
-<!-- Panel 3: Wind Speed, Gusts & Wind Chill / Feels-Like -->
-<div id="wind-dew-wrapper" class="rounded-xl border border-slate-200 bg-slate-50/40 p-3">
-<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-<span class="text-xs font-bold text-slate-800">3. Wind Gusts, Sustained Speed (mph) &amp; Wind Chill / Apparent Temp (°F)</span>
-<span id="wind-summary-badge" class="text-[11px] font-mono text-slate-600"></span>
+<div id="hourly-windows"></div>
+
+<div id="hx-readout" class="hx-ro">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span id="hx-ro-dot" class="inline-block w-3 h-3 rounded-full bg-slate-300 shrink-0"></span>
+<span id="hx-ro-time" class="text-sm font-bold text-slate-900 truncate">--</span>
+<span id="hx-ro-badge"></span>
 </div>
-<div class="relative w-full h-48"><canvas id="hourlyWindChart"></canvas></div>
+<div class="inline-flex items-center gap-1">
+<button type="button" onclick="stepHourlyHover(-1)" title="Previous hour (Left Arrow)" class="hx-nav">◀</button>
+<button type="button" onclick="stepHourlyHover(1)" title="Next hour (Right Arrow)" class="hx-nav">▶</button>
+<button id="hr-ro-reset" type="button" onclick="syncHourlyHover(null)" class="hx-nav hidden px-2">Reset</button>
 </div>
+</div>
+<div id="hx-ro-cells" class="grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-2.5 mt-2.5"></div>
+<div id="hx-ro-models" class="hidden flex flex-wrap items-center gap-x-3 gap-y-1 mt-2.5 pt-2 border-t border-slate-200 text-[11px] font-mono"></div>
+</div>
+
+<div id="hx-stage" class="hx-stage"><canvas id="hx-canvas" aria-label="Hourly temperature, precipitation type, precipitation rate and wind timeline"></canvas></div>
+
+<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
+<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#16a34a"></i>Rain</span>
+<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ec4899"></i>Wintry mix</span>
+<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#3b82f6"></i>Snow</span>
+<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block bg-slate-300"></i>Night</span>
+<span class="text-slate-300">|</span>
+<span class="inline-flex items-center gap-1"><i class="inline-block w-4 h-0.5" style="background:#ea580c"></i>Temp &gt;32°</span>
+<span class="inline-flex items-center gap-1"><i class="inline-block w-4 h-0.5" style="background:#2563eb"></i>≤32°</span>
+<span class="inline-flex items-center gap-1"><i class="inline-block w-4 border-t-2 border-dashed" style="border-color:#9333ea"></i>Wet-bulb</span>
+<span class="inline-flex items-center gap-1"><i class="inline-block w-4 border-t-2 border-dotted" style="border-color:#0d9488"></i>Dew pt</span>
+</div>
+<div id="ptype-summary-note" class="font-mono text-slate-500"></div>
+</div>
+
+<div id="hourly-tiles" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
 </div>
 </section>
 
@@ -4182,782 +4177,362 @@ document.getElementById('kpi-rain-note').textContent = `Liquid rain across the $
 document.getElementById('kpi-snow-note').textContent = `Snowfall across the ${h}-day window`;
 }
 
-/* ======================== REIMAGINED 84-HOUR HOURLY TRACE ======================== */
+/* ======================== 84-HOUR HOURLY TRACE v2: ONE TIMELINE, FOUR LANES ======================== */
+const HX = { g: null, raf: 0 };
+const hxH = iso => { const hr = Number(iso.slice(11, 13)); return `${hr % 12 || 12}${hr >= 12 ? 'p' : 'a'}`; };
+
+function hxSyncControls() {
+  const on = (id, v) => { const b = document.getElementById(id); if (b) b.classList.toggle('on', !!v); };
+  [84, 48, 24].forEach(h => on(`btn-hr-zoom-${h}`, STATE.hourlyZoomHours === h && !STATE.hourlyFocusRange));
+  on('btn-hr-cum-liquid', STATE.hourlyCumMode !== 'snow');
+  on('btn-hr-cum-snow', STATE.hourlyCumMode === 'snow');
+  on('btn-toggle-hourly-models', STATE.showHourlyModels);
+  on('btn-toggle-wind', STATE.showWindLayer);
+}
 function toggleHourlySection() {
-STATE.hourlyCollapsed = !STATE.hourlyCollapsed; const w = document.getElementById('hourly-chart-wrapper'), b = document.getElementById('btn-toggle-hourly');
-if (STATE.hourlyCollapsed) { w.classList.add('hidden'); b.textContent = 'Expand'; } else { w.classList.remove('hidden'); b.textContent = 'Collapse'; renderHourlySection(); }
+  STATE.hourlyCollapsed = !STATE.hourlyCollapsed;
+  document.getElementById('hourly-chart-wrapper').classList.toggle('hidden', STATE.hourlyCollapsed);
+  document.getElementById('btn-toggle-hourly').textContent = STATE.hourlyCollapsed ? 'Expand' : 'Collapse';
+  if (!STATE.hourlyCollapsed) renderHourlySection();
 }
-function toggleWindLayer() {
-STATE.showWindLayer = !STATE.showWindLayer; const w = document.getElementById('wind-dew-wrapper'), b = document.getElementById('btn-toggle-wind');
-if (STATE.showWindLayer) { w.classList.remove('hidden'); b.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors'; b.querySelector('span:last-child').textContent = 'Wind & Chill: ON'; renderHourlySection(); }
-else { w.classList.add('hidden'); b.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; b.querySelector('span:last-child').textContent = 'Wind & Chill: OFF'; }
-syncUrlState();
+function toggleWindLayer() { STATE.showWindLayer = !STATE.showWindLayer; hxSyncControls(); syncUrlState(); hxQueueDraw(); }
+function toggleHourlyModelsOverlay() { STATE.showHourlyModels = !STATE.showHourlyModels; hxSyncControls(); syncUrlState(); hxQueueDraw(); hxReadout(); }
+function updateHourlyZoomButtons() { hxSyncControls(); }
+function setHourlyZoom(hours) { STATE.hourlyZoomHours = hours; STATE.hourlyFocusRange = null; STATE.hourlyHoverIdx = null; syncUrlState(); renderHourlySection(); }
+function setHourlyCumMode(mode) { if (STATE.hourlyCumMode === mode) return; STATE.hourlyCumMode = mode; hxSyncControls(); hxQueueDraw(); }
+function focusHourlyWindow(s, e, label) {
+  const f = STATE.hourlyFocusRange;
+  STATE.hourlyFocusRange = (f && f.start === s && f.end === e) ? null : { start: s, end: e, label };
+  STATE.hourlyHoverIdx = null; renderHourlySection();
 }
-function toggleHourlyModelsOverlay() {
-STATE.showHourlyModels = !STATE.showHourlyModels;
-const b = document.getElementById('btn-toggle-hourly-models');
-if (b) {
-if (STATE.showHourlyModels) { b.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; b.querySelector('span:last-child').textContent = 'Model Lines: ON'; }
-else { b.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs font-semibold border border-slate-200 transition-colors'; b.querySelector('span:last-child').textContent = 'Model Lines: OFF'; }
+function stepHourlyHover(d) {
+  const tr = STATE.hourlyTraceCache; if (!tr || !tr.len) return;
+  syncHourlyHover(Math.max(0, Math.min(tr.len - 1, (STATE.hourlyHoverIdx == null ? 0 : STATE.hourlyHoverIdx) + d)));
 }
-syncUrlState();
-renderHourlySection();
-}
-function updateHourlyZoomButtons() {
-[84, 48, 24].forEach(h => {
-const btn = document.getElementById(`btn-hr-zoom-${h}`);
-if (!btn) return;
-btn.className = (STATE.hourlyZoomHours === h && !STATE.hourlyFocusRange)
-? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white'
-: 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
-});
-}
-function setHourlyZoom(hours) {
-STATE.hourlyZoomHours = hours;
-STATE.hourlyFocusRange = null;
-STATE.hourlyHoverIdx = null;
-updateHourlyZoomButtons();
-syncUrlState();
-renderHourlySection();
-}
-function setHourlyCumMode(mode) {
-if (STATE.hourlyCumMode === mode) return;
-STATE.hourlyCumMode = mode;
-const bLiq = document.getElementById('btn-hr-cum-liquid');
-const bSn = document.getElementById('btn-hr-cum-snow');
-if (bLiq) bLiq.className = mode === 'liquid' ? 'px-2 py-0.5 font-semibold rounded bg-slate-900 text-white' : 'px-2 py-0.5 font-semibold rounded text-slate-600 hover:text-slate-900';
-if (bSn) bSn.className = mode === 'snow' ? 'px-2 py-0.5 font-semibold rounded bg-slate-900 text-white' : 'px-2 py-0.5 font-semibold rounded text-slate-600 hover:text-slate-900';
-renderHourlySection();
-}
-function focusHourlyWindow(start84Idx, end84Idx, label) {
-if (STATE.hourlyFocusRange && STATE.hourlyFocusRange.start === start84Idx && STATE.hourlyFocusRange.end === end84Idx) {
-STATE.hourlyFocusRange = null;
-} else {
-STATE.hourlyFocusRange = { start: start84Idx, end: end84Idx, label };
-}
-STATE.hourlyHoverIdx = null;
-updateHourlyZoomButtons();
-renderHourlySection();
-}
-function stepHourlyHover(delta) {
-const tr = STATE.hourlyTraceCache;
-if (!tr || !tr.len) return;
-const cur = STATE.hourlyHoverIdx == null ? 0 : STATE.hourlyHoverIdx;
-const next = Math.max(0, Math.min(tr.len - 1, cur + delta));
-syncHourlyHover(next);
-}
-
-const hourlySyncPlugin = {
-id: 'hourlySyncPlugin',
-beforeDatasetsDraw(chart) {
-const tr = STATE.hourlyTraceCache;
-if (!tr || !chart.chartArea) return;
-const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
-ctx.save();
-for (let i = 0; i < tr.len; i++) {
-const hr = tr.hours[i];
-if (hr >= 20 || hr <= 5) {
-const x0 = i === 0 ? x.getPixelForValue(0) : (x.getPixelForValue(i - 1) + x.getPixelForValue(i)) / 2;
-const x1 = i === tr.len - 1 ? x.getPixelForValue(tr.len - 1) : (x.getPixelForValue(i) + x.getPixelForValue(i + 1)) / 2;
-ctx.fillStyle = 'rgba(148, 163, 184, 0.11)';
-ctx.fillRect(x0, top, Math.max(1, x1 - x0), bottom - top);
-}
-if (hr === 0 && i > 0) {
-const xm = x.getPixelForValue(i);
-ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
-ctx.lineWidth = 1;
-ctx.setLineDash([3, 3]);
-ctx.beginPath();
-ctx.moveTo(xm, top);
-ctx.lineTo(xm, bottom);
-ctx.stroke();
-ctx.setLineDash([]);
-}
-}
-ctx.restore();
-},
-afterDatasetsDraw(chart) {
-const tr = STATE.hourlyTraceCache;
-if (!tr || !chart.chartArea) return;
-const { ctx, chartArea: { top, bottom, left, right }, scales: { x } } = chart;
-ctx.save();
-
-if (chart.canvas.id === 'hourlyChart') {
-for (let i = 0; i < tr.len; i++) {
-if (tr.hours[i] === 0 && i > 0) {
-const xm = x.getPixelForValue(i);
-if (xm >= left + 12 && xm <= right - 34) {
-ctx.font = '700 9.5px "Inter", sans-serif';
-ctx.fillStyle = '#475569';
-ctx.textAlign = 'left';
-ctx.textBaseline = 'top';
-ctx.fillText(formatWeekdayShort(tr.times[i].slice(0, 10)).toUpperCase(), xm + 4, top + 3);
-}
-}
-}
-}
-
-const idx = STATE.hourlyHoverIdx;
-if (idx == null || idx < 0 || idx >= tr.len) { ctx.restore(); return; }
-const xp = x.getPixelForValue(idx);
-if (xp >= left && xp <= right) {
-ctx.strokeStyle = 'rgba(2, 132, 199, 0.85)';
-ctx.lineWidth = 1.5;
-ctx.setLineDash([3, 3]);
-ctx.beginPath();
-ctx.moveTo(xp, top);
-ctx.lineTo(xp, bottom);
-ctx.stroke();
-ctx.setLineDash([]);
-}
-ctx.restore();
-}
-};
-
 function syncHourlyHover(idx) {
-const tr = STATE.hourlyTraceCache;
-if (!tr) return;
-const clamped = (idx != null && idx >= 0 && idx < tr.len) ? idx : null;
-if (STATE.hourlyHoverIdx === clamped) return;
-STATE.hourlyHoverIdx = clamped;
+  const tr = STATE.hourlyTraceCache; if (!tr) return;
+  const v = (idx != null && idx >= 0 && idx < tr.len) ? idx : null;
+  if (STATE.hourlyHoverIdx === v) return;
+  STATE.hourlyHoverIdx = v; hxReadout(); hxQueueDraw();
+}
+function hxQueueDraw() { if (HX.raf) return; HX.raf = requestAnimationFrame(() => { HX.raf = 0; drawHx(); }); }
 
-const scrubber = document.getElementById('hourly-scrubber');
-if (scrubber && clamped != null && Number(scrubber.value) !== clamped) {
-scrubber.value = String(clamped);
-}
-const resetBtn = document.getElementById('hr-ro-reset');
-if (resetBtn) resetBtn.classList.toggle('hidden', clamped == null);
-
-const bar = document.getElementById('ptype-timeline-bar');
-if (bar && bar.children.length === tr.len) {
-for (let i = 0; i < tr.len; i++) {
-const el = bar.children[i];
-if (i === clamped) {
-el.style.outline = '2px solid #0f172a';
-el.style.outlineOffset = '-1px';
-el.style.zIndex = '5';
-} else {
-el.style.outline = '';
-el.style.outlineOffset = '';
-el.style.zIndex = '';
-}
-}
-}
-
-const roDot = document.getElementById('hr-ro-dot');
-const roTime = document.getElementById('hr-ro-time');
-const roMetrics = document.getElementById('hr-ro-metrics');
-const roModels = document.getElementById('hr-ro-models');
-if (roTime && roMetrics) {
-if (clamped == null) {
-if (roDot) roDot.style.backgroundColor = '#0284c7';
-roTime.textContent = 'Hover or scrub any hour for full diagnostics';
-roMetrics.innerHTML = `<span class="text-slate-500">Use mouse, touch scrubber, or ◀ ▶ arrow keys to step hour-by-hour</span>`;
-if (roModels) roModels.classList.add('hidden');
-} else {
-const t = tr.temps[clamped];
-const tw = tr.wetBulbs[clamped];
-const td = tr.dews[clamped];
-const app = tr.apparents[clamped];
-const q = tr.precips[clamped];
-const sn = tr.snows[clamped];
-const cumL = tr.cumLiquid[clamped];
-const cumS = tr.cumSnow[clamped];
-const ws = tr.winds[clamped];
-const wg = tr.gusts[clamped];
-const cls = tr.classes[clamped];
-
-if (roDot) roDot.style.backgroundColor = cls.phase ? cls.color : '#64748b';
-roTime.textContent = formatHourlyLabel(tr.times[clamped]);
-
-const phaseBadge = cls.phase
-? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${cls.color}">${cls.phase.toUpperCase()}</span>`
-: `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-700">DRY</span>`;
-
-const parts = [
-phaseBadge,
-`<span>Temp: <b class="text-slate-900">${t != null ? t.toFixed(1) + '°F' : '--'}</b></span>`,
-tw != null ? `<span>Tw: <b class="text-purple-700">${tw.toFixed(1)}°F</b></span>` : null,
-td != null ? `<span>Dew: <b class="text-slate-700">${td.toFixed(0)}°F</b></span>` : null,
-(app != null && t != null && Math.abs(app - t) >= 2) ? `<span>Feels: <b class="text-indigo-700">${Math.round(app)}°F</b></span>` : null,
-q >= 0.004 ? `<span>Rate: <b class="text-emerald-700">${q.toFixed(2)} in/h</b>${sn >= 0.05 ? ` <span class="text-blue-700">(+${sn.toFixed(1)}" sn)</span>` : ''}</span>` : null,
-`<span>Cum: <b class="text-slate-800">${cumL.toFixed(2)}" liq</b>${cumS >= 0.05 ? ` / <b class="text-blue-700">${cumS.toFixed(1)}" sn</b>` : ''}</span>`,
-`<span>Wind: <b class="text-teal-700">${ws != null ? Math.round(ws) : '--'}</b>${wg != null && ws != null && wg > ws + 1 ? `<span class="text-amber-700 font-bold">G${Math.round(wg)}</span>` : ''} mph</span>`
-].filter(Boolean);
-roMetrics.innerHTML = parts.join('<span class="text-slate-300">·</span>');
-
-if (roModels) {
-const mParts = [];
-if (STATE.visibleModels.ecmwf && tr.modelTemps.ecmwf[clamped] != null) {
-const mq = tr.modelPrecips.ecmwf[clamped];
-mParts.push(`<span class="text-sky-700"><b>ECMWF:</b> ${tr.modelTemps.ecmwf[clamped].toFixed(1)}°F${mq != null && mq >= 0.004 ? ` (${mq.toFixed(2)}"/h)` : ''}</span>`);
-}
-if (STATE.visibleModels.gfs && tr.modelTemps.gfs[clamped] != null) {
-const mq = tr.modelPrecips.gfs[clamped];
-mParts.push(`<span class="text-amber-700"><b>GFS:</b> ${tr.modelTemps.gfs[clamped].toFixed(1)}°F${mq != null && mq >= 0.004 ? ` (${mq.toFixed(2)}"/h)` : ''}</span>`);
-}
-if (STATE.visibleModels.rrfs && STATE.rrfsAvailable && tr.modelTemps.rrfs[clamped] != null) {
-const mq = tr.modelPrecips.rrfs[clamped];
-mParts.push(`<span class="text-emerald-700"><b>RRFS 3km:</b> ${tr.modelTemps.rrfs[clamped].toFixed(1)}°F${mq != null && mq >= 0.004 ? ` (${mq.toFixed(2)}"/h)` : ''}</span>`);
-}
-if (mParts.length) {
-roModels.innerHTML = `<span class="text-slate-400 uppercase font-bold text-[9px]">Models</span>` + mParts.join('<span class="text-slate-300">·</span>');
-roModels.classList.remove('hidden');
-} else {
-roModels.classList.add('hidden');
-}
-}
-}
+function hxReadout() {
+  const tr = STATE.hourlyTraceCache; if (!tr || !tr.len) return;
+  const $ = id => document.getElementById(id);
+  const hov = STATE.hourlyHoverIdx, i = hov == null ? 0 : hov, cls = tr.classes[i];
+  $('hx-ro-dot').style.backgroundColor = cls.phase ? cls.color : '#94a3b8';
+  $('hx-ro-time').textContent = (hov == null ? 'Now · ' : '') + formatHourlyLabel(tr.times[i]);
+  $('hx-ro-badge').innerHTML = cls.phase
+    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:${cls.color}">${cls.phase === 'mix' ? 'WINTRY MIX' : cls.phase.toUpperCase()}</span>`
+    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">DRY</span>`;
+  $('hr-ro-reset').classList.toggle('hidden', hov == null);
+  const t = tr.temps[i], tw = tr.wetBulbs[i], td = tr.dews[i], ap = tr.apparents[i], q = tr.precips[i], sn = tr.snows[i], ws = tr.winds[i], wg = tr.gusts[i];
+  const cell = (k, v, s, c) => `<div class="min-w-0"><div class="hx-k">${k}</div><div class="hx-v" style="color:${c || '#0f172a'}">${v}</div><div class="hx-s">${s || '&nbsp;'}</div></div>`;
+  const gust = wg != null && ws != null && wg > ws + 1;
+  $('hx-ro-cells').innerHTML =
+    cell('Temp', t != null ? `${t.toFixed(1)}°` : '--', `Tw ${tw != null ? tw.toFixed(1) + '°' : '--'} · Dew ${td != null ? Math.round(td) + '°' : '--'}`, t != null && t <= 32 ? '#2563eb' : '#ea580c') +
+    cell('Precip rate', q >= 0.004 ? `${q.toFixed(2)}"/h` : 'None', q >= 0.004 ? (sn >= 0.05 ? `${sn.toFixed(1)}" snow/h` : cls.label || '') : 'Dry hour', q >= 0.004 && cls.phase ? cls.color : '#64748b') +
+    cell(STATE.hourlyCumMode === 'snow' ? 'Snow total' : 'Liquid total', STATE.hourlyCumMode === 'snow' ? `${tr.cumSnow[i].toFixed(1)}"` : `${tr.cumLiquid[i].toFixed(2)}"`, STATE.hourlyCumMode === 'snow' ? `${tr.cumLiquid[i].toFixed(2)}" liquid` : (tr.cumSnow[i] >= 0.05 ? `${tr.cumSnow[i].toFixed(1)}" snow` : 'since start'), '#0f766e') +
+    cell('Wind', ws != null ? `${Math.round(ws)}<span class="text-xs font-semibold text-slate-500"> mph</span>` : '--', gust ? `Gusts ${Math.round(wg)} mph` : 'No gust spike', gust ? '#b45309' : '#0f766e') +
+    cell('Feels like', ap != null ? `${Math.round(ap)}°` : '--', ap != null && t != null ? (Math.abs(ap - t) >= 2 ? `${ap < t ? 'Wind chill' : 'Heat index'} ${Math.round(ap - t)}°` : 'Near actual temp') : '', '#4f46e5');
+  const m = $('hx-ro-models'), parts = [];
+  if (STATE.showHourlyModels) {
+    [['ecmwf', 'ECMWF', '#0369a1'], ['gfs', 'GFS', '#b45309'], ['rrfs', 'RRFS 3km', '#15803d']].forEach(([k, nm, col]) => {
+      if (!STATE.visibleModels[k] || (k === 'rrfs' && !STATE.rrfsAvailable)) return;
+      const mt = tr.modelTemps[k][i]; if (mt == null) return;
+      const mq = tr.modelPrecips[k][i];
+      parts.push(`<span style="color:${col}"><b>${nm}</b> ${mt.toFixed(1)}°${mq != null && mq >= 0.004 ? ` · ${mq.toFixed(2)}"/h` : ''}</span>`);
+    });
+  }
+  m.classList.toggle('hidden', !parts.length);
+  m.innerHTML = parts.length ? `<span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 font-sans">Models</span>${parts.join('<span class="text-slate-300">·</span>')}` : '';
 }
 
-[STATE.charts.hourly, STATE.charts.hourlyPrecip, STATE.charts.hourlyWind].forEach(ch => {
-if (ch) ch.draw();
-});
+function drawHx() {
+  const tr = STATE.hourlyTraceCache, cv = document.getElementById('hx-canvas');
+  if (!tr || !cv || !tr.len || STATE.hourlyCollapsed) return;
+  const W = Math.floor(cv.parentElement.clientWidth); if (W < 200) return;
+  const n = tr.len, compact = W < 560, wind = STATE.showWindLayer;
+  const L = compact ? 34 : 44, R = compact ? 36 : 46, pw = W - L - R, cw = pw / n;
+  const gap = 24, dayH = 16, ribH = 16, tH = compact ? 150 : 190, pH = compact ? 92 : 110, wH = compact ? 72 : 88;
+  const ribTop = dayH; let y = ribTop + ribH + gap;
+  const LT = { top: y, h: tH }; y += tH + gap;
+  const LP = { top: y, h: pH }; y += pH;
+  let LW = null; if (wind) { y += gap; LW = { top: y, h: wH }; y += wH; }
+  const bodyBottom = y, H = y + 30, dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  HX.g = { L, R, W, cw, n };
+  const xc = i => L + (i + 0.5) * cw, mono = s => `600 ${s}px "JetBrains Mono", ui-monospace, monospace`, sans = '700 10px Inter, sans-serif';
+  const isNight = i => tr.hours[i] >= 20 || tr.hours[i] <= 5;
+  const lanes = [LT, LP, LW].filter(Boolean);
+
+  const frame = ln => {
+    c.fillStyle = '#fbfcfe'; c.fillRect(L, ln.top, pw, ln.h);
+    c.fillStyle = 'rgba(148,163,184,.11)';
+    for (let i = 0; i < n; i++) if (isNight(i)) c.fillRect(L + i * cw, ln.top, cw + 0.5, ln.h);
+    c.strokeStyle = '#e2e8f0'; c.lineWidth = 1; c.strokeRect(L + 0.5, ln.top + 0.5, pw - 1, ln.h - 1);
+  };
+  const title = (ln, s) => { c.fillStyle = '#475569'; c.font = sans; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, L, ln.top - 8); };
+  const axis = (ln, min, max, step, fmt, side, color, grid) => {
+    c.font = mono(10); c.textBaseline = 'middle'; c.textAlign = side === 'L' ? 'right' : 'left';
+    for (let k = Math.ceil(min / step - 1e-9); k * step <= max + 1e-9; k++) {
+      const v = k * step, Y = ln.top + ln.h - (v - min) / (max - min) * ln.h;
+      if (grid) { c.strokeStyle = '#e8edf3'; c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y); c.lineTo(L + pw, Y); c.stroke(); }
+      c.fillStyle = color; c.fillText(fmt(v), side === 'L' ? L - 6 : L + pw + 6, Y);
+    }
+  };
+  const line = (arr, ys, color, w, dash) => {
+    c.beginPath(); c.strokeStyle = color; c.lineWidth = w; c.lineJoin = 'round'; c.setLineDash(dash || []);
+    let pen = false; arr.forEach((v, i) => { if (v == null) { pen = false; return; } const X = xc(i), Y = ys(v); pen ? c.lineTo(X, Y) : c.moveTo(X, Y); pen = true; });
+    c.stroke(); c.setLineDash([]);
+  };
+  const nice = (max, list, cnt) => list.find(s => max / s <= cnt) || list[list.length - 1];
+
+  // ---- Type ribbon (phase + intensity) ----
+  c.font = '700 9px Inter, sans-serif'; c.fillStyle = '#64748b'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText('TYPE', L - 6, ribTop + ribH / 2);
+  for (let i = 0; i < n; i++) {
+    const cl = tr.classes[i], q = tr.precips[i];
+    if (cl.phase) { c.globalAlpha = 0.5 + Math.min(0.5, q * 5); c.fillStyle = cl.color; } else { c.globalAlpha = 1; c.fillStyle = isNight(i) ? '#cbd5e1' : '#e8edf3'; }
+    c.fillRect(L + i * cw, ribTop, cw + 0.5, ribH);
+  }
+  c.globalAlpha = 1;
+
+  // ---- Lane 1: temperature ----
+  lanes.forEach(frame);
+  const tv = []; const pushAll = a => a.forEach(v => { if (v != null) tv.push(v); });
+  pushAll(tr.temps); pushAll(tr.wetBulbs); pushAll(tr.dews); if (wind) pushAll(tr.apparents);
+  if (STATE.showHourlyModels) ['ecmwf', 'gfs', 'rrfs'].forEach(k => pushAll(tr.modelTemps[k]));
+  let tmin = tv.length ? Math.min(...tv) : 20, tmax = tv.length ? Math.max(...tv) : 40;
+  if (tmin - 8 <= 32 && tmax + 8 >= 32) { tmin = Math.min(tmin, 32); tmax = Math.max(tmax, 32); }
+  tmin -= 2; tmax += 2;
+  const ty = v => LT.top + LT.h - (v - tmin) / (tmax - tmin) * LT.h;
+  const y32 = Math.max(LT.top, Math.min(LT.top + LT.h, ty(32)));
+  c.fillStyle = 'rgba(59,130,246,.07)'; c.fillRect(L, y32, pw, LT.top + LT.h - y32);
+  title(LT, 'TEMPERATURE (°F)');
+  axis(LT, tmin, tmax, (tmax - tmin) > 36 ? 10 : 5, v => `${v}°`, 'L', '#475569', true);
+  if (STATE.showHourlyModels && tr.spreadMax) {
+    c.beginPath(); let started = false;
+    for (let i = 0; i < n; i++) { if (tr.spreadMax[i] == null) continue; const X = xc(i), Y = ty(tr.spreadMax[i]); started ? c.lineTo(X, Y) : c.moveTo(X, Y); started = true; }
+    for (let i = n - 1; i >= 0; i--) if (tr.spreadMin[i] != null) c.lineTo(xc(i), ty(tr.spreadMin[i]));
+    c.closePath(); c.fillStyle = 'rgba(14,165,233,.12)'; c.fill();
+    if (STATE.visibleModels.ecmwf) line(tr.modelTemps.ecmwf, ty, 'rgba(2,132,199,.75)', 1.2);
+    if (STATE.visibleModels.gfs) line(tr.modelTemps.gfs, ty, 'rgba(245,158,11,.85)', 1.2);
+    if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) line(tr.modelTemps.rrfs, ty, 'rgba(22,163,74,.9)', 1.3);
+  }
+  if (32 >= tmin && 32 <= tmax) {
+    c.strokeStyle = '#64748b'; c.lineWidth = 1; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, ty(32)); c.lineTo(L + pw, ty(32)); c.stroke(); c.setLineDash([]);
+    c.font = mono(9); c.fillStyle = '#64748b'; c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillText('32°F', L + 4, ty(32) - 2);
+  }
+  line(tr.dews, ty, '#0d9488', 1.4, [2, 3]);
+  line(tr.wetBulbs, ty, '#9333ea', 1.7, [5, 3]);
+  if (wind) line(tr.apparents, ty, '#6366f1', 1.4, [1, 3]);
+  [['#ea580c', LT.top, y32 - LT.top], ['#2563eb', y32, LT.top + LT.h - y32]].forEach(([col, top, h]) => {
+    if (h <= 0) return; c.save(); c.beginPath(); c.rect(L, top, pw, h); c.clip(); line(tr.temps, ty, col, 2.8); c.restore();
+  });
+
+  // ---- Lane 2: precip rate + running total ----
+  const snowMode = STATE.hourlyCumMode === 'snow', cum = snowMode ? tr.cumSnow : tr.cumLiquid, cumCol = snowMode ? '#1d4ed8' : '#0f766e';
+  const qmax = Math.max(0.1, ...tr.precips) * 1.12, qst = nice(qmax, [0.02, 0.05, 0.1, 0.25, 0.5, 1], 4);
+  const cmax = Math.max(snowMode ? 1 : 0.25, cum[n - 1] * 1.12), cst = nice(cmax, [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20], 4);
+  const pb = LP.top + LP.h, py = v => pb - v / qmax * LP.h, cy = v => pb - v / cmax * LP.h;
+  title(LP, `PRECIP RATE (in/h) · ${snowMode ? 'SNOW' : 'LIQUID'} TOTAL`);
+  axis(LP, 0, qmax, qst, v => `${v.toFixed(2)}"`, 'L', '#475569', true);
+  axis(LP, 0, cmax, cst, v => snowMode ? `${v.toFixed(1)}"` : `${v.toFixed(2)}"`, 'R', cumCol, false);
+  if (cum[n - 1] > 0) {
+    c.beginPath(); cum.forEach((v, i) => { const X = xc(i), Y = cy(v); i ? c.lineTo(X, Y) : c.moveTo(X, Y); });
+    c.lineTo(xc(n - 1), pb); c.lineTo(xc(0), pb); c.closePath(); c.fillStyle = snowMode ? 'rgba(37,99,235,.10)' : 'rgba(13,148,136,.10)'; c.fill();
+  }
+  const bw = Math.max(1.2, cw * 0.78);
+  for (let i = 0; i < n; i++) {
+    const q = tr.precips[i]; if (q < 0.004) continue;
+    c.fillStyle = tr.classes[i].phase ? tr.classes[i].color : '#94a3b8'; const h = Math.max(1.5, q / qmax * LP.h);
+    c.fillRect(xc(i) - bw / 2, pb - h, bw, h);
+  }
+  line(cum, cy, cumCol, 2.2);
+  if (!tr.precips.some(q => q >= 0.004)) { c.font = '600 11px Inter, sans-serif'; c.fillStyle = '#94a3b8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('No measurable precipitation modeled in this window', L + pw / 2, LP.top + LP.h / 2); }
+
+  // ---- Lane 3: wind ----
+  let wy = null;
+  if (LW) {
+    const gmax = Math.max(0, ...tr.gusts.filter(v => v != null), ...tr.winds.filter(v => v != null));
+    const wmax = Math.ceil(Math.max(15, gmax * 1.1) / 5) * 5, wb = LW.top + LW.h; wy = v => wb - v / wmax * LW.h;
+    title(LW, 'WIND (mph) · SUSTAINED & GUSTS');
+    axis(LW, 0, wmax, wmax > 40 ? 10 : 5, v => `${v}`, 'L', '#0f766e', true);
+    const wv = i => tr.winds[i] ?? 0, gv = i => tr.gusts[i] ?? tr.winds[i] ?? 0;
+    c.beginPath(); for (let i = 0; i < n; i++) { const X = xc(i), Y = wy(gv(i)); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }
+    for (let i = n - 1; i >= 0; i--) c.lineTo(xc(i), wy(wv(i)));
+    c.closePath(); c.fillStyle = 'rgba(245,158,11,.20)'; c.fill();
+    c.beginPath(); tr.winds.forEach((v, i) => { const X = xc(i), Y = wy(v ?? 0); i ? c.lineTo(X, Y) : c.moveTo(X, Y); });
+    c.lineTo(xc(n - 1), wb); c.lineTo(xc(0), wb); c.closePath(); c.fillStyle = 'rgba(13,148,136,.10)'; c.fill();
+    line(tr.gusts, wy, '#d97706', 1.3, [4, 3]); line(tr.winds, wy, '#0d9488', 2.2);
+  }
+
+  // ---- Day markers + time axis ----
+  c.strokeStyle = 'rgba(100,116,139,.45)'; c.lineWidth = 1; c.setLineDash([3, 3]);
+  c.font = '700 10px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+  const mids = []; for (let i = 1; i < n; i++) if (tr.hours[i] === 0) mids.push(i);
+  mids.forEach(i => { const X = L + i * cw; c.beginPath(); c.moveTo(X, ribTop); c.lineTo(X, bodyBottom); c.stroke(); });
+  c.setLineDash([]); c.fillStyle = '#334155';
+  if (!mids.length || mids[0] >= 5) c.fillText(formatWeekdayShort(tr.times[0].slice(0, 10)).toUpperCase(), L + 3, dayH / 2);
+  mids.forEach(i => { if (L + i * cw < W - R - 28) c.fillText(formatWeekdayShort(tr.times[i].slice(0, 10)).toUpperCase() + ' ' + formatShortMonthDay(tr.times[i].slice(0, 10)).split(' ')[1], L + i * cw + 3, dayH / 2); });
+  const step = n <= 30 ? 3 : (n <= 60 ? 6 : 12);
+  c.font = mono(10); c.fillStyle = '#475569'; c.textAlign = 'center'; c.textBaseline = 'top';
+  for (let i = 0; i < n; i++) if (tr.hours[i] % step === 0) { c.fillText(hxH(tr.times[i]), xc(i), bodyBottom + 6); }
+
+  // ---- Hover overlay ----
+  const hi = STATE.hourlyHoverIdx;
+  if (hi != null && hi >= 0 && hi < n) {
+    const X = xc(hi);
+    c.fillStyle = 'rgba(14,165,233,.09)'; lanes.forEach(ln => c.fillRect(L + hi * cw, ln.top, cw, ln.h));
+    c.strokeStyle = 'rgba(15,23,42,.6)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(X, ribTop); c.lineTo(X, bodyBottom); c.stroke();
+    c.strokeStyle = '#0f172a'; c.lineWidth = 1.5; c.strokeRect(L + hi * cw + 0.5, ribTop + 0.5, Math.max(1, cw - 1), ribH - 1);
+    const dot = (v, ys, col) => { if (v == null) return; c.beginPath(); c.arc(X, ys(v), 4.2, 0, 6.2832); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = col; c.stroke(); };
+    dot(tr.temps[hi], ty, tr.temps[hi] <= 32 ? '#2563eb' : '#ea580c'); dot(tr.wetBulbs[hi], ty, '#9333ea');
+    dot(cum[hi], cy, cumCol); if (wy) dot(tr.winds[hi], wy, '#0d9488');
+    const label = tr.labels[hi]; c.font = '700 10px "JetBrains Mono", monospace'; const tw = c.measureText(label).width + 14;
+    const tx = Math.max(L, Math.min(W - R - tw, X - tw / 2)), tyy = bodyBottom + 3;
+    c.fillStyle = '#0f172a'; c.beginPath(); c.roundRect(tx, tyy, tw, 20, 6); c.fill();
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, tx + tw / 2, tyy + 10.5);
+  }
 }
 
 function renderHourlySection() {
-if (STATE.hourlyCollapsed || !STATE.rawData) return;
-const h = STATE.rawData.hourly, nowIso = getLocationNowIsoHour();
-let startIdx = h.time.findIndex(t => t >= nowIso); if (startIdx === -1) startIdx = 0;
-const fullEndIdx = Math.min(startIdx + 84, h.time.length);
-const activeIds = getActiveModelIds();
-const modelSnowUnit = id => id === 'ecmwf_ifs025' ? STATE.snowUnits.ecmwf : (id === 'gfs_seamless' ? STATE.snowUnits.gfs : STATE.snowUnits.rrfs);
+  if (STATE.hourlyCollapsed || !STATE.rawData) return;
+  hxSyncControls();
+  const h = STATE.rawData.hourly, nowIso = getLocationNowIsoHour();
+  let startIdx = h.time.findIndex(t => t >= nowIso); if (startIdx === -1) startIdx = 0;
+  const fullEndIdx = Math.min(startIdx + 84, h.time.length);
+  const activeIds = getActiveModelIds();
+  const modelSnowUnit = id => id === 'ecmwf_ifs025' ? STATE.snowUnits.ecmwf : (id === 'gfs_seamless' ? STATE.snowUnits.gfs : STATE.snowUnits.rrfs);
 
-const blendAll = [];
-for (let i = startIdx; i < fullEndIdx; i++) {
-const pickVals = (prefix, conv = v => v) => activeIds.map(id => {
-const raw = h[`${prefix}_${id}`]?.[i];
-return (raw != null && Number.isFinite(Number(raw))) ? conv(Number(raw), id) : null;
-}).filter(v => v != null && Number.isFinite(v));
-const avgVals = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
-const t = formatTempF(avgVals(pickVals('temperature_2m')));
-const td = formatTempF(avgVals(pickVals('dewpoint_2m')));
-const q = formatRainIn(avgVals(pickVals('precipitation'))) ?? 0;
-const rRaw = avgVals(pickVals('rain'));
-const shRaw = avgVals(pickVals('showers'));
-const snIn = avgVals(pickVals('snowfall', (v, id) => snowValueToInches(v, modelSnowUnit(id)))) ?? 0;
-const ws = formatWindMph(avgVals(pickVals('wind_speed_10m')));
-const wg = formatWindMph(avgVals(pickVals('wind_gusts_10m')));
-const cls = classifyHourlyPrecipPhase(q, rRaw, shRaw, snIn, t, td);
-blendAll.push({ idx84: i - startIdx, time: h.time[i], t, td, q, snIn, ws, wg, cls });
-}
+  const blendAll = [];
+  for (let i = startIdx; i < fullEndIdx; i++) {
+    const pickVals = (prefix, conv = v => v) => activeIds.map(id => {
+      const raw = h[`${prefix}_${id}`]?.[i];
+      return (raw != null && Number.isFinite(Number(raw))) ? conv(Number(raw), id) : null;
+    }).filter(v => v != null && Number.isFinite(v));
+    const avgVals = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+    const t = formatTempF(avgVals(pickVals('temperature_2m'))), td = formatTempF(avgVals(pickVals('dewpoint_2m')));
+    const q = formatRainIn(avgVals(pickVals('precipitation'))) ?? 0, rRaw = avgVals(pickVals('rain')), shRaw = avgVals(pickVals('showers'));
+    const snIn = avgVals(pickVals('snowfall', (v, id) => snowValueToInches(v, modelSnowUnit(id)))) ?? 0;
+    const ws = formatWindMph(avgVals(pickVals('wind_speed_10m'))), wg = formatWindMph(avgVals(pickVals('wind_gusts_10m')));
+    blendAll.push({ time: h.time[i], t, td, q, snIn, ws, wg, cls: classifyHourlyPrecipPhase(q, rRaw, shRaw, snIn, t, td) });
+  }
 
-const winsEl = document.getElementById('hourly-windows');
-if (winsEl) {
-const rawWins = [];
-let curW = null;
-blendAll.forEach((pt, idx) => {
-if (pt.q >= 0.008) {
-if (!curW) curW = { start: idx, end: idx, qpf: 0, snow: 0, phases: { rain: 0, mix: 0, snow: 0 }, peakRate: 0 };
-curW.end = idx;
-curW.qpf += pt.q;
-curW.snow += pt.snIn;
-curW.peakRate = Math.max(curW.peakRate, pt.q);
-if (pt.cls.phase) curW.phases[pt.cls.phase] = (curW.phases[pt.cls.phase] || 0) + pt.q;
-} else if (curW) {
-if (curW.qpf >= 0.03 || (curW.end - curW.start + 1) >= 2) rawWins.push(curW);
-curW = null;
-}
-});
-if (curW && (curW.qpf >= 0.03 || (curW.end - curW.start + 1) >= 2)) rawWins.push(curW);
+  // Wet windows -> clickable cards
+  const winsEl = document.getElementById('hourly-windows');
+  if (winsEl) {
+    const wins = []; let cur = null;
+    blendAll.forEach((pt, idx) => {
+      if (pt.q >= 0.008) {
+        if (!cur) cur = { start: idx, end: idx, qpf: 0, snow: 0, peak: 0, ph: { rain: 0, mix: 0, snow: 0 } };
+        cur.end = idx; cur.qpf += pt.q; cur.snow += pt.snIn; cur.peak = Math.max(cur.peak, pt.q);
+        if (pt.cls.phase) cur.ph[pt.cls.phase] = (cur.ph[pt.cls.phase] || 0) + pt.q;
+      } else if (cur) { if (cur.qpf >= 0.03 || (cur.end - cur.start + 1) >= 2) wins.push(cur); cur = null; }
+    });
+    if (cur && (cur.qpf >= 0.03 || (cur.end - cur.start + 1) >= 2)) wins.push(cur);
+    if (!wins.length) {
+      winsEl.innerHTML = `<div class="text-xs text-slate-500 px-1">No wet windows detected in the next ${blendAll.length} hours.</div>`;
+    } else {
+      const cards = wins.slice(0, 6).map(w => {
+        const ps = Math.max(0, w.start - 3), pe = Math.min(blendAll.length - 1, w.end + 3);
+        const dom = w.ph.snow > w.ph.rain * 1.4 ? 'Snow' : ((w.ph.mix > 0.02 || (w.ph.snow > 0.01 && w.ph.rain > 0.01)) ? 'Mix' : 'Rain');
+        const ic = dom === 'Snow' ? '❄️' : (dom === 'Mix' ? '🌨️' : '🌧️');
+        const col = dom === 'Snow' ? 'border-blue-300 bg-blue-50 text-blue-900' : (dom === 'Mix' ? 'border-pink-300 bg-pink-50 text-pink-900' : 'border-emerald-300 bg-emerald-50 text-emerald-900');
+        const sel = STATE.hourlyFocusRange && STATE.hourlyFocusRange.start === ps && STATE.hourlyFocusRange.end === pe;
+        const amt = dom === 'Snow' && w.snow >= 0.1 ? `~${w.snow.toFixed(1)}" snow` : `${w.qpf.toFixed(2)}" liquid`;
+        const sLbl = formatHourlyLabel(blendAll[w.start].time);
+        return `<button type="button" onclick="focusHourlyWindow(${ps},${pe},'${sLbl}')" class="hx-win ${col} ${sel ? 'sel' : ''}" title="Click to zoom the timeline to this window"><span class="text-lg leading-none">${ic}</span><span><span class="block text-xs font-bold">${dom} · ${amt}</span><span class="block text-[10.5px] opacity-75 font-mono">${sLbl} → ${hxH(blendAll[w.end].time)} · peak ${w.peak.toFixed(2)}"/h</span></span></button>`;
+      }).join('');
+      const clr = STATE.hourlyFocusRange ? `<button type="button" onclick="setHourlyZoom(${STATE.hourlyZoomHours})" class="hx-win border-slate-800 bg-slate-900 text-white text-xs font-semibold">Show all ${STATE.hourlyZoomHours}h</button>` : '';
+      winsEl.innerHTML = `<div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Wet windows · click to zoom</div><div class="hx-winrow">${cards}${clr}</div>`;
+    }
+  }
 
-if (rawWins.length) {
-const chips = rawWins.slice(0, 5).map(w => {
-const padStart = Math.max(0, w.start - 3);
-const padEnd = Math.min(blendAll.length - 1, w.end + 3);
-const dom = w.phases.snow > w.phases.rain * 1.4 ? 'Snow' : (w.phases.mix > 0.02 || (w.phases.snow > 0.01 && w.phases.rain > 0.01)) ? 'Mix / Transition' : 'Rain';
-const ic = dom === 'Snow' ? '❄️' : (dom.startsWith('Mix') ? '🌨️' : '🌧️');
-const badgeCol = dom === 'Snow' ? 'border-blue-300 bg-blue-50/80 text-blue-900' : (dom.startsWith('Mix') ? 'border-pink-300 bg-pink-50/80 text-pink-900' : 'border-emerald-300 bg-emerald-50/80 text-emerald-900');
-const isSelected = STATE.hourlyFocusRange && STATE.hourlyFocusRange.start === padStart && STATE.hourlyFocusRange.end === padEnd;
-const startLbl = formatHourlyLabel(blendAll[w.start].time);
-const endHr = blendAll[w.end].time.slice(11, 16);
-const amtTxt = dom === 'Snow' && w.snow >= 0.1 ? `~${w.snow.toFixed(1)}" snow` : `${w.qpf.toFixed(2)}" liq`;
-return `<button type="button" onclick="focusHourlyWindow(${padStart},${padEnd},'${startLbl}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-all ${badgeCol} ${isSelected ? 'ring-2 ring-slate-900 shadow-xs' : 'hover:brightness-95'}" title="Click to zoom charts to this precipitation window">
-<span>${ic}</span>
-<span class="font-bold">${dom}</span>
-<span class="text-slate-600">${startLbl}–${endHr}</span>
-<span class="font-mono font-bold">(${amtTxt})</span>
-</button>`;
-}).join('');
-const clearBtn = STATE.hourlyFocusRange
-? `<button type="button" onclick="setHourlyZoom(${STATE.hourlyZoomHours})" class="px-2 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold">Show All ${STATE.hourlyZoomHours}h</button>`
-: '';
-winsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1">Detected Wet Windows:</span>${chips}${clearBtn}</div>`;
-} else {
-winsEl.innerHTML = '';
-}
-}
+  let s0 = 0, s1 = Math.min(STATE.hourlyZoomHours, blendAll.length);
+  if (STATE.hourlyFocusRange) { s0 = Math.max(0, STATE.hourlyFocusRange.start); s1 = Math.min(blendAll.length, STATE.hourlyFocusRange.end + 1); }
+  const viewStartIdx = startIdx + s0, endIdx = startIdx + s1;
+  const zb = document.getElementById('hourly-zoom-badge');
+  if (zb) zb.textContent = STATE.hourlyFocusRange ? `Zoomed · ${s1 - s0}h` : `${s1 - s0}h`;
 
-let sliceStartOffset = 0;
-let sliceEndOffset = Math.min(STATE.hourlyZoomHours, blendAll.length);
-if (STATE.hourlyFocusRange) {
-sliceStartOffset = Math.max(0, STATE.hourlyFocusRange.start);
-sliceEndOffset = Math.min(blendAll.length, STATE.hourlyFocusRange.end + 1);
-}
-const endIdx = startIdx + sliceEndOffset;
-const viewStartIdx = startIdx + sliceStartOffset;
+  const times = [], labels = [], hours = [], temps = [], wetBulbs = [], dews = [], apparents = [], precips = [], snows = [], winds = [], gusts = [], classes = [], cumLiquid = [], cumSnow = [];
+  const modelTemps = { ecmwf: [], gfs: [], rrfs: [] }, modelPrecips = { ecmwf: [], gfs: [], rrfs: [] }, spreadMin = [], spreadMax = [];
+  let runLiq = 0, runSn = 0;
+  for (let i = viewStartIdx; i < endIdx; i++) {
+    const pt = blendAll[i - startIdx];
+    times.push(pt.time); labels.push(formatHourlyLabel(pt.time)); hours.push(Number(pt.time.slice(11, 13)));
+    temps.push(pt.t); dews.push(pt.td);
+    wetBulbs.push(pt.td != null && pt.t != null ? Math.round(computeWetBulbF(pt.t, pt.td) * 10) / 10 : null);
+    apparents.push(pt.t != null ? Math.round(computeApparentTempF(pt.t, pt.ws, pt.td) * 10) / 10 : null);
+    precips.push(pt.q); snows.push(Math.round(pt.snIn * 100) / 100); winds.push(pt.ws); gusts.push(pt.wg); classes.push(pt.cls);
+    runLiq += pt.q; runSn += pt.snIn; cumLiquid.push(Math.round(runLiq * 100) / 100); cumSnow.push(Math.round(runSn * 10) / 10);
+    const eT = formatTempF(h.temperature_2m_ecmwf_ifs025?.[i]), gT = formatTempF(h.temperature_2m_gfs_seamless?.[i]);
+    const rT = STATE.rrfsAvailable ? formatTempF(h.temperature_2m_ncep_rrfs_conus?.[i]) : null;
+    modelTemps.ecmwf.push(eT); modelTemps.gfs.push(gT); modelTemps.rrfs.push(rT);
+    modelPrecips.ecmwf.push(formatRainIn(h.precipitation_ecmwf_ifs025?.[i]));
+    modelPrecips.gfs.push(formatRainIn(h.precipitation_gfs_seamless?.[i]));
+    modelPrecips.rrfs.push(STATE.rrfsAvailable ? formatRainIn(h.precipitation_ncep_rrfs_conus?.[i]) : null);
+    const act = [STATE.visibleModels.ecmwf ? eT : null, STATE.visibleModels.gfs ? gT : null, (STATE.visibleModels.rrfs && STATE.rrfsAvailable) ? rT : null].filter(v => v != null);
+    spreadMin.push(act.length >= 2 ? Math.min(...act) : pt.t); spreadMax.push(act.length >= 2 ? Math.max(...act) : pt.t);
+  }
+  STATE.hourlyTraceCache = { len: times.length, times, labels, hours, temps, wetBulbs, dews, apparents, precips, snows, cumLiquid, cumSnow, winds, gusts, classes, modelTemps, modelPrecips, spreadMin, spreadMax };
+  if (STATE.hourlyHoverIdx != null && STATE.hourlyHoverIdx >= times.length) STATE.hourlyHoverIdx = null;
 
-const zoomBadge = document.getElementById('hourly-zoom-badge');
-if (zoomBadge) {
-zoomBadge.textContent = STATE.hourlyFocusRange
-? `Zoomed Window (${sliceEndOffset - sliceStartOffset}h)`
-: `Synchronized ${sliceEndOffset - sliceStartOffset}h Diagnostics`;
-}
+  // Window summary tiles
+  const tilesEl = document.getElementById('hourly-tiles');
+  if (tilesEl && times.length) {
+    const vt = temps.map((v, i) => ({ v, i })).filter(x => x.v != null);
+    const hiPt = vt.length ? vt.reduce((a, b) => b.v > a.v ? b : a) : null, loPt = vt.length ? vt.reduce((a, b) => b.v < a.v ? b : a) : null;
+    const va = apparents.map((v, i) => ({ v, i })).filter(x => x.v != null), minChill = va.length ? va.reduce((a, b) => b.v < a.v ? b : a) : null;
+    let peakRate = 0, peakIdx = -1; precips.forEach((q, i) => { if (q > peakRate) { peakRate = q; peakIdx = i; } });
+    let maxGust = 0, maxGustIdx = -1, maxSust = 0;
+    gusts.forEach((g, i) => { if (g != null && g > maxGust) { maxGust = g; maxGustIdx = i; } }); winds.forEach(w => { if (w != null && w > maxSust) maxSust = w; });
+    const cross = []; for (let i = 1; i < temps.length; i++) if (temps[i - 1] != null && temps[i] != null) {
+      if (temps[i - 1] > 32 && temps[i] <= 32) cross.push(`Drops ≤32° ${labels[i]}`); else if (temps[i - 1] <= 32 && temps[i] > 32) cross.push(`Rises >32° ${labels[i]}`);
+    }
+    const tile = (k, v, s, c) => `<div class="hx-stat"><div class="hx-k">${k}</div><div class="text-sm font-bold font-mono mt-0.5 truncate ${c}">${v}</div><div class="text-[10px] text-slate-500 truncate mt-0.5">${s}</div></div>`;
+    tilesEl.innerHTML =
+      tile('Temp range', `${hiPt ? Math.round(hiPt.v) + '°' : '--'} / ${loPt ? Math.round(loPt.v) + '°F' : '--'}`, `${hiPt ? 'Hi ' + labels[hiPt.i] : ''}${loPt ? ' · Lo ' + labels[loPt.i] : ''}`, 'text-slate-900') +
+      tile('32°F crossing', cross.length ? cross[0] : (hiPt && hiPt.v <= 32 ? 'Below freezing' : 'Stays above 32°'), cross.length > 1 ? cross[1] : 'Surface freeze line', 'text-slate-900') +
+      tile('Window QPF / snow', `${runLiq.toFixed(2)}" liq${runSn >= 0.05 ? ` · ${runSn.toFixed(1)}" sn` : ''}`, peakRate >= 0.005 ? `Peak ${peakRate.toFixed(2)}"/h ${labels[peakIdx]}` : 'No measurable precip', 'text-emerald-700') +
+      tile('Peak wind / gust', `${maxSust ? Math.round(maxSust) : '--'} / ${maxGust ? Math.round(maxGust) + ' mph' : '--'}`, maxGustIdx >= 0 ? `Max gust ${labels[maxGustIdx]}` : 'Light winds', 'text-teal-700') +
+      tile('Min feels-like', minChill ? Math.round(minChill.v) + '°F' : '--', minChill ? `Coldest ${labels[minChill.i]}` : '', 'text-indigo-700');
+  }
 
-const times = [], labels = [], hours = [], temps = [], wetBulbs = [], dews = [], apparents = [], precips = [], snows = [], winds = [], gusts = [], classes = [];
-const cumLiquid = [], cumSnow = [];
-const modelTemps = { ecmwf: [], gfs: [], rrfs: [] };
-const modelPrecips = { ecmwf: [], gfs: [], rrfs: [] };
-const spreadMin = [], spreadMax = [];
+  const cnt = { rain: 0, mix: 0, snow: 0 }; classes.forEach(c => { if (c.phase) cnt[c.phase]++; });
+  const note = []; if (cnt.rain) note.push(`${cnt.rain}h rain`); if (cnt.mix) note.push(`${cnt.mix}h mix`); if (cnt.snow) note.push(`${cnt.snow}h snow`);
+  document.getElementById('ptype-summary-note').textContent = note.length ? note.join(' · ') : 'Dry across window';
 
-let runLiq = 0, runSn = 0;
-for (let i = viewStartIdx; i < endIdx; i++) {
-const pt = blendAll[i - startIdx];
-times.push(pt.time);
-labels.push(formatHourlyLabel(pt.time));
-hours.push(Number(pt.time.slice(11, 13)));
-temps.push(pt.t);
-const tw = pt.td != null && pt.t != null ? Math.round(computeWetBulbF(pt.t, pt.td) * 10) / 10 : null;
-wetBulbs.push(tw);
-dews.push(pt.td);
-const app = pt.t != null ? Math.round(computeApparentTempF(pt.t, pt.ws, pt.td) * 10) / 10 : null;
-apparents.push(app);
-precips.push(pt.q);
-snows.push(Math.round(pt.snIn * 100) / 100);
-winds.push(pt.ws);
-gusts.push(pt.wg);
-classes.push(pt.cls);
-
-runLiq += pt.q;
-runSn += pt.snIn;
-cumLiquid.push(Math.round(runLiq * 100) / 100);
-cumSnow.push(Math.round(runSn * 10) / 10);
-
-const eT = formatTempF(h.temperature_2m_ecmwf_ifs025?.[i]);
-const gT = formatTempF(h.temperature_2m_gfs_seamless?.[i]);
-const rT = STATE.rrfsAvailable ? formatTempF(h.temperature_2m_ncep_rrfs_conus?.[i]) : null;
-modelTemps.ecmwf.push(eT);
-modelTemps.gfs.push(gT);
-modelTemps.rrfs.push(rT);
-
-modelPrecips.ecmwf.push(formatRainIn(h.precipitation_ecmwf_ifs025?.[i]));
-modelPrecips.gfs.push(formatRainIn(h.precipitation_gfs_seamless?.[i]));
-modelPrecips.rrfs.push(STATE.rrfsAvailable ? formatRainIn(h.precipitation_ncep_rrfs_conus?.[i]) : null);
-
-const activeT = [
-STATE.visibleModels.ecmwf ? eT : null,
-STATE.visibleModels.gfs ? gT : null,
-(STATE.visibleModels.rrfs && STATE.rrfsAvailable) ? rT : null
-].filter(v => v != null);
-spreadMin.push(activeT.length >= 2 ? Math.min(...activeT) : pt.t);
-spreadMax.push(activeT.length >= 2 ? Math.max(...activeT) : pt.t);
-}
-
-STATE.hourlyTraceCache = {
-len: times.length, times, labels, hours, temps, wetBulbs, dews, apparents,
-precips, snows, cumLiquid, cumSnow, winds, gusts, classes,
-modelTemps, modelPrecips
-};
-
-const scrubber = document.getElementById('hourly-scrubber');
-const scrubEnd = document.getElementById('hourly-scrubber-end');
-if (scrubber) {
-scrubber.max = String(Math.max(0, times.length - 1));
-scrubber.value = String(STATE.hourlyHoverIdx != null ? Math.min(times.length - 1, STATE.hourlyHoverIdx) : 0);
-}
-if (scrubEnd) scrubEnd.textContent = `+${times.length}h`;
-
-const tilesEl = document.getElementById('hourly-tiles');
-if (tilesEl && times.length) {
-const validT = temps.map((v, i) => ({ v, i })).filter(x => x.v != null);
-const hiPt = validT.length ? validT.reduce((a, b) => b.v > a.v ? b : a) : null;
-const loPt = validT.length ? validT.reduce((a, b) => b.v < a.v ? b : a) : null;
-
-const validApp = apparents.map((v, i) => ({ v, i })).filter(x => x.v != null);
-const minChillPt = validApp.length ? validApp.reduce((a, b) => b.v < a.v ? b : a) : null;
-
-let peakRate = 0, peakRateIdx = -1;
-precips.forEach((q, i) => { if (q > peakRate) { peakRate = q; peakRateIdx = i; } });
-
-let maxGust = 0, maxGustIdx = -1, maxSust = 0;
-gusts.forEach((g, i) => { if (g != null && g > maxGust) { maxGust = g; maxGustIdx = i; } });
-winds.forEach(w => { if (w != null && w > maxSust) maxSust = w; });
-
-const crossTimes = [];
-for (let i = 1; i < temps.length; i++) {
-if (temps[i - 1] != null && temps[i] != null) {
-if (temps[i - 1] > 32 && temps[i] <= 32) crossTimes.push(`Drops ≤32° ${labels[i]}`);
-else if (temps[i - 1] <= 32 && temps[i] > 32) crossTimes.push(`Rises >32° ${labels[i]}`);
-}
-}
-
-tilesEl.innerHTML = `
-<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Temp Range</div>
-<div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${hiPt ? Math.round(hiPt.v) + '°' : '--'} <span class="text-slate-400 font-normal">/</span> <span class="text-sky-700">${loPt ? Math.round(loPt.v) + '°F' : '--'}</span></div>
-<div class="text-[10px] text-slate-500 truncate mt-0.5">${hiPt ? `Hi ${labels[hiPt.i]}` : ''}${loPt ? ` · Lo ${labels[loPt.i]}` : ''}</div>
-</div>
-<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">32°F Crossing</div>
-<div class="text-sm font-bold font-mono text-slate-900 mt-0.5 truncate">${crossTimes.length ? crossTimes[0] : (hiPt && hiPt.v <= 32 ? 'Sub-freezing all window' : 'Stays above 32°F')}</div>
-<div class="text-[10px] text-slate-500 truncate mt-0.5">${crossTimes.length > 1 ? crossTimes[1] : 'Surface freeze threshold'}</div>
-</div>
-<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Window QPF / Snow</div>
-<div class="text-sm font-bold font-mono text-emerald-700 mt-0.5">${runLiq.toFixed(2)}" liq${runSn >= 0.05 ? ` <span class="text-blue-700">· ${runSn.toFixed(1)}" sn</span>` : ''}</div>
-<div class="text-[10px] text-slate-500 truncate mt-0.5">${peakRate >= 0.005 ? `Peak ${peakRate.toFixed(2)} in/h (${labels[peakRateIdx]})` : 'No measurable precip'}</div>
-</div>
-<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Peak Wind / Gust</div>
-<div class="text-sm font-bold font-mono text-teal-700 mt-0.5">${maxSust ? Math.round(maxSust) : '--'} <span class="text-slate-400 font-normal">/</span> <span class="text-amber-700">${maxGust ? Math.round(maxGust) + ' mph' : '--'}</span></div>
-<div class="text-[10px] text-slate-500 truncate mt-0.5">${maxGustIdx >= 0 ? `Max gust ${labels[maxGustIdx]}` : 'Light winds'}</div>
-</div>
-<div class="col-span-2 lg:col-span-1 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Min Feels-Like</div>
-<div class="text-sm font-bold font-mono text-indigo-700 mt-0.5">${minChillPt ? Math.round(minChillPt.v) + '°F' : '--'}</div>
-<div class="text-[10px] text-slate-500 truncate mt-0.5">${minChillPt ? `Coldest ${labels[minChillPt.i]}` : 'Wind chill / heat index'}</div>
-</div>`;
-}
-
-const bar = document.getElementById('ptype-timeline-bar'), daysRow = document.getElementById('ptype-days');
-const counts = { rain: 0, mix: 0, snow: 0 };
-bar.innerHTML = times.map((ts, i) => {
-const c = classes[i], q = precips[i]; if (c.phase) counts[c.phase]++;
-const hPct = c.phase ? Math.min(100, Math.max(38, 35 + q * 420)) : 100;
-const isNight = hours[i] >= 20 || hours[i] <= 5;
-const bg = c.phase ? c.color : (isNight ? '#cbd5e1' : '#e2e8f0');
-return `<div data-hidx="${i}" style="background-color:${bg};height:${hPct}%" class="flex-1 min-w-[2px] border-r border-white/40 cursor-pointer transition-opacity hover:opacity-80" title="${labels[i]} · ${c.label}${q >= 0.004 ? ` (${q.toFixed(2)} in/h)` : ''}"></div>`;
-}).join('');
-daysRow.innerHTML = times.map((ts, i) => ts.endsWith('T00:00') ? `<span style="left:${(i / times.length * 100).toFixed(2)}%" class="absolute top-0 border-l border-slate-300 pl-1 text-slate-700">${formatShortMonthDay(ts.slice(0, 10))}</span>` : '').join('');
-const parts = [];
-if (counts.rain) parts.push(`${counts.rain}h rain`);
-if (counts.mix) parts.push(`${counts.mix}h wintry mix`);
-if (counts.snow) parts.push(`${counts.snow}h snow`);
-document.getElementById('ptype-summary-note').textContent = parts.length
-? `Wet hours in window: ${parts.join(' · ')} (bar height scales with hourly QPF rate).`
-: `No measurable precipitation modeled across this ${times.length}-hour window.`;
-
-const tickStep = times.length <= 24 ? 3 : (times.length <= 48 ? 6 : 12);
-const baseXAxis = {
-grid: { display: false },
-ticks: {
-color: '#475569',
-font: { family: 'JetBrains Mono', size: 10 },
-maxRotation: 0,
-autoSkip: false,
-callback: (v, idx) => (idx % tickStep === 0 ? labels[idx] : '')
-}
-};
-
-const handleHoverEvent = (evt, elements, chart) => {
-if (elements && elements.length > 0) {
-syncHourlyHover(elements[0].index);
-} else if (evt?.x != null && chart?.scales?.x) {
-const idx = chart.scales.x.getValueForPixel(evt.x);
-if (Number.isFinite(idx) && idx >= 0 && idx < times.length) syncHourlyHover(Math.round(idx));
-}
-};
-
-// PANEL 1: Thermal Profile (Blend Temp, Wet-Bulb, Dew Point & Individual Model Spread)
-if (STATE.charts.hourly) STATE.charts.hourly.destroy();
-const tempDatasets = [
-{
-label: 'Model Spread High',
-data: spreadMax,
-borderColor: 'transparent',
-backgroundColor: 'rgba(14, 165, 233, 0.13)',
-pointRadius: 0,
-pointHoverRadius: 0,
-tension: 0.25,
-fill: '+1',
-order: 10
-},
-{
-label: 'Model Spread Low',
-data: spreadMin,
-borderColor: 'transparent',
-backgroundColor: 'transparent',
-pointRadius: 0,
-pointHoverRadius: 0,
-tension: 0.25,
-fill: false,
-order: 11
-},
-{
-label: 'Blend Temp (°F)',
-data: temps,
-borderWidth: 2.8,
-pointRadius: 0,
-pointHoverRadius: 5,
-tension: 0.25,
-order: 1,
-segment: { borderColor: c => (c.p0.parsed.y <= 32 || c.p1.parsed.y <= 32) ? '#2563eb' : '#ea580c' }
-},
-{
-label: 'Wet-Bulb Tw (°F)',
-data: wetBulbs,
-borderColor: '#9333ea',
-borderWidth: 1.7,
-borderDash: [4, 3],
-pointRadius: 0,
-pointHoverRadius: 4,
-tension: 0.25,
-order: 2
-},
-{
-label: 'Dew Point (°F)',
-data: dews,
-borderColor: '#0d9488',
-borderWidth: 1.4,
-borderDash: [2, 2],
-pointRadius: 0,
-pointHoverRadius: 3,
-tension: 0.25,
-order: 3
-},
-{
-label: '32°F Freezing',
-data: times.map(() => 32),
-borderColor: '#475569',
-borderWidth: 1.1,
-borderDash: [5, 4],
-pointRadius: 0,
-pointHoverRadius: 0,
-fill: false,
-order: 9
-}
-];
-
-if (STATE.showHourlyModels) {
-if (STATE.visibleModels.ecmwf) {
-tempDatasets.push({ label: 'ECMWF (°F)', data: modelTemps.ecmwf, borderColor: 'rgba(2, 132, 199, 0.72)', borderWidth: 1.3, pointRadius: 0, tension: 0.2, order: 4 });
-}
-if (STATE.visibleModels.gfs) {
-tempDatasets.push({ label: 'GFS (°F)', data: modelTemps.gfs, borderColor: 'rgba(245, 158, 11, 0.78)', borderWidth: 1.3, pointRadius: 0, tension: 0.2, order: 5 });
-}
-if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) {
-tempDatasets.push({ label: 'RRFS 3km (°F)', data: modelTemps.rrfs, borderColor: 'rgba(22, 163, 74, 0.85)', borderWidth: 1.5, pointRadius: 0, tension: 0.2, order: 6 });
-}
-}
-
-STATE.charts.hourly = new Chart(document.getElementById('hourlyChart').getContext('2d'), {
-type: 'line',
-plugins: [hourlySyncPlugin],
-data: { labels, datasets: tempDatasets },
-options: {
-responsive: true,
-maintainAspectRatio: false,
-animation: false,
-interaction: { mode: 'index', intersect: false },
-onHover: handleHoverEvent,
-plugins: {
-legend: {
-labels: {
-color: '#334155',
-boxWidth: 12,
-font: { size: 10.5, weight: '600' },
-filter: item => !item.text.startsWith('Model Spread')
-}
-},
-tooltip: { enabled: false }
-},
-scales: {
-x: baseXAxis,
-y: {
-grid: { color: '#e2e8f0' },
-ticks: { color: '#475569', font: { family: 'JetBrains Mono', size: 10 }, callback: v => `${v}°` }
-}
-}
-}
-});
-
-// PANEL 2: Hourly Precip Rate (in/h) & Cumulative Accumulation (in)
-if (STATE.charts.hourlyPrecip) STATE.charts.hourlyPrecip.destroy();
-const isCumSnow = STATE.hourlyCumMode === 'snow';
-const cumSeries = isCumSnow ? cumSnow : cumLiquid;
-const cumColor = isCumSnow ? '#1d4ed8' : '#0f766e';
-const cumFill = isCumSnow ? 'rgba(37, 99, 235, 0.12)' : 'rgba(13, 148, 136, 0.12)';
-
-STATE.charts.hourlyPrecip = new Chart(document.getElementById('hourlyPrecipChart').getContext('2d'), {
-type: 'bar',
-plugins: [hourlySyncPlugin],
-data: {
-labels,
-datasets: [
-{
-type: 'line',
-label: isCumSnow ? 'Cumulative Snow (in)' : 'Cumulative Liquid (in)',
-data: cumSeries,
-borderColor: cumColor,
-backgroundColor: cumFill,
-borderWidth: 2.2,
-pointRadius: 0,
-pointHoverRadius: 4,
-tension: 0.2,
-fill: true,
-yAxisID: 'yCum',
-order: 1
-},
-{
-type: 'bar',
-label: 'Hourly Precip Rate (in/h)',
-data: precips,
-backgroundColor: classes.map(c => c.phase ? c.color : 'rgba(148,163,184,0.18)'),
-borderRadius: 2,
-barPercentage: 0.9,
-categoryPercentage: 0.95,
-yAxisID: 'yRate',
-order: 2
-}
-]
-},
-options: {
-responsive: true,
-maintainAspectRatio: false,
-animation: false,
-interaction: { mode: 'index', intersect: false },
-onHover: handleHoverEvent,
-plugins: {
-legend: { labels: { color: '#334155', boxWidth: 12, font: { size: 10.5, weight: '600' } } },
-tooltip: { enabled: false }
-},
-scales: {
-x: baseXAxis,
-yRate: {
-position: 'left',
-beginAtZero: true,
-suggestedMax: 0.15,
-grid: { color: '#e2e8f0' },
-title: { display: true, text: 'Rate (in/h)', color: '#64748b', font: { size: 10, weight: '600' } },
-ticks: { color: '#475569', font: { family: 'JetBrains Mono', size: 10 }, callback: v => `${Number(v).toFixed(2)}"` }
-},
-yCum: {
-position: 'right',
-beginAtZero: true,
-suggestedMax: isCumSnow ? 1.0 : 0.25,
-grid: { drawOnChartArea: false },
-title: { display: true, text: isCumSnow ? 'Snow (in)' : 'Liquid (in)', color: cumColor, font: { size: 10, weight: '600' } },
-ticks: { color: cumColor, font: { family: 'JetBrains Mono', size: 10 }, callback: v => isCumSnow ? `${Number(v).toFixed(1)}"` : `${Number(v).toFixed(2)}"` }
-}
-}
-}
-});
-
-// PANEL 3: Wind Speed, Gusts & Wind Chill / Apparent Temp
-if (STATE.charts.hourlyWind) STATE.charts.hourlyWind.destroy();
-const validW = winds.filter(v => v != null), validG = gusts.filter(v => v != null);
-const wBadge = document.getElementById('wind-summary-badge');
-if (wBadge) {
-wBadge.textContent = validW.length
-? `Sustained up to ${Math.round(Math.max(...validW))} mph${validG.length ? ` · Gusts up to ${Math.round(Math.max(...validG))} mph` : ''}`
-: '';
-}
-
-STATE.charts.hourlyWind = new Chart(document.getElementById('hourlyWindChart').getContext('2d'), {
-type: 'line',
-plugins: [hourlySyncPlugin],
-data: {
-labels,
-datasets: [
-{
-label: 'Wind Gusts (mph)',
-data: gusts,
-borderColor: '#d97706',
-backgroundColor: 'rgba(245, 158, 11, 0.14)',
-borderWidth: 1.8,
-borderDash: [4, 3],
-pointRadius: 0,
-tension: 0.25,
-fill: '+1',
-yAxisID: 'yWind'
-},
-{
-label: 'Sustained Wind (mph)',
-data: winds,
-borderColor: '#0d9488',
-backgroundColor: 'rgba(13, 148, 136, 0.14)',
-borderWidth: 2.2,
-pointRadius: 0,
-tension: 0.25,
-fill: 'origin',
-yAxisID: 'yWind'
-},
-{
-label: 'Wind Chill / Feels-Like (°F)',
-data: apparents,
-borderColor: '#6366f1',
-borderWidth: 1.8,
-pointRadius: 0,
-tension: 0.25,
-fill: false,
-yAxisID: 'yFeels'
-}
-]
-},
-options: {
-responsive: true,
-maintainAspectRatio: false,
-animation: false,
-interaction: { mode: 'index', intersect: false },
-onHover: handleHoverEvent,
-plugins: {
-legend: { labels: { color: '#334155', boxWidth: 12, font: { size: 10.5, weight: '600' } } },
-tooltip: { enabled: false }
-},
-scales: {
-x: baseXAxis,
-yWind: {
-position: 'left',
-beginAtZero: true,
-suggestedMax: 25,
-grid: { color: '#e2e8f0' },
-title: { display: true, text: 'Wind (mph)', color: '#0f766e', font: { size: 10, weight: '600' } },
-ticks: { color: '#0f766e', font: { family: 'JetBrains Mono', size: 10 }, callback: v => `${v}` }
-},
-yFeels: {
-position: 'right',
-grid: { drawOnChartArea: false },
-title: { display: true, text: 'Feels-Like (°F)', color: '#4f46e5', font: { size: 10, weight: '600' } },
-ticks: { color: '#4f46e5', font: { family: 'JetBrains Mono', size: 10 }, callback: v => `${v}°` }
-}
-}
-}
-});
-
-if (STATE.hourlyHoverIdx != null) {
-const savedIdx = STATE.hourlyHoverIdx;
-STATE.hourlyHoverIdx = null;
-syncHourlyHover(savedIdx);
-}
+  hxReadout(); drawHx();
 }
 
 function initHourlyInteractions() {
-const scrubber = document.getElementById('hourly-scrubber');
-if (scrubber && scrubber.dataset.bound !== '1') {
-scrubber.dataset.bound = '1';
-scrubber.addEventListener('input', e => {
-syncHourlyHover(Number(e.target.value));
-});
-}
-const bar = document.getElementById('ptype-timeline-bar');
-if (bar && bar.dataset.bound !== '1') {
-bar.dataset.bound = '1';
-bar.addEventListener('mousemove', e => {
-const cell = e.target.closest('[data-hidx]');
-if (cell) syncHourlyHover(Number(cell.getAttribute('data-hidx')));
-});
-bar.addEventListener('click', e => {
-const cell = e.target.closest('[data-hidx]');
-if (cell) syncHourlyHover(Number(cell.getAttribute('data-hidx')));
-});
-}
-document.addEventListener('keydown', e => {
-if (STATE.hourlyCollapsed || !STATE.hourlyTraceCache) return;
-if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && document.activeElement.id !== 'hourly-scrubber') return;
-if (e.key === 'ArrowLeft') { e.preventDefault(); stepHourlyHover(-1); }
-else if (e.key === 'ArrowRight') { e.preventDefault(); stepHourlyHover(1); }
-else if (e.key === 'Escape' && STATE.hourlyHoverIdx != null) { syncHourlyHover(null); }
-});
+  const cv = document.getElementById('hx-canvas');
+  if (cv && cv.dataset.bound !== '1') {
+    cv.dataset.bound = '1';
+    const idxOf = e => {
+      const g = HX.g; if (!g) return null; const x = e.clientX - cv.getBoundingClientRect().left;
+      if (x < g.L - 6 || x > g.W - g.R + 6) return null;
+      return Math.max(0, Math.min(g.n - 1, Math.floor((x - g.L) / g.cw)));
+    };
+    cv.addEventListener('pointermove', e => { const i = idxOf(e); if (i != null) syncHourlyHover(i); });
+    cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { try { cv.setPointerCapture(e.pointerId); } catch (_) { } } const i = idxOf(e); if (i != null) syncHourlyHover(i); });
+    cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') syncHourlyHover(null); });
+    if (window.ResizeObserver) new ResizeObserver(() => hxQueueDraw()).observe(cv.parentElement);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(hxQueueDraw);
+  }
+  if (!initHourlyInteractions._k) {
+    initHourlyInteractions._k = true;
+    document.addEventListener('keydown', e => {
+      if (STATE.hourlyCollapsed || !STATE.hourlyTraceCache) return;
+      if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); stepHourlyHover(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); stepHourlyHover(1); }
+      else if (e.key === 'Escape' && STATE.hourlyHoverIdx != null) syncHourlyHover(null);
+    });
+  }
 }
 
 function renderComparisonTable() {
