@@ -3222,20 +3222,7 @@ const memberCount = ens.memberCount || 0;
 const availMaxDays = Math.min(15, ens.days.length);
 const buildHorizonBubbles = (horizonSpan) => {
   const span = Math.max(1, Math.min(horizonSpan, ens.days.length));
-  const peakProb = (mat, thr, cmp = '>=') => {
-    let bestIdx = -1, bestFrac = -1, bestHits = 0, bestTotal = 0;
-    for (let i = 0; i < span; i++) {
-      const row = (mat?.[i] || []).filter(validNum).map(Number);
-      if (!row.length) continue;
-      const hits = cmp === '<=' ? row.filter(v => v <= thr).length : row.filter(v => v >= thr).length;
-      const frac = hits / row.length;
-      if (frac > bestFrac) { bestFrac = frac; bestIdx = i; bestHits = hits; bestTotal = row.length; }
-    }
-    return bestIdx >= 0
-      ? { pct: Math.round(bestFrac * 100), hits: bestHits, total: bestTotal, detail: `Peak ${when(bestIdx)}` }
-      : { pct: 0, hits: 0, total: memberCount, detail: 'No signal' };
-  };
-  const cumProb = (mat, thr) => {
+  const cumProb = (mat, thr, cmp = '>=') => {
     const K = mat?.[0]?.length || 0;
     let hits = 0, validM = 0;
     for (let j = 0; j < K; j++) {
@@ -3244,33 +3231,35 @@ const buildHorizonBubbles = (horizonSpan) => {
         const v = mat?.[i]?.[j];
         if (validNum(v)) { sum += Number(v); hasAny = true; }
       }
-      if (hasAny) { validM++; if (sum >= thr) hits++; }
+      if (hasAny) { validM++; if (cmp === '<=' ? sum <= thr : sum >= thr) hits++; }
     }
     return validM
-      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d sum ≥${thr}` }
+      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d sum ${cmp}${thr}` }
       : { pct: 0, hits: 0, total: memberCount, detail: 'No signal' };
   };
-  const peakTempAbove = (mat, thr) => {
-    let bestIdx = -1, bestFrac = -1, bestHits = 0, bestTotal = 0;
-    for (let i = 0; i < span; i++) {
-      const row = (mat?.[i] || []).filter(validNum).map(Number);
-      if (!row.length) continue;
-      const hits = row.filter(v => v >= thr).length;
-      const frac = hits / row.length;
-      if (frac > bestFrac) { bestFrac = frac; bestIdx = i; bestHits = hits; bestTotal = row.length; }
+  const minTempAtMost = (mat, thr) => {
+    const K = mat?.[0]?.length || 0;
+    let hits = 0, validM = 0;
+    for (let j = 0; j < K; j++) {
+      let lo = Infinity, hasAny = false;
+      for (let i = 0; i < span; i++) {
+        const v = mat?.[i]?.[j];
+        if (validNum(v)) { const num = Number(v); if (num < lo) lo = num; hasAny = true; }
+      }
+      if (hasAny) { validM++; if (lo <= thr) hits++; }
     }
-    return bestIdx >= 0
-      ? { pct: Math.round(bestFrac * 100), hits: bestHits, total: bestTotal, detail: `Peak ${when(bestIdx)}` }
+    return validM
+      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d min ≤${thr}°F` }
       : { pct: 0, hits: 0, total: memberCount, detail: 'No signal' };
   };
 
   return [
-    { lbl: 'Rain ≥0.1"', obj: peakProb(ens.rainM, 0.1), bg: 'linear-gradient(145deg,#ecfdf5 0%,#d1fae5 100%)', orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800', ring: 'border-emerald-300/80' },
-    { lbl: 'Rain ≥0.5"', obj: cumProb(ens.rainM, 0.5), bg: 'linear-gradient(145deg,#f0fdfa 0%,#ccfbf1 100%)', orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800', ring: 'border-teal-300/80' },
-    { lbl: 'Snow ≥0.1"', obj: peakProb(ens.snowM, 0.1), bg: 'linear-gradient(145deg,#eff6ff 0%,#dbeafe 100%)', orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800', ring: 'border-blue-300/80' },
-    { lbl: 'Snow ≥1"', obj: cumProb(ens.snowM, 1.0), bg: 'linear-gradient(145deg,#eef2ff 0%,#e0e7ff 100%)', orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800', ring: 'border-indigo-300/80' },
-    { lbl: 'High ≥40°F', obj: peakTempAbove(ens.maxM, 40.0), bg: 'linear-gradient(145deg,#fffbeb 0%,#fef3c7 100%)', orb: 'rgba(245,158,11,.24)', txt: 'text-amber-800', ring: 'border-amber-300/80' },
-    { lbl: 'Low ≤32°F', obj: peakProb(ens.minM, 32.0, '<='), bg: 'linear-gradient(145deg,#ecfeff 0%,#cffafe 100%)', orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800', ring: 'border-cyan-300/80' }
+    { lbl: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bg: 'linear-gradient(145deg,#ecfdf5 0%,#d1fae5 100%)', orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800', ring: 'border-emerald-300/80' },
+    { lbl: 'Rain ≥0.75"', obj: cumProb(ens.rainM, 0.75, '>='), bg: 'linear-gradient(145deg,#f0fdfa 0%,#ccfbf1 100%)', orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800', ring: 'border-teal-300/80' },
+    { lbl: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bg: 'linear-gradient(145deg,#eff6ff 0%,#dbeafe 100%)', orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800', ring: 'border-blue-300/80' },
+    { lbl: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bg: 'linear-gradient(145deg,#eef2ff 0%,#e0e7ff 100%)', orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800', ring: 'border-indigo-300/80' },
+    { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bg: 'linear-gradient(145deg,#f5f3ff 0%,#ede9fe 100%)', orb: 'rgba(124,58,237,.22)', txt: 'text-violet-800', ring: 'border-violet-300/80' },
+    { lbl: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20.0), bg: 'linear-gradient(145deg,#ecfeff 0%,#cffafe 100%)', orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800', ring: 'border-cyan-300/80' }
   ];
 };
 
