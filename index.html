@@ -304,20 +304,6 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 </section>
 
-<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-<div class="mb-3"><h2 class="text-base sm:text-lg font-bold text-slate-900">Storm Outlook &amp; Confidence</h2><p class="text-xs text-slate-600">Precipitation events found in the ensemble: how likely each is, how much could fall (low · likely · high), and whether the models agree.</p></div>
-<div id="outlook-body" class="space-y-4"></div>
-</section>
-
-<!-- Snowfall suite: storm windows, daily box, exceedance matrix, member heatmap -->
-<section id="ssn-storm" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Storm windows and snowfall accumulation"></section>
-
-<section id="ssn-daily" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Blended daily new snowfall"></section>
-
-<section id="ssn-matrix" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Daily exceedance matrix and cumulative odds"></section>
-
-<section id="ssn-heat" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Ensemble member by day snowfall heatmap"></section>
-
 <section aria-label="Rain, Snow and Run-to-Run Summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
 <div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-rain-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Rain</span><span class="text-[11px] font-mono text-emerald-700">Rain Only (in)</span></div>
@@ -343,6 +329,20 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <p id="kpi-shift-note" class="mt-2 text-[11px] text-slate-500"></p>
 </div>
 </section>
+
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="mb-3"><h2 class="text-base sm:text-lg font-bold text-slate-900">Storm Outlook &amp; Confidence</h2><p class="text-xs text-slate-600">Precipitation events found in the ensemble: how likely each is, how much could fall (low · likely · high), and whether the models agree.</p></div>
+<div id="outlook-body" class="space-y-4"></div>
+</section>
+
+<!-- Snowfall suite: storm windows, daily box, exceedance matrix, member heatmap -->
+<section id="ssn-storm" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Storm windows and snowfall accumulation"></section>
+
+<section id="ssn-daily" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Blended daily new snowfall"></section>
+
+<section id="ssn-matrix" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Daily exceedance matrix and cumulative odds"></section>
+
+<section id="ssn-heat" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Ensemble member by day snowfall heatmap"></section>
 
 <!-- BUFR-Style Model Forecast Precip Comparison (coolwx.com/modelts style) -->
 <section id="bufr-comparison-section" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
