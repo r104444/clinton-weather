@@ -2611,8 +2611,8 @@ function loadWatchlistCandidate(c){
   const stCode = extractStateCode(c.p, c.state);
   selectLocation({
     name: rawCity,
-    latitude: c.loadLat!==null&&c.loadLat!==undefined?c.loadLat:c.lat,
-    longitude: c.loadLon!==null&&c.loadLon!==undefined?c.loadLon:c.lon,
+    latitude: c.lat,
+    longitude: c.lon,
     timezone: c.timezone||'UTC',
     country_code: 'US',
     country: 'United States',
