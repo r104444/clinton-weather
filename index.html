@@ -2459,7 +2459,7 @@ async function hydrateLocationFromCache(locPrefix) {
 
   let hasDet = false;
   if (detRec?.payload?.daily?.time?.length && detRec?.payload?.hourly?.time?.length) {
-    const data = JSON.parse(JSON.stringify(detRec.payload));
+    const data = typeof structuredClone === 'function' ? structuredClone(detRec.payload) : JSON.parse(JSON.stringify(detRec.payload));
     ensureModelArrays(data);
     STATE.rrfs84hUsed = false;
     if (rrfs84Rec?.payload) {
@@ -2632,16 +2632,25 @@ function sameForecastContent(a, b) {
   if (!ad || !bd || !ah || !bh) return false;
   if (ad.time?.length !== bd.time?.length || ah.time?.length !== bh.time?.length) return false;
   if (ad.time?.[0] !== bd.time?.[0] || ad.time?.[ad.time.length - 1] !== bd.time?.[bd.time.length - 1]) return false;
-  try { return JSON.stringify(ad) === JSON.stringify(bd) && JSON.stringify(ah) === JSON.stringify(bh); }
-  catch (e) { return false; }
+  const models = ['ecmwf_ifs025', 'gfs_seamless', 'ncep_rrfs_conus'];
+  for (const m of models) {
+    const ha = hashDetModelPayload(a, m);
+    const hb = hashDetModelPayload(b, m);
+    if (ha !== hb) return false;
+  }
+  try {
+    return fnv1aHash(JSON.stringify(ad.time)) === fnv1aHash(JSON.stringify(bd.time)) &&
+           fnv1aHash(JSON.stringify(ah.time)) === fnv1aHash(JSON.stringify(bh.time));
+  } catch (e) { return false; }
 }
 function sameEnsembleContent(a, b) {
   if (!a || !b) return false;
   if (a === b) return true;
   if (a.dates?.length !== b.dates?.length || a.memberCount !== b.memberCount) return false;
   if (a.dates?.[0] !== b.dates?.[0] || a.dates?.[a.dates.length - 1] !== b.dates?.[b.dates.length - 1]) return false;
-  try { return JSON.stringify([a.dates, a.maxM, a.minM, a.rainM, a.snowM]) === JSON.stringify([b.dates, b.maxM, b.minM, b.rainM, b.snowM]); }
-  catch (e) { return false; }
+  const ha = a._hash || hashEnsembleParsed(a);
+  const hb = b._hash || hashEnsembleParsed(b);
+  return ha !== null && hb !== null && ha === hb;
 }
 /* A feed that is MISSING from cache (as opposed to outdated) is retried at most every 15 minutes,
    so a feed that keeps failing or is unavailable for a location can't trigger downloads on every refresh. */
