@@ -616,11 +616,14 @@ const WxCache = (() => {
   return { idbGet, idbSet, lsGet, lsSet, buildLocationCachePrefix };
 })();
 
-/* ======================== RATE-LIMIT LOCKOUT GUARD ======================== */
+/* ======================== RATE-LIMIT LOCKOUT GUARD (DELEGATES TO WxSharedApiGuard) ======================== */
 const RateLimitGuard = (() => {
-  const LOCKOUT_KEY = `wx_rate_limit_lockout_${CONFIG.CACHE_SCHEMA_VERSION}`;
+  const LOCKOUT_KEY = 'wx_shared_api_lockout_v1';
 
   function getLockout() {
+    if (window.WxSharedApiGuard?.lockout) {
+      return window.WxSharedApiGuard.lockout();
+    }
     const rec = WxCache.lsGet(LOCKOUT_KEY);
     if (!rec || !rec.until) return null;
     if (Date.now() >= rec.until) {
@@ -636,7 +639,8 @@ const RateLimitGuard = (() => {
       until: Date.now() + safeMs,
       setAt: Date.now(),
       reason: reason || 'Open-Meteo rate limit active',
-      isDailyLimit: !!isDailyLimit
+      isDailyLimit: !!isDailyLimit,
+      source: 'index-client'
     };
     WxCache.lsSet(LOCKOUT_KEY, rec);
     return rec;
@@ -2134,7 +2138,8 @@ try {
               payload: rr84.payload,
               runSig: getRunSignature(runsMeta?.RRFS) || `init_${rr84.initSec}`
             });
-          } else if (!ctrl.signal.aborted && !RateLimitGuard.getLockout()) {
+          } else if (!rrfs84Payload && !rrfsSlPayload && !ctrl.signal.aborted && !RateLimitGuard.getLockout()) {
+            // Only fall back to seamless RRFS when no cached RRFS payload exists at all
             const rrSl = await dedupedFetchJson(urls.rrfsSeamless, { signal: ctrl.signal });
             if (rrSl?.daily?.time?.length) {
               rrfsSlPayload = rrSl;
@@ -4254,7 +4259,7 @@ ${exp ? `<span class="text-[11px] opacity-80 font-mono">· ${escapeHtml(exp)}</s
 <p class="mt-1 opacity-90 line-clamp-2">${escapeHtml(a.headline || (a.description || '').slice(0, 220))}</p>
 <div class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold underline">Click to read full NWS advisory &amp; instructions →</div>
 </div>
-<button type="button" onclick="dismissAlertBanner('${escapeHtml(a.id)}', event)" aria-label="Dismiss alert banner" class="shrink-0 px-2 py-1 rounded-lg bg-white/70 hover:bg-white text-slate-700 text-[11px] font-medium border border-black/10 transition-colors">Dismiss</button>
+<button type="button" data-alert-id="${escapeHtml(a.id)}" onclick="dismissAlertBanner(this.dataset.alertId, event)" aria-label="Dismiss alert banner" class="shrink-0 px-2 py-1 rounded-lg bg-white/70 hover:bg-white text-slate-700 text-[11px] font-medium border border-black/10 transition-colors">Dismiss</button>
 </div>`;
 }).join('');
 }
@@ -4297,6 +4302,7 @@ renderAlertsUI();
 renderHero();
 } catch (e) {
 if (gen !== STATE.fetchGeneration || signal?.aborted) return;
+STATE.lastAlertsFetchTime = Date.now() - CONFIG.ALERTS_TTL_MS + 60 * 1000;
 if (container && !STATE.activeAlerts.length) container.innerHTML = '';
 if (chip && !STATE.activeAlerts.length) { chip.textContent = 'NWS alerts unavailable'; chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600'; }
 }
@@ -4321,6 +4327,13 @@ setInterval(() => {
     fetchWeatherData(false);
   }
 }, CONFIG.METADATA_CHECK_INTERVAL_MS);
+
+window.addEventListener('wx-api-usage-warning', () => updateFreshBadge());
+window.addEventListener('wx-cache-health', ev => {
+  if (ev?.detail?.event === 'shared-api-lockout-set' || ev?.detail?.event === 'shared-api-lockout-received') {
+    updateFreshBadge();
+  }
+});
 
 // When returning to the tab, only check metadata if its TTL has expired, and check NWS obs/alerts if their TTLs expired
 document.addEventListener('visibilitychange', () => {
