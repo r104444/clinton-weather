@@ -2928,6 +2928,7 @@ try {
   if (gen === STATE.fetchGeneration) {
     STATE.activeFetch = false;
     icon.classList.remove('animate-spin');
+    updateFreshBadge(); // Ensures the pill never stays stuck on "Checking..."
     if (STATE.pendingRefetch) {
       STATE.pendingRefetch = false;
       setTimeout(() => fetchWeatherData(false), 0);
