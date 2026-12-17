@@ -2078,7 +2078,7 @@ function noteMissingFeedAttempt(feed) {
 }
 
 /* ======================== METADATA-FIRST MAIN PIPELINE ======================== */
-async function fetchWeatherData(isManualRefresh = false) {
+async function fetchWeatherData(isManualRefresh = false, forceMetaCheck = false) {
 if (STATE.activeFetch && !isManualRefresh) { STATE.pendingRefetch = true; return; }
 if (STATE.fetchController) { try { STATE.fetchController.abort(); } catch (e) {} }
 const ctrl = new AbortController();
@@ -2114,7 +2114,7 @@ try {
 
   // Step 3: Check Open-Meteo model metadata FIRST (cached 12m in localStorage; uncounted by Open-Meteo)
   // Manual refresh bypasses cached metadata so newly posted model runs are detected immediately
-  const runsMeta = await fetchModelRuns(ctrl.signal, isManualRefresh);
+  const runsMeta = await fetchModelRuns(ctrl.signal, isManualRefresh || forceMetaCheck);
   if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc) return;
 
   // Also kick off decoupled NWS observations and alerts (they obey their own TTLs)
@@ -2470,7 +2470,7 @@ const results = await Promise.all(MODEL_RUNS.map(async m => {
       const metaUrl = forceNetwork
         ? `https://api.open-meteo.com/data/${dom}/static/meta.json?_t=${Date.now()}`
         : `https://api.open-meteo.com/data/${dom}/static/meta.json`;
-      const j = await dedupedFetchJson(metaUrl, forceNetwork ? { signal, cache: 'no-store' } : { signal }, 10000);
+      const j = await dedupedFetchJson(metaUrl, { signal, cache: 'no-store' }, 10000);
       if (j && j.last_run_initialisation_time) return { m, j };
     } catch (e) {}
   }
@@ -4739,7 +4739,7 @@ initLocationSearch();
 initMeteogramInteractions();
 initPrecipEnsInteractions();
 initHourlyInteractions();
-fetchWeatherData(false);
+fetchWeatherData(false, true);
 </script>
 </body>
 </html>
