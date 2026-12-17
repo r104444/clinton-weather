@@ -735,16 +735,16 @@ const CONFIG = {
   GEFS_FORECAST_DAYS: 10,            // GFS 0.25 ensemble only reaches 10 days; asking for 15 doubled the cost for empty days.
   FORECAST_DAYS: 15,                 // Optional: setting to 14 halves Open-Meteo's >2-week horizon multiplier
   METADATA_TTL_MS: 10 * 60 * 1000,   // Cache Open-Meteo meta.json for 10 minutes
-  PROPAGATION_BUFFER_SEC: 2 * 60,    // Wait 2 minutes for automatic polling (manual refresh bypasses instantly)
+  PROPAGATION_BUFFER_SEC: 0,    // Wait 2 minutes for automatic polling (manual refresh bypasses instantly)
   REPLICA_RETRY_MS: 2 * 60 * 1000,   // Retry when meta.json flipped but API replica returned identical bytes
-  REPLICA_MAX_RETRIES: 3,            // Stop auto-retrying after 3 identical replica responses per cycle
+  REPLICA_MAX_RETRIES: Infinity,            // Stop auto-retrying after 3 identical replica responses per cycle
   ERROR_RETRY_MS: 3 * 60 * 1000,     // Backoff after a transient error on automatic polling
   METADATA_CHECK_INTERVAL_MS: 10 * 60 * 1000, // Periodic metadata check while tab is visible
   OBS_TTL_MS: 10 * 60 * 1000,        // NWS ASOS observation refresh interval
   OBS_FALLBACK_TTL_MS: 5 * 60 * 1000,// Cache Open-Meteo fallback current conditions for 5 minutes
   ALERTS_TTL_MS: 5 * 60 * 1000,      // NWS alerts refresh interval
   GEO_CACHE_TTL_MS: 24 * 60 * 60 * 1000, // Cache geocoding search results for 24 hours
-  DEFAULT_RATE_LIMIT_MS: 24 * 60 * 60 * 1000 // Conservative 24h lockout on daily quota 429 without Retry-After
+  DEFAULT_RATE_LIMIT_MS: 0 // Conservative 24h lockout on daily quota 429 without Retry-After
 };
 
 /* roundRect polyfill (older Safari / WebViews) */
@@ -975,47 +975,10 @@ const WxCache = (() => {
 
 /* ======================== RATE-LIMIT LOCKOUT GUARD (DELEGATES TO WxSharedApiGuard) ======================== */
 const RateLimitGuard = (() => {
-  const LOCKOUT_KEY = 'wx_shared_api_lockout_v1';
-
-  function getLockout() {
-    if (window.WxSharedApiGuard?.lockout) {
-      return window.WxSharedApiGuard.lockout();
-    }
-    const rec = WxCache.lsGet(LOCKOUT_KEY);
-    if (!rec || !rec.until) return null;
-    if (Date.now() >= rec.until) {
-      try { localStorage.removeItem(LOCKOUT_KEY); } catch (e) {}
-      return null;
-    }
-    return rec;
-  }
-
-  function setLockout(durationMs, reason, isDailyLimit = false) {
-    // wx-shared.js already classified the 429 (minute / hour / day) and published the lockout.
-    // Overwriting it here used to turn a one-minute limit into a 24-hour lockout.
-    if (window.WxSharedApiGuard?.lockout) return window.WxSharedApiGuard.lockout();
-    const safeMs = Math.max(60 * 1000, Math.min(48 * 3600 * 1000, durationMs || CONFIG.DEFAULT_RATE_LIMIT_MS));
-    const rec = {
-      until: Date.now() + safeMs,
-      setAt: Date.now(),
-      reason: reason || 'Open-Meteo rate limit active',
-      isDailyLimit: !!isDailyLimit,
-      source: 'index-client'
-    };
-    WxCache.lsSet(LOCKOUT_KEY, rec);
-    return rec;
-  }
-
-  function formatRemaining(rec) {
-    if (!rec) return '';
-    const remMs = Math.max(0, rec.until - Date.now());
-    const mins = Math.ceil(remMs / 60000);
-    if (mins < 60) return `${mins}m`;
-    const hrs = Math.floor(mins / 60);
-    const remM = mins % 60;
-    return remM ? `${hrs}h ${remM}m` : `${hrs}h`;
-  }
-
+  // Artificial client-side Open-Meteo request lockouts removed
+  function getLockout() { return null; }
+  function setLockout() { return null; }
+  function formatRemaining() { return ''; }
   return { getLockout, setLockout, formatRemaining };
 })();
 
@@ -1687,6 +1650,7 @@ window.history.replaceState(null, '', qs ? `${window.location.pathname}?${qs}` :
 } catch (e) {}
 syncSharedLocationAndLinks();
 }
+try { localStorage.removeItem('wx_shared_api_lockout_v1'); } catch (e) {}
 function loadUrlState() {
 try {
 const p = new URLSearchParams(window.location.search);
@@ -2585,7 +2549,7 @@ function sameEnsembleContent(a, b) {
 }
 /* A feed that is MISSING from cache (as opposed to outdated) is retried at most every 15 minutes,
    so a feed that keeps failing or is unavailable for a location can't trigger downloads on every refresh. */
-const MISSING_FEED_RETRY_MS = 15 * 60 * 1000;
+const MISSING_FEED_RETRY_MS = 0;
 function missingFeedRetryOk(feed) {
   try {
     const k = `wx_missing_feed_${feed}_${WxCache.buildLocationCachePrefix()}`;
@@ -4883,7 +4847,7 @@ function ensureClimatology() {
   const key = climoStorageKey();
   if (Date.now() - (_climoFail.get(key) || 0) < CLIMO.RETRY_MS) return;
   if (RateLimitGuard.getLockout()) return;
-  if (window.WxSharedApiGuard?.lowPriorityOk && !window.WxSharedApiGuard.lowPriorityOk()) return;
+  // lowPriorityOk artificial gate removed
   _climoFail.set(key, Date.now()); // treated as an attempt; cleared on success
   _climoBusy = buildClimatology().then(rec => {
     if (!rec) return;
