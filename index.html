@@ -490,7 +490,7 @@ visibleModels: { ecmwf: true, gfs: true, rrfs: true },
 ensembleModel: 'blended', ensembleTempMode: 'high', showDetOverlay: true, precipMode: 'both', precipCum: false, precipMembers: true,
 hoverDayIdx: null, precipHoverIdx: null, hourlyHoverIdx: null, hourlyTraceCache: null, meteogramGeometry: null, precipGeometry: null, rrfsAvailable: false, rrfs84hUsed: false,
 rawData: null, kfitObs: null, modelRunsMeta: {}, runShiftComparison: null,
-activeAlerts: [], dismissedAlertIds: new Set(), _alertAutoTimers: {}, activeAlertModalIdx: 0,
+activeAlerts: [], dismissedAlertIds: new Set(), _alertAutoTimers: {}, _alertReappearTimers: {}, _alertHoveredIds: new Set(), activeAlertModalIdx: 0,
 ensembleData: { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null },
 ensembleSavedAt: { ecmwf_eps: null, aifs_ens: null, gefs: null },
 ensembleLocationKey: null,
@@ -1603,6 +1603,9 @@ STATE.activeAlerts = [];
 STATE.dismissedAlertIds = new Set();
 Object.values(STATE._alertAutoTimers).forEach(clearTimeout);
 STATE._alertAutoTimers = {};
+Object.values(STATE._alertReappearTimers).forEach(clearTimeout);
+STATE._alertReappearTimers = {};
+STATE._alertHoveredIds = new Set();
 STATE.lastObsFetchTime = 0;
 STATE.lastAlertsFetchTime = 0;
 STATE.dataIsStaleBehindMeta = false;
@@ -4437,14 +4440,74 @@ function closeAlertModal() {
 const modal = document.getElementById('nws-alert-modal');
 if (modal) modal.classList.add('hidden');
 }
+const ALERT_AUTO_DISMISS_MS = 8000;      // Yellow / Green / Blue alerts auto-dismiss after 8s
+const ALERT_HOVER_LEAVE_MS = 3000;       // After moving mouse away from a hovered alert, dismiss after 3s
+const RED_ALERT_REAPPEAR_MS = 30 * 60 * 1000; // Red (Extreme/Severe) alerts reappear 30m after manual dismissal
+
+function isRedAlert(a) {
+return a && (a.severity === 'Extreme' || a.severity === 'Severe');
+}
+function clearAlertTimers(id) {
+if (STATE._alertAutoTimers[id]) { clearTimeout(STATE._alertAutoTimers[id]); delete STATE._alertAutoTimers[id]; }
+if (STATE._alertReappearTimers[id]) { clearTimeout(STATE._alertReappearTimers[id]); delete STATE._alertReappearTimers[id]; }
+}
+function scheduleAlertDismiss(id, delayMs) {
+if (!id) return;
+if (STATE._alertAutoTimers[id]) clearTimeout(STATE._alertAutoTimers[id]);
+STATE._alertAutoTimers[id] = setTimeout(() => {
+delete STATE._alertAutoTimers[id];
+if (STATE._alertHoveredIds.has(id)) return;
+STATE.dismissedAlertIds.add(id);
+renderAlertsUI();
+}, delayMs);
+}
+function scheduleRedAlertReappear(id) {
+if (!id) return;
+if (STATE._alertReappearTimers[id]) clearTimeout(STATE._alertReappearTimers[id]);
+STATE._alertReappearTimers[id] = setTimeout(() => {
+delete STATE._alertReappearTimers[id];
+const stillActive = (STATE.activeAlerts || []).some(al => al.id === id);
+if (stillActive && STATE.dismissedAlertIds.has(id)) {
+STATE.dismissedAlertIds.delete(id);
+renderAlertsUI();
+}
+}, RED_ALERT_REAPPEAR_MS);
+}
+function handleAlertMouseEnter(id) {
+if (!id) return;
+const a = (STATE.activeAlerts || []).find(al => al.id === id);
+if (!a || isRedAlert(a)) return;
+STATE._alertHoveredIds.add(id);
+if (STATE._alertAutoTimers[id]) {
+clearTimeout(STATE._alertAutoTimers[id]);
+delete STATE._alertAutoTimers[id];
+}
+}
+function handleAlertMouseLeave(id) {
+if (!id) return;
+STATE._alertHoveredIds.delete(id);
+const a = (STATE.activeAlerts || []).find(al => al.id === id);
+if (!a || isRedAlert(a) || STATE.dismissedAlertIds.has(id)) return;
+scheduleAlertDismiss(id, ALERT_HOVER_LEAVE_MS);
+}
 function dismissAlertBanner(id, ev) {
 if (ev) ev.stopPropagation();
-if (id) STATE.dismissedAlertIds.add(id);
+if (!id) return;
+clearAlertTimers(id);
+STATE._alertHoveredIds.delete(id);
+STATE.dismissedAlertIds.add(id);
+const a = (STATE.activeAlerts || []).find(al => al.id === id);
+if (isRedAlert(a)) scheduleRedAlertReappear(id);
 renderAlertsUI();
 }
 function dismissCurrentModalAlert() {
 const a = (STATE.activeAlerts || [])[STATE.activeAlertModalIdx];
-if (a?.id) STATE.dismissedAlertIds.add(a.id);
+if (a?.id) {
+clearAlertTimers(a.id);
+STATE._alertHoveredIds.delete(a.id);
+STATE.dismissedAlertIds.add(a.id);
+if (isRedAlert(a)) scheduleRedAlertReappear(a.id);
+}
 renderAlertsUI();
 closeAlertModal();
 }
@@ -4477,16 +4540,18 @@ chip.title = 'Click to read full NWS alert text';
 }
 
 visibleAlerts.forEach(a => {
-  // Banners fade away 5 seconds after they first appear; the chip above still opens the full alert text.
-  if (!a.id || STATE._alertAutoTimers[a.id]) return;
-  STATE._alertAutoTimers[a.id] = setTimeout(() => { STATE.dismissedAlertIds.add(a.id); renderAlertsUI(); }, 5000);
+  // Red (Extreme/Severe) alerts stay on screen until manually dismissed (reappear after 30m).
+  // Yellow, green, and blue alerts auto-dismiss after 8s unless hovered (then 3s after mouseleave).
+  if (!a.id || isRedAlert(a) || STATE._alertHoveredIds.has(a.id) || STATE._alertAutoTimers[a.id]) return;
+  scheduleAlertDismiss(a.id, ALERT_AUTO_DISMISS_MS);
 });
 if (container) {
 container.innerHTML = visibleAlerts.map(a => {
 const idx = alerts.indexOf(a);
 const st = getAlertSeverityStyle(a.severity);
 const exp = a.expires ? `Expires ${formatAlertTime(a.expires)}` : '';
-return `<div onclick="openAlertModal(${idx})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAlertModal(${idx});}" class="rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3 cursor-pointer transition-colors shadow-2xs ${st.card}">
+const hoverAttrs = isRedAlert(a) ? '' : ` onmouseenter="handleAlertMouseEnter(this.dataset.alertId)" onmouseleave="handleAlertMouseLeave(this.dataset.alertId)"`;
+return `<div data-alert-id="${escapeHtml(a.id)}"${hoverAttrs} onclick="openAlertModal(${idx})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAlertModal(${idx});}" class="rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3 cursor-pointer transition-colors shadow-2xs ${st.card}">
 <div class="min-w-0 flex-1">
 <div class="flex flex-wrap items-center gap-2">
 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${st.badge}">${escapeHtml(a.severity || 'Alert')}</span>
