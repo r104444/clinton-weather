@@ -1718,7 +1718,7 @@ document.getElementById('location-title').textContent = STATE.locationName;
 document.getElementById('hero-station-id').textContent = STATE.stationId || 'ASOS';
 const footerLoc = document.getElementById('footer-location-label');
 if (footerLoc) footerLoc.textContent = `${STATE.locationName} (${formatCoords(STATE.lat, STATE.lon, 4)})`;
-updateModelToggleButtons(); updateEnsembleButtons(); updateHourlyZoomButtons();
+updateModelToggleButtons(); updateEnsembleButtons(); hxSyncControls();
 document.getElementById('btn-horizon-10').className = STATE.horizon === 10 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
 document.getElementById('btn-horizon-15').className = STATE.horizon === 15 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
 ['high', 'low', 'both'].forEach(m => { const b = document.getElementById(`btn-ens-mode-${m}`); if (b) b.className = (m === STATE.ensembleTempMode) ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 border border-slate-300' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900'; });
@@ -2197,16 +2197,6 @@ const ENS_CACHE_PREFIX = 'wx_ens_cache_v2_';
 
 function getEnsembleCacheKey() {
 return `${ENS_CACHE_PREFIX}${getLocationSlug()}`;
-}
-function pruneStorageTier(storage, keepKey) {
-try {
-for (let i = storage.length - 1; i >= 0; i--) {
-const k = storage.key(i);
-if (k && (k.startsWith('wx_ens_cache_v1_') || (k.startsWith(ENS_CACHE_PREFIX) && k !== keepKey))) {
-storage.removeItem(k);
-}
-}
-} catch (e) {}
 }
 function loadEnsembleCache() {
 const key = getEnsembleCacheKey();
@@ -5384,7 +5374,6 @@ function toggleHourlySection() {
 }
 function toggleWindLayer() { STATE.showWindLayer = !STATE.showWindLayer; hxSyncControls(); syncUrlState(); hxQueueDraw(); }
 function toggleHourlyModelsOverlay() { STATE.showHourlyModels = !STATE.showHourlyModels; hxSyncControls(); syncUrlState(); hxQueueDraw(); hxReadout(); }
-function updateHourlyZoomButtons() { hxSyncControls(); }
 function setHourlyZoom(hours) { STATE.hourlyZoomHours = hours; STATE.hourlyFocusRange = null; STATE.hourlyHoverIdx = null; syncUrlState(); renderHourlySection(); }
 function setHourlyCumMode(mode) { if (STATE.hourlyCumMode === mode) return; STATE.hourlyCumMode = mode; hxSyncControls(); hxQueueDraw(); }
 function focusHourlyWindow(s, e, label) {
@@ -6060,18 +6049,6 @@ document.addEventListener('visibilitychange', () => {
 
 /* ======================== BUFR-STYLE MODEL PRECIP COMPARISON ======================== */
 const BUFR_STATE = { mode: 'all', days: 10, hoverIdx: null, geom: null };
-
-function setBufrMode() {
-  BUFR_STATE.mode = 'all';
-  BUFR_STATE.hoverIdx = null;
-  renderBufrComparison();
-}
-
-function setBufrHorizon() {
-  BUFR_STATE.days = 10;
-  BUFR_STATE.hoverIdx = null;
-  renderBufrComparison();
-}
 
 function _bufrRunTag(metaKey) {
   const s = formatRunInitStamp(STATE.modelRunsMeta?.[metaKey]);
