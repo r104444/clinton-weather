@@ -1142,6 +1142,8 @@ function getRateLimitLockout(){
 }
 
 function setRateLimitLockout(retryAfterMs, reason, isDailyLimit = false){
+  // wx-shared.js owns lockouts (it already classified the 429 and broadcast it to every tab).
+  if(window.WxSharedApiGuard && typeof window.WxSharedApiGuard.lockout === 'function') return window.WxSharedApiGuard.lockout();
   const waitMs = Math.max(60 * 1000, Math.min(48 * 3600 * 1000,
     (Number.isFinite(retryAfterMs) && retryAfterMs > 0) ? retryAfterMs : DEFAULT_429_LOCKOUT_MS
   ));
@@ -2734,6 +2736,8 @@ async function estimateWinterAreaThreat(candidates){
     else uncached.push(c);
   });
   if(!uncached.length || getRateLimitLockout()) return;
+  // Optional feature: pause the batched ensemble calls once the day's shared budget is mostly used.
+  if(window.WxSharedApiGuard && typeof window.WxSharedApiGuard.lowPriorityOk === 'function' && !window.WxSharedApiGuard.lowPriorityOk()) return;
 
   const latitudes=uncached.map(c=>c.lat.toFixed(4)).join(',');
   const longitudes=uncached.map(c=>c.lon.toFixed(4)).join(',');
@@ -2762,13 +2766,13 @@ async function estimateWinterAreaThreat(candidates){
     }
   });
 }
-const WINTER_SCAN_CACHE_KEY='snow_winter_scan_v1';
-const WINTER_SCAN_TTL_MS=10*60*1000;
+const WINTER_SCAN_CACHE_KEY='snow_winter_scan_v2';
+const WINTER_SCAN_TTL_MS=30*60*1000; // localStorage (shared by every tab) instead of per-tab sessionStorage
 async function scanNationalWinterAlerts(force=false){
   if(winterScanBusy||!el('winter-alert-list')) return;
   if(!force){
     try{
-      const cached=JSON.parse(sessionStorage.getItem(WINTER_SCAN_CACHE_KEY)||'null');
+      const cached=JSON.parse(localStorage.getItem(WINTER_SCAN_CACHE_KEY)||'null');
       if(cached && (Date.now()-cached.ts)<WINTER_SCAN_TTL_MS && Array.isArray(cached.candidates) && cached.candidates.length){
         winterAlertCandidates=cached.candidates;
         renderWinterBoard(winterAlertCandidates,'');
@@ -2850,7 +2854,7 @@ async function scanNationalWinterAlerts(force=false){
       return bv-av || b.priority-a.priority;
     });
     winterAlertCandidates=picks;
-    try{ sessionStorage.setItem(WINTER_SCAN_CACHE_KEY,JSON.stringify({ts:Date.now(),candidates:picks})); }catch(e){}
+    try{ localStorage.setItem(WINTER_SCAN_CACHE_KEY,JSON.stringify({ts:Date.now(),candidates:picks})); }catch(e){}
     renderWinterBoard(picks,'');
   }catch(e){
     if(!winterAlertCandidates.length) renderWinterBoard([],'NWS snowfall alert feed unavailable.');
