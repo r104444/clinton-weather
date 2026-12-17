@@ -439,6 +439,7 @@ Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener 
 /* ---- Tunables & Caching Architecture Constants ---- */
 const CONFIG = {
   CACHE_SCHEMA_VERSION: 'v3',
+  GEFS_FORECAST_DAYS: 10,            // GFS 0.25 ensemble only reaches 10 days; asking for 15 doubled the cost for empty days. Matches snow.html so both pages share one request.
   FORECAST_DAYS: 15,                 // Optional: setting to 14 halves Open-Meteo's >2-week horizon multiplier
   METADATA_TTL_MS: 12 * 60 * 1000,   // Cache Open-Meteo meta.json for 12 minutes
   PROPAGATION_BUFFER_SEC: 10 * 60,   // Wait 10 minutes after last_run_availability_time for eventual consistency
@@ -499,6 +500,9 @@ dataIsStaleBehindMeta: false,
 charts: { hourly: null, hourlyPrecip: null, hourlyWind: null }
 };
 
+/* Ensemble daily variables: identical to snow.html's ENS_VARS so both dashboards issue the same
+   ensemble requests and wx-shared.js serves the second page from the first page's response. */
+const ENS_SHARED_DAILY = 'temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,precipitation_sum';
 const BASE_DAILY = 'temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum';
 const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowfall,wind_speed_10m,wind_gusts_10m';
 
@@ -634,6 +638,9 @@ const RateLimitGuard = (() => {
   }
 
   function setLockout(durationMs, reason, isDailyLimit = false) {
+    // wx-shared.js already classified the 429 (minute / hour / day) and published the lockout.
+    // Overwriting it here used to turn a one-minute limit into a 24-hour lockout.
+    if (window.WxSharedApiGuard?.lockout) return window.WxSharedApiGuard.lockout();
     const safeMs = Math.max(60 * 1000, Math.min(48 * 3600 * 1000, durationMs || CONFIG.DEFAULT_RATE_LIMIT_MS));
     const rec = {
       until: Date.now() + safeMs,
@@ -1116,8 +1123,8 @@ const q = `latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hour
 return {
 combined: `https://api.open-meteo.com/v1/forecast?${q}&models=ecmwf_ifs025,gfs_seamless`,
 rrfsSeamless: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_rrfs_conus&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=4`,
-eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum&models=ecmwf_ifs025&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=${tzEnc}&forecast_days=${CONFIG.FORECAST_DAYS}`,
-gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum&models=gfs025&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=${tzEnc}&forecast_days=${CONFIG.FORECAST_DAYS}`
+eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=ecmwf_ifs025&forecast_days=${CONFIG.FORECAST_DAYS}`,
+gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=gfs025&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`
 };
 }
 
