@@ -1703,6 +1703,12 @@ function cycleSignature(meta){
 }
 
 /* ============================ ENDPOINTS & MODEL-SPECIFIC FETCHERS ============================ */
+function rrfsHasNewerInit(latest){
+  if(!latest || !latest.init || !isRunPropagationReady(latest)) return false;
+  const consumed = Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0);
+  return !consumed || latest.init > consumed;
+}
+
 function rrfsAvailableHere(lat = SITE.lat, lon = SITE.lon, cc = SITE.countryCode){
   return cc === 'US' && lat >= 24 && lat <= 50 && lon >= -125 && lon <= -66;
 }
@@ -2250,6 +2256,25 @@ const redAlertReappearTimers = new Map();
 let lastRenderedAlertFeats = [];
 let alertHideTimers = [];
 const alertAnnounced = new Set();
+// Yellow/blue alerts: once auto-dismissed, stay hidden for 60 min (persisted, so page refreshes don't bring them back).
+const ALERT_REAPPEAR_MS = 60 * 60 * 1000;
+const ALERT_SNOOZE_STORE = 'snow_alert_snooze_v1';
+function alertSnoozeKey(p){ return `${SITE.lat},${SITE.lon}|${(p&&p.event)||''}`; }
+function readAlertSnoozes(){
+  try{
+    const o=JSON.parse(localStorage.getItem(ALERT_SNOOZE_STORE)||'{}')||{};
+    const now=Date.now(); let changed=false;
+    Object.keys(o).forEach(k=>{ if(!(o[k]>now)){ delete o[k]; changed=true; } });
+    if(changed) localStorage.setItem(ALERT_SNOOZE_STORE, JSON.stringify(o));
+    return o;
+  }catch(e){ return {}; }
+}
+function snoozeAlertFor(p){
+  try{ const o=readAlertSnoozes(); o[alertSnoozeKey(p)]=Date.now()+ALERT_REAPPEAR_MS; localStorage.setItem(ALERT_SNOOZE_STORE, JSON.stringify(o)); }catch(e){}
+}
+function clearAlertSnooze(p){
+  try{ const o=readAlertSnoozes(); delete o[alertSnoozeKey(p)]; localStorage.setItem(ALERT_SNOOZE_STORE, JSON.stringify(o)); }catch(e){}
+}
 // Screen readers: red alerts are announced assertively, once; everything else politely, once.
 function announceAlert(key, text, urgent){
   if(alertAnnounced.has(key)) return;
@@ -2287,6 +2312,7 @@ function renderAlertsList(feats, forceShow){
       const persistent=alertIsPersistent(p);
       if(forceShow){
         alertAutoHidden.delete(bannerKey);
+        clearAlertSnooze(p);
         redAlertSnoozeUntil.delete(bannerKey);
         const rt=redAlertReappearTimers.get(bannerKey);
         if(rt){ clearTimeout(rt); redAlertReappearTimers.delete(bannerKey); }
@@ -2301,7 +2327,7 @@ function renderAlertsList(feats, forceShow){
           redAlertSnoozeUntil.delete(bannerKey);
         }
       } else {
-        hidden = alertAutoHidden.has(bannerKey);
+        hidden = alertAutoHidden.has(bannerKey) || (readAlertSnoozes()[alertSnoozeKey(p)] > nowMs);
       }
       const isWinter=POINT_WINTER_RE.test(p.event||'');
       const sev=p.severity;
@@ -2353,7 +2379,7 @@ function renderAlertsList(feats, forceShow){
           const start=(delayMs)=>{
             if(card.matches(':hover')||card.matches(':focus-within')) return;
             clearTimeout(t.timer);
-            t.timer=setTimeout(()=>{ alertAutoHidden.add(bannerKey); card.remove(); }, delayMs);
+            t.timer=setTimeout(()=>{ alertAutoHidden.add(bannerKey); snoozeAlertFor(p); card.remove(); }, delayMs);
           };
           const pause=()=>{
             if(t.timer===null) return;
@@ -2366,7 +2392,7 @@ function renderAlertsList(feats, forceShow){
         }
       }
     });
-    // Red alerts stay until dismissed (and reappear after 30 min if still active). Yellow/blue fade after 8 s (3 s after hover leave).
+    // Red alerts stay until dismissed (and reappear after 30 min if still active). Yellow/blue fade after 8 s (3 s after hover leave) and stay hidden for 60 min.
     chip.style.cursor='pointer'; chip.title='Click to show all active alert banners';
     chip.onclick=()=>renderAlertsList(lastRenderedAlertFeats, true);
     const nWinter=lastRenderedAlertFeats.filter(f=>POINT_WINTER_RE.test((f.properties&&f.properties.event)||'')).length;
@@ -5462,7 +5488,7 @@ async function fetchAll(options = {}){
   const hasRrfsInDet = Boolean(S.det && S.det.hourly && Array.isArray(S.det.hourly.temperature_2m_ncep_rrfs_conus) && S.det.hourly.temperature_2m_ncep_rrfs_conus.some(v => v !== null));
   const needRrfs = rrfsInScope && (
     !hasRrfsInDet ||
-    hasNewerRun(meta.RRFS, S.rrfsRunInit ? { init: S.rrfsRunInit } : (S.detRuns && S.detRuns.RRFS))
+    rrfsHasNewerInit(meta.RRFS)
   );
 
   const needEps = !hasValidEnsembleData(S.ensRaw.eps) ||
@@ -5510,12 +5536,13 @@ async function fetchAll(options = {}){
 
       const recheckDetCore = !S.det || hasNewerRun(meta.ECMWF, S.detRuns && S.detRuns.ECMWF) || hasNewerRun(meta.GFS, S.detRuns && S.detRuns.GFS);
       const recheckHasRrfs = Boolean(S.det && S.det.hourly && Array.isArray(S.det.hourly.temperature_2m_ncep_rrfs_conus) && S.det.hourly.temperature_2m_ncep_rrfs_conus.some(v => v !== null));
-      const recheckRrfs = rrfsInScope && (!recheckHasRrfs || hasNewerRun(meta.RRFS, S.rrfsRunInit ? { init: S.rrfsRunInit } : (S.detRuns && S.detRuns.RRFS)));
+      const recheckRrfs = rrfsInScope && (!recheckHasRrfs || rrfsHasNewerInit(meta.RRFS));
       const recheckEps = !hasValidEnsembleData(S.ensRaw.eps) || hasNewerRun(meta.EPS, S.ensRunInit.eps ? { init: S.ensRunInit.eps } : null);
       const recheckAifs = !hasValidEnsembleData(S.ensRaw.aifs) || hasNewerRun(meta.AIFS, S.ensRunInit.aifs ? { init: S.ensRunInit.aifs } : null);
       const recheckGefs = !hasValidEnsembleData(S.ensRaw.gefs) || hasNewerRun(meta.GEFS, S.ensRunInit.gefs ? { init: S.ensRunInit.gefs } : null);
 
       const downloadedFeeds = [];
+      let rrfsInitAdvanced = false;
       let rateLimitErr = null;
       let detDownloadError = null;
 
@@ -5542,6 +5569,8 @@ async function fetchAll(options = {}){
         try{
           const rrfsRes = await fetchRrfsBest(meta.RRFS, recheckHasRrfs);
           if(rrfsRes && rrfsRes.data && nextDet){
+            const prevRrfsInit = Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0);
+            rrfsInitAdvanced = ((meta.RRFS && meta.RRFS.init) || rrfsRes.runInit || 0) > prevRrfsInit;
             mergeRrfs(nextDet, rrfsRes.data);
             S.det = nextDet;
             S.rrfsSource = rrfsRes.source;
@@ -5673,7 +5702,8 @@ async function fetchAll(options = {}){
         banner(`${missing.join(', ')} unavailable — running on ${avail.join(' + ')}.`, 'info');
       } else {
         setFresh('ok');
-        if(downloadedFeeds.length && (manual || hydrated)){
+        const rrfsOnlyNoNewRun = downloadedFeeds.length === 1 && downloadedFeeds[0] === 'RRFS' && !rrfsInitAdvanced;
+        if(downloadedFeeds.length && (manual || hydrated) && (manual || !rrfsOnlyNoNewRun)){
           banner(`Updated ${downloadedFeeds.join(', ')} for ${SITE.name}.`, 'ok');
         }
       }
