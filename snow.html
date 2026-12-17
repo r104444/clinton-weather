@@ -56,59 +56,59 @@ tailwind.config = {
 
 <!-- Sticky Top Bar -->
 <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-      <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <span class="text-lg sm:text-xl leading-none" aria-hidden="true">❄️</span>
-          <h1 id="site-title" class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate max-w-[200px] sm:max-w-none">Clinton, MA</h1>
-          <button id="btn-fav-toggle" type="button" aria-label="Save location to favorites" title="Save or remove favorite location" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-amber-500 hover:bg-amber-50 text-sm leading-none">☆</button>
+<div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+<div class="min-w-0 flex-1">
+<div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+<span id="site-mode-icon" class="text-lg sm:text-xl leading-none" aria-hidden="true">❄️</span>
+<h1 id="site-title" class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate max-w-[200px] sm:max-w-none">Clinton, MA</h1>
+<button id="btn-fav-toggle" type="button" aria-label="Save location to favorites" title="Save or remove favorite location" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-amber-500 hover:bg-amber-50 text-sm leading-none">☆</button>
 
-          <!-- Smart Town / ZIP Search Widget -->
-          <div id="location-search-wrap" class="relative">
-            <form id="location-form" class="flex items-center" role="search" aria-label="Change forecast location">
-              <label class="sr-only" for="location-query">Search town or ZIP code</label>
-              <div class="relative flex items-center">
-                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-                <input id="location-query" type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="location-results" aria-activedescendant="" autocomplete="off" spellcheck="false" placeholder="Search town or ZIP…" aria-label="Search town or ZIP code" class="w-44 sm:w-52 pl-7 pr-7 py-1 text-xs rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all" />
-                <button id="location-search-clear" type="button" aria-label="Clear search" class="hidden absolute right-1.5 text-slate-400 hover:text-slate-700 p-0.5 rounded">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-              </div>
-            </form>
-            <div id="location-results" class="hidden absolute left-0 top-full mt-1.5 w-72 sm:w-80 max-w-[92vw] max-h-80 overflow-y-auto wx-scroll rounded-xl border border-slate-200 bg-white shadow-xl z-50 text-xs" role="listbox" aria-label="Location search results"></div>
-            <div id="location-status" class="sr-only" aria-live="polite"></div>
-          </div>
+<!-- Smart Town / ZIP Search Widget -->
+<div id="location-search-wrap" class="relative">
+<form id="location-form" class="flex items-center" role="search" aria-label="Change forecast location">
+<label class="sr-only" for="location-query">Search town or ZIP code</label>
+<div class="relative flex items-center">
+<svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+<input id="location-query" type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="location-results" aria-activedescendant="" autocomplete="off" spellcheck="false" placeholder="Search town or ZIP…" aria-label="Search town or ZIP code" class="w-44 sm:w-52 pl-7 pr-7 py-1 text-xs rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all" />
+<button id="location-search-clear" type="button" aria-label="Clear search" class="hidden absolute right-1.5 text-slate-400 hover:text-slate-700 p-0.5 rounded">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+</button>
+</div>
+</form>
+<div id="location-results" class="hidden absolute left-0 top-full mt-1.5 w-72 sm:w-80 max-w-[92vw] max-h-80 overflow-y-auto wx-scroll rounded-xl border border-slate-200 bg-white shadow-xl z-50 text-xs" role="listbox" aria-label="Location search results"></div>
+<div id="location-status" class="sr-only" aria-live="polite"></div>
+</div>
 
-          <a id="nav-general-link" href="index.html" title="Open General Temp, Rain & Snow Forecast for this location" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 transition-colors">🌦️ General Forecast</a>
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium">
-            <span id="fetch-dot" class="h-2 w-2 rounded-full bg-slate-400"></span><span id="fetch-stamp">Loading forecast…</span>
-          </span>
-          <span id="stale-ens-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold">Stale ensemble</span>
-        </div>
-        <p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + AIFS ENS (51) + NOAA GEFS (31) snow plumes · Deterministic IFS / GFS / RRFS CONUS · <span id="site-coords">42.4168° N, 71.6828° W</span></p>
-        <div id="run-line" class="hidden sm:flex flex-nowrap items-center gap-x-2 xl:gap-x-3 mt-1 text-[10.5px] xl:text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-hidden"><span class="text-slate-500">Model cycle details load separately from the forecast.</span></div>
-      </div>
+<a id="nav-general-link" href="index.html" title="Open General Temp, Rain & Snow Forecast for this location" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 transition-colors">🌦️ General Forecast</a>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium">
+<span id="fetch-dot" class="h-2 w-2 rounded-full bg-slate-400"></span><span id="fetch-stamp">Loading forecast…</span>
+</span>
+<span id="stale-ens-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold">Stale ensemble</span>
+</div>
+<p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + AIFS ENS (51) + NOAA GEFS (31) snow plumes · Deterministic IFS / GFS / RRFS CONUS · <span id="site-coords">42.4168° N, 71.6828° W</span></p>
+<div id="run-line" class="hidden sm:flex flex-nowrap items-center gap-x-2 xl:gap-x-3 mt-1 text-[10.5px] xl:text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-hidden"><span class="text-slate-500">Model cycle details load separately from the forecast.</span></div>
+</div>
 
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
-        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 sm:p-1 border border-slate-200" role="group" aria-label="Forecast horizon">
-          <button id="btn-h-7" data-horizon="7" type="button" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">7d</button>
-          <button id="btn-h-10" data-horizon="10" type="button" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white">10d</button>
-          <button id="btn-h-15" data-horizon="15" type="button" title="15-Day horizon uses ECMWF EPS 51 + AIFS ENS 51 for Days 11–15" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">15d</button>
-        </div>
+<div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+<div class="inline-flex rounded-lg bg-slate-100 p-0.5 sm:p-1 border border-slate-200" role="group" aria-label="Forecast horizon">
+<button id="btn-h-7" data-horizon="7" type="button" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">7d</button>
+<button id="btn-h-10" data-horizon="10" type="button" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white">10d</button>
+<button id="btn-h-15" data-horizon="15" type="button" title="15-Day horizon uses ECMWF EPS 51 + AIFS ENS 51 for Days 11–15" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">15d</button>
+</div>
 
-        <button id="btn-refresh" type="button" aria-label="Check for model updates" title="Check model metadata and download only newly available cycles" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300">
-          <svg id="refresh-icon" class="w-3.5 h-3.5 text-blue-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          <span class="hidden sm:inline">Refresh</span>
-        </button>
+<button id="btn-refresh" type="button" aria-label="Check for model updates" title="Check model metadata and download only newly available cycles" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300">
+<svg id="refresh-icon" class="w-3.5 h-3.5 text-blue-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+<span class="hidden sm:inline">Refresh</span>
+</button>
 
-        <button id="mobile-controls-toggle" type="button" aria-expanded="false" aria-controls="secondary-controls" class="md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300">
-          <span>Filters</span>
-          <span id="mobile-controls-caret">▾</span>
-        </button>
-      </div>
-    </div>
-  </div>
+<button id="mobile-controls-toggle" type="button" aria-expanded="false" aria-controls="secondary-controls" class="md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300">
+<span>Filters</span>
+<span id="mobile-controls-caret">▾</span>
+</button>
+</div>
+</div>
+</div>
 </header>
 
 <!-- Filter Controls Bar -->
