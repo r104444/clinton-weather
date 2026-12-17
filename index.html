@@ -357,6 +357,20 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors shrink-0 max-w-[165px] truncate">Checking NWS alerts…</button>
 </div>
 <div id="hero-obs-notice" class="hidden"></div>
+<div id="hero-station-extra" class="mt-0.5 pt-1.5 border-t border-slate-100/90 grid grid-cols-3 gap-1.5 text-[10px]">
+<div class="rounded-lg bg-slate-50/90 border border-slate-200/75 px-2 py-1 min-w-0">
+<div class="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-none">Feels Like</div>
+<div id="hero-feels-like" class="font-mono font-bold text-[11px] text-slate-800 leading-tight mt-0.5 truncate">--°F</div>
+</div>
+<div class="rounded-lg bg-slate-50/90 border border-slate-200/75 px-2 py-1 min-w-0">
+<div class="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-none">Wet-Bulb</div>
+<div id="hero-wet-bulb" class="font-mono font-bold text-[11px] text-slate-800 leading-tight mt-0.5 truncate">--°F</div>
+</div>
+<div class="rounded-lg bg-slate-50/90 border border-slate-200/75 px-2 py-1 min-w-0">
+<div class="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-none">Station</div>
+<div id="hero-station-name" class="font-mono font-semibold text-[10.5px] text-slate-700 leading-tight mt-0.5 truncate">ASOS</div>
+</div>
+</div>
 </div>
 </div>
 
@@ -3136,6 +3150,24 @@ dot.className = 'h-2 w-2 rounded-full bg-rose-500'; sid.textContent = STATE.stat
 dewRh.textContent = 'Dew --°F · RH --%'; wind.textContent = 'Wind: -- mph';
 if (ageBadge) ageBadge.textContent = 'Offline';
 time.textContent = obs?.error ? obs.error : `Waiting for station report`;
+}
+const feelsEl = document.getElementById('hero-feels-like');
+const wbEl = document.getElementById('hero-wet-bulb');
+const stNameEl = document.getElementById('hero-station-name');
+if (obs && obs.ok) {
+  const fl = computeApparentTempF(obs.tempF, obs.windMph, obs.dewF);
+  const wb = computeWetBulbF(obs.tempF, obs.dewF);
+  if (feelsEl) feelsEl.textContent = fl != null && Number.isFinite(fl) ? `${Math.round(fl)}°F` : '--°F';
+  if (wbEl) wbEl.textContent = wb != null && Number.isFinite(wb) ? `${Math.round(wb)}°F` : '--°F';
+  if (stNameEl) {
+    const dStr = obs.st?.dist != null && Number.isFinite(obs.st.dist) && obs.st.dist > 0 ? ` · ${Math.round(obs.st.dist)}mi` : '';
+    stNameEl.textContent = `${obs.st?.id || STATE.stationId || 'ASOS'}${dStr}`;
+    stNameEl.title = obs.st?.name || STATE.stationName || '';
+  }
+} else {
+  if (feelsEl) feelsEl.textContent = '--°F';
+  if (wbEl) wbEl.textContent = '--°F';
+  if (stNameEl) stNameEl.textContent = STATE.stationId || 'ASOS';
 }
 const ens = STATE.ensembleData[STATE.ensembleModel];
 const hd = document.getElementById('hero-headline'), sub = document.getElementById('hero-sub'), stats = document.getElementById('hero-outlook-stats');
