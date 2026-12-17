@@ -454,9 +454,9 @@ tailwind.config = {
           <div id="evo-beeswarm-wrap" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>EPS</span>
-                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>AIFS</span>
-                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>GEFS</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#ea580c]"></span>EPS</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#0d9488]"></span>AIFS</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#db2777]"></span>GEFS</span>
                 <span class="text-slate-300">|</span>
                 <span class="inline-flex items-center gap-1.5 font-medium text-slate-600"><span class="inline-block w-2.5 h-2.5 rotate-45 bg-sky-600 ring-1 ring-white"></span>ECMWF Det</span>
                 <span class="inline-flex items-center gap-1.5 font-medium text-slate-600"><span class="inline-block w-2.5 h-2.5 rotate-45 bg-amber-500 ring-1 ring-white"></span>GFS Det</span>
@@ -4417,9 +4417,9 @@ function renderEvents(){
 
 /* ============================ RENDER: SNOWFALL ACCUMULATION & BEESWARM ============================ */
 const SYS_COLORS = {
-  eps:  { fill:'#2563eb', stroke:'#1e3a8a', label:'EPS' },
-  aifs: { fill:'#7c3aed', stroke:'#4c1d95', label:'AIFS' },
-  gefs: { fill:'#6366f1', stroke:'#312e81', label:'GEFS' }
+  eps:  { fill:'#ea580c', stroke:'#7c2d12', label:'EPS' },
+  aifs: { fill:'#0d9488', stroke:'#115e59', label:'AIFS' },
+  gefs: { fill:'#db2777', stroke:'#831843', label:'GEFS' }
 };
 
 function computeBeeswarmLayout(points, xMin, xMax, yCenter, plotW, maxRadius){
@@ -4455,6 +4455,18 @@ function computeBeeswarmLayout(points, xMin, xMax, yCenter, plotW, maxRadius){
   return placed;
 }
 
+function formatModelRunTag(sys){
+  const map = { eps:'EPS', aifs:'AIFS', gefs:'GEFS' };
+  const label = map[sys] || String(sys || '').toUpperCase();
+  const metaEntry = S.meta && S.meta[label];
+  const initSec = (metaEntry && metaEntry.init) || (S.ensRunInit && S.ensRunInit[sys]);
+  if(initSec){
+    const hr = String(new Date(Number(initSec) * 1000).getUTCHours()).padStart(2, '0');
+    return `${label} ${hr}Z`;
+  }
+  return label;
+}
+
 function renderBeeswarmInspector(pt, days){
   const box = el('beeswarm-inspector');
   if(!box) return;
@@ -4466,12 +4478,14 @@ function renderBeeswarmInspector(pt, days){
   const pinBtn = S.beeswarmPinKey === pt.key
     ? `<button id="btn-unpin-swarm" type="button" class="px-2 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-[11px]">Unlock ×</button>`
     : `<span class="text-[11px] text-slate-400">Click dot to lock</span>`;
-  const dotColor = pt.isDet ? pt.color : (SYS_COLORS[pt.sys]?.fill || '#2563eb');
+  const dotColor = pt.isDet ? pt.color : (SYS_COLORS[pt.sys]?.fill || '#ea580c');
+  const runTag = pt.isDet ? pt.label : formatModelRunTag(pt.sys);
+  const memberDetail = (!pt.isDet && pt.label && pt.label !== runTag) ? ` <span class="text-xs font-mono font-normal text-slate-500">(${pt.label})</span>` : '';
   box.innerHTML = `
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
       <span class="inline-flex items-center gap-1.5 font-sans font-bold text-slate-900">
         <span class="w-2.5 h-2.5 ${pt.isDet?'rotate-45':'rounded-full'} inline-block" style="background:${dotColor}"></span>
-        ${pt.label}
+        ${runTag}${memberDetail}
       </span>
       <span class="bg-slate-100 px-2 py-0.5 rounded border border-slate-200">Total: <b>${fmtDepthUnit(pt.total)}</b></span>
       <span>Peak Day: <b>${pt.peak>=0.05 ? `${peakDay} (${fmtDepthUnit(pt.peak)})` : 'Dry'}</b></span>
@@ -4639,6 +4653,13 @@ function bindBeeswarmEvents(){
     const idx = findNearest(e);
     canvas.style.cursor = idx >= 0 ? 'pointer' : 'default';
     if(S.beeswarmPinKey) return;
+    if(idx >= 0){
+      const hoveredPt = S.beeswarmPoints[idx];
+      const runTag = hoveredPt.isDet ? hoveredPt.label : formatModelRunTag(hoveredPt.sys);
+      canvas.title = `${runTag} (${hoveredPt.label}) — Total: ${fmtDepthUnit(hoveredPt.total)}`;
+    } else {
+      canvas.title = '';
+    }
     if(idx !== S.beeswarmHoverIdx){
       S.beeswarmHoverIdx = idx >= 0 ? idx : null;
       const days = S.view.ens.days.slice(0, S.view.n);
