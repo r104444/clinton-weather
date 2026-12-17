@@ -81,9 +81,13 @@ tailwind.config = {
 </div>
 
 <a id="nav-general-link" href="index.html" title="Open General Temp, Rain & Snow Forecast for this location" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 transition-colors">🌦️ General Forecast</a>
-<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium">
+<div id="cache-popover-wrap" class="relative">
+<button id="fresh-badge" type="button" onclick="toggleCachePopover(event)" aria-haspopup="true" aria-expanded="false" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer">
 <span id="fetch-dot" class="h-2 w-2 rounded-full bg-slate-400"></span><span id="fetch-stamp">Loading forecast…</span>
-</span>
+<span id="fresh-badge-caret" class="text-[9px] text-slate-400">▾</span>
+</button>
+<div id="cache-popover" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-[330px] sm:w-[390px] rounded-xl bg-white border border-slate-200 shadow-2xl z-50 overflow-hidden text-xs"></div>
+</div>
 <span id="stale-ens-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold">Stale ensemble</span>
 </div>
 <p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + AIFS ENS (51) + NOAA GEFS (31) snow plumes · Deterministic IFS / GFS / RRFS CONUS · <span id="site-coords">42.4168° N, 71.6828° W</span></p>
@@ -1145,13 +1149,171 @@ function setFresh(state, customText){
   if(badge) badge.title=f.length
     ? 'New data last arrived:\n'+f.slice().sort((a,b)=>b.t-a.t).map(x=>x.label+': '+fmtDataStamp(x.t)).join('\n')
     : 'Time new model data was last added to this page';
-  if(customText){ el('fetch-stamp').textContent=customText; return; }
-  if(f.length||S.lastFetch){
+  if(customText){ el('fetch-stamp').textContent=customText; }
+  else if(f.length||S.lastFetch){
     const stamp=dataUpdatedStamp();
     el('fetch-stamp').textContent=(state==='ok'?'Data updated ':state==='partial'?'Partial · ':state==='warn'?'Cached · ':'Last good · ')+stamp;
   } else {
     el('fetch-stamp').textContent=state==='err'?'Forecast unavailable':'Loading forecast…';
   }
+  const pop = el('cache-popover');
+  if(pop && !pop.classList.contains('hidden')) renderCachePopover();
+}
+
+let _snowForceRedownloadArmed = false, _snowForceRedownloadTimer = null;
+function fmtSnowCycleZ(initSec){
+  if(!initSec) return '—';
+  return String(new Date(Number(initSec) * 1000).getUTCHours()).padStart(2, '0') + 'Z';
+}
+function toggleCachePopover(ev){
+  if(ev) ev.stopPropagation();
+  const pop = el('cache-popover');
+  const btn = el('fresh-badge');
+  if(!pop) return;
+  const isHidden = pop.classList.contains('hidden');
+  if(isHidden){
+    _snowForceRedownloadArmed = false;
+    clearTimeout(_snowForceRedownloadTimer);
+    renderCachePopover();
+    pop.classList.remove('hidden');
+    if(btn) btn.setAttribute('aria-expanded', 'true');
+  } else {
+    pop.classList.add('hidden');
+    if(btn) btn.setAttribute('aria-expanded', 'false');
+  }
+}
+document.addEventListener('click', e => {
+  const wrap = el('cache-popover-wrap');
+  const pop = el('cache-popover');
+  const btn = el('fresh-badge');
+  if(wrap && pop && !wrap.contains(e.target) && !pop.classList.contains('hidden')){
+    pop.classList.add('hidden');
+    if(btn) btn.setAttribute('aria-expanded', 'false');
+  }
+});
+async function idbDeleteRecord(key){
+  MEM_WX_CACHE.delete(key);
+  if(window.WxSharedCacheHealth && typeof window.WxSharedCacheHealth.deleteRecord === 'function'){
+    return window.WxSharedCacheHealth.deleteRecord(key);
+  }
+  if(window.WxSharedCacheHealth && typeof window.WxSharedCacheHealth.putRecord === 'function'){
+    return window.WxSharedCacheHealth.putRecord(key, { key, updatedAt: 0, _deleted: true }, 'snow_');
+  }
+  const db = await openForecastDB();
+  if(!db) return false;
+  return new Promise(resolve => {
+    let settled = false;
+    const done = ok => { if(!settled){ settled = true; resolve(ok); } };
+    try{
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.onabort = () => done(false);
+      tx.onerror = () => done(false);
+      const req = tx.objectStore(IDB_STORE).delete(key);
+      req.onsuccess = () => done(true);
+      req.onerror = () => done(false);
+    }catch(e){
+      if(e && e.name === 'InvalidStateError') _idbPromise = null;
+      done(false);
+    }
+  });
+}
+async function forceClearSnowCache(forceDownload = false){
+  const keysToClear = Array.from(new Set([
+    S.cacheKey || locationCacheKey(),
+    ensembleCacheKey(),
+    ...legacyLocationCacheKeys(),
+    legacyEnsembleCacheKey()
+  ].filter(Boolean)));
+  await Promise.all(keysToClear.map(k => idbDeleteRecord(k)));
+  try{
+    keysToClear.forEach(k => {
+      try{ localStorage.removeItem(k); }catch(e){}
+      try{ sessionStorage.removeItem(k); }catch(e){}
+    });
+  }catch(e){}
+  S.det = null;
+  S.detTs = null;
+  S.detRuns = {};
+  S.rrfsSource = null;
+  S.rrfsRunInit = null;
+  S.rrfsTs = null;
+  S.ensRaw = { eps:null, aifs:null, gefs:null, blended:null };
+  S.ensTs = { eps:null, aifs:null, gefs:null };
+  S.ensRunInit = { eps:null, aifs:null, gefs:null };
+  S.staleEns = { eps:false, aifs:false, gefs:false };
+  S.staleDet = false;
+  S.lastFetch = null;
+  const pop = el('cache-popover');
+  if(pop) pop.classList.add('hidden');
+  const btn = el('fresh-badge');
+  if(btn) btn.setAttribute('aria-expanded', 'false');
+  banner(`Cleared cached snow data for ${SITE.name}. ${forceDownload ? 'Downloading fresh runs…' : 'Reloading…'}`, 'info');
+  fetchAll({ manual: true, locationChanged: !forceDownload });
+}
+function handleForceRedownloadClick(){
+  if(!_snowForceRedownloadArmed){
+    _snowForceRedownloadArmed = true;
+    clearTimeout(_snowForceRedownloadTimer);
+    _snowForceRedownloadTimer = setTimeout(()=>{ _snowForceRedownloadArmed = false; renderCachePopover(); }, 5000);
+    renderCachePopover();
+    return;
+  }
+  _snowForceRedownloadArmed = false;
+  clearTimeout(_snowForceRedownloadTimer);
+  forceClearSnowCache(true);
+}
+async function renderCachePopover(){
+  const pop = el('cache-popover');
+  if(!pop) return;
+  const meta = S.meta || {};
+  const detRuns = S.detRuns || {};
+  const hasDet = !!(S.det && S.det.daily && Array.isArray(S.det.daily.time));
+  const hasRrfs = detHasRrfs(S.det);
+  const feeds = [
+    { key:'ecmwf', label:'ECMWF IFS', dot:'bg-sky-600', meta:meta.ECMWF, cachedInit:hasDet && detRuns.ECMWF ? detRuns.ECMWF.init : null, updatedAt:hasDet ? S.detTs : null, hasCached:hasDet },
+    { key:'gfs', label:'GFS', dot:'bg-amber-500', meta:meta.GFS, cachedInit:hasDet && detRuns.GFS ? detRuns.GFS.init : null, updatedAt:hasDet ? S.detTs : null, hasCached:hasDet },
+    { key:'rrfs', label:'RRFS 3km', dot:'bg-emerald-600', meta:meta.RRFS, cachedInit:hasRrfs ? (S.rrfsRunInit || (detRuns.RRFS && detRuns.RRFS.init) || null) : null, updatedAt:hasRrfs ? (S.rrfsTs || S.detTs) : null, hasCached:hasRrfs },
+    { key:'eps', label:'ECMWF EPS', dot:'bg-blue-500', meta:meta.EPS, cachedInit:hasValidEnsembleData(S.ensRaw.eps) ? S.ensRunInit.eps : null, updatedAt:hasValidEnsembleData(S.ensRaw.eps) ? S.ensTs.eps : null, hasCached:hasValidEnsembleData(S.ensRaw.eps) },
+    { key:'aifs', label:'AIFS ENS', dot:'bg-violet-500', meta:meta.AIFS, cachedInit:hasValidEnsembleData(S.ensRaw.aifs) ? S.ensRunInit.aifs : null, updatedAt:hasValidEnsembleData(S.ensRaw.aifs) ? S.ensTs.aifs : null, hasCached:hasValidEnsembleData(S.ensRaw.aifs) },
+    { key:'gefs', label:'NOAA GEFS', dot:'bg-indigo-500', meta:meta.GEFS, cachedInit:hasValidEnsembleData(S.ensRaw.gefs) ? S.ensRunInit.gefs : null, updatedAt:hasValidEnsembleData(S.ensRaw.gefs) ? S.ensTs.gefs : null, hasCached:hasValidEnsembleData(S.ensRaw.gefs) }
+  ];
+  const rows = feeds.map(f => {
+    const serverZ = f.meta && f.meta.init ? fmtSnowCycleZ(f.meta.init) : '—';
+    const cachedZ = f.cachedInit ? fmtSnowCycleZ(f.cachedInit) : '—';
+    const isStale = Boolean(f.hasCached && hasNewerRun(f.meta, f.cachedInit ? { init: f.cachedInit } : null));
+    const isPending = Boolean(f.meta && f.meta.init && !isRunPropagationReady(f.meta) && (!f.cachedInit || f.meta.init > f.cachedInit));
+    let pill = '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">Current</span>';
+    if(!f.hasCached) pill = '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold text-[10px]">Missing</span>';
+    else if(isStale) pill = '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">Update Ready</span>';
+    else if(isPending) pill = '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold text-[10px]">Pending</span>';
+    const updTxt = f.updatedAt ? fmtDataStamp(f.updatedAt) : '—';
+    return `<div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 last:border-b-0">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full ${f.dot} shrink-0"></span>
+          <span class="font-semibold text-slate-900">${f.label}</span>
+          ${pill}
+        </div>
+        <div class="text-[10px] font-mono text-slate-500 mt-0.5">Cached ${cachedZ} · Server ${serverZ} · ${updTxt}</div>
+      </div>
+      <button type="button" onclick="fetchAll({ manual:true, locationChanged:false })" title="Check &amp; update now" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-colors">↻</button>
+    </div>`;
+  }).join('');
+  const anyReady = feeds.some(f => f.hasCached && hasNewerRun(f.meta, f.cachedInit ? { init: f.cachedInit } : null));
+  const locLabel = String(SITE.name || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  pop.innerHTML = `
+    <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+      <div>
+        <div class="font-bold text-slate-900">Cache &amp; Model Updates</div>
+        <div class="text-[10px] text-slate-500">Schema ${CACHE_SCHEMA_VERSION} · ${locLabel}</div>
+      </div>
+      <button type="button" onclick="fetchAll({ manual:true, locationChanged:false })" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${anyReady ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'}">${anyReady ? 'Update Available' : 'Check for Updates'}</button>
+    </div>
+    <div class="divide-y divide-slate-100">${rows}</div>
+    <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+      <button type="button" onclick="handleForceRedownloadClick()" class="px-2 py-1 rounded border text-[10.5px] font-semibold transition-colors ${_snowForceRedownloadArmed ? 'bg-rose-600 text-white border-rose-700' : 'bg-white hover:bg-rose-50 text-rose-700 border-slate-300'}">${_snowForceRedownloadArmed ? 'Click Again to Confirm' : 'Force Re-download All'}</button>
+      <button type="button" onclick="forceClearSnowCache(false)" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[10.5px] font-medium transition-colors">Clear Cache</button>
+    </div>`;
 }
 
 /* ============================ SNOW PHYSICS & UNIFIED SEVERITY TIERS ============================ */
