@@ -676,7 +676,7 @@ const OBS_CACHE_TTL_MS = 5 * 60 * 1000;           // 5-minute cache for NWS / Op
 const ALERTS_CACHE_TTL_MS = 5 * 60 * 1000;        // 5-minute cache for NWS point alerts
 const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24-hour cache for geocoding searches
 const DEFAULT_429_LOCKOUT_MS = 24 * 60 * 60 * 1000; // Conservative 24-hour lockout when daily limit hit without Retry-After
-const RATE_LIMIT_LOCKOUT_KEY = 'open_meteo_rate_limit_lockout_v1';
+const RATE_LIMIT_LOCKOUT_KEY = 'wx_shared_api_lockout_v1';
 const META_STORAGE_KEY = 'open_meteo_model_meta_v2';
 const GEOCODE_STORAGE_KEY = 'open_meteo_geocode_cache_v1';
 
@@ -1124,6 +1124,9 @@ function isQuotaCountedOpenMeteoUrl(url){
 }
 
 function getRateLimitLockout(){
+  if(window.WxSharedApiGuard && typeof window.WxSharedApiGuard.lockout === 'function'){
+    return window.WxSharedApiGuard.lockout();
+  }
   try{
     const raw = localStorage.getItem(RATE_LIMIT_LOCKOUT_KEY);
     if(!raw) return null;
@@ -1139,14 +1142,15 @@ function getRateLimitLockout(){
 }
 
 function setRateLimitLockout(retryAfterMs, reason, isDailyLimit = false){
-  const waitMs = (Number.isFinite(retryAfterMs) && retryAfterMs > 0)
-    ? retryAfterMs
-    : DEFAULT_429_LOCKOUT_MS;
+  const waitMs = Math.max(60 * 1000, Math.min(48 * 3600 * 1000,
+    (Number.isFinite(retryAfterMs) && retryAfterMs > 0) ? retryAfterMs : DEFAULT_429_LOCKOUT_MS
+  ));
   const record = {
     until: Date.now() + waitMs,
     setAt: Date.now(),
     isDailyLimit: !!isDailyLimit,
-    reason: String(reason || 'Open-Meteo API rate limit reached')
+    reason: String(reason || 'Open-Meteo API rate limit reached'),
+    source: 'snow-client'
   };
   try{ localStorage.setItem(RATE_LIMIT_LOCKOUT_KEY, JSON.stringify(record)); }catch(e){}
   if(WX_BC){
@@ -1594,14 +1598,20 @@ function urls(){
   };
 }
 
-// Uses RRFS metadata last_run_initialisation_time when available instead of blindly probing 3 historical runs
-async function fetchRrfsBest(rrfsMetaInfo){
+// Uses RRFS metadata last_run_initialisation_time (snapped to 6h synoptic cycle) and avoids redundant seamless fallback when hydrated
+async function fetchRrfsBest(rrfsMetaInfo, hasHydratedRrfs = false){
   if(!rrfsAvailableHere()) return null;
   const tz = encodeURIComponent(SITE.tz);
   const candidateInits = [];
 
   if(rrfsMetaInfo && rrfsMetaInfo.init && isRunPropagationReady(rrfsMetaInfo)){
-    candidateInits.push(rrfsMetaInfo.init * 1000);
+    const d = new Date(rrfsMetaInfo.init * 1000);
+    const hr = d.getUTCHours();
+    const base = Math.floor(hr / 6) * 6;
+    const snapped = (hr % 6 === 0)
+      ? rrfsMetaInfo.init * 1000
+      : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), base);
+    candidateInits.push(snapped);
   } else {
     const t = new Date();
     const base = Math.floor(t.getUTCHours() / 6) * 6;
@@ -1624,7 +1634,9 @@ async function fetchRrfsBest(rrfsMetaInfo){
     }
   }
 
-  // Fallback to seamless RRFS endpoint if the specific 84h single-run is unavailable
+  // Only fall back to seamless RRFS when no valid cached RRFS payload is already hydrated
+  if(hasHydratedRrfs || getRateLimitLockout()) return null;
+
   try{
     const seamless = await getJSON(urls().rrfsSeamless, {}, 14000, 1);
     const temps = (seamless.hourly && (seamless.hourly.temperature_2m_ncep_rrfs_conus || seamless.hourly.temperature_2m)) || [];
@@ -2124,14 +2136,12 @@ function renderAlertsList(feats){
 async function fetchAlerts(gen, force = false){
   const box=el('alerts-box'), chip=el('alert-chip');
   const alertKey = `snow_alerts_${normalizedCoordPart()}`;
-  if(!force){
-    const cached = readCompactLocalCache(alertKey);
-    if(cached && cached.ts && (Date.now() - cached.ts) < ALERTS_CACHE_TTL_MS && Array.isArray(cached.feats)){
-      S.alerts = cached.feats.map(f => f.properties || {});
-      renderAlertsList(cached.feats);
-      renderHero();
-      return;
-    }
+  const cached = readCompactLocalCache(alertKey);
+  if(!force && cached && cached.ts && (Date.now() - cached.ts) < ALERTS_CACHE_TTL_MS && Array.isArray(cached.feats)){
+    S.alerts = cached.feats.map(f => f.properties || {});
+    renderAlertsList(cached.feats);
+    renderHero();
+    return;
   }
   try{
     if(SITE.countryCode && SITE.countryCode!=='US') throw new Error('NWS alerts cover U.S. locations only.');
@@ -2143,9 +2153,13 @@ async function fetchAlerts(gen, force = false){
     renderAlertsList(feats);
   }catch(e){
     if(gen!==S.gen) return;
-    box.replaceChildren(); S.alerts=[];
-    chip.className='inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600';
-    chip.textContent=(SITE.countryCode && SITE.countryCode!=='US')?'NWS alerts U.S.-only':'NWS alerts unavailable';
+    const prevFeats = (cached && Array.isArray(cached.feats)) ? cached.feats : [];
+    writeCompactLocalCache(alertKey, { ts: Date.now() - ALERTS_CACHE_TTL_MS + 60 * 1000, feats: prevFeats });
+    if(!prevFeats.length){
+      box.replaceChildren(); S.alerts=[];
+      chip.className='inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600';
+      chip.textContent=(SITE.countryCode && SITE.countryCode!=='US')?'NWS alerts U.S.-only':'NWS alerts unavailable';
+    }
   }
   renderHero();
 }
@@ -4899,7 +4913,7 @@ async function fetchAll(options = {}){
       // RRFS 84h single-run (or seamless fallback) only when RRFS updated or detCore replaced RRFS columns
       if(!rateLimitErr && (recheckRrfs || (recheckDetCore && rrfsInScope && nextDet))){
         try{
-          const rrfsRes = await fetchRrfsBest(meta.RRFS);
+          const rrfsRes = await fetchRrfsBest(meta.RRFS, recheckHasRrfs);
           if(rrfsRes && rrfsRes.data && nextDet){
             mergeRrfs(nextDet, rrfsRes.data);
             S.det = nextDet;
@@ -5456,6 +5470,14 @@ function wire(){
       }
     }
   }, META_TICK_MS);
+
+  window.addEventListener('wx-api-usage-warning', () => syncControls());
+  window.addEventListener('wx-cache-health', ev => {
+    const evt = ev && ev.detail && ev.detail.event;
+    if(evt === 'shared-api-lockout-set' || evt === 'shared-api-lockout-received'){
+      syncControls();
+    }
+  });
 
   // On tab visibility return: check metadata only if metadata TTL has expired; refresh NWS obs/alerts independently if their 5m TTL expired
   document.addEventListener('visibilitychange',()=>{
