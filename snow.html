@@ -170,6 +170,12 @@ tailwind.config = {
         <button id="btn-wl-home" type="button" class="hidden px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-semibold hover:bg-emerald-100">↩ Back to Clinton, MA</button>
       </div>
       <div class="flex items-center gap-1.5">
+        <button id="btn-wl-terrain" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold border border-slate-200" title="Alerts whose zone sits far above the named town"></button>
+        <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700" title="Hide alerts whose zone averages this far above the named town. The alert is for the mountains, not the town you would load.">⛰ Elev gap
+          <select id="wl-elev-limit" class="rounded-md border border-slate-300 bg-white px-1 py-0.5 text-[11px] font-semibold text-slate-800">
+            <option value="1000">1,000 ft</option><option value="1500">1,500 ft</option><option value="2500">2,500 ft</option><option value="0">Off</option>
+          </select>
+        </label>
         <button id="btn-wl-details" type="button" aria-expanded="false" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold border border-slate-200">Bulletins</button>
         <button id="btn-winter-scan" type="button" title="Refresh active NWS snowfall watches & warnings" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold border border-slate-200">
           <svg class="w-3 h-3 text-blue-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -694,7 +700,8 @@ const S = {
   expandedBoardDays:new Set(),
   probMode:'matrix', probSel:null,
   memberSort:'total', memberFilter:'all', memberDensity:'compact', memberSelKey:null, memberRowsCache:[],
-  wlFilter:'all', wlExpanded:false,
+  wlFilter:'all', wlExpanded:false, wlShowTerrain:false,
+  wlElevLimitFt:(()=>{ try{ const raw=localStorage.getItem('wl_elev_limit_ft'); if(raw===null) return 1500; const v=Number(raw); return [0,1000,1500,2500].includes(v)?v:1500; }catch(e){ return 1500; } })(),
   busy:false, gen:0, lastFetch:null, cycleSig:null, hourlyCollapsed:false,
   det:null, detTs:null, detMetaSig:null, detRuns:{},
   rrfsSource:null, rrfsRunInit:null,
@@ -1037,7 +1044,7 @@ function banner(msg, kind){
   b.classList.remove('hidden','bg-sky-50','border-sky-200','text-sky-900','bg-emerald-50','border-emerald-200','text-emerald-900','bg-amber-50','border-amber-200','text-amber-900');
   const cls = kind==='ok' ? ['bg-emerald-50','border-emerald-200','text-emerald-900'] : kind==='warn' ? ['bg-amber-50','border-amber-200','text-amber-900'] : ['bg-sky-50','border-sky-200','text-sky-900'];
   b.classList.add(...cls); el('banner-text').textContent=msg;
-  if(kind!=='err') bannerTimer=setTimeout(()=>b.classList.add('hidden'), kind==='warn'?12000:7500);
+  if(kind!=='err') bannerTimer=setTimeout(()=>b.classList.add('hidden'), kind==='warn'?10000:7500);
 }
 function setFresh(state, customText){
   const d=el('fetch-dot');
@@ -2097,7 +2104,12 @@ async function fetchObs(gen, force = false){
 }
 
 const POINT_WINTER_RE=/winter|snow|blizzard|\bice storm\b|\bfreezing rain\b|\bsleet\b|\bglaze\b|freezing fog|wind chill|extreme cold|cold weather|freeze|frost/i;
-const ALERT_AUTO_HIDE_MS = 5000;
+const ALERT_AUTO_HIDE_MS = 10000; // non-red (yellow/blue) alert banners fade after 10 s
+// Red alerts (Severe/Extreme) and every snow watch/warning stay on screen until the person leaves the page.
+function alertIsPersistent(p){
+  const sev=p&&p.severity;
+  return sev==='Extreme'||sev==='Severe'||SNOW_WATCH_WARNING_RE.test((p&&p.event)||'');
+}
 const alertAutoHidden = new Set();
 let alertHideTimer = null;
 function alertBannerKey(f){ const p=(f&&f.properties)||{}; return `${SITE.lat},${SITE.lon}|${(f&&f.id)||p.id||((p.event||'')+'|'+(p.expires||''))}`; }
@@ -2110,16 +2122,16 @@ function renderAlertsList(feats, forceShow){
     chip.textContent=`No active NWS alerts`;
   } else {
     const tz=isValidTimeZone(SITE.tz)?SITE.tz:'UTC';
-    const shownKeys=[];
+    const transient=[];
     feats.forEach(f=>{
       const p=f.properties||{};
       const bannerKey=alertBannerKey(f);
-      if(forceShow) alertAutoHidden.delete(bannerKey);
+      const persistent=alertIsPersistent(p);
+      if(forceShow||persistent) alertAutoHidden.delete(bannerKey);
       const hidden=alertAutoHidden.has(bannerKey);
-      if(!hidden) shownKeys.push(bannerKey);
       const isWinter=POINT_WINTER_RE.test(p.event||'');
       const sev=p.severity;
-      const tone = (sev==='Extreme'||sev==='Severe') ? 'bg-rose-50 hover:bg-rose-100/80 border-rose-300 text-rose-900'
+      const tone = persistent ? 'bg-rose-50 hover:bg-rose-100/80 border-rose-300 text-rose-900'
         : sev==='Moderate' ? 'bg-amber-50 hover:bg-amber-100/80 border-amber-300 text-amber-900' : 'bg-sky-50 hover:bg-sky-100/80 border-sky-300 text-sky-900';
       const card=document.createElement('button');
       card.type='button';
@@ -2137,11 +2149,11 @@ function renderAlertsList(feats, forceShow){
       const d=document.createElement('div'); d.className='text-xs mt-1 opacity-90 line-clamp-2'; d.textContent=p.headline||p.description||'Click to read full NWS alert text.';
       card.append(topRow,d);
       card.addEventListener('click',()=>openAlertModal(p, null));
-      if(!hidden) box.append(card);
+      if(!hidden){ box.append(card); if(!persistent) transient.push({key:bannerKey, card}); }
     });
-    // Banners disappear 5 seconds after they first show; click the alert chip to bring them back.
-    if(shownKeys.length){
-      alertHideTimer=setTimeout(()=>{ shownKeys.forEach(k=>alertAutoHidden.add(k)); box.replaceChildren(); }, ALERT_AUTO_HIDE_MS);
+    // Red alerts stay put. Yellow/blue banners disappear 10 seconds after they first show; click the alert chip to bring them back.
+    if(transient.length){
+      alertHideTimer=setTimeout(()=>{ transient.forEach(t=>{ alertAutoHidden.add(t.key); t.card.remove(); }); }, ALERT_AUTO_HIDE_MS);
     }
     chip.style.cursor='pointer'; chip.title='Click to show alert banners';
     chip.onclick=()=>renderAlertsList(feats, true);
@@ -2510,18 +2522,18 @@ function watchlistCycleKey(){
 }
 function getCachedWatchlistThreat(lat, lon){
   try{
-    const all=JSON.parse(localStorage.getItem('wl_sti_cache_v2')||'{}');
+    const all=JSON.parse(localStorage.getItem('wl_sti_cache_v3')||'{}');
     const key=`${lat.toFixed(2)}_${lon.toFixed(2)}_${watchlistCycleKey()}`;
     return all[key] || null;
   }catch(e){ return null; }
 }
 function setCachedWatchlistThreat(lat, lon, data){
   try{
-    const all=JSON.parse(localStorage.getItem('wl_sti_cache_v2')||'{}');
+    const all=JSON.parse(localStorage.getItem('wl_sti_cache_v3')||'{}');
     const cyc=watchlistCycleKey();
     Object.keys(all).forEach(k=>{ if(!k.endsWith(cyc)) delete all[k]; });
     all[`${lat.toFixed(2)}_${lon.toFixed(2)}_${cyc}`]=data;
-    localStorage.setItem('wl_sti_cache_v2', JSON.stringify(all));
+    localStorage.setItem('wl_sti_cache_v3', JSON.stringify(all));
   }catch(e){}
 }
 
@@ -2605,6 +2617,38 @@ function stiPillStyle(score){
   if(score>=15) return 'bg-sky-200 text-sky-950';
   return 'bg-slate-200 text-slate-700';
 }
+const M_TO_FT=3.28084;
+function fmtFt(v){ return Math.round(v).toLocaleString('en-US'); }
+async function fetchElevationsFt(points){
+  const none=points.map(()=>null);
+  if(!points.length) return none;
+  try{
+    const lat=points.map(p=>p.lat.toFixed(4)).join(','), lon=points.map(p=>p.lon.toFixed(4)).join(',');
+    const j=await getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`,{},9000,0);
+    const arr=j&&j.elevation;
+    if(Array.isArray(arr)) return points.map((_,i)=>num(arr[i])!==null?Math.round(num(arr[i])*M_TO_FT):null);
+  }catch(e){}
+  return none;
+}
+// An NWS watch/warning covers a zone (often mountains). If that zone sits far above the town we would load,
+// the alert does not describe the town, so it is flagged "terrainOnly".
+function applyTerrainFlag(c){
+  const gap=(c.zoneElevFt!=null && c.loadElevFt!=null)?c.zoneElevFt-c.loadElevFt:null;
+  c.elevGapFt=gap;
+  c.terrainOnly=S.wlElevLimitFt>0 && gap!==null && gap>=S.wlElevLimitFt;
+}
+// STI must be computed where the chip will take you. Terrain-only alerts are scored at the town, without the alert boost.
+function wlThreatPoint(c){
+  if(c.terrainOnly && c.loadLat!=null && c.loadLon!=null) return { lat:c.loadLat, lon:c.loadLon, mode:'town' };
+  return { lat:c.lat, lon:c.lon, mode:'zone' };
+}
+function sortWinterPicks(picks){
+  picks.sort((a,b)=>{
+    if(a.isNE !== b.isNE) return a.isNE ? -1 : 1;
+    const av=a.threat?a.threat.score:-1, bv=b.threat?b.threat.score:-1;
+    return bv-av || b.priority-a.priority;
+  });
+}
 function loadWatchlistCandidate(c){
   if(!c) return;
   const rawCity = c.cityOnly || (c.placeName ? c.placeName.split(',')[0].trim() : alertAreaLabel(c.p));
@@ -2631,10 +2675,18 @@ function renderWinterBoard(candidates, status){
     const b=el(id); if(b) b.className=S.wlFilter===k?fOn:fOff;
   });
 
-  const neCount=candidates.filter(c=>c.isNE).length;
-  el('winter-board-count').textContent=neCount?`${neCount} NE · ${candidates.length} US`:`${candidates.length} US`;
+  candidates.forEach(applyTerrainFlag);
+  const terrainHidden=candidates.filter(c=>c.terrainOnly).length;
+  const showable=S.wlShowTerrain?candidates:candidates.filter(c=>!c.terrainOnly);
+  const tBtn=el('btn-wl-terrain');
+  if(tBtn){
+    tBtn.classList.toggle('hidden', !terrainHidden);
+    tBtn.textContent=S.wlShowTerrain?`Hide ⛰ ${terrainHidden} high-terrain`:`⛰ ${terrainHidden} high-terrain hidden · Show`;
+  }
+  const neCount=showable.filter(c=>c.isNE).length;
+  el('winter-board-count').textContent=neCount?`${neCount} NE · ${showable.length} US`:`${showable.length} US`;
 
-  const filtered=candidates.filter(c=>{
+  const filtered=showable.filter(c=>{
     if(S.wlFilter==='ne') return c.isNE;
     if(S.wlFilter==='warn') return shortAlertBadge(c.p.event).kind==='warn';
     if(S.wlFilter==='watch') return shortAlertBadge(c.p.event).kind==='watch';
@@ -2645,7 +2697,9 @@ function renderWinterBoard(candidates, status){
   if(!filtered.length){
     const span=document.createElement('span');
     span.className='text-xs text-slate-600';
-    span.textContent=candidates.length ? 'No active snowfall watches or warnings match the selected filter.' : (status||'No active U.S. snowfall watches or warnings right now.');
+    span.textContent=!candidates.length ? (status||'No active U.S. snowfall watches or warnings right now.')
+      : (!showable.length ? `All ${candidates.length} active snow alerts are for terrain well above the named towns (elevation gap ≥ ${fmtFt(S.wlElevLimitFt)} ft), so they are hidden.`
+      : 'No active snowfall watches or warnings match the selected filter.');
     list.appendChild(span);
     if(drawer) drawer.classList.add('hidden');
     return;
@@ -2657,12 +2711,12 @@ function renderWinterBoard(candidates, status){
     const chip=document.createElement('button');
     chip.type='button';
     const meanStr = c.threat && c.threat.amount>=0.1 ? ` · ~${fmtDepth(c.threat.amount)} in` : '';
-    chip.title=`${c.p.event||'Snow alert'} · ${alertAreaLabel(c.p)}${c.threat?` · STI ${c.threat.score}/100${meanStr}`:''} — Click to load location`;
+    chip.title=`${c.p.event||'Snow alert'} · ${alertAreaLabel(c.p)}${c.threat?` · STI ${c.threat.score}/100${meanStr}`:''}${c.terrainOnly?` · Alert zone averages ~${fmtFt(c.zoneElevFt)} ft vs ~${fmtFt(c.loadElevFt)} ft at the town; STI is for the town`:''} — Click to load location`;
     chip.className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs transition-colors '+(
       c.isNE
         ? 'bg-indigo-50/90 hover:bg-indigo-100 border-indigo-300 text-slate-900 font-semibold'
         : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-800 font-medium'
-    );
+    )+(c.terrainOnly?' border-dashed':'');
     if(c.isNE){
       const ne=document.createElement('span');
       ne.className='text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-700 text-white tracking-wider';
@@ -2676,6 +2730,12 @@ function renderWinterBoard(candidates, status){
     b.className=`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${badge.cls}`;
     b.textContent=badge.text;
     chip.append(name,b);
+    if(c.terrainOnly){
+      const t=document.createElement('span');
+      t.className='text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700';
+      t.textContent=`⛰ zone +${fmtFt(c.elevGapFt)} ft`;
+      chip.appendChild(t);
+    }
     if(c.threat){
       const sti=document.createElement('span');
       sti.className=`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded ${stiPillStyle(c.threat.score)}`;
@@ -2717,6 +2777,7 @@ function renderWinterBoard(candidates, status){
             <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${badge.cls}">${badge.text}</span>
           </div>
           <div class="text-[11px] font-mono text-slate-700">${stiTxt}</div>
+          ${c.terrainOnly?`<div class="text-[11px] text-amber-800">⛰ Alert zone averages ~${fmtFt(c.zoneElevFt)} ft; ${c.placeName||'the town'} is ~${fmtFt(c.loadElevFt)} ft. STI shown is for the town.</div>`:''}
           <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
             <button type="button" data-wl-read="${idx}" class="wl-read-btn text-[11px] font-semibold text-slate-700 hover:text-slate-900 hover:underline">Read NWS bulletin</button>
             <button type="button" data-wl-idx="${idx}" class="wl-load-btn text-[11px] font-semibold text-blue-700 hover:underline">Load forecast →</button>
@@ -2747,16 +2808,19 @@ async function estimateWinterAreaThreat(candidates){
   if(!candidates.length) return;
   const uncached=[];
   candidates.forEach(c=>{
-    const hit=getCachedWatchlistThreat(c.lat, c.lon);
-    if(hit){ c.threat=hit.threat; c.memberCount=hit.memberCount; }
-    else uncached.push(c);
+    const pt=wlThreatPoint(c);
+    if(c.threat && c.threatMode===pt.mode) return;   // already scored at the right place
+    c.threat=null;
+    const hit=getCachedWatchlistThreat(pt.lat, pt.lon);
+    if(hit){ c.threat=hit.threat; c.memberCount=hit.memberCount; c.threatMode=pt.mode; }
+    else uncached.push({c,pt});
   });
   if(!uncached.length || getRateLimitLockout()) return;
   // Optional feature: pause the batched ensemble calls once the day's shared budget is mostly used.
   if(window.WxSharedApiGuard && typeof window.WxSharedApiGuard.lowPriorityOk === 'function' && !window.WxSharedApiGuard.lowPriorityOk()) return;
 
-  const latitudes=uncached.map(c=>c.lat.toFixed(4)).join(',');
-  const longitudes=uncached.map(c=>c.lon.toFixed(4)).join(',');
+  const latitudes=uncached.map(u=>u.pt.lat.toFixed(4)).join(',');
+  const longitudes=uncached.map(u=>u.pt.lon.toFixed(4)).join(',');
   const base=`latitude=${latitudes}&longitude=${longitudes}&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto&daily=${encodeURIComponent(ENS_VARS)}&forecast_days=10`;
   const epsUrl=`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&models=ecmwf_ifs025`;
   const gefsUrl=`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&models=gfs025`;
@@ -2765,7 +2829,7 @@ async function estimateWinterAreaThreat(candidates){
     getJSON(gefsUrl,{},22000,0).catch(()=>null)
   ]);
   const epsList=toBatchItems(epsResult,uncached.length), gefsList=toBatchItems(gefsResult,uncached.length);
-  uncached.forEach((c,i)=>{
+  uncached.forEach(({c,pt},i)=>{
     const eps=epsList[i]?parseEns(epsList[i],'eps',10):null;
     const gefs=gefsList[i]?parseEns(gefsList[i],'gefs',10):null;
     const raw=combineEns(eps,gefs);
@@ -2773,16 +2837,18 @@ async function estimateWinterAreaThreat(candidates){
     raw.maxDays=10;
     const ens=buildEnsStats(raw,{ weightMode:'equal', skipHourlyTw:true });
     if(!ens||!ens.days.length) return;
-    const threat=computeThreat(ens,{ horizon:10, alerts:[c.p] });
+    // The alert only boosts the score where it actually applies: the zone itself, not a town far below it.
+    const threat=computeThreat(ens,{ horizon:10, alerts:pt.mode==='zone'?[c.p]:[] });
     if(threat){
       const slim={ score:threat.score, cat:threat.cat, amount:threat.amount, maxP3:threat.maxP3 };
       c.threat=slim;
+      c.threatMode=pt.mode;
       c.memberCount=ens.memberCount;
-      setCachedWatchlistThreat(c.lat, c.lon, { threat:slim, memberCount:ens.memberCount });
+      setCachedWatchlistThreat(pt.lat, pt.lon, { threat:slim, memberCount:ens.memberCount });
     }
   });
 }
-const WINTER_SCAN_CACHE_KEY='snow_winter_scan_v2';
+const WINTER_SCAN_CACHE_KEY='snow_winter_scan_v3';
 const WINTER_SCAN_TTL_MS=30*60*1000; // localStorage (shared by every tab) instead of per-tab sessionStorage
 async function scanNationalWinterAlerts(force=false){
   if(winterScanBusy||!el('winter-alert-list')) return;
@@ -2837,7 +2903,7 @@ async function scanNationalWinterAlerts(force=false){
       const {item,center}=result; if(!center) continue;
       const minSpacing=item.isNE ? 65 : 135;
       if(picks.some(existing=>distanceKm(existing,center)<minSpacing)) continue;
-      const cand={lat:center.lat,lon:center.lon,feature:item.feature,p:item.p,priority:item.priority,placeName:null,cityOnly:null,timezone:'UTC',state:'',loadLat:null,loadLon:null,isNE:item.isNE};
+      const cand={lat:center.lat,lon:center.lon,feature:item.feature,p:item.p,priority:item.priority,placeName:null,cityOnly:null,timezone:'UTC',state:'',loadLat:null,loadLon:null,isNE:item.isNE,zoneElevFt:null,loadElevFt:null,elevGapFt:null,terrainOnly:false,threatMode:null};
       cand.isNE=isNewEnglandAlert(cand);
       picks.push(cand);
       if(picks.length>=12) break;
@@ -2863,12 +2929,16 @@ async function scanNationalWinterAlerts(force=false){
         c.isNE=isNewEnglandAlert(c);
       }catch(e){}
     }));
-    await estimateWinterAreaThreat(picks);
-    picks.sort((a,b)=>{
-      if(a.isNE !== b.isNE) return a.isNE ? -1 : 1;
-      const av=a.threat?a.threat.score:-1, bv=b.threat?b.threat.score:-1;
-      return bv-av || b.priority-a.priority;
+    // Elevation of the alert zone (centroid) vs. the town the chip will load.
+    const elevPts=[];
+    picks.forEach(c=>{
+      elevPts.push({lat:c.lat,lon:c.lon});
+      elevPts.push({lat:c.loadLat!=null?c.loadLat:c.lat, lon:c.loadLon!=null?c.loadLon:c.lon});
     });
+    const elevs=await fetchElevationsFt(elevPts);
+    picks.forEach((c,i)=>{ c.zoneElevFt=elevs[2*i]; c.loadElevFt=elevs[2*i+1]; applyTerrainFlag(c); });
+    await estimateWinterAreaThreat(picks);
+    sortWinterPicks(picks);
     winterAlertCandidates=picks;
     try{ localStorage.setItem(WINTER_SCAN_CACHE_KEY,JSON.stringify({ts:Date.now(),candidates:picks})); }catch(e){}
     renderWinterBoard(picks,'');
@@ -5377,6 +5447,22 @@ function wire(){
   [['all','wl-filter-all'],['ne','wl-filter-ne'],['warn','wl-filter-warn'],['watch','wl-filter-watch'],['sti','wl-filter-sti']].forEach(([k,id])=>{
     const b=el(id); if(b) b.addEventListener('click',()=>{ S.wlFilter=k; renderWinterBoard(winterAlertCandidates,''); });
   });
+  const elevSel=el('wl-elev-limit');
+  if(elevSel){
+    elevSel.value=String(S.wlElevLimitFt);
+    elevSel.addEventListener('change',async()=>{
+      S.wlElevLimitFt=Number(elevSel.value)||0;
+      try{ localStorage.setItem('wl_elev_limit_ft',String(S.wlElevLimitFt)); }catch(e){}
+      winterAlertCandidates.forEach(applyTerrainFlag);
+      renderWinterBoard(winterAlertCandidates,'');
+      await estimateWinterAreaThreat(winterAlertCandidates);   // re-score only the ones that flipped zone <-> town
+      sortWinterPicks(winterAlertCandidates);
+      try{ localStorage.setItem(WINTER_SCAN_CACHE_KEY,JSON.stringify({ts:Date.now(),candidates:winterAlertCandidates})); }catch(e){}
+      renderWinterBoard(winterAlertCandidates,'');
+    });
+  }
+  const terrainBtn=el('btn-wl-terrain');
+  if(terrainBtn) terrainBtn.addEventListener('click',()=>{ S.wlShowTerrain=!S.wlShowTerrain; renderWinterBoard(winterAlertCandidates,''); });
   el('btn-wl-details').addEventListener('click',()=>{
     S.wlExpanded=!S.wlExpanded;
     el('btn-wl-details').setAttribute('aria-expanded', S.wlExpanded?'true':'false');
