@@ -3476,11 +3476,38 @@ const dateCells = days.map((d, i) => {
 const sel = STATE.hoverDayIdx === i;
 return `<div data-day-idx="${i}" class="ens-strip-col text-center py-1.5 border-r last:border-r-0 border-slate-300 cursor-pointer transition-colors ${sel ? 'bg-sky-100' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white')}"><div class="text-[10px] sm:text-[11px] font-bold text-slate-900 leading-tight">${formatShortMonthDay(d.date)}</div><div class="text-[10px] font-medium text-slate-600 leading-tight mt-0.5">${formatWeekdayShort(d.date)}</div></div>`;
 }).join('');
+const TEMP_COLOR_STOPS = [
+[0, 245, 179, 245],   // #f5b3f5
+[10, 209, 108, 215],  // #d16cd7
+[20, 135, 50, 185],   // #8732b9
+[30, 55, 36, 152],    // #372498
+[40, 9, 168, 219],    // #09a8db
+[50, 1, 215, 134],    // #01d786
+[60, 120, 208, 4],    // #78d004
+[70, 251, 245, 1],    // #fbf501
+[80, 251, 139, 0],    // #fb8b00
+[90, 212, 38, 2],     // #d42602
+[100, 168, 11, 3]     // #a80b03
+];
+const tempToStripColors = t => {
+if (t == null || !Number.isFinite(t)) return { bg: '#f8fafc', fg: '#0f172a' };
+const c = Math.max(0, Math.min(100, t));
+let s0 = TEMP_COLOR_STOPS[0], s1 = TEMP_COLOR_STOPS[TEMP_COLOR_STOPS.length - 1];
+for (let k = 0; k < TEMP_COLOR_STOPS.length - 1; k++) {
+if (c >= TEMP_COLOR_STOPS[k][0] && c <= TEMP_COLOR_STOPS[k + 1][0]) { s0 = TEMP_COLOR_STOPS[k]; s1 = TEMP_COLOR_STOPS[k + 1]; break; }
+}
+const f = s1[0] === s0[0] ? 0 : (c - s0[0]) / (s1[0] - s0[0]);
+const r = Math.round(s0[1] + (s1[1] - s0[1]) * f);
+const g = Math.round(s0[2] + (s1[2] - s0[2]) * f);
+const b = Math.round(s0[3] + (s1[3] - s0[3]) * f);
+const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+return { bg: `rgb(${r},${g},${b})`, fg: lum < 0.52 ? '#ffffff' : '#0f172a' };
+};
 const buildValRow = (label, key, isMax) => {
 const cells = days.map((d, i) => {
 const val = d[key]?.mean; const txt = val != null ? `${Math.round(val)}°` : '--'; const sel = STATE.hoverDayIdx === i;
-const bg = val == null ? '#f8fafc' : (val <= 32 ? '#dbeafe' : (isMax && val >= 55 ? '#ffedd5' : '#f1f5f9'));
-return `<div data-day-idx="${i}" style="background-color:${bg}" class="ens-strip-col text-center py-1.5 font-mono text-[11px] sm:text-xs font-bold text-slate-900 border-r last:border-r-0 border-slate-300 cursor-pointer ${sel ? 'ring-2 ring-inset ring-slate-900' : ''}">${txt}</div>`;
+const { bg, fg } = tempToStripColors(val);
+return `<div data-day-idx="${i}" style="background-color:${bg};color:${fg}" class="ens-strip-col text-center py-1.5 font-mono text-[11px] sm:text-xs font-bold border-r last:border-r-0 border-slate-300 cursor-pointer ${sel ? 'ring-2 ring-inset ring-slate-900' : ''}">${txt}</div>`;
 }).join('');
 return `<div class="relative border-t border-slate-400" style="padding-left:${margin.left}px;padding-right:${margin.right}px;"><span style="width:${margin.left}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold uppercase tracking-wider text-slate-600">${label}</span><div class="grid border-x border-slate-400" style="grid-template-columns:repeat(${count},minmax(0,1fr));">${cells}</div></div>`;
 };
