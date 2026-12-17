@@ -426,7 +426,7 @@ tailwind.config = {
       <div id="events-wrap" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- 6. SNOWFALL ACCUMULATION & GROUND SNOWPACK -->
+    <!-- 6. SNOWFALL ACCUMULATION & GROUND SNOWPACK (BEESWARM REFACTOR) -->
     <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
       <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3 pb-3 border-b border-slate-200">
         <div class="min-w-0">
@@ -435,12 +435,13 @@ tailwind.config = {
             <span id="snow-evolution-horizon" class="text-xs font-mono px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800">10 days</span>
             <span id="pack-net-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700">Analyzing pack balance…</span>
           </div>
-          <p id="snow-evolution-note" class="text-xs text-slate-600 mt-1">Cumulative ensemble snowfall envelope (P10–P90 &amp; P25–P75) compared against modeled snow depth on the ground after compaction and melt.</p>
+          <p id="snow-evolution-note" class="text-xs text-slate-600 mt-1">Each dot represents one ensemble member's cumulative snowfall total. Hover or click any dot to inspect that member's track.</p>
         </div>
+
         <div class="flex flex-wrap items-center gap-2">
-          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Accumulation & Snowpack chart mode">
-            <button id="btn-evo-combined" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">Combined Overlay</button>
-            <button id="btn-evo-plume" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">New Snow Plume</button>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Accumulation view mode">
+            <button id="btn-evo-beeswarm" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">Period Beeswarm</button>
+            <button id="btn-evo-combined" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">Time Plume</button>
             <button id="btn-evo-balance" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">Pack Balance</button>
           </div>
           <button id="btn-toggle-snowpack" type="button" aria-pressed="true" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100">
@@ -449,13 +450,50 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- 4 Snowfall & Snowpack KPI Cards -->
+      <!-- 4 Smart KPI Cards -->
       <div id="snow-evolution-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
-      <!-- Chart Canvas -->
-      <div class="relative w-full h-[310px] sm:h-[360px]">
+      <!-- BEESWARM VIEW (Default) -->
+      <div id="evo-beeswarm-wrap" class="space-y-3">
+        <!-- Legend & System Filter Chips -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>EPS</span>
+            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>AIFS</span>
+            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>GEFS</span>
+            <span class="text-slate-300">|</span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-600"><span class="inline-block w-2.5 h-2.5 rotate-45 bg-sky-600 ring-1 ring-white"></span>ECMWF Det</span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-600"><span class="inline-block w-2.5 h-2.5 rotate-45 bg-amber-500 ring-1 ring-white"></span>GFS Det</span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-600"><span class="inline-block w-2.5 h-2.5 rotate-45 bg-emerald-600 ring-1 ring-white"></span>RRFS Det</span>
+          </div>
+          <span id="beeswarm-spread-note" class="font-mono text-[11px] text-slate-600"></span>
+        </div>
+
+        <!-- Beeswarm Canvas Container -->
+        <div class="relative rounded-xl border border-slate-200 bg-slate-50/40 overflow-hidden">
+          <div class="relative w-full h-[210px] sm:h-[235px]">
+            <canvas id="snowBeeswarmCanvas" role="img" aria-label="Beeswarm plot showing every ensemble member's cumulative snowfall total"></canvas>
+          </div>
+          <div id="beeswarm-inspector" class="border-t border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+            <span>Hover or click any dot in the swarm above to inspect that model member's total and peak day.</span>
+          </div>
+        </div>
+
+        <!-- Dedicated Compact Ground Snowpack Strip -->
+        <div id="snowpack-strip-wrap" class="rounded-xl border border-sky-200/80 bg-sky-50/40 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-900">Modeled Ground Snowpack Trajectory (End-of-Day Depth after Melt &amp; Compaction)</span>
+            <span id="snowpack-strip-summary" class="font-mono text-[11px] text-sky-800"></span>
+          </div>
+          <div id="snowpack-strip-bars" class="grid gap-1.5 items-end h-16"></div>
+        </div>
+      </div>
+
+      <!-- CHART.JS FALLBACK VIEWS (Time Plume / Pack Balance) -->
+      <div id="evo-chart-wrap" class="hidden relative w-full h-[310px] sm:h-[360px]">
         <canvas id="snowEvolutionChart" role="img" aria-label="Chart comparing cumulative new snowfall ensemble guidance with end-of-day modeled snow depth on the ground"></canvas>
       </div>
+
       <div id="snow-evolution-empty" class="hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-center text-xs text-slate-600">Ground snowpack depth is unavailable from the active deterministic model runs. Cumulative ensemble snowfall remains plotted above.</div>
     </section>
 
@@ -695,7 +733,10 @@ const S = {
   threshold:1,
   visible:{ ecmwf:true, gfs:true, rrfs:true },
   showSnowpack:true,
-  evoMode:'combined',
+  evoMode:'beeswarm',
+  beeswarmPoints:[],
+  beeswarmHoverIdx:null,
+  beeswarmPinKey:null,
   hrChartMode:'snow',
   hrHoverIdx:null,
   hrPinnedIdx:null,
@@ -4216,18 +4257,277 @@ function renderEvents(){
   }).join('');
 }
 
-/* ============================ RENDER: SNOWFALL ACCUMULATION & GROUND SNOWPACK ============================ */
+/* ============================ RENDER: SNOWFALL ACCUMULATION & BEESWARM ============================ */
+const SYS_COLORS = {
+  eps:  { fill:'#2563eb', stroke:'#1e3a8a', label:'EPS' },
+  aifs: { fill:'#7c3aed', stroke:'#4c1d95', label:'AIFS' },
+  gefs: { fill:'#6366f1', stroke:'#312e81', label:'GEFS' }
+};
+
+function computeBeeswarmLayout(points, xMin, xMax, yCenter, plotW, maxRadius){
+  const placed = [];
+  const sorted = points.slice().sort((a, b) => a.total - b.total);
+
+  for(const pt of sorted){
+    const r = pt.isDet ? 7 : maxRadius;
+    const x = pt.px;
+    let y = yCenter;
+    let step = 0;
+
+    const collides = (cx, cy, cr) => {
+      for(let i = 0; i < placed.length; i++){
+        const o = placed[i];
+        const minDist = cr + o.r + 1.6;
+        const dx = cx - o.x;
+        if(Math.abs(dx) >= minDist) continue;
+        const dy = cy - o.y;
+        if(dx * dx + dy * dy < minDist * minDist) return true;
+      }
+      return false;
+    };
+
+    while(collides(x, y, r) && step < 40){
+      step++;
+      const dir = step % 2 === 1 ? -1 : 1;
+      const layer = Math.ceil(step / 2);
+      y = yCenter + dir * layer * (r * 1.65);
+    }
+    placed.push(Object.assign({}, pt, { x, y, r }));
+  }
+  return placed;
+}
+
+function renderBeeswarmInspector(pt, days){
+  const box = el('beeswarm-inspector');
+  if(!box) return;
+  if(!pt){
+    box.innerHTML = `<span class="text-slate-600">Hover or click any dot in the swarm above to inspect that model member's total, peak day, and track.</span>`;
+    return;
+  }
+  const peakDay = days[pt.peakIdx] ? dayLabel(days[pt.peakIdx].date) : '—';
+  const pinBtn = S.beeswarmPinKey === pt.key
+    ? `<button id="btn-unpin-swarm" type="button" class="px-2 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-[11px]">Unlock ×</button>`
+    : `<span class="text-[11px] text-slate-400">Click dot to lock</span>`;
+  const dotColor = pt.isDet ? pt.color : (SYS_COLORS[pt.sys]?.fill || '#2563eb');
+  box.innerHTML = `
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
+      <span class="inline-flex items-center gap-1.5 font-sans font-bold text-slate-900">
+        <span class="w-2.5 h-2.5 ${pt.isDet?'rotate-45':'rounded-full'} inline-block" style="background:${dotColor}"></span>
+        ${pt.label}
+      </span>
+      <span class="bg-slate-100 px-2 py-0.5 rounded border border-slate-200">Total: <b>${fmtDepthUnit(pt.total)}</b></span>
+      <span>Peak Day: <b>${pt.peak>=0.05 ? `${peakDay} (${fmtDepthUnit(pt.peak)})` : 'Dry'}</b></span>
+      <span>${pt.wetDays} snow day${pt.wetDays===1?'':'s'}</span>
+    </div>
+    ${pinBtn}`;
+  const unpin = el('btn-unpin-swarm');
+  if(unpin) unpin.addEventListener('click', () => { S.beeswarmPinKey = null; drawBeeswarmCanvas(days); renderBeeswarmInspector(null, days); });
+}
+
+function drawBeeswarmCanvas(days){
+  const canvas = el('snowBeeswarmCanvas');
+  if(!canvas || !S.view) return;
+  const { ens, n } = S.view;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.max(320, rect.width);
+  const H = Math.max(190, rect.height);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  const mg = { left: 28, right: 28, top: 26, bottom: 34 };
+  const plotW = Math.max(100, W - mg.left - mg.right);
+  const plotH = H - mg.top - mg.bottom;
+  const yCenter = mg.top + plotH * 0.52;
+
+  const ensRows = buildMemberRows(ens, n);
+  const detRows = buildDeterministicPinnedRows(n);
+  const rawPts = ensRows.map(r => ({
+    key: r.key, label: r.label, sys: r.sys, total: r.total, peak: r.peak, peakIdx: r.peakIdx, wetDays: r.wetDays, isDet: false
+  })).concat(detRows.map(r => ({
+    key: r.key, label: r.label, color: r.model.color, total: r.total, peak: r.peak, peakIdx: r.peakIdx, wetDays: r.wetDays, isDet: true
+  })));
+
+  const totals = ensRows.map(r => r.total).sort((a, b) => a - b);
+  const p25 = quantile(totals, 0.25) || 0;
+  const p50 = quantile(totals, 0.50) || 0;
+  const p75 = quantile(totals, 0.75) || 0;
+  const meanVal = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : 0;
+
+  const maxVal = Math.max(1.0, ...rawPts.map(p => p.total));
+  const step = niceSnowStep(maxVal * 1.1);
+  const xMax = Math.max(step, Math.ceil((maxVal * 1.08) / step) * step);
+  const toX = v => mg.left + (clamp(v, 0, xMax) / xMax) * plotW;
+
+  const x25 = toX(p25), x75 = toX(p75);
+  ctx.fillStyle = 'rgba(59, 130, 246, 0.11)';
+  ctx.fillRect(x25, mg.top, Math.max(2, x75 - x25), plotH);
+  ctx.strokeStyle = 'rgba(37, 99, 235, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x25, mg.top, Math.max(2, x75 - x25), plotH);
+
+  ctx.font = '600 11px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for(let v = 0; v <= xMax + step * 0.01; v += step){
+    const gx = toX(v);
+    ctx.beginPath();
+    ctx.moveTo(gx, mg.top);
+    ctx.lineTo(gx, mg.top + plotH);
+    ctx.strokeStyle = v === 0 ? '#94a3b8' : '#e2e8f0';
+    ctx.lineWidth = v === 0 ? 1.2 : 1;
+    ctx.setLineDash(v === 0 ? [] : [2, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#475569';
+    ctx.fillText(v < 1 && v > 0 ? v.toFixed(1) + '"' : Math.round(v) + '"', gx, mg.top + plotH + 8);
+  }
+
+  const xMed = toX(p50);
+  ctx.save();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xMed, mg.top - 4);
+  ctx.lineTo(xMed, mg.top + plotH + 2);
+  ctx.stroke();
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '700 10px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(`MED ${fmtDepth(p50)}"`, xMed, mg.top - 6);
+  ctx.restore();
+
+  const xMean = toX(meanVal);
+  if(Math.abs(xMean - xMed) > 28){
+    ctx.save();
+    ctx.strokeStyle = '#1d4ed8';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xMean, mg.top);
+    ctx.lineTo(xMean, mg.top + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#1d4ed8';
+    ctx.font = '700 10px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`MEAN ${fmtDepth(meanVal)}"`, xMean, mg.top - 6);
+    ctx.restore();
+  }
+
+  rawPts.forEach(p => { p.px = toX(p.total); });
+  const dotRadius = rawPts.length > 90 ? 4.2 : rawPts.length > 50 ? 5.0 : 5.8;
+  const placed = computeBeeswarmLayout(rawPts, mg.left, xMax, yCenter, plotW, dotRadius);
+  S.beeswarmPoints = placed;
+
+  placed.filter(p => !p.isDet).forEach(p => {
+    const col = SYS_COLORS[p.sys] || SYS_COLORS.eps;
+    const isFocus = S.beeswarmPinKey === p.key || S.beeswarmHoverIdx === placed.indexOf(p);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, isFocus ? p.r + 2.2 : p.r, 0, Math.PI * 2);
+    ctx.fillStyle = col.fill;
+    ctx.globalAlpha = isFocus ? 1 : 0.82;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = isFocus ? '#0f172a' : '#ffffff';
+    ctx.lineWidth = isFocus ? 2 : 1;
+    ctx.stroke();
+  });
+
+  placed.filter(p => p.isDet).forEach(p => {
+    const isFocus = S.beeswarmPinKey === p.key || S.beeswarmHoverIdx === placed.indexOf(p);
+    drawDiamond(ctx, p.x, p.y, isFocus ? 9.5 : 7.5, p.color, isFocus ? '#0f172a' : '#ffffff');
+  });
+
+  ctx.restore();
+
+  const spreadNote = el('beeswarm-spread-note');
+  if(spreadNote && totals.length){
+    spreadNote.textContent = `${totals.length} members · IQR ${fmtDepth(p25)}–${fmtDepth(p75)}" · Max ${fmtDepth(totals[totals.length-1])}"`;
+  }
+}
+
+function bindBeeswarmEvents(){
+  const canvas = el('snowBeeswarmCanvas');
+  if(!canvas || canvas.dataset.bound === '1') return;
+  canvas.dataset.bound = '1';
+
+  const findNearest = e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    let bestIdx = -1, bestD2 = 16 * 16;
+    S.beeswarmPoints.forEach((p, idx) => {
+      const dx = mx - p.x, dy = my - p.y;
+      const d2 = dx * dx + dy * dy;
+      if(d2 < bestD2){ bestD2 = d2; bestIdx = idx; }
+    });
+    return bestIdx;
+  };
+
+  canvas.addEventListener('pointermove', e => {
+    if(!S.view) return;
+    const idx = findNearest(e);
+    canvas.style.cursor = idx >= 0 ? 'pointer' : 'default';
+    if(S.beeswarmPinKey) return;
+    if(idx !== S.beeswarmHoverIdx){
+      S.beeswarmHoverIdx = idx >= 0 ? idx : null;
+      const days = S.view.ens.days.slice(0, S.view.n);
+      drawBeeswarmCanvas(days);
+      renderBeeswarmInspector(idx >= 0 ? S.beeswarmPoints[idx] : null, days);
+    }
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    if(S.beeswarmPinKey || !S.view) return;
+    S.beeswarmHoverIdx = null;
+    const days = S.view.ens.days.slice(0, S.view.n);
+    drawBeeswarmCanvas(days);
+    renderBeeswarmInspector(null, days);
+  });
+
+  canvas.addEventListener('click', e => {
+    if(!S.view) return;
+    const idx = findNearest(e);
+    const days = S.view.ens.days.slice(0, S.view.n);
+    if(idx >= 0){
+      const pt = S.beeswarmPoints[idx];
+      S.beeswarmPinKey = S.beeswarmPinKey === pt.key ? null : pt.key;
+      S.beeswarmHoverIdx = idx;
+      drawBeeswarmCanvas(days);
+      renderBeeswarmInspector(S.beeswarmPinKey ? pt : null, days);
+    } else if(S.beeswarmPinKey){
+      S.beeswarmPinKey = null;
+      drawBeeswarmCanvas(days);
+      renderBeeswarmInspector(null, days);
+    }
+  });
+}
+
 function renderAccum(){
-  const v=S.view, canvas=el('snowEvolutionChart'); if(!v||!canvas) return;
-  const {ens,n}=v, days=ens.days.slice(0,n);
+  const v = S.view;
+  if(!v) return;
+  const { ens, n } = v;
+  const days = ens.days.slice(0, n);
 
-  const mOn='px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
-  const mOff='px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
-  el('btn-evo-combined').className=S.evoMode==='combined'?mOn:mOff;
-  el('btn-evo-plume').className=S.evoMode==='plume'?mOn:mOff;
-  el('btn-evo-balance').className=S.evoMode==='balance'?mOn:mOff;
+  const mOn = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm';
+  const mOff = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900';
+  el('btn-evo-beeswarm').className = S.evoMode === 'beeswarm' ? mOn : mOff;
+  el('btn-evo-combined').className = S.evoMode === 'combined' ? mOn : mOff;
+  el('btn-evo-balance').className  = S.evoMode === 'balance'  ? mOn : mOff;
 
-  const spBtn=el('btn-toggle-snowpack'), spLbl=el('lbl-toggle-snowpack');
+  const isSwarm = S.evoMode === 'beeswarm';
+  el('evo-beeswarm-wrap').classList.toggle('hidden', !isSwarm);
+  el('evo-chart-wrap').classList.toggle('hidden', isSwarm);
+
+  const spBtn = el('btn-toggle-snowpack'), spLbl = el('lbl-toggle-snowpack');
   if(spBtn && spLbl){
     spBtn.setAttribute('aria-pressed', S.showSnowpack ? 'true' : 'false');
     spLbl.textContent = S.showSnowpack ? 'Snowpack: ON' : 'Snowpack: OFF';
@@ -4236,163 +4536,152 @@ function renderAccum(){
       : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50';
   }
 
-  const M=days[0].depthArr.length;
-  const weights=days[0].weights;
-  const cum=new Array(M).fill(0);
-  const p10=[],p25=[],p50=[],p75=[],p90=[],mean=[],dailyMean=[];
-  days.forEach(d=>{
-    for(let j=0;j<M;j++) cum[j]+=(d.depthArr[j]!==null?d.depthArr[j]:0);
-    const dist=weightedDist(cum, weights);
-    p10.push(r2(dist.p10)); p25.push(r2(dist.p25)); p50.push(r2(dist.median)); p75.push(r2(dist.p75)); p90.push(r2(dist.p90)); mean.push(r2(dist.mean));
+  const M = days[0].depthArr.length;
+  const weights = days[0].weights;
+  const cum = new Array(M).fill(0);
+  const p10=[], p25=[], p50=[], p75=[], p90=[], mean=[], dailyMean=[];
+  days.forEach(d => {
+    for(let j = 0; j < M; j++) cum[j] += (d.depthArr[j] !== null ? d.depthArr[j] : 0);
+    const dist = weightedDist(cum, weights);
+    p10.push(r2(dist.p10)); p25.push(r2(dist.p25)); p50.push(r2(dist.median));
+    p75.push(r2(dist.p75)); p90.push(r2(dist.p90)); mean.push(r2(dist.mean));
     dailyMean.push(r2(d.stats ? d.stats.mean : 0));
   });
 
-  const times=(S.det.hourly&&S.det.hourly.time)||[];
-  const now=nowLocalHourISO();
-  const uMap=S.det.hourly_units||{};
-  let initIdx=times.findIndex(t=>t>=now); if(initIdx<0) initIdx=0;
-  const initVals=activeModels().map(m=>{
-    const u=uMap[`snow_depth_${m.id}`] || uMap.snow_depth || 'm';
-    return depthToInches(detHourly('snow_depth',m.id)[initIdx], u);
-  }).filter(x=>x!==null).sort((a,b)=>a-b);
+  const times = (S.det.hourly && S.det.hourly.time) || [];
+  const now = nowLocalHourISO();
+  const uMap = S.det.hourly_units || {};
+  let initIdx = times.findIndex(t => t >= now); if(initIdx < 0) initIdx = 0;
+  const initVals = activeModels().map(m => {
+    const u = uMap[`snow_depth_${m.id}`] || uMap.snow_depth || 'm';
+    return depthToInches(detHourly('snow_depth', m.id)[initIdx], u);
+  }).filter(x => x !== null).sort((a, b) => a - b);
   const startPack = initVals.length ? quantile(initVals, 0.5) : null;
 
   const packMed=[], packMin=[], packMax=[], dailyPackChange=[];
-  days.forEach((d, dayIdx)=>{
-    let endHourIdx=-1;
-    for(let hi=times.length-1; hi>=0; hi--){
-      if(times[hi].startsWith(d.date)){ endHourIdx=hi; break; }
+  days.forEach((d, dayIdx) => {
+    let endHourIdx = -1;
+    for(let hi = times.length - 1; hi >= 0; hi--){
+      if(times[hi].startsWith(d.date)){ endHourIdx = hi; break; }
     }
-    if(endHourIdx<0){ packMed.push(null); packMin.push(null); packMax.push(null); dailyPackChange.push(null); return; }
-    const vals=activeModels().map(m=>{
-      const u=uMap[`snow_depth_${m.id}`] || uMap.snow_depth || 'm';
-      return depthToInches(detHourly('snow_depth',m.id)[endHourIdx], u);
-    }).filter(x=>x!==null).sort((a,b)=>a-b);
+    if(endHourIdx < 0){ packMed.push(null); packMin.push(null); packMax.push(null); dailyPackChange.push(null); return; }
+    const vals = activeModels().map(m => {
+      const u = uMap[`snow_depth_${m.id}`] || uMap.snow_depth || 'm';
+      return depthToInches(detHourly('snow_depth', m.id)[endHourIdx], u);
+    }).filter(x => x !== null).sort((a, b) => a - b);
     if(!vals.length){
       packMed.push(null); packMin.push(null); packMax.push(null); dailyPackChange.push(null);
     } else {
-      const med=r2(quantile(vals,0.5));
+      const med = r2(quantile(vals, 0.5));
       packMed.push(med);
       packMin.push(r2(vals[0]));
-      packMax.push(r2(vals[vals.length-1]));
-      const prevPack = dayIdx===0 ? startPack : packMed[dayIdx-1];
-      dailyPackChange.push(prevPack!==null ? r2(med - prevPack) : null);
+      packMax.push(r2(vals[vals.length - 1]));
+      const prevPack = dayIdx === 0 ? startPack : packMed[dayIdx - 1];
+      dailyPackChange.push(prevPack !== null ? r2(med - prevPack) : null);
     }
   });
-  const hasPack=packMed.some(x=>x!==null);
-  el('snow-evolution-empty').classList.toggle('hidden',hasPack);
+  const hasPack = packMed.some(x => x !== null);
+  el('snow-evolution-empty').classList.toggle('hidden', hasPack);
 
-  const endCumMean = mean[n-1] || 0;
-  const endCumCore = `${fmtDepth(p25[n-1])}–${fmtDepthUnit(p75[n-1])}`;
-  const validPacks = packMed.filter(x=>x!==null);
+  const endCumMean = mean[n - 1] || 0;
+  const endCumCore = `${fmtDepth(p25[n - 1])}–${fmtDepthUnit(p75[n - 1])}`;
+  const validPacks = packMed.filter(x => x !== null);
   const peakPack = validPacks.length ? Math.max(...validPacks) : null;
-  const peakPackIdx = peakPack!==null ? packMed.findIndex(x=>x===peakPack) : -1;
-  const endPack = validPacks.length ? validPacks[validPacks.length-1] : null;
-  const netPackDelta = (startPack!==null && endPack!==null) ? (endPack - startPack) : null;
+  const peakPackIdx = peakPack !== null ? packMed.findIndex(x => x === peakPack) : -1;
+  const endPack = validPacks.length ? validPacks[validPacks.length - 1] : null;
+  const netPackDelta = (startPack !== null && endPack !== null) ? (endPack - startPack) : null;
 
-  const badge=el('pack-net-badge');
+  const badge = el('pack-net-badge');
   if(badge){
-    if(netPackDelta===null){
-      badge.textContent='Snowpack N/A';
-      badge.className='text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700';
+    if(netPackDelta === null){
+      badge.textContent = 'Snowpack N/A';
+      badge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700';
     } else if(netPackDelta >= 0.5){
-      badge.textContent=`Pack Net +${fmtDepthUnit(netPackDelta)} (Building)`;
-      badge.className='text-xs font-mono px-2 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-900 font-semibold';
+      badge.textContent = `Pack Net +${fmtDepthUnit(netPackDelta)} (Building)`;
+      badge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-900 font-semibold';
     } else if(netPackDelta <= -0.5){
-      badge.textContent=`Pack Net ${fmtDepthUnit(netPackDelta)} (Settling/Melting)`;
-      badge.className='text-xs font-mono px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-semibold';
+      badge.textContent = `Pack Net ${fmtDepthUnit(netPackDelta)} (Settling/Melting)`;
+      badge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-semibold';
     } else {
-      badge.textContent=`Pack Net ~0.0 in (Steady)`;
-      badge.className='text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700';
+      badge.textContent = `Pack Net ~0.0 in (Steady)`;
+      badge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700';
     }
   }
 
-  const kpiHost=el('snow-evolution-kpis');
+  const kpiHost = el('snow-evolution-kpis');
   if(kpiHost){
-    const cards=[
-      {
-        label:`${n}-Day New Snow (Mean)`,
-        val:fmtDepthUnit(endCumMean),
-        sub:`25–75% core: ${endCumCore} · P90: ${fmtDepthUnit(p90[n-1])}`,
-        cls:'text-blue-700'
-      },
-      {
-        label:'Current Ground Snowpack',
-        val:startPack!==null ? fmtDepthUnit(startPack) : '—',
-        sub:initVals.length>1 ? `Model spread: ${fmtDepth(initVals[0])}–${fmtDepthUnit(initVals[initVals.length-1])}` : 'Initial modeled depth',
-        cls:'text-slate-900'
-      },
-      {
-        label:'Peak Modeled Snowpack',
-        val:peakPack!==null ? fmtDepthUnit(peakPack) : '—',
-        sub:peakPackIdx>=0 ? `Peaks ${dayLabel(days[peakPackIdx].date)}` : 'No ground depth data',
-        cls:'text-sky-700'
-      },
-      {
-        label:`End-of-${n}d Snowpack`,
-        val:endPack!==null ? fmtDepthUnit(endPack) : '—',
-        sub:netPackDelta!==null ? `Net change: ${netPackDelta>=0?'+':''}${fmtDepthUnit(netPackDelta)} (after melt/compaction)` : 'Compaction & melt included',
-        cls:netPackDelta!==null && netPackDelta>0 ? 'text-indigo-700' : 'text-slate-800'
-      }
+    const cards = [
+      { label:`${n}-Day New Snow (Mean)`, val:fmtDepthUnit(endCumMean), sub:`25–75% core: ${endCumCore} · P90: ${fmtDepthUnit(p90[n-1])}`, cls:'text-blue-700' },
+      { label:'Current Ground Snowpack', val:startPack!==null ? fmtDepthUnit(startPack) : '—', sub:initVals.length>1 ? `Model spread: ${fmtDepth(initVals[0])}–${fmtDepthUnit(initVals[initVals.length-1])}` : 'Initial modeled depth', cls:'text-slate-900' },
+      { label:'Peak Modeled Snowpack', val:peakPack!==null ? fmtDepthUnit(peakPack) : '—', sub:peakPackIdx>=0 ? `Peaks ${dayLabel(days[peakPackIdx].date)}` : 'No ground depth data', cls:'text-sky-700' },
+      { label:`End-of-${n}d Snowpack`, val:endPack!==null ? fmtDepthUnit(endPack) : '—', sub:netPackDelta!==null ? `Net change: ${netPackDelta>=0?'+':''}${fmtDepthUnit(netPackDelta)} (after melt/compaction)` : 'Compaction & melt included', cls:netPackDelta!==null && netPackDelta>0 ? 'text-indigo-700' : 'text-slate-800' }
     ];
-    kpiHost.innerHTML=cards.map(c=>`<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+    kpiHost.innerHTML = cards.map(c => `<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
       <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${c.label}</div>
       <div class="text-lg font-extrabold font-mono ${c.cls} mt-0.5">${c.val}</div>
       <div class="text-xs text-slate-600 mt-0.5 truncate" title="${c.sub}">${c.sub}</div>
     </div>`).join('');
   }
 
-  el('snow-evolution-horizon').textContent=`${n} days`;
-  const labels=days.map(d=>dayLabel(d.date));
-  const datasets=[];
+  el('snow-evolution-horizon').textContent = `${n} days`;
 
-  if(S.evoMode==='balance'){
-    el('snow-evolution-note').textContent='Daily new snowfall added (bars) vs. daily net snowpack depth change (line) and ground snowpack trajectory.';
+  if(isSwarm){
+    el('snow-evolution-note').textContent = `Every dot is one ensemble member's ${n}-day cumulative snowfall total. Shaded band marks the 25–75% core; diamonds mark deterministic runs.`;
+    bindBeeswarmEvents();
+    drawBeeswarmCanvas(days);
+
+    const spWrap = el('snowpack-strip-wrap');
+    const spBars = el('snowpack-strip-bars');
+    const spSum  = el('snowpack-strip-summary');
+    spWrap.classList.toggle('hidden', !hasPack || !S.showSnowpack);
+    if(hasPack && S.showSnowpack && spBars){
+      const maxP = Math.max(1, ...validPacks);
+      spBars.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+      spBars.innerHTML = days.map((d, i) => {
+        const val = packMed[i];
+        const hPct = val === null ? 0 : Math.max(val > 0 ? 12 : 4, Math.round((val / maxP) * 100));
+        const delta = dailyPackChange[i];
+        const barCol = val === 0 ? 'bg-slate-200' : (delta !== null && delta < -0.2 ? 'bg-amber-400' : 'bg-sky-500');
+        return `<div class="flex flex-col items-center justify-end h-full gap-1" title="${dayLabel(d.date)}: ${val!==null?fmtDepthUnit(val):'—'}">
+          <span class="font-mono text-[10px] font-bold text-slate-700 leading-none">${val!==null?fmtDepth(val):'—'}</span>
+          <div class="w-full max-w-[36px] rounded-t ${barCol} transition-all" style="height:${hPct}%"></div>
+          <span class="text-[10px] font-mono text-slate-500 leading-none">${shortDay(d.date)}</span>
+        </div>`;
+      }).join('');
+      if(spSum){
+        spSum.textContent = startPack !== null && endPack !== null
+          ? `${fmtDepth(startPack)}" today → ${fmtDepth(endPack)}" end of ${n}d`
+          : '';
+      }
+    }
+    return;
+  }
+
+  const canvas = el('snowEvolutionChart');
+  if(!canvas) return;
+  const labels = days.map(d => dayLabel(d.date));
+  const datasets = [];
+
+  if(S.evoMode === 'balance'){
+    el('snow-evolution-note').textContent = 'Daily new snowfall added (bars) vs. daily net snowpack depth change (line) and ground snowpack trajectory.';
     datasets.push({
-      type:'bar',
-      label:'Daily New Snow (Ens Mean)',
-      data:dailyMean,
-      backgroundColor:'rgba(59,130,246,0.65)',
-      borderColor:'#1d4ed8',
-      borderWidth:1,
-      borderRadius:4,
-      order:3
+      type:'bar', label:'Daily New Snow (Ens Mean)', data:dailyMean,
+      backgroundColor:'rgba(59,130,246,0.65)', borderColor:'#1d4ed8', borderWidth:1, borderRadius:4, order:3
     });
     if(hasPack){
       datasets.push({
-        type:'line',
-        label:'Daily Net Snowpack Change',
-        data:dailyPackChange,
-        borderColor:'#d97706',
-        backgroundColor:'#d97706',
-        borderWidth:2.2,
-        pointRadius:3.5,
-        tension:0.25,
-        spanGaps:true,
-        order:1
+        type:'line', label:'Daily Net Snowpack Change', data:dailyPackChange,
+        borderColor:'#d97706', backgroundColor:'#d97706', borderWidth:2.2, pointRadius:3.5, tension:0.25, spanGaps:true, order:1
       });
       if(S.showSnowpack){
         datasets.push({
-          type:'line',
-          label:'End-of-Day Ground Snowpack (Median)',
-          data:packMed,
-          borderColor:'#0284c7',
-          backgroundColor:'rgba(14,165,233,0.12)',
-          fill:true,
-          borderWidth:2.4,
-          borderDash:[5,4],
-          pointRadius:3,
-          tension:0.25,
-          spanGaps:true,
-          order:2
+          type:'line', label:'End-of-Day Ground Snowpack (Median)', data:packMed,
+          borderColor:'#0284c7', backgroundColor:'rgba(14,165,233,0.12)', fill:true, borderWidth:2.4, borderDash:[5,4], pointRadius:3, tension:0.25, spanGaps:true, order:2
         });
       }
     }
   } else {
-    el('snow-evolution-note').textContent = S.evoMode==='plume'
-      ? 'Cumulative new snowfall distribution across all ensemble members (P10–P90 outer plume, P25–P75 core, median, and mean).'
-      : 'Cumulative ensemble snowfall envelope compared directly against modeled ground snowpack depth (which accounts for settling and melt).';
-
+    el('snow-evolution-note').textContent = 'Cumulative ensemble snowfall envelope compared directly against modeled ground snowpack depth.';
     datasets.push(
       { label:'P10', data:p10, borderColor:'transparent', backgroundColor:'rgba(147,197,253,.24)', pointRadius:0, tension:.25, fill:false, order:6 },
       { label:'10–90% envelope', data:p90, borderColor:'rgba(59,130,246,.35)', borderWidth:1, backgroundColor:'rgba(147,197,253,.24)', pointRadius:0, tension:.25, fill:'-1', order:5 },
@@ -4401,66 +4690,26 @@ function renderAccum(){
       { label:'Cumulative Median', data:p50, borderColor:'#0f172a', borderWidth:2.5, pointRadius:2.5, tension:.25, fill:false, order:2 },
       { label:'Cumulative Mean', data:mean, borderColor:'#1d4ed8', borderWidth:2.2, borderDash:[3,3], pointRadius:2.5, tension:.25, fill:false, order:2 }
     );
-
-    if(S.evoMode==='combined' && hasPack && S.showSnowpack){
+    if(hasPack && S.showSnowpack){
       datasets.push({
-        label:'Ground Snowpack (Det Median)',
-        data:packMed,
-        borderColor:'#0284c7',
-        backgroundColor:'rgba(2,132,199,.10)',
-        borderWidth:2.6,
-        borderDash:[6,4],
-        pointRadius:3.5,
-        pointBackgroundColor:'#0284c7',
-        tension:.25,
-        fill:false,
-        spanGaps:true,
-        order:1
+        label:'Ground Snowpack (Det Median)', data:packMed, borderColor:'#0284c7', backgroundColor:'rgba(2,132,199,.10)',
+        borderWidth:2.6, borderDash:[6,4], pointRadius:3.5, pointBackgroundColor:'#0284c7', tension:.25, fill:false, spanGaps:true, order:1
       });
     }
   }
 
   if(S.charts.accum) S.charts.accum.destroy();
-  S.charts.accum=new Chart(canvas.getContext('2d'),{
-    type:'line',
-    data:{ labels, datasets },
+  S.charts.accum = new Chart(canvas.getContext('2d'), {
+    type:'line', data:{ labels, datasets },
     options:{
       responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
       plugins:{
-        legend:{
-          position:'top',
-          labels:{
-            boxWidth:12,
-            color:'#334155',
-            font:{ size:11, family:'Inter, sans-serif' },
-            filter:item => item.text!=='P10' && item.text!=='P25'
-          }
-        },
-        tooltip:{
-          backgroundColor:'#0f172a',
-          padding:10,
-          callbacks:{
-            label:ctx=>ctx.parsed.y===null?null:` ${ctx.dataset.label}: ${ctx.parsed.y>=0&&S.evoMode==='balance'&&ctx.dataset.label.includes('Change')?'+':''}${fmtDepthUnit(ctx.parsed.y)}`,
-            afterBody:items=>{
-              const idx=items[0]?.dataIndex;
-              if(idx===undefined || !hasPack) return [];
-              const lo=packMin[idx], hi=packMax[idx];
-              if(lo!==null && hi!==null && (hi-lo)>=0.3){
-                return [` Ground pack model spread: ${fmtDepth(lo)}–${fmtDepthUnit(hi)}`];
-              }
-              return [];
-            }
-          }
-        }
+        legend:{ position:'top', labels:{ boxWidth:12, color:'#334155', font:{ size:11, family:'Inter, sans-serif' }, filter:item => item.text!=='P10' && item.text!=='P25' } },
+        tooltip:{ backgroundColor:'#0f172a', padding:10, callbacks:{ label:ctx=>ctx.parsed.y===null?null:` ${ctx.dataset.label}: ${fmtDepthUnit(ctx.parsed.y)}` } }
       },
       scales:{
         x:{ grid:{ display:false }, ticks:{ color:'#475569', font:{ size:11 } } },
-        y:{
-          beginAtZero: S.evoMode!=='balance',
-          grid:{ color:'#e2e8f0' },
-          ticks:{ color:'#475569', font:{ size:11, family:'JetBrains Mono, monospace' }, callback:val=>fmtDepth(val) },
-          title:{ display:true, text:'Depth [in]', color:'#475569', font:{ size:11, weight:'bold' } }
-        }
+        y:{ beginAtZero:S.evoMode!=='balance', grid:{ color:'#e2e8f0' }, ticks:{ color:'#475569', font:{ size:11, family:'JetBrains Mono, monospace' }, callback:val=>fmtDepth(val) }, title:{ display:true, text:'Depth [in]', color:'#475569', font:{ size:11, weight:'bold' } } }
       }
     }
   });
@@ -5618,8 +5867,8 @@ function wire(){
   el('btn-toggle-snowpack').addEventListener('click',()=>{
     S.showSnowpack=!S.showSnowpack; renderAccum();
   });
+  el('btn-evo-beeswarm').addEventListener('click',()=>{ S.evoMode='beeswarm'; renderAccum(); });
   el('btn-evo-combined').addEventListener('click',()=>{ S.evoMode='combined'; renderAccum(); });
-  el('btn-evo-plume').addEventListener('click',()=>{ S.evoMode='plume'; renderAccum(); });
   el('btn-evo-balance').addEventListener('click',()=>{ S.evoMode='balance'; renderAccum(); });
 
   el('btn-hr-chart-snow').addEventListener('click',()=>{ S.hrChartMode='snow'; renderHourly(); });
@@ -5733,6 +5982,7 @@ function wire(){
     if(resizeTimer) clearTimeout(resizeTimer);
     resizeTimer=setTimeout(()=>{
       if(S.view) renderMeteogram(true);
+      if(S.view && S.evoMode === 'beeswarm') drawBeeswarmCanvas(S.view.ens.days.slice(0, S.view.n));
       if(winterAlertCandidates.length) renderWinterBoard(winterAlertCandidates,'');
     },120);
   });
