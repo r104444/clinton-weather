@@ -327,11 +327,11 @@ tailwind.config = {
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Daily Exceedance Matrix &amp; Cumulative Odds</h2>
             <span id="prob-ens-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">Blended · 133 members</span>
           </div>
-          <p id="prob-note" class="text-xs text-slate-600 mt-0.5">Weighted probability of reaching each depth threshold per day. Click any cell to inspect member counts &amp; EPS vs GEFS split.</p>
+          <p id="prob-note" class="text-xs text-slate-600 mt-0.5">Weighted probability of reaching each depth threshold per day. Click any cell to inspect member counts &amp; EPS / AIFS / GEFS split.</p>
         </div>
         <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200 self-start" role="group" aria-label="Probability view mode">
           <button id="btn-prob-matrix" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">Heatmap Matrix</button>
-          <button id="btn-prob-compare" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">EPS vs GEFS Split</button>
+          <button id="btn-prob-compare" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-700 hover:text-slate-900">EPS / AIFS / GEFS</button>
         </div>
       </div>
 
@@ -354,7 +354,7 @@ tailwind.config = {
 
       <!-- Selected Cell / Day Inspector Bar -->
       <div id="prob-inspector" class="rounded-xl border border-blue-200 bg-blue-50/60 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
-        <span class="text-slate-700">Select any cell in the matrix above to inspect exact member counts and EPS vs GEFS agreement.</span>
+        <span class="text-slate-700">Select any cell in the matrix above to inspect exact member counts and EPS / AIFS / GEFS agreement.</span>
       </div>
     </section>
 
@@ -597,7 +597,7 @@ tailwind.config = {
           <span id="trend-cycle" class="text-xs font-mono text-slate-600">baseline</span>
         </div>
         <div id="trend-body" class="mt-3 text-xs space-y-1.5"><p class="text-slate-600">Saving a canonical baseline for this cycle. Return after the next model run to see whether the storm is growing or shrinking.</p></div>
-        <p id="trend-note" class="mt-3 text-xs text-slate-600 border-t border-slate-100 pt-2">Computed from fixed canonical settings (Blended 50/50, 10-day) on overlapping dates.</p>
+        <p id="trend-note" class="mt-3 text-xs text-slate-600 border-t border-slate-100 pt-2">Computed from fixed canonical settings (Blended Equal-System, 10-day) on overlapping dates.</p>
       </div>
       <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">How to read this page</h2>
@@ -2571,24 +2571,24 @@ function saveZoneCentroidCache(map){
   }catch(e){}
 }
 function watchlistCycleKey(){
-  if(S.cycleSig && S.cycleSig!=='0_0_0_0_0') return S.cycleSig;
+  if(S.cycleSig && S.cycleSig!=='0_0_0_0_0_0') return S.cycleSig;
   const d=new Date();
   return `${d.toISOString().slice(0,10)}_${Math.floor(d.getUTCHours()/6)*6}Z`;
 }
 function getCachedWatchlistThreat(lat, lon, mode){
   try{
-    const all=JSON.parse(localStorage.getItem('wl_sti_cache_v4')||'{}');
+    const all=JSON.parse(localStorage.getItem('wl_sti_cache_v5')||'{}');
     const key=`${lat.toFixed(2)}_${lon.toFixed(2)}_${mode||'zone'}_${watchlistCycleKey()}`;
     return all[key] || null;
   }catch(e){ return null; }
 }
 function setCachedWatchlistThreat(lat, lon, data, mode){
   try{
-    const all=JSON.parse(localStorage.getItem('wl_sti_cache_v4')||'{}');
+    const all=JSON.parse(localStorage.getItem('wl_sti_cache_v5')||'{}');
     const cyc=watchlistCycleKey();
     Object.keys(all).forEach(k=>{ if(!k.endsWith(cyc)) delete all[k]; });
     all[`${lat.toFixed(2)}_${lon.toFixed(2)}_${mode||'zone'}_${cyc}`]=data;
-    localStorage.setItem('wl_sti_cache_v4', JSON.stringify(all));
+    localStorage.setItem('wl_sti_cache_v5', JSON.stringify(all));
   }catch(e){}
 }
 
@@ -2942,16 +2942,19 @@ async function estimateWinterAreaThreat(candidates){
   const longitudes=jobs.map(j=>j.pt.lon.toFixed(4)).join(',');
   const base=`latitude=${latitudes}&longitude=${longitudes}&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto&daily=${encodeURIComponent(ENS_VARS)}&forecast_days=10`;
   const epsUrl=`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&models=ecmwf_ifs025`;
+  const aifsUrl=`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&models=ecmwf_aifs025_ensemble`;
   const gefsUrl=`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&models=gfs025`;
-  const [epsResult,gefsResult]=await Promise.all([
+  const [epsResult,aifsResult,gefsResult]=await Promise.all([
     getJSON(epsUrl,{},22000,0).catch(()=>null),
+    getJSON(aifsUrl,{},22000,0).catch(()=>null),
     getJSON(gefsUrl,{},22000,0).catch(()=>null)
   ]);
-  const epsList=toBatchItems(epsResult,jobs.length), gefsList=toBatchItems(gefsResult,jobs.length);
+  const epsList=toBatchItems(epsResult,jobs.length), aifsList=toBatchItems(aifsResult,jobs.length), gefsList=toBatchItems(gefsResult,jobs.length);
   jobs.forEach(({c,kind,pt,field},i)=>{
     const eps=epsList[i]?parseEns(epsList[i],'eps',10):null;
+    const aifs=aifsList[i]?parseEns(aifsList[i],'aifs',10):null;
     const gefs=gefsList[i]?parseEns(gefsList[i],'gefs',10):null;
-    const raw=combineEns(eps,gefs);
+    const raw=combineEns(eps,aifs,gefs);
     if(!raw) return;
     raw.maxDays=10;
     const ens=buildEnsStats(raw,{ weightMode:'equal', skipHourlyTw:true });
@@ -2966,7 +2969,7 @@ async function estimateWinterAreaThreat(candidates){
     }
   });
 }
-const WINTER_SCAN_CACHE_KEY='snow_winter_scan_v4';
+const WINTER_SCAN_CACHE_KEY='snow_winter_scan_v5';
 const WINTER_SCAN_TTL_MS=30*60*1000; // localStorage (shared by every tab) instead of per-tab sessionStorage
 const WL_MIN_VISIBLE=6, WL_MAX_ROUNDS=3, WL_ROUND_SIZE=28, WL_ROUND_PICKS=12, WL_MAX_PICKS=24;
 async function scanNationalWinterAlerts(force=false){
@@ -3358,30 +3361,26 @@ function renderHero(){
 
   const splitNote = el('hero-ens-split-note');
   if(splitNote){
-    const epsDays = S.ensRaw.eps ? Math.min(n, S.ensRaw.eps.dates.length) : 0;
-    const gefsDays = S.ensRaw.gefs ? Math.min(n, S.ensRaw.gefs.dates.length) : 0;
-    if(epsDays && gefsDays){
-      const epsTots=[], gefsTots=[];
-      const idxList = useStorm ? top.idx : Array.from({length:Math.min(n,10)},(_,i)=>i);
-      for(let j=0;j<S.ensRaw.eps.memberCount;j++){
+    const idxList = useStorm ? top.idx : Array.from({length:Math.min(n,10)},(_,i)=>i);
+    const calcHits = raw => {
+      if(!raw || !raw.dates.length) return null;
+      const maxD = Math.min(n, raw.dates.length);
+      const tots = [];
+      for(let j=0;j<raw.memberCount;j++){
         let s=0, ok=true;
-        for(const i of idxList){ const val=S.ensRaw.eps.snowIn[i]?.[j]; if(val===null||val===undefined){ok=false;break;} s+=val; }
-        if(ok) epsTots.push(s);
+        for(const i of idxList){ if(i>=maxD){ok=false;break;} const val=raw.snowIn[i]?.[j]; if(val===null||val===undefined){ok=false;break;} s+=val; }
+        if(ok) tots.push(s);
       }
-      for(let j=0;j<S.ensRaw.gefs.memberCount;j++){
-        let s=0, ok=true;
-        for(const i of idxList){ if(i>=gefsDays){ok=false;break;} const val=S.ensRaw.gefs.snowIn[i]?.[j]; if(val===null||val===undefined){ok=false;break;} s+=val; }
-        if(ok) gefsTots.push(s);
-      }
-      if(epsTots.length && gefsTots.length){
-        const eHits=epsTots.filter(x=>x>=1).length, gHits=gefsTots.filter(x=>x>=1).length;
-        splitNote.textContent=`≥1 in: EPS ${eHits}/${epsTots.length} (${Math.round(eHits/epsTots.length*100)}%) · GEFS ${gHits}/${gefsTots.length} (${Math.round(gHits/gefsTots.length*100)}%)`;
-      } else {
-        splitNote.textContent=`${ens.memberCount} total members`;
-      }
-    } else {
-      splitNote.textContent=`${ens.memberCount} total members`;
-    }
+      if(!tots.length) return null;
+      const hits = tots.filter(x=>x>=1).length;
+      return { hits, valid:tots.length, pct:Math.round(hits/tots.length*100) };
+    };
+    const eH = calcHits(S.ensRaw.eps), aH = calcHits(S.ensRaw.aifs), gH = calcHits(S.ensRaw.gefs);
+    const parts = [];
+    if(eH) parts.push(`EPS ${eH.hits}/${eH.valid} (${eH.pct}%)`);
+    if(aH) parts.push(`AIFS ${aH.hits}/${aH.valid} (${aH.pct}%)`);
+    if(gH) parts.push(`GEFS ${gH.hits}/${gH.valid} (${gH.pct}%)`);
+    splitNote.textContent = parts.length >= 2 ? `≥1 in: ${parts.join(' · ')}` : `${ens.memberCount} total members`;
   }
 
   if(pills){
@@ -3843,7 +3842,7 @@ function renderProbInspector(dayIdx, thr){
   const box=el('prob-inspector'); if(!box || !S.view) return;
   const { ens, n } = S.view;
   if(dayIdx===null || dayIdx<0 || dayIdx>=n){
-    box.innerHTML=`<span class="text-slate-700">Click any cell in the matrix above to inspect exact member counts and EPS vs GEFS agreement for that day and depth threshold.</span>`;
+    box.innerHTML=`<span class="text-slate-700">Click any cell in the matrix above to inspect exact member counts and EPS / AIFS / GEFS agreement for that day and depth threshold.</span>`;
     return;
   }
   const d=ens.days[dayIdx];
@@ -3924,16 +3923,20 @@ function renderProb(){
       const isSelected = S.probSel && S.probSel.dayIdx===i && S.probSel.thr===thr;
       if(S.probMode==='compare'){
         const e=memberHitsFor(S.ensRaw.eps, i, thr);
+        const a=memberHitsFor(S.ensRaw.aifs, i, thr);
         const g=memberHitsFor(S.ensRaw.gefs, i, thr);
         const eTxt=e.valid?`${pct(e.p)}%`:'—';
+        const aTxt=a.valid?`${pct(a.p)}%`:'—';
         const gTxt=g.valid?`${pct(g.p)}%`:'—';
-        const diff=(e.p!==null && g.p!==null)?Math.abs(e.p-g.p):0;
-        const bg=diff>=0.35?'#fef3c7':((e.p||0)>=0.3||(g.p||0)>=0.3)?'#eff6ff':'#ffffff';
+        const validPs=[e.p,a.p,g.p].filter(x=>x!==null);
+        const diff=validPs.length>=2?(Math.max(...validPs)-Math.min(...validPs)):0;
+        const bg=diff>=0.35?'#fef3c7':validPs.some(x=>x>=0.3)?'#eff6ff':'#ffffff';
         return `<td class="p-0 border-r last:border-r-0 border-slate-200">
           <button type="button" data-day="${i}" data-thr="${thr}" style="background:${bg}"
-            class="prob-cell w-full py-1.5 px-1 text-center block hover:ring-2 hover:ring-inset hover:ring-slate-900 focus:outline-none ${isSelected?'ring-2 ring-inset ring-slate-950':''}">
-            <div class="text-[11px] font-bold text-sky-800 leading-tight">E:${eTxt}</div>
-            <div class="text-[11px] font-bold text-indigo-800 leading-tight">G:${gTxt}</div>
+            class="prob-cell w-full py-1 px-1 text-center block hover:ring-2 hover:ring-inset hover:ring-slate-900 focus:outline-none ${isSelected?'ring-2 ring-inset ring-slate-950':''}">
+            <div class="text-[10px] font-bold text-sky-800 leading-tight">E:${eTxt}</div>
+            <div class="text-[10px] font-bold text-violet-800 leading-tight">A:${aTxt}</div>
+            <div class="text-[10px] font-bold text-indigo-800 leading-tight">G:${gTxt}</div>
           </button>
         </td>`;
       } else {
@@ -4895,7 +4898,7 @@ function updateTrend(){
   const rawCanonical = S.ensRaw.blended || S.ensRaw.eps || S.ensRaw.aifs || S.ensRaw.gefs;
   if(!rawCanonical || !S.det) return;
   const sig=cycleSignature(S.meta); S.cycleSig=sig;
-  el('trend-cycle').textContent=sig==='0_0_0_0_0'?'local snapshot':sig.split('_').filter(x=>x!=='0').slice(0,2).map(t=>String(new Date(Number(t)*1000).getUTCHours()).padStart(2,'0')+'Z').join('/');
+  el('trend-cycle').textContent=sig==='0_0_0_0_0_0'?'local snapshot':sig.split('_').filter(x=>x!=='0').slice(0,2).map(t=>String(new Date(Number(t)*1000).getUTCHours()).padStart(2,'0')+'Z').join('/');
   const key=`snow_trend_canonical_v2_${normalizedCoordPart()}`;
   let list=[]; try{ list=JSON.parse(localStorage.getItem(key)||'[]'); if(!Array.isArray(list)) list=[]; }catch(e){ list=[]; }
 
@@ -4906,7 +4909,7 @@ function updateTrend(){
   const days=canonEns.days.slice(0,canonN).map(d=>({ date:d.date, mean:d.stats?r2(d.stats.mean):0, p3:d.probs['3']!==null?r2(d.probs['3']):0 }));
   const snap={ sig, savedAt:Date.now(), threat:canonThreat?canonThreat.score:0, days };
 
-  if(sig!=='0_0_0_0_0'){
+  if(sig!=='0_0_0_0_0_0'){
     if(!list.length || list[0].sig!==sig) list.unshift(snap);
     else list[0]=snap;
   } else if(!list.length){
@@ -5284,19 +5287,28 @@ async function fetchAll(options = {}){
       updateTrend();
 
       const hasEps = hasValidEnsembleData(S.ensRaw.eps);
+      const hasAifs = hasValidEnsembleData(S.ensRaw.aifs);
       const hasGefs = hasValidEnsembleData(S.ensRaw.gefs);
       if(rateLimitErr){
         setFresh('warn', `Cached · ${formatCacheAge(S.lastFetch ? S.lastFetch.getTime() : S.detTs)}`);
         banner(`${rateLimitErr.reason} Showing cached weather data.`, 'warn');
-      } else if(!hasEps && !hasGefs){
+      } else if(!hasEps && !hasAifs && !hasGefs){
         setFresh('partial');
-        banner('Both ensemble feeds are temporarily unavailable — showing deterministic models only.', 'warn');
-      } else if(S.staleEns.eps || S.staleEns.gefs || S.staleDet){
+        banner('All ensemble feeds are temporarily unavailable — showing deterministic models only.', 'warn');
+      } else if(S.staleEns.eps || S.staleEns.aifs || S.staleEns.gefs || S.staleDet){
         setFresh('partial');
         banner('A newer model cycle is available, but the update could not be retrieved — displaying cached forecast.', 'warn');
-      } else if(!hasEps || !hasGefs){
+      } else if(!hasEps || !hasAifs || !hasGefs){
+        const avail = [];
+        if(hasEps) avail.push('ECMWF EPS (51)');
+        if(hasAifs) avail.push('AIFS ENS (51)');
+        if(hasGefs) avail.push('NOAA GEFS (31)');
+        const missing = [];
+        if(!hasEps) missing.push('EPS');
+        if(!hasAifs) missing.push('AIFS');
+        if(!hasGefs) missing.push('GEFS');
         setFresh('partial');
-        banner(!hasEps ? 'ECMWF EPS unavailable — running on NOAA GEFS (31 members).' : 'NOAA GEFS unavailable — running on ECMWF EPS (51 members).', 'info');
+        banner(`${missing.join(', ')} unavailable — running on ${avail.join(' + ')}.`, 'info');
       } else {
         setFresh('ok');
         if(downloadedFeeds.length && (manual || hydrated)){
