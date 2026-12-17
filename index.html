@@ -259,6 +259,16 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 @keyframes cacheSpin{to{transform:rotate(360deg)}}
 .cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 14px;display:flex;align-items:center;justify-content:space-between}
 
+/* Flippable 10d / 15d Ensemble Probability Bubble Card */
+.ens-flip-scene{perspective:1200px}
+.ens-flip-inner{display:grid;transform-style:preserve-3d;transition:transform .52s cubic-bezier(.22,1,.36,1)}
+.ens-flip-inner.is-flipped{transform:rotateY(180deg)}
+.ens-flip-face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0}
+.ens-flip-back{transform:rotateY(180deg)}
+.ens-bubble{position:relative;border-radius:14px;border:1px solid rgba(148,163,184,.28);padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.ens-bubble:hover{transform:translateY(-2px);box-shadow:0 8px 18px -10px rgba(15,23,42,.22)}
+.ens-bubble-orb{position:absolute;right:-10px;bottom:-12px;border-radius:9999px;pointer-events:none;transition:transform .2s ease}
+.ens-bubble:hover .ens-bubble-orb{transform:scale(1.08)}
 </style>
 <script src="./wx-shared.js"></script>
 </head>
@@ -383,7 +393,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <!-- Outlook + Next 24h + 7-Day Ensemble Strip: ~67% (8 of 12 cols on desktop) -->
 <div class="lg:col-span-8 flex flex-col justify-between gap-2.5">
 <div class="w-full">
-<div id="hero-headline" class="w-full text-base sm:text-lg font-bold text-slate-900 leading-snug">Loading member probabilities…</div>
+<div id="hero-headline" class="w-full">Loading member probabilities…</div>
 <div id="hero-sub" class="text-xs text-slate-600 mt-0.5 empty:hidden"></div>
 <div id="run-trend-chip" class="hidden mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700"></div>
 </div>
@@ -3209,102 +3219,107 @@ const pill = (cls, txt, tip) => `<span title="${tip}" class="ml-1 align-middle i
 const wrap = tiles => `<div class="mt-1.5 flex flex-wrap items-stretch gap-1.5">${tiles}</div>`;
 const validNum = v => v !== null && v !== undefined && Number.isFinite(Number(v));
 const memberCount = ens.memberCount || 0;
-const calcPeakDayProb = (mat, thr, cmp = '>=') => {
-  let bestIdx = -1, bestFrac = -1, bestHits = 0, bestTotal = 0;
-  for (let i = 0; i < n; i++) {
-    const row = (mat?.[i] || []).filter(validNum).map(Number);
-    if (!row.length) continue;
-    const hits = cmp === '<=' ? row.filter(v => v <= thr).length : row.filter(v => v >= thr).length;
-    const frac = hits / row.length;
-    if (frac > bestFrac) {
-      bestFrac = frac;
-      bestIdx = i;
-      bestHits = hits;
-      bestTotal = row.length;
+const availMaxDays = Math.min(15, ens.days.length);
+const buildHorizonBubbles = (horizonSpan) => {
+  const span = Math.max(1, Math.min(horizonSpan, ens.days.length));
+  const peakProb = (mat, thr, cmp = '>=') => {
+    let bestIdx = -1, bestFrac = -1, bestHits = 0, bestTotal = 0;
+    for (let i = 0; i < span; i++) {
+      const row = (mat?.[i] || []).filter(validNum).map(Number);
+      if (!row.length) continue;
+      const hits = cmp === '<=' ? row.filter(v => v <= thr).length : row.filter(v => v >= thr).length;
+      const frac = hits / row.length;
+      if (frac > bestFrac) { bestFrac = frac; bestIdx = i; bestHits = hits; bestTotal = row.length; }
     }
-  }
-  return bestIdx >= 0
-    ? { idx: bestIdx, pct: Math.round(bestFrac * 100), hits: bestHits, total: bestTotal, dayLabel: when(bestIdx) }
-    : { idx: -1, pct: 0, hits: 0, total: memberCount, dayLabel: '—' };
+    return bestIdx >= 0
+      ? { pct: Math.round(bestFrac * 100), hits: bestHits, total: bestTotal, detail: `Peak ${when(bestIdx)}` }
+      : { pct: 0, hits: 0, total: memberCount, detail: 'No signal' };
+  };
+  const cumProb = (mat, thr) => {
+    const K = mat?.[0]?.length || 0;
+    let hits = 0, validM = 0;
+    for (let j = 0; j < K; j++) {
+      let sum = 0, hasAny = false;
+      for (let i = 0; i < span; i++) {
+        const v = mat?.[i]?.[j];
+        if (validNum(v)) { sum += Number(v); hasAny = true; }
+      }
+      if (hasAny) { validM++; if (sum >= thr) hits++; }
+    }
+    return validM
+      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d sum ≥${thr}` }
+      : { pct: 0, hits: 0, total: memberCount, detail: 'No signal' };
+  };
+  const peakTempAbove = (mat, thr) => {
+    let bestIdx = -1, bestFrac = -1, bestHits = 0, bestTotal = 0;
+    for (let i = 0; i < span; i++) {
+      const row = (mat?.[i] || []).filter(validNum).map(Number);
+      if (!row.length) continue;
+      const hits = row.filter(v => v >= thr).length;
+      const frac = hits / row.length;
+      if (frac > bestFrac) { bestFrac = frac; bestIdx = i; bestHits = hits; bestTotal = row.length; }
+    }
+    return bestIdx >= 0
+      ? { pct: Math.round(bestFrac * 100), hits: bestHits, total: bestTotal, detail: `Peak ${when(bestIdx)}` }
+      : { pct: 0, hits: 0, total: memberCount, detail: 'No signal' };
+  };
+
+  return [
+    { lbl: 'Rain ≥0.1"', obj: peakProb(ens.rainM, 0.1), bg: 'linear-gradient(145deg,#ecfdf5 0%,#d1fae5 100%)', orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800', ring: 'border-emerald-300/80' },
+    { lbl: 'Rain ≥0.5"', obj: cumProb(ens.rainM, 0.5), bg: 'linear-gradient(145deg,#f0fdfa 0%,#ccfbf1 100%)', orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800', ring: 'border-teal-300/80' },
+    { lbl: 'Snow ≥0.1"', obj: peakProb(ens.snowM, 0.1), bg: 'linear-gradient(145deg,#eff6ff 0%,#dbeafe 100%)', orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800', ring: 'border-blue-300/80' },
+    { lbl: 'Snow ≥1"', obj: cumProb(ens.snowM, 1.0), bg: 'linear-gradient(145deg,#eef2ff 0%,#e0e7ff 100%)', orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800', ring: 'border-indigo-300/80' },
+    { lbl: 'High ≥40°F', obj: peakTempAbove(ens.maxM, 40.0), bg: 'linear-gradient(145deg,#fffbeb 0%,#fef3c7 100%)', orb: 'rgba(245,158,11,.24)', txt: 'text-amber-800', ring: 'border-amber-300/80' },
+    { lbl: 'Low ≤32°F', obj: peakProb(ens.minM, 32.0, '<='), bg: 'linear-gradient(145deg,#ecfeff 0%,#cffafe 100%)', orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800', ring: 'border-cyan-300/80' }
+  ];
 };
-const calcPeriodCumProb = (mat, thr) => {
-  const K = mat?.[0]?.length || 0;
-  let hits = 0, validM = 0;
-  for (let j = 0; j < K; j++) {
-    let sum = 0, hasAny = false;
-    for (let i = 0; i < n; i++) {
-      const v = mat?.[i]?.[j];
-      if (validNum(v)) { sum += Number(v); hasAny = true; }
-    }
-    if (hasAny) {
-      validM++;
-      if (sum >= thr) hits++;
-    }
-  }
-  return validM ? { pct: Math.round((hits / validM) * 100), hits, total: validM } : { pct: 0, hits: 0, total: memberCount };
-};
 
-const pRain01 = calcPeakDayProb(ens.rainM, 0.1);
-const pRain05 = calcPeakDayProb(ens.rainM, 0.5);
-const pSnow01 = calcPeakDayProb(ens.snowM, 0.1);
-const pSnow1  = calcPeakDayProb(ens.snowM, 1.0);
-const pSnow3  = calcPeakDayProb(ens.snowM, 3.0);
-const pFreeze = calcPeakDayProb(ens.minM, 32.0, '<=');
+const renderFace = (targetHorizon, isBack = false) => {
+  const span = Math.max(1, Math.min(targetHorizon, ens.days.length));
+  const bubbles = buildHorizonBubbles(span);
+  const flipBtn = `<button type="button" onclick="setHorizon(${targetHorizon === 10 ? 15 : 10})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-mono text-[10px] font-bold shadow-xs transition-colors cursor-pointer" title="Flip between 10-day and 15-day ensemble bubbles">↻ Flip to ${targetHorizon === 10 ? 15 : 10}d</button>`;
+  const tilesHtml = bubbles.map(b => {
+    const scale = 0.78 + (b.obj.pct / 100) * 0.42;
+    const orbSize = Math.round(38 + (b.obj.pct / 100) * 34);
+    const activeTxt = b.obj.pct > 0 ? b.txt : 'text-slate-400';
+    return `<div class="ens-bubble ${b.ring}" style="background:${b.bg}">
+      <span class="ens-bubble-orb" style="width:${orbSize}px;height:${orbSize}px;background:${b.orb}"></span>
+      <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-600 truncate relative z-10">${escapeHtml(b.lbl)}</div>
+      <div class="flex items-center justify-between gap-1.5 my-1 relative z-10">
+        <span class="font-mono font-extrabold leading-none ${activeTxt}" style="font-size:${(0.95 * scale).toFixed(2)}rem">${b.obj.pct}%</span>
+        <span class="inline-flex items-center justify-center rounded-full bg-white/85 border border-slate-200/80 font-mono text-[9.5px] font-semibold text-slate-700 px-1.5 py-0.5 shrink-0">${b.obj.hits}/${b.obj.total}</span>
+      </div>
+      <div class="text-[9.5px] font-mono text-slate-500 truncate relative z-10">${escapeHtml(b.obj.detail)}</div>
+    </div>`;
+  }).join('');
 
-const cRain05 = calcPeriodCumProb(ens.rainM, 0.5);
-const cRain10 = calcPeriodCumProb(ens.rainM, 1.0);
-const cSnow1  = calcPeriodCumProb(ens.snowM, 1.0);
-const cSnow3  = calcPeriodCumProb(ens.snowM, 3.0);
-const cSnow6  = calcPeriodCumProb(ens.snowM, 6.0);
-
-const probTile = (lbl, obj, barCls, textCls, subPrefix = 'Peak') => {
-  const barW = obj.pct > 0 ? Math.max(4, obj.pct) : 0;
-  return `<div class="rounded-lg bg-white border border-slate-200/85 px-2 py-1.5 flex flex-col justify-between min-w-0">
-    <div class="flex items-center justify-between gap-1">
-      <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500 truncate">${lbl}</span>
+  return `<div class="ens-flip-face ${isBack ? 'ens-flip-back' : ''} rounded-xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/70 to-sky-50/40 p-2.5 sm:p-3 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-sky-100/80 border border-sky-200 text-xs shrink-0" aria-hidden="true">🫧</span>
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-widest text-slate-600 leading-none">Ensemble Member Bubbles · ${span}-Day Window</div>
+          <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members (bubble scale = % share)</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">${span}d · ${memberCount} mbrs</span>
+        ${flipBtn}
+      </div>
     </div>
-    <div class="flex items-baseline justify-between gap-1 mt-0.5">
-      <span class="text-sm sm:text-[15px] font-extrabold font-mono leading-none ${obj.pct > 0 ? textCls : 'text-slate-400'}">${obj.pct}%</span>
-      <span class="text-[9.5px] font-mono text-slate-400 truncate">${obj.hits}/${obj.total}</span>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-2.5">
+      ${tilesHtml}
     </div>
-    <div class="h-1.5 rounded-full bg-slate-100 mt-1 overflow-hidden">
-      <div class="h-full rounded-full ${barCls}" style="width:${barW}%"></div>
-    </div>
-    <div class="text-[9.5px] text-slate-500 leading-tight mt-1 truncate">${obj.pct > 0 ? `${subPrefix} ${obj.dayLabel}` : 'No signal'}</div>
   </div>`;
 };
 
-const cumPill = (lbl, obj, toneCls) =>
-  `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border font-mono text-[10px] ${obj.pct > 0 ? toneCls : 'bg-white border-slate-200 text-slate-400'}"><span>${lbl}</span><b>${obj.pct}%</b></span>`;
-
-hd.innerHTML = `<div class="rounded-xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/70 to-sky-50/40 p-2.5 sm:p-3 shadow-xs">
-  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
-    <div class="flex items-center gap-2 min-w-0">
-      <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-sky-100/80 border border-sky-200 text-xs shrink-0" aria-hidden="true">📊</span>
-      <div class="min-w-0">
-        <div class="text-[10px] font-bold uppercase tracking-widest text-slate-600 leading-none">Ensemble Member Probabilities · Next ${n} Days</div>
-        <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">Peak single-day odds across ${memberCount} members (share reaching threshold)</div>
-      </div>
-    </div>
-    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-      <span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">${memberCount} members</span>
-    </div>
-  </div>
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 mt-2">
-    ${probTile('Rain ≥0.1"', pRain01, 'bg-emerald-500', 'text-emerald-700')}
-    ${probTile('Rain ≥0.5"', pRain05, 'bg-emerald-600', 'text-emerald-800')}
-    ${probTile('Snow ≥0.1"', pSnow01, 'bg-sky-500', 'text-sky-700')}
-    ${probTile('Snow ≥1"', pSnow1, 'bg-blue-600', 'text-blue-700')}
-    ${probTile('Snow ≥3"', pSnow3, 'bg-indigo-600', 'text-indigo-700')}
-    ${probTile('Low ≤32°F', pFreeze, 'bg-cyan-600', 'text-cyan-800', 'Peak')}
-  </div>
-  <div class="mt-2 pt-1.5 border-t border-slate-200/60 flex flex-wrap items-center gap-1.5 text-[10px]">
-    <span class="font-bold uppercase tracking-wider text-slate-400 mr-0.5">${n}d Total Odds:</span>
-    ${cumPill('Rain ≥0.5"', cRain05, 'bg-emerald-50 border-emerald-200 text-emerald-800')}
-    ${cumPill('Rain ≥1.0"', cRain10, 'bg-emerald-50 border-emerald-200 text-emerald-900')}
-    ${cumPill('Snow ≥1"', cSnow1, 'bg-blue-50 border-blue-200 text-blue-800')}
-    ${cumPill('Snow ≥3"', cSnow3, 'bg-indigo-50 border-indigo-200 text-indigo-800')}
-    ${cumPill('Snow ≥6"', cSnow6, 'bg-violet-50 border-violet-200 text-violet-800')}
+const frontH = STATE.horizon === 10 ? 10 : 15;
+const backH = frontH === 10 ? 15 : 10;
+const isFlipped = STATE.horizon === 10;
+hd.innerHTML = `<div class="ens-flip-scene">
+  <div id="hero-flip-inner" class="ens-flip-inner ${isFlipped ? 'is-flipped' : ''}">
+    ${renderFace(15, false)}
+    ${renderFace(10, true)}
   </div>
 </div>`;
 sub.innerHTML = '';
@@ -5264,7 +5279,23 @@ document.getElementById('table-horizon-tag').textContent = `Showing ${h} Days${s
 document.getElementById('btn-horizon-10').className = h === 10 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
 document.getElementById('btn-horizon-15').className = h === 15 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
 }
-function setHorizon(days) { if (STATE.horizon === days) return; STATE.horizon = days; STATE.hoverDayIdx = null; STATE.precipHoverIdx = null; syncUrlState(); renderDashboard(); if (STATE.rawData) evaluateRunToRunShift(STATE.rawData, STATE.modelRunsMeta || {}); }
+function setHorizon(days) {
+  if (STATE.horizon === days) return;
+  STATE.horizon = days;
+  STATE.hoverDayIdx = null;
+  STATE.precipHoverIdx = null;
+  syncUrlState();
+  const flipInner = document.getElementById('hero-flip-inner');
+  if (flipInner) {
+    flipInner.classList.toggle('is-flipped', days === 10);
+    setTimeout(() => {
+      if (STATE.horizon === days) { renderDashboard(); if (STATE.rawData) evaluateRunToRunShift(STATE.rawData, STATE.modelRunsMeta || {}); }
+    }, 240);
+  } else {
+    renderDashboard();
+    if (STATE.rawData) evaluateRunToRunShift(STATE.rawData, STATE.modelRunsMeta || {});
+  }
+}
 function toggleModel(key) {
 const next = { ...STATE.visibleModels, [key]: !STATE.visibleModels[key] };
 if (!next.ecmwf && !next.gfs && !next.rrfs) { showBanner('At least one deterministic model must remain active.', 'info'); return; }
