@@ -1028,9 +1028,15 @@ dd.classList.remove('hidden');
 function escapeHtml(s) {
 return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+function matchPresetLocation(lat, lon) {
+const la = Number(lat), lo = Number(lon);
+return Object.values(PRESET_LOCATIONS).find(p => Math.abs(p.lat - la) < 0.005 && Math.abs(p.lon - lo) < 0.005) || null;
+}
 function applyFavoriteLocation(idx) {
 const f = getSharedFavorites()[idx];
-if (f) applyLocationObject({ key: `custom_${Number(f.lat).toFixed(4)}_${Number(f.lon).toFixed(4)}`, name: f.name, lat: f.lat, lon: f.lon, tz: f.tz || 'America/New_York', countryCode: f.countryCode || 'US' });
+if (!f) return;
+const preset = matchPresetLocation(f.lat, f.lon);
+applyLocationObject(preset || { key: `custom_${Number(f.lat).toFixed(4)}_${Number(f.lon).toFixed(4)}`, name: f.name, lat: f.lat, lon: f.lon, tz: f.tz || 'America/New_York', countryCode: f.countryCode || 'US' });
 }
 function applySavedLocation(idx) {
 const s = getSavedLocations()[idx];
@@ -1302,12 +1308,19 @@ if (m) { const list = m.split(',').filter(k => ['ecmwf', 'gfs', 'rrfs'].includes
 if (!latParam && !lonParam && !loc) {
   const savedLoc = JSON.parse(localStorage.getItem(SHARED_LOC_KEY) || 'null');
   if (savedLoc && Number.isFinite(Number(savedLoc.lat)) && Number.isFinite(Number(savedLoc.lon)) && savedLoc.name) {
-    STATE.lat = Number(savedLoc.lat); STATE.lon = Number(savedLoc.lon);
-    STATE.locationName = savedLoc.name;
-    STATE.tz = validTz(savedLoc.tz) ? savedLoc.tz : 'America/New_York';
-    STATE.countryCode = (savedLoc.countryCode || 'US').toUpperCase().slice(0, 2);
-    STATE.locationKey = `custom_${STATE.lat.toFixed(4)}_${STATE.lon.toFixed(4)}`;
-    STATE.stationId = 'LOCAL'; STATE.stationName = STATE.locationName;
+    const preset = matchPresetLocation(savedLoc.lat, savedLoc.lon);
+    if (preset) {
+      STATE.locationKey = preset.key; STATE.locationName = preset.name;
+      STATE.lat = preset.lat; STATE.lon = preset.lon; STATE.tz = preset.tz;
+      STATE.countryCode = preset.countryCode; STATE.stationId = preset.station; STATE.stationName = preset.stationName;
+    } else {
+      STATE.lat = Number(savedLoc.lat); STATE.lon = Number(savedLoc.lon);
+      STATE.locationName = savedLoc.name;
+      STATE.tz = validTz(savedLoc.tz) ? savedLoc.tz : 'America/New_York';
+      STATE.countryCode = (savedLoc.countryCode || 'US').toUpperCase().slice(0, 2);
+      STATE.locationKey = `custom_${STATE.lat.toFixed(4)}_${STATE.lon.toFixed(4)}`;
+      STATE.stationId = 'LOCAL'; STATE.stationName = STATE.locationName;
+    }
   }
 }
 } catch (e) {}
@@ -1818,7 +1831,9 @@ if (epsParsed) WxCache.idbSet(`${locPrefix}_ens_eps`, existing.eps);
 if (aifsParsed) WxCache.idbSet(`${locPrefix}_ens_aifs`, existing.aifs);
 if (gefsParsed) WxCache.idbSet(`${locPrefix}_ens_gefs`, existing.gefs);
 
-const serialized = JSON.stringify(existing);
+let serialized = '';
+try { serialized = JSON.stringify(existing); } catch (e) { serialized = ''; }
+if (serialized) {
 for (const tierName of ['localStorage', 'sessionStorage']) {
 try {
 const st = window[tierName];
@@ -1831,6 +1846,7 @@ st.setItem(key, serialized);
 }
 break;
 } catch (e) {}
+}
 }
 }
 function hydrateCachedEnsemble(entry) {
@@ -1951,7 +1967,7 @@ function isModelUpdateReady(metaEntry, cachedRunSig) {
   return { shouldFetch: true, reason: cachedRunSig ? 'new_run_available' : 'cold_cache', isPendingPropagation: false };
 }
 
-function evaluateFeedNeeds(runsMeta, cacheSnapshot) {
+function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
   const ecmwfCheck = isModelUpdateReady(runsMeta.ECMWF, cacheSnapshot.detRec?.ecmwfRunSig);
   const gfsCheck = isModelUpdateReady(runsMeta.GFS, cacheSnapshot.detRec?.gfsRunSig);
   const rrfsCheck = isModelUpdateReady(runsMeta.RRFS, cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig);
@@ -1959,11 +1975,12 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot) {
   const aifsCheck = isModelUpdateReady(runsMeta.AIFS, cacheSnapshot.aifsEntry?.runSig);
   const gefsCheck = isModelUpdateReady(runsMeta.GEFS, cacheSnapshot.gefsEntry?.runSig);
 
+  const canRetryMissing = feed => isManualRefresh || missingFeedRetryOk(feed);
   const needDet = !cacheSnapshot.hasDet || ecmwfCheck.shouldFetch || gfsCheck.shouldFetch;
-  const needRrfs = ((!cacheSnapshot.rrfs84Rec && !cacheSnapshot.rrfsSlRec) && missingFeedRetryOk('rrfs')) || rrfsCheck.shouldFetch;
-  const needEps = (!cacheSnapshot.epsParsed && missingFeedRetryOk('eps')) || epsCheck.shouldFetch;
-  const needAifs = (!cacheSnapshot.aifsParsed && missingFeedRetryOk('aifs')) || aifsCheck.shouldFetch;
-  const needGefs = (!cacheSnapshot.gefsParsed && missingFeedRetryOk('gefs')) || gefsCheck.shouldFetch;
+  const needRrfs = (!cacheSnapshot.rrfs84Rec && !cacheSnapshot.rrfsSlRec) ? canRetryMissing('rrfs') : rrfsCheck.shouldFetch;
+  const needEps = !cacheSnapshot.epsParsed ? canRetryMissing('eps') : epsCheck.shouldFetch;
+  const needAifs = !cacheSnapshot.aifsParsed ? canRetryMissing('aifs') : aifsCheck.shouldFetch;
+  const needGefs = !cacheSnapshot.gefsParsed ? canRetryMissing('gefs') : gefsCheck.shouldFetch;
 
   const anyPendingPropagation = [ecmwfCheck, gfsCheck, rrfsCheck, epsCheck, aifsCheck, gefsCheck].some(c => c.isPendingPropagation);
   const anyNewerAvailableButUnfetched = (
@@ -2055,7 +2072,7 @@ try {
   const alertsPromise = fetchAlerts(ctrl.signal, gen, isManualRefresh);
 
   // Step 4 & 5: Compare latest model run info against saved run signatures
-  const plan = evaluateFeedNeeds(runsMeta || {}, cacheSnap);
+  const plan = evaluateFeedNeeds(runsMeta || {}, cacheSnap, isManualRefresh);
   STATE.dataIsStaleBehindMeta = !!plan.anyNewerAvailableButUnfetched;
 
   // Check rate-limit lockout before attempting any quota-counted forecast fetches
@@ -2105,7 +2122,7 @@ try {
   await withCrossTabLock(`lock_${locPrefix}`, async () => {
     // Re-read cache inside the lock in case another tab completed the download while we waited
     const freshSnap = await hydrateLocationFromCache(locPrefix);
-    const freshPlan = evaluateFeedNeeds(runsMeta || {}, freshSnap);
+    const freshPlan = evaluateFeedNeeds(runsMeta || {}, freshSnap, isManualRefresh);
 
     if (freshSnap.detRec?.payload) detPayload = JSON.parse(JSON.stringify(freshSnap.detRec.payload));
     if (freshSnap.rrfs84Rec?.payload) rrfs84Payload = freshSnap.rrfs84Rec.payload;
@@ -2289,7 +2306,7 @@ try {
   if (detUpdated || !STATE.lastFetchTime) {
     STATE.lastFetchTime = new Date();
   }
-  STATE.dataIsStaleBehindMeta = fetchErrors.length > 0;
+  STATE.dataIsStaleBehindMeta = fetchErrors.length > 0 || plan.anyPendingPropagation;
 
   updateEnsembleButtons();
   syncUrlState();
@@ -2578,7 +2595,7 @@ hasR ? `Rain avg ${formatRainIn(r).toFixed(2)} in (${rainPct}% ≥0.1")` : null,
 hasS ? `Snow avg ${formatSnowIn(sn, 'inch').toFixed(1)} in (${snowPct}% ≥0.1", IQR ${formatSnowIn(d.snow.p25, 'inch')}–${formatSnowIn(d.snow.p75, 'inch')} in)` : null
 ].filter(Boolean).join(' · ');
 
-return `<div class="rounded-lg border ${bd} px-1 py-1.5 text-center flex flex-col justify-between transition-transform hover:-translate-y-0.5" title="${tipParts}">
+return `<div class="rounded-lg border ${bd} px-1 py-1.5 text-center flex flex-col justify-between transition-transform hover:-translate-y-0.5" title="${escapeHtml(tipParts)}">
 <div>
 <div class="text-[10px] font-bold text-slate-700 leading-none">${i === 0 ? 'Today' : formatWeekdayShort(d.date)}</div>
 <div class="text-[13px] leading-none my-1">${ic}</div>
@@ -3133,7 +3150,7 @@ const dm = dets.map(([nm, r1, s1, u]) => { const v = detSum(r1, s1, u, a, b); if
 const pk = [...Array(b - a + 1)].map((_, k) => a + k).sort((u, w) => (days[w].probs.qpf01 || 0) - (days[u].probs.qpf01 || 0))[0];
 return { a, b, L, S, R: Rr, c, sf, type, snowy, ic, bd, bar, ag, cE, cA, cG, dm, pk, when: a === b ? formatDayLabel(days[a].date) : `${formatDayLabel(days[a].date)} – ${formatDayLabel(days[b].date)}`, amt: snowy ? q(S, .5) : q(Rr, .5), hi: snowy ? q(S, .9) : q(Rr, .9) };
 });
-const top = [...infos].sort((u, w) => w.c - u.c || w.L.length && mean(w.L) - mean(u.L))[0];
+const top = [...infos].sort((u, w) => (w.c - u.c) || (mean(w.L) - mean(u.L)))[0];
 const bigS = [...infos].filter(e => e.snowy && e.amt >= .5).sort((u, w) => w.amt - u.amt)[0];
 const wet = [...infos].sort((u, w) => mean(w.L) - mean(u.L))[0];
 const lead = !infos.length ? `Mostly dry for the next ${n} days — no precipitation signal reaches 30% of ensemble members.`
@@ -4267,13 +4284,6 @@ const cell = e.target.closest('[data-hidx]');
 if (cell) syncHourlyHover(Number(cell.getAttribute('data-hidx')));
 });
 }
-const wrap = document.getElementById('hourly-chart-wrapper');
-if (wrap && wrap.dataset.bound !== '1') {
-wrap.dataset.bound = '1';
-wrap.addEventListener('mouseleave', () => {
-// Keep readout locked if user dragged the scrubber; otherwise clear hover line
-});
-}
 document.addEventListener('keydown', e => {
 if (STATE.hourlyCollapsed || !STATE.hourlyTraceCache) return;
 if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && document.activeElement.id !== 'hourly-scrubber') return;
@@ -4306,7 +4316,8 @@ else if (maxSnowIn >= 0.5) badge = '<span class="ml-1.5 px-1.5 py-0.5 text-[10px
 else if (maxRainIn >= 0.5) badge = '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-sans font-semibold rounded bg-emerald-100 text-emerald-800 border border-emerald-200">Soaking Rain</span>';
 else if (spread >= 7) badge = `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-sans font-semibold rounded bg-amber-100 text-amber-800 border border-amber-200">${Math.round(spread)}° Spread</span>`;
 const rowBg = maxSnowIn >= 1.0 ? 'bg-blue-50/40' : (i % 2 === 1 ? 'bg-slate-50/60' : 'bg-white');
-rows += `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors"><td class="py-2.5 px-4 font-sans font-semibold text-slate-900 whitespace-nowrap sticky left-0 ${i % 2 === 1 ? 'bg-slate-50' : 'bg-white'}">${formatDayLabel(dateStr)}${badge}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(eHi, eLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(gHi, gLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(rHi, rLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtRainTri(eRain, gRain, rRain)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtSnowTri(eSnow, gSnow, rSnow)}</td></tr>`;
+const stickyBg = maxSnowIn >= 1.0 ? 'bg-blue-50' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white');
+rows += `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors"><td class="py-2.5 px-4 font-sans font-semibold text-slate-900 whitespace-nowrap sticky left-0 ${stickyBg}">${formatDayLabel(dateStr)}${badge}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(eHi, eLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(gHi, gLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(rHi, rLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtRainTri(eRain, gRain, rRain)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtSnowTri(eSnow, gSnow, rSnow)}</td></tr>`;
 }
 tbody.innerHTML = rows;
 }
