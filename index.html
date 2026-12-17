@@ -1069,92 +1069,117 @@ postcodes: item.postcodes || []
 
 let _geoSearchTimer = null, _geoSearchCtrl = null, _geoLastResults = [], _geoLastQuery = '', _geoInFlightQuery = '', _geoInFlightPromise = null;
 
+function isConusLocation(item) {
+  const cc = String(item?.country_code || item?.countryCode || '').toUpperCase();
+  if (cc && cc !== 'US') return false;
+  const admin1 = String(item?.admin1 || '').trim();
+  const stateAbbr = (US_STATE_ABBR[admin1.toLowerCase()] || admin1).toUpperCase();
+  // Exclude non-CONUS US states and territories (Alaska, Hawaii, Puerto Rico, Guam, USVI, AS, MP)
+  if (['AK', 'HI', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM'].includes(stateAbbr)) return false;
+  const lat = Number(item?.latitude ?? item?.lat);
+  const lon = Number(item?.longitude ?? item?.lon);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    // Bounding check for Continental United States (48 states + DC)
+    if (lat < 24.396308 || lat > 49.384358 || lon < -124.848974 || lon > -66.885444) return false;
+  }
+  return true;
+}
+
 async function queryOpenMeteoGeocode(rawQuery) {
-const q = rawQuery.trim();
-if (!q) return [];
-const normKey = `wx_geo_${CONFIG.CACHE_SCHEMA_VERSION}_${q.toLowerCase().replace(/\s+/g, ' ')}`;
+  const q = rawQuery.trim();
+  if (!q) return [];
+  const normKey = `wx_geo_conus_${CONFIG.CACHE_SCHEMA_VERSION}_${q.toLowerCase().replace(/\s+/g, ' ')}`;
 
-// 1. Check persistent localStorage geocoding cache (24h TTL)
-const cached = WxCache.lsGet(normKey);
-if (cached && Array.isArray(cached.results) && (Date.now() - cached.savedAt) < CONFIG.GEO_CACHE_TTL_MS) {
-_geoLastQuery = q.toLowerCase();
-return cached.results;
-}
+  // 1. Check persistent localStorage geocoding cache (24h TTL)
+  const cached = WxCache.lsGet(normKey);
+  if (cached && Array.isArray(cached.results) && (Date.now() - cached.savedAt) < CONFIG.GEO_CACHE_TTL_MS) {
+    const validCached = cached.results.filter(isConusLocation);
+    if (validCached.length) {
+      _geoLastQuery = q.toLowerCase();
+      return validCached;
+    }
+  }
 
-// 2. Deduplicate identical in-flight search
-if (_geoInFlightPromise && _geoInFlightQuery === q.toLowerCase()) {
-return _geoInFlightPromise;
-}
+  // 2. Deduplicate identical in-flight search
+  if (_geoInFlightPromise && _geoInFlightQuery === q.toLowerCase()) {
+    return _geoInFlightPromise;
+  }
 
-if (_geoSearchCtrl) { try { _geoSearchCtrl.abort(); } catch (e) {} }
-_geoSearchCtrl = new AbortController();
-const signal = _geoSearchCtrl.signal;
-const isUsZip = /^\d{5}(?:-\d{4})?$/.test(q);
-const zip5 = isUsZip ? q.slice(0, 5) : null;
-const commaParts = q.split(',').map(s => s.trim()).filter(Boolean);
-const townPart = commaParts[0] || q;
-const regionPart = commaParts[1] || '';
+  if (_geoSearchCtrl) { try { _geoSearchCtrl.abort(); } catch (e) {} }
+  _geoSearchCtrl = new AbortController();
+  const signal = _geoSearchCtrl.signal;
+  const isUsZip = /^\d{5}(?:-\d{4})?$/.test(q);
+  const zip5 = isUsZip ? q.slice(0, 5) : null;
+  const commaParts = q.split(',').map(s => s.trim()).filter(Boolean);
+  const townPart = commaParts[0] || q;
+  const regionPart = commaParts[1] || '';
 
-const fetchGeo = async (nameStr, count = 10, cc = '') => {
-const u = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nameStr)}&count=${count}&language=en&format=json${cc ? `&countryCode=${cc}` : ''}`;
-const j = await dedupedFetchJson(u, { signal }, 8000);
-return Array.isArray(j.results) ? j.results : [];
-};
+  const fetchGeo = async (nameStr, count = 15) => {
+    const u = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nameStr)}&count=${count}&language=en&format=json&countryCode=US`;
+    const j = await dedupedFetchJson(u, { signal }, 8000);
+    const items = Array.isArray(j.results) ? j.results : [];
+    return items.filter(isConusLocation);
+  };
 
-const searchTask = (async () => {
-let rawResults = [];
-if (zip5) {
-rawResults = await fetchGeo(zip5, 10, 'US');
-if (!rawResults.length) rawResults = await fetchGeo(zip5, 10);
-} else {
-rawResults = await fetchGeo(q, 10);
-if (!rawResults.length && commaParts.length > 1) {
-rawResults = await fetchGeo(townPart, 15);
-}
-}
-let formatted = rawResults.map(formatGeocodeResult);
-if (regionPart) {
-const rLow = regionPart.toLowerCase();
-const fullState = (US_STATE_NAMES[regionPart.toUpperCase()] || '').toLowerCase();
-const filtered = formatted.filter(r => {
-const a = (r.admin1 || '').toLowerCase();
-const n = r.name.toLowerCase();
-return a === rLow || (fullState && a === fullState) || n.endsWith(`, ${rLow}`);
-});
-if (filtered.length) formatted = filtered;
-}
-if (zip5) {
-formatted.sort((a, b) => (b.postcodes.includes(zip5) ? 1 : 0) - (a.postcodes.includes(zip5) ? 1 : 0));
-}
-const finalRes = formatted.slice(0, 8);
-WxCache.lsSet(normKey, { savedAt: Date.now(), results: finalRes });
-_geoLastQuery = q.toLowerCase();
-return finalRes;
-})();
+  const searchTask = (async () => {
+    let rawResults = [];
+    if (zip5) {
+      rawResults = await fetchGeo(zip5, 15);
+    } else {
+      const primaryQuery = regionPart ? `${townPart} ${regionPart}` : townPart;
+      rawResults = await fetchGeo(primaryQuery, 15);
+      if (!rawResults.length && regionPart) {
+        rawResults = await fetchGeo(townPart, 20);
+      }
+      if (!rawResults.length && primaryQuery !== q) {
+        rawResults = await fetchGeo(q, 15);
+      }
+    }
+    let formatted = rawResults.map(formatGeocodeResult).filter(isConusLocation);
+    if (regionPart) {
+      const rLow = regionPart.toLowerCase();
+      const fullState = (US_STATE_NAMES[regionPart.toUpperCase()] || '').toLowerCase();
+      const filtered = formatted.filter(r => {
+        const a = (r.admin1 || '').toLowerCase();
+        const abbr = (US_STATE_ABBR[a] || a).toLowerCase();
+        const n = r.name.toLowerCase();
+        return a === rLow || abbr === rLow || (fullState && a === fullState) || n.endsWith(`, ${rLow}`);
+      });
+      if (filtered.length) formatted = filtered;
+    }
+    if (zip5) {
+      formatted.sort((a, b) => ((b.postcodes || []).includes(zip5) ? 1 : 0) - ((a.postcodes || []).includes(zip5) ? 1 : 0));
+    }
+    const finalRes = formatted.slice(0, 8);
+    WxCache.lsSet(normKey, { savedAt: Date.now(), results: finalRes });
+    _geoLastQuery = q.toLowerCase();
+    return finalRes;
+  })();
 
-_geoInFlightQuery = q.toLowerCase();
-_geoInFlightPromise = searchTask.finally(() => {
-if (_geoInFlightQuery === q.toLowerCase()) {
-_geoInFlightQuery = '';
-_geoInFlightPromise = null;
-}
-});
-return _geoInFlightPromise;
+  _geoInFlightQuery = q.toLowerCase();
+  _geoInFlightPromise = searchTask.finally(() => {
+    if (_geoInFlightQuery === q.toLowerCase()) {
+      _geoInFlightQuery = '';
+      _geoInFlightPromise = null;
+    }
+  });
+  return _geoInFlightPromise;
 }
 
 function renderLocationDropdown(results, loading = false, queryText = '') {
-const dd = document.getElementById('location-search-dropdown');
-if (!dd) return;
-_geoLastResults = results || [];
-const saved = getSavedLocations();
-let html = '';
-if (loading) {
-html += `<div class="px-3.5 py-3 text-slate-500 flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-full border-2 border-sky-600 border-t-transparent animate-spin"></span>Searching "${escapeHtml(queryText)}"…</div>`;
-} else if (queryText && !results.length) {
-html += `<div class="px-3.5 py-3 text-slate-500">No towns or ZIP codes matched "<b>${escapeHtml(queryText)}</b>". Try "Town, ST" or a 5-digit ZIP.</div>`;
-} else if (results.length) {
-html += `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Search Results</div>`;
-html += results.map((r, idx) => `
+  const dd = document.getElementById('location-search-dropdown');
+  if (!dd) return;
+  const conusResults = (results || []).filter(isConusLocation);
+  _geoLastResults = conusResults;
+  const saved = getSavedLocations().filter(isConusLocation);
+  let html = '';
+  if (loading) {
+    html += `<div class="px-3.5 py-3 text-slate-500 flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-full border-2 border-sky-600 border-t-transparent animate-spin"></span>Searching CONUS "${escapeHtml(queryText)}"…</div>`;
+  } else if (queryText && !conusResults.length) {
+    html += `<div class="px-3.5 py-3 text-slate-500">No CONUS towns or ZIP codes matched "<b>${escapeHtml(queryText)}</b>". Try "Town, ST" or a 5-digit ZIP.</div>`;
+  } else if (conusResults.length) {
+    html += `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">CONUS Search Results</div>`;
+    html += conusResults.map((r, idx) => `
 <button type="button" onclick="selectSearchResult(${idx})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition-colors">
 <div class="min-w-0">
 <div class="font-semibold text-slate-900 truncate">${escapeHtml(r.name)}</div>
@@ -1162,139 +1187,140 @@ html += results.map((r, idx) => `
 </div>
 ${r.postcodes?.[0] ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(r.postcodes[0])}</span>` : ''}
 </button>`).join('');
-}
+  }
 
-const favs = getSharedFavorites();
-if (favs.length) {
-html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Saved Favorites</div>`;
-html += favs.map((f, i) => {
-const active = Math.abs(STATE.lat - f.lat) < 0.01 && Math.abs(STATE.lon - f.lon) < 0.01;
-return `<button type="button" onclick="applyFavoriteLocation(${i})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active ? 'bg-sky-50/70' : ''}">
+  const favs = getSharedFavorites().filter(isConusLocation);
+  if (favs.length) {
+    html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Saved Favorites</div>`;
+    html += favs.map((f, i) => {
+      const active = Math.abs(STATE.lat - f.lat) < 0.01 && Math.abs(STATE.lon - f.lon) < 0.01;
+      return `<button type="button" onclick="applyFavoriteLocation(${i})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active ? 'bg-sky-50/70' : ''}">
 <span class="font-semibold text-slate-900 truncate">★ ${escapeHtml(f.name)}</span>
 <span class="text-[10px] font-mono text-slate-500 shrink-0">${formatCoords(f.lat, f.lon, 2)}</span>
 </button>`;
-}).join('');
-}
-html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Pinned &amp; Recent Towns</div>`;
-const presets = [PRESET_LOCATIONS.clinton, PRESET_LOCATIONS.apex];
-html += presets.map(p => {
-const active = Math.abs(STATE.lat - p.lat) < 0.01 && Math.abs(STATE.lon - p.lon) < 0.01;
-return `<button type="button" onclick="applyLocationObject(PRESET_LOCATIONS['${p.key}'])" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active ? 'bg-sky-50/70' : ''}">
+    }).join('');
+  }
+  html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Pinned &amp; Recent CONUS Towns</div>`;
+  const presets = [PRESET_LOCATIONS.clinton, PRESET_LOCATIONS.apex];
+  html += presets.map(p => {
+    const active = Math.abs(STATE.lat - p.lat) < 0.01 && Math.abs(STATE.lon - p.lon) < 0.01;
+    return `<button type="button" onclick="applyLocationObject(PRESET_LOCATIONS['${p.key}'])" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active ? 'bg-sky-50/70' : ''}">
 <span class="font-semibold text-slate-900">${escapeHtml(p.name)}${p.key === 'clinton' ? ' <span class="text-[10px] font-normal text-slate-500">(Default)</span>' : ''}</span>
 <span class="text-[10px] font-mono text-slate-500">${p.station}</span>
 </button>`;
-}).join('');
+  }).join('');
 
-if (saved.length) {
-html += saved.map((s, i) => {
-const active = Math.abs(STATE.lat - s.lat) < 0.01 && Math.abs(STATE.lon - s.lon) < 0.01;
-return `<div onclick="applySavedLocation(${i})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 cursor-pointer transition-colors ${active ? 'bg-sky-50/70' : ''}">
+  if (saved.length) {
+    html += saved.map((s, i) => {
+      const active = Math.abs(STATE.lat - s.lat) < 0.01 && Math.abs(STATE.lon - s.lon) < 0.01;
+      return `<div onclick="applySavedLocation(${i})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 cursor-pointer transition-colors ${active ? 'bg-sky-50/70' : ''}">
 <div class="min-w-0 truncate font-medium text-slate-800">${escapeHtml(s.name)}</div>
 <button type="button" onclick="removeRecentLocation(${i}, event)" title="Remove from recent" class="text-slate-400 hover:text-rose-600 px-1 rounded text-[11px]">✕</button>
 </div>`;
-}).join('');
-}
-dd.innerHTML = html;
-dd.classList.remove('hidden');
+    }).join('');
+  }
+  dd.innerHTML = html;
+  dd.classList.remove('hidden');
 }
 function escapeHtml(s) {
-return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 function matchPresetLocation(lat, lon) {
-const la = Number(lat), lo = Number(lon);
-return Object.values(PRESET_LOCATIONS).find(p => Math.abs(p.lat - la) < 0.005 && Math.abs(p.lon - lo) < 0.005) || null;
+  const la = Number(lat), lo = Number(lon);
+  return Object.values(PRESET_LOCATIONS).find(p => Math.abs(p.lat - la) < 0.005 && Math.abs(p.lon - lo) < 0.005) || null;
 }
 function applyFavoriteLocation(idx) {
-const f = getSharedFavorites()[idx];
-if (!f) return;
-const preset = matchPresetLocation(f.lat, f.lon);
-applyLocationObject(preset || { key: `custom_${Number(f.lat).toFixed(4)}_${Number(f.lon).toFixed(4)}`, name: f.name, lat: f.lat, lon: f.lon, tz: f.tz || 'America/New_York', countryCode: f.countryCode || 'US' });
+  const favs = getSharedFavorites().filter(isConusLocation);
+  const f = favs[idx];
+  if (!f) return;
+  const preset = matchPresetLocation(f.lat, f.lon);
+  applyLocationObject(preset || { key: `custom_${Number(f.lat).toFixed(4)}_${Number(f.lon).toFixed(4)}`, name: f.name, lat: f.lat, lon: f.lon, tz: f.tz || 'America/New_York', countryCode: 'US' });
 }
 function applySavedLocation(idx) {
-const s = getSavedLocations()[idx];
-if (s) applyLocationObject(s);
+  const saved = getSavedLocations().filter(isConusLocation);
+  const s = saved[idx];
+  if (s) applyLocationObject(s);
 }
 function selectSearchResult(idx) {
-const item = _geoLastResults[idx];
-if (!item) return;
-saveRecentLocation(item);
-applyLocationObject(item);
+  const item = _geoLastResults[idx];
+  if (!item || !isConusLocation(item)) return;
+  saveRecentLocation(item);
+  applyLocationObject(item);
 }
 function clearLocationSearch() {
-const inp = document.getElementById('location-search-input');
-const clr = document.getElementById('location-search-clear');
-if (inp) inp.value = '';
-if (clr) clr.classList.add('hidden');
-_geoLastResults = [];
-_geoLastQuery = '';
-renderLocationDropdown([]);
-if (inp) inp.focus();
-}
-function initLocationSearch() {
-const inp = document.getElementById('location-search-input');
-const clr = document.getElementById('location-search-clear');
-const wrap = document.getElementById('location-search-wrap');
-const dd = document.getElementById('location-search-dropdown');
-if (!inp || !wrap || !dd) return;
-
-inp.addEventListener('focus', () => {
-renderLocationDropdown(_geoLastResults, false, inp.value.trim());
-});
-inp.addEventListener('input', () => {
-const val = inp.value.trim();
-if (clr) clr.classList.toggle('hidden', !val);
-clearTimeout(_geoSearchTimer);
-if (!val) {
+  const inp = document.getElementById('location-search-input');
+  const clr = document.getElementById('location-search-clear');
+  if (inp) inp.value = '';
+  if (clr) clr.classList.add('hidden');
   _geoLastResults = [];
   _geoLastQuery = '';
   renderLocationDropdown([]);
-  return;
+  if (inp) inp.focus();
 }
-if (_geoLastQuery === val.toLowerCase() && _geoLastResults.length) {
-  renderLocationDropdown(_geoLastResults, false, val);
-  return;
-}
-_geoLastResults = [];
-renderLocationDropdown([], true, val);
-_geoSearchTimer = setTimeout(async () => {
-try {
-const res = await queryOpenMeteoGeocode(val);
-if (inp.value.trim() === val) renderLocationDropdown(res, false, val);
-} catch (e) {
-if (e.name !== 'AbortError' && inp.value.trim() === val) {
-  if (e.status === 429 || e.isRateLimitLockout) showBanner(e.message, 'info');
-  renderLocationDropdown([], false, val);
-}
-}
-}, 240);
-});
-inp.addEventListener('keydown', async e => {
-if (e.key === 'Enter') {
-e.preventDefault();
-const val = inp.value.trim();
-if (!val) return;
-// Avoid duplicate searches when Enter is pressed after autocomplete results have already loaded
-if (_geoLastQuery === val.toLowerCase() && _geoLastResults.length) {
-  selectSearchResult(0);
-  return;
-}
-clearTimeout(_geoSearchTimer);
-try {
-const res = await queryOpenMeteoGeocode(val);
-if (inp.value.trim() !== val) return;
-renderLocationDropdown(res, false, val);
-if (res.length) selectSearchResult(0);
-} catch (err) {
-if (err.name !== 'AbortError' && inp.value.trim() === val) renderLocationDropdown([], false, val);
-}
-} else if (e.key === 'Escape') {
-dd.classList.add('hidden');
-inp.blur();
-}
-});
-document.addEventListener('click', e => {
-if (!wrap.contains(e.target)) dd.classList.add('hidden');
-});
+function initLocationSearch() {
+  const inp = document.getElementById('location-search-input');
+  const clr = document.getElementById('location-search-clear');
+  const wrap = document.getElementById('location-search-wrap');
+  const dd = document.getElementById('location-search-dropdown');
+  if (!inp || !wrap || !dd) return;
+
+  inp.addEventListener('focus', () => {
+    renderLocationDropdown(_geoLastResults, false, inp.value.trim());
+  });
+  inp.addEventListener('input', () => {
+    const val = inp.value.trim();
+    if (clr) clr.classList.toggle('hidden', !val);
+    clearTimeout(_geoSearchTimer);
+    if (!val) {
+      _geoLastResults = [];
+      _geoLastQuery = '';
+      renderLocationDropdown([]);
+      return;
+    }
+    if (_geoLastQuery === val.toLowerCase() && _geoLastResults.length) {
+      renderLocationDropdown(_geoLastResults, false, val);
+      return;
+    }
+    _geoLastResults = [];
+    renderLocationDropdown([], true, val);
+    _geoSearchTimer = setTimeout(async () => {
+      try {
+        const res = await queryOpenMeteoGeocode(val);
+        if (inp.value.trim() === val) renderLocationDropdown(res, false, val);
+      } catch (e) {
+        if (e.name !== 'AbortError' && inp.value.trim() === val) {
+          if (e.status === 429 || e.isRateLimitLockout) showBanner(e.message, 'info');
+          renderLocationDropdown([], false, val);
+        }
+      }
+    }, 240);
+  });
+  inp.addEventListener('keydown', async e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const val = inp.value.trim();
+      if (!val) return;
+      if (_geoLastQuery === val.toLowerCase() && _geoLastResults.length) {
+        selectSearchResult(0);
+        return;
+      }
+      clearTimeout(_geoSearchTimer);
+      try {
+        const res = await queryOpenMeteoGeocode(val);
+        if (inp.value.trim() !== val) return;
+        renderLocationDropdown(res, false, val);
+        if (res.length) selectSearchResult(0);
+      } catch (err) {
+        if (err.name !== 'AbortError' && inp.value.trim() === val) renderLocationDropdown([], false, val);
+      }
+    } else if (e.key === 'Escape') {
+      dd.classList.add('hidden');
+      inp.blur();
+    }
+  });
+  document.addEventListener('click', e => {
+    if (!wrap.contains(e.target)) dd.classList.add('hidden');
+  });
 }
 
 function buildApiUrls() {
