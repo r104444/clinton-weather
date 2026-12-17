@@ -13,12 +13,12 @@ const MODELS = [
   {
     key: 'ecmwf',
     metaUrl: 'https://api.open-meteo.com/data/ecmwf_ifs025/static/meta.json',
-    forecastUrl: `https://api.open-meteo.com/v1/ecmwf?latitude=${LAT}&longitude=${LON}&hourly=precipitation,rain,snowfall&precipitation_unit=inch&timezone=UTC`
+    forecastUrl: `https://api.open-meteo.com/v1/ecmwf?latitude=${LAT}&longitude=${LON}&hourly=precipitation,rain,snowfall&precipitation_unit=inch&forecast_days=10&timezone=UTC`
   },
   {
     key: 'gfs',
     metaUrl: 'https://api.open-meteo.com/data/ncep_gfs025/static/meta.json',
-    forecastUrl: `https://api.open-meteo.com/v1/gfs?latitude=${LAT}&longitude=${LON}&hourly=precipitation,rain,snowfall&precipitation_unit=inch&timezone=UTC`
+    forecastUrl: `https://api.open-meteo.com/v1/gfs?latitude=${LAT}&longitude=${LON}&hourly=precipitation,rain,snowfall&precipitation_unit=inch&forecast_days=10&timezone=UTC`
   },
   {
     key: 'rrfs',
