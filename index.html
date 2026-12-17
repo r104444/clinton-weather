@@ -255,7 +255,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <div class="relative rounded-lg overflow-hidden border border-slate-300 bg-white">
 <div id="pens-canvas-wrap" class="relative w-full h-[360px] sm:h-[385px]"><canvas id="precipEnsCanvas" class="w-full h-full block cursor-crosshair" role="img" aria-label="Ensemble precipitation box-and-whisker chart"></canvas></div>
 <div id="pens-strip" class="border-t border-slate-400 bg-white select-none"></div>
-<div id="pens-tooltip" class="hidden pointer-events-none absolute z-20 w-80 rounded-lg bg-white/95 backdrop-blur-xs text-slate-900 border border-slate-300 p-3 shadow-xl text-xs"></div>
+<div id="pens-tooltip" class="hidden pointer-events-none absolute z-20 w-80 rounded-lg bg-white/95 backdrop-blur-sm text-slate-900 border border-slate-300 p-3 shadow-xl text-xs"></div>
 </div>
 </section>
 
@@ -317,7 +317,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <div class="min-w-[680px]">
 <canvas id="bufrComparisonCanvas" class="w-full block cursor-crosshair" role="img" aria-label="Stacked BUFR-style model precipitation comparison chart"></canvas>
 </div>
-<div id="bufr-tooltip" class="hidden pointer-events-none absolute z-20 w-64 rounded-lg bg-white/95 backdrop-blur-xs text-slate-900 border border-slate-300 p-2.5 shadow-xl text-xs font-mono"></div>
+<div id="bufr-tooltip" class="hidden pointer-events-none absolute z-20 w-64 rounded-lg bg-white/95 backdrop-blur-sm text-slate-900 border border-slate-300 p-2.5 shadow-xl text-xs font-mono"></div>
 </div>
 <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 border-t border-slate-100 pt-2">
 <div class="flex flex-wrap items-center gap-3 font-semibold">
@@ -460,7 +460,7 @@ Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener 
 </main>
 
 <!-- Clickable NWS Alert Reader Modal -->
-<div id="nws-alert-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="nws-modal-title">
+<div id="nws-alert-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="nws-modal-title">
 <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
 <div id="nws-modal-header" class="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-rose-50/70">
 <div class="min-w-0">
@@ -2215,13 +2215,13 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
   const ecmwfCheck = isModelUpdateReady(runsMeta.ECMWF, cacheSnapshot.detRec?.ecmwfRunSig, isManualRefresh, 'ecmwf');
   const gfsCheck = isModelUpdateReady(runsMeta.GFS, cacheSnapshot.detRec?.gfsRunSig, isManualRefresh, 'gfs');
   const rrfsSynopticInit = getRrfsSynopticInitSec(runsMeta.RRFS);
-  const cachedRrfsSynoptic = cacheSnapshot.rrfs84Rec?.synopticInit || cacheSnapshot.rrfsSlRec?.synopticInit || null;
+  const cachedRrfsSig = cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig || null;
   const cachedRrfsHours = cacheSnapshot.rrfs84Rec?.payload?.hourly?.temperature_2m_ncep_rrfs_conus?.filter(v => v != null).length
                        || cacheSnapshot.rrfs84Rec?.payload?.hourly?.temperature_2m?.filter(v => v != null).length || 0;
-  const rrfsNeedsSynoptic = !cacheSnapshot.rrfs84Rec || cachedRrfsHours < 72 || (rrfsSynopticInit && rrfsSynopticInit !== cachedRrfsSynoptic);
+  const rrfsNeedsSynoptic = !cacheSnapshot.rrfs84Rec || cachedRrfsHours < 72 || (rrfsSynopticInit && !cachedRrfsSig);
   const rrfsMetaForCheck = rrfsNeedsSynoptic ? runsMeta.RRFS : null;
   const rrfsCheck = rrfsNeedsSynoptic
-    ? isModelUpdateReady(rrfsMetaForCheck, cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig, isManualRefresh, 'rrfs')
+    ? isModelUpdateReady(rrfsMetaForCheck, cachedRrfsSig, isManualRefresh, 'rrfs')
     : { shouldFetch: false, reason: 'up_to_date', isPendingPropagation: false, readyInSec: 0 };
   const epsCheck = isModelUpdateReady(runsMeta.EPS, cacheSnapshot.epsEntry?.runSig, isManualRefresh, 'eps');
   const aifsCheck = isModelUpdateReady(runsMeta.AIFS, cacheSnapshot.aifsEntry?.runSig, isManualRefresh, 'aifs');
@@ -2425,7 +2425,7 @@ try {
               if (!sameEnsembleContent(epsParsed, parsed)) { changedFeeds.push('ECMWF EPS'); markFeedUpdated(locPrefix, 'eps'); }
               epsParsed = parsed;
               STATE.ensembleSavedAt.ecmwf_eps = Date.now();
-              saveEnsembleCache(epsParsed, null, null, { eps: getRunSignature(runsMeta?.EPS) });
+              await saveEnsembleCache(epsParsed, null, null, { eps: getRunSignature(runsMeta?.EPS) });
             }
           }
         } catch (e) {
@@ -2446,7 +2446,7 @@ try {
               if (!sameEnsembleContent(aifsParsed, parsed)) { changedFeeds.push('AIFS ENS'); markFeedUpdated(locPrefix, 'aifs'); }
               aifsParsed = parsed;
               STATE.ensembleSavedAt.aifs_ens = Date.now();
-              saveEnsembleCache(null, aifsParsed, null, { aifs: getRunSignature(runsMeta?.AIFS) });
+              await saveEnsembleCache(null, aifsParsed, null, { aifs: getRunSignature(runsMeta?.AIFS) });
             }
           }
         } catch (e) {
@@ -2467,7 +2467,7 @@ try {
               if (!sameEnsembleContent(gefsParsed, parsed)) { changedFeeds.push('GEFS'); markFeedUpdated(locPrefix, 'gefs'); }
               gefsParsed = parsed;
               STATE.ensembleSavedAt.gefs = Date.now();
-              saveEnsembleCache(null, null, gefsParsed, { gefs: getRunSignature(runsMeta?.GEFS) });
+              await saveEnsembleCache(null, null, gefsParsed, { gefs: getRunSignature(runsMeta?.GEFS) });
             }
           }
         } catch (e) {
@@ -3511,19 +3511,20 @@ async function renderCachePopover() {
   const meta = STATE.modelRunsMeta || {};
   const fu = STATE.feedUpdatedAt || {};
 
+  const parseSigInit = sig => { if (!sig) return null; const n = Number(String(sig).split('_')[0]); return Number.isFinite(n) && n > 0 ? n : null; };
   const feeds = [
-    { key: 'ecmwf', label: 'ECMWF IFS', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: snap.detRec?.ecmwfInit, updatedAt: fu.det },
-    { key: 'gfs', label: 'GFS', dot: 'bg-amber-500', meta: meta.GFS, cachedSig: snap.detRec?.gfsRunSig, cachedInit: snap.detRec?.gfsInit, updatedAt: fu.det },
-    { key: 'rrfs', label: 'RRFS 3km', dot: 'bg-emerald-600', meta: meta.RRFS, cachedSig: snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig, cachedInit: snap.rrfs84Rec?.synopticInit || snap.rrfsSlRec?.synopticInit, updatedAt: fu.rrfs },
-    { key: 'eps', label: 'ECMWF EPS', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init, updatedAt: fu.eps },
-    { key: 'aifs', label: 'AIFS ENS', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init, updatedAt: fu.aifs },
-    { key: 'gefs', label: 'NOAA GEFS', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init, updatedAt: fu.gefs }
+    { key: 'ecmwf', label: 'ECMWF IFS', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: parseSigInit(snap.detRec?.ecmwfRunSig), updatedAt: fu.det },
+    { key: 'gfs', label: 'GFS', dot: 'bg-amber-500', meta: meta.GFS, cachedSig: snap.detRec?.gfsRunSig, cachedInit: parseSigInit(snap.detRec?.gfsRunSig), updatedAt: fu.det },
+    { key: 'rrfs', label: 'RRFS 3km', dot: 'bg-emerald-600', meta: meta.RRFS, cachedSig: snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig, cachedInit: parseSigInit(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), updatedAt: fu.rrfs },
+    { key: 'eps', label: 'ECMWF EPS', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps },
+    { key: 'aifs', label: 'AIFS ENS', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs },
+    { key: 'gefs', label: 'NOAA GEFS', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs }
   ];
 
   const rows = feeds.map(f => {
     const chk = isModelUpdateReady(f.meta, f.cachedSig, false, f.key);
     const serverZ = f.meta?.init ? fmtCycleZ(f.meta.init) : '—';
-    const cachedZ = f.cachedInit ? fmtCycleZ(f.cachedInit) : (f.cachedSig ? fmtCycleZ(Number(String(f.cachedSig).split('_')[0])) : '—');
+    const cachedZ = f.cachedInit ? fmtCycleZ(f.cachedInit) : '—';
     let pill = '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">Current</span>';
     if (!f.cachedSig) pill = '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold text-[10px]">Missing</span>';
     else if (chk.shouldFetch) pill = '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">Update Ready</span>';
@@ -4921,20 +4922,28 @@ const container = document.getElementById('nws-alerts'), chip = document.getElem
 const alerts = STATE.activeAlerts || [];
 const visibleAlerts = alerts.filter(a => !STATE.dismissedAlertIds.has(a.id));
 
-if (!alerts.length) {
+if (!visibleAlerts.length) {
 if (container) container.innerHTML = '';
 if (chip) {
-chip.textContent = (STATE.countryCode && !['US', 'PR', 'GU', 'VI', 'AS', 'MP'].includes(STATE.countryCode)) ? 'NWS alerts US-only' : 'No active NWS alerts';
-chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 cursor-default';
-chip.title = '';
+  if (alerts.length) {
+    const topDismissed = alerts[0];
+    const topDisSt = getAlertSeverityStyle(topDismissed.severity);
+    chip.innerHTML = `<span>⚠️ ${alerts.length} NWS Alert${alerts.length > 1 ? 's' : ''} (dismissed): <b>${escapeHtml(topDismissed.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5">Read</span>`;
+    chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors opacity-80 ${topDisSt.chip}`;
+    chip.title = 'Click to read full NWS alert text';
+  } else {
+    chip.textContent = (STATE.countryCode && !['US', 'PR', 'GU', 'VI', 'AS', 'MP'].includes(STATE.countryCode)) ? 'NWS alerts US-only' : 'No active NWS alerts';
+    chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 cursor-default';
+    chip.title = '';
+  }
 }
 return;
 }
 
-const topAlert = alerts[0];
+const topAlert = visibleAlerts[0];
 const topSt = getAlertSeverityStyle(topAlert.severity);
 if (chip) {
-chip.innerHTML = `<span>⚠️ ${alerts.length} NWS Alert${alerts.length > 1 ? 's' : ''}: <b>${escapeHtml(topAlert.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5">Read</span>`;
+chip.innerHTML = `<span>⚠️ ${visibleAlerts.length} NWS Alert${visibleAlerts.length > 1 ? 's' : ''}: <b>${escapeHtml(topAlert.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5">Read</span>`;
 chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${topSt.chip}`;
 chip.title = 'Click to read full NWS alert text';
 }
@@ -4951,7 +4960,7 @@ const idx = alerts.indexOf(a);
 const st = getAlertSeverityStyle(a.severity);
 const exp = a.expires ? `Expires ${formatAlertTime(a.expires)}` : '';
 const hoverAttrs = isRedAlert(a) ? '' : ` onmouseenter="handleAlertMouseEnter(this.dataset.alertId)" onmouseleave="handleAlertMouseLeave(this.dataset.alertId)"`;
-return `<div data-alert-id="${escapeHtml(a.id)}"${hoverAttrs} onclick="openAlertModal(${idx})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAlertModal(${idx});}" class="rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3 cursor-pointer transition-colors shadow-2xs ${st.card}">
+return `<div data-alert-id="${escapeHtml(a.id)}"${hoverAttrs} onclick="openAlertModal(${idx})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAlertModal(${idx});}" class="rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3 cursor-pointer transition-colors shadow-sm ${st.card}">
 <div class="min-w-0 flex-1">
 <div class="flex flex-wrap items-center gap-2">
 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${st.badge}">${escapeHtml(a.severity || 'Alert')}</span>
