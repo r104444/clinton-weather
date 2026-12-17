@@ -212,7 +212,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <span class="normal-case font-normal text-[9px] text-slate-400 flex items-center gap-2">
 <span><i class="inline-block w-1.5 h-1.5 rounded-sm bg-blue-500 mr-0.5"></i>≤32°F<i class="inline-block w-1.5 h-1.5 rounded-sm bg-amber-500 mx-0.5"></i>&gt;32°F</span>
 <span>·</span>
-<span><i class="inline-block w-1.5 h-1.5 rounded-sm bg-emerald-500 mr-0.5"></i>rn / <i class="inline-block w-1.5 h-1.5 rounded-sm bg-blue-600 mr-0.5"></i>sn split</span>
+<span><i class="inline-block w-1.5 h-1.5 rounded-sm bg-emerald-500 mr-0.5"></i>rain / <i class="inline-block w-1.5 h-1.5 rounded-sm bg-blue-600 mr-0.5"></i>snow split</span>
 </span>
 </div>
 <div id="hero-outlook-stats" class="grid grid-cols-7 gap-1"></div>
@@ -349,10 +349,10 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-200">
 <div>
 <div class="flex flex-wrap items-center gap-2">
-<h2 class="text-base sm:text-lg font-bold text-slate-900">Model Forecast Precip Comparison (inches L.E.)</h2>
+<h2 class="text-base sm:text-lg font-bold text-slate-900">Model Forecast Precip Comparison (inches liquid equivalent)</h2>
 <span id="bufr-station-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">BUFR-Style Stacked View</span>
 </div>
-<p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Synchronized side-by-side precipitation rate, liquid equivalent totals, and phase diagnostics across your deterministic models and ensemble members.</p>
+<p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Precipitation rate, totals and phase type for each deterministic model and the ensemble, stacked for side-by-side comparison.</p>
 </div>
 <div class="flex flex-wrap items-center gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="BUFR Comparison Mode">
@@ -375,10 +375,10 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 border-t border-slate-100 pt-2">
 <div class="flex flex-wrap items-center gap-3 font-semibold">
-<span class="text-slate-500 font-normal">PType Legend:</span>
+<span class="text-slate-500 font-normal">Precip type:</span>
 <span class="inline-flex items-center gap-1 text-blue-700"><i class="w-2.5 h-2.5 rounded-[2px] bg-blue-600 inline-block"></i>Snow</span>
 <span class="inline-flex items-center gap-1 text-emerald-700"><i class="w-2.5 h-2.5 rounded-[2px] bg-emerald-600 inline-block"></i>Rain</span>
-<span class="inline-flex items-center gap-1 text-pink-700"><i class="w-2.5 h-2.5 rounded-[2px] bg-pink-500 inline-block"></i>Mix / FrzgRn / IP</span>
+<span class="inline-flex items-center gap-1 text-pink-700"><i class="w-2.5 h-2.5 rounded-[2px] bg-pink-500 inline-block"></i>Mix / Freezing rain / Sleet</span>
 <span class="inline-flex items-center gap-1 text-slate-500"><i class="w-2.5 h-2.5 rounded-[2px] bg-slate-300 inline-block"></i>NO DATA</span>
 </div>
 <div id="bufr-scale-note" class="text-[10.5px] font-mono text-slate-400">Shared Y-axis across rows · bars in inches L.E.</div>
@@ -393,7 +393,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <h2 class="text-base sm:text-lg font-bold text-slate-900">84-Hour Hourly Trace — Temp, P-Type, QPF &amp; Wind</h2>
 <span id="hourly-zoom-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Synchronized 84h Diagnostics</span>
 </div>
-<p class="text-xs text-slate-600 mt-0.5">Hover, scrub, or click a storm window to inspect synchronized model consensus, wet-bulb phase, QPF rates, and wind gusts.</p>
+<p class="text-xs text-slate-600 mt-0.5">Click a storm window to zoom in, or hover and scrub for hour-by-hour model consensus, precipitation type, rain and snow rates, and wind gusts.</p>
 </div>
 <div class="flex flex-wrap items-center gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Hourly Trace Zoom Window">
@@ -3577,7 +3577,7 @@ ${w.warm ? '<div class="ssn-warn">⚠️ Warm / rain-mix risk in window</div>' :
   root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Storm Windows &amp; Snowfall Accumulation</h2><span class="ssn-chip ssn-chip-sky">${M.n} days</span>${badge}</div><p class="ssn-sub">Every dot is one ensemble member’s ${M.n}-day cumulative snowfall total. Shaded band marks the 25–75% core; diamonds mark deterministic runs.</p></div><button type="button" data-act="pack" class="ssn-toggle ${SSN.pack ? '' : 'off'}"><i></i>Snowpack: ${SSN.pack ? 'ON' : 'OFF'}</button></div>
 <div class="ssn-split"><div><div class="flex items-center gap-2"><span class="ssn-cap">Detected storm windows</span><span class="ssn-chip ssn-chip-slate">${wins.length} detected</span></div><p class="text-[11px] text-slate-500 my-2">Consecutive snow-signal days (≥30% of members with ≥0.1 in) grouped into candidate events (${N} members).</p>${wins.length ? wins.map(winCard).join('<div class="h-2"></div>') : '<div class="ssn-win text-xs text-slate-600">No storm window detected: no day reaches 30% of members with ≥0.1 in of snow.</div>'}</div>
 <div class="min-w-0"><div class="ssn-kpis">${kpi('10-day new snow (mean)', ssnMean(tot).toFixed(1) + ' in', `25–75% core: ${ssnF(sw.q25)}–${ssnF(sw.q75)} · P90 ${ssnF(ssnQ(tot, .9))}`, 'text-blue-700')}${kpi('Current ground snowpack', off || cur.toFixed(1) + ' in', off ? 'Snowpack model off' : `Model spread: ${ssnF(ssnQ(M.day0, .1))}–${ssnF(ssnQ(M.day0, .9))} in`)}${kpi('Peak modeled snowpack', off || pkV.toFixed(1) + ' in', off ? 'Snowpack model off' : 'Peaks ' + ssnLong(M.dates[pkI]), 'text-sky-700')}${kpi('End-of-' + M.n + 'd snowpack', off || end.toFixed(1) + ' in', off ? 'Snowpack model off' : `Net change: ${net >= 0 ? '+' : ''}${net.toFixed(1)} in (after melt)`)}</div>
-<div class="flex flex-wrap justify-between gap-2 text-xs mt-4 mb-2"><div class="flex flex-wrap gap-3 font-semibold">${M.srcs.map(s => `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${N} members · IQR ${ssnF(sw.q25)}–${ssnF(sw.q75)}" · Max ${ssnF(sw.max)}"</span></div>
+<div class="flex flex-wrap justify-between gap-2 text-xs mt-4 mb-2"><div class="flex flex-wrap gap-3 font-semibold">${M.srcs.map(s => `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${N} members · Max ${ssnF(sw.max)}"</span></div>
 <div class="ssn-swarm">${sw.svg}<div class="ssn-note">${fm}</div></div>
 ${SSN.pack ? `<div class="ssn-traj"><div class="flex flex-wrap justify-between gap-1"><span class="ssn-cap" style="color:#075985">Modeled ground snowpack trajectory (end-of-day depth after melt &amp; compaction)</span><span class="ssn-mono text-[11px] text-slate-600">${cur.toFixed(1)}" today → ${end.toFixed(1)}" end of ${M.n}d</span></div><div class="ssn-bars" style="grid-template-columns:repeat(${M.n},minmax(0,1fr))">${bars}</div></div>` : ''}</div></div>${strip}`;
 }
@@ -3593,12 +3593,12 @@ function ssnDaily() {
   const cell = (i, h, cls, bg) => `<div class="ssn-tc ${cls || ''}${lk(i)}" data-act="lock" data-day="${i}" style="${bg || ''}">${h}</div>`, g = `grid-template-columns:64px repeat(${M.n},minmax(0,1fr))`;
   const row = (lab, f, bg) => `<div class="ssn-tr" style="${g}"><div class="ssn-tl">${lab}</div>${days.map((x, i) => cell(i, f(x), '', bg(x))).join('')}</div>`, tint = p => p > 0 ? `background:rgba(147,197,253,${Math.min(.9, .15 + p)})` : '';
   const L = SSN.lock != null && days[SSN.lock], lockBox = L ? `<div class="ssn-lockbox"><b>${ssnLong(L.d)}</b> · Mean ${ssnF(L.mean)} · Median ${ssnF(L.med)} · P75 ${ssnF(L.q75)} · P90 ${ssnF(L.p90)} · Max ${ssnF(L.max)} in · ≥0.1 in ${Math.round(L.p01 * 100)}% · ≥1 in ${Math.round(L.p1 * 100)}% · ≥3 in ${Math.round(L.p3 * 100)}%<br><span class="text-slate-600">By system (mean): ${M.srcs.map(s => { const v = M.members.filter(m => m.src === s.s).map(m => m.daily[SSN.lock]).filter(z => z != null); return `${s.s} ${ssnF(ssnMean(v))} (P≥1 ${v.length ? Math.round(ssnGE(v, 1) / v.length * 100) : 0}%)`; }).join(' · ')} · Det: ${L.det.map(z => `${z.nm} ${ssnF(z.v)}`).join(' · ')}</span></div>` : '';
-  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Blended Equal EPS+AIFS+GEFS — Daily New Snowfall [in]</h2><span class="ssn-chip ssn-chip-blue">${M.members.length} members</span></div><p class="ssn-sub">${M.n}-day 25–75% core snowfall distribution · EPS + AIFS + GEFS members, deterministic runs overlaid</p></div>
+  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Blended Equal EPS+AIFS+GEFS — Daily New Snowfall [in]</h2><span class="ssn-chip ssn-chip-blue">${M.members.length} members</span></div><p class="ssn-sub">${M.n} days of new snowfall, spread across all ensemble members, with deterministic runs overlaid.</p></div>
 <div class="flex flex-wrap gap-3 text-xs font-medium text-slate-700"><span><i class="ssn-sw"></i>25–75% core</span><span><i class="ssn-ml"></i>Median</span><span><i class="ssn-dia" style="background:#0f172a"></i>Mean</span>${M.dets.map(d => `<span><i class="ssn-dotk" style="background:${d.col}"></i>${d.nm}</span>`).join('')}</div></div>
 <div class="ssn-plotwrap"><div class="ssn-plot" style="margin-left:64px">${ticks}<div class="ssn-thr" style="bottom:${Y(1)}%"><span>P≥1 in</span></div><div class="ssn-days" style="grid-template-columns:repeat(${M.n},minmax(0,1fr))">${cols}</div></div>
 <div class="ssn-tr ssn-th" style="${g}"><div class="ssn-tl"></div>${days.map((x, i) => cell(i, `<b>${ssnMd(x.d).toUpperCase()}</b><br><span>${ssnWd(x.d)}</span>`, 'ssn-hd')).join('')}</div>
 ${row('MEAN', x => `<b class="text-sm">${ssnF(x.mean)}</b>`, x => tint(x.mean))}${row('P75', x => ssnF(x.q75), x => tint(x.q75))}${row('P≥1', x => Math.round(x.p1 * 100) + '%', x => tint(x.p1))}</div>${lockBox}
-<div class="flex flex-wrap justify-between gap-2 text-[11px] text-slate-500 mt-2"><span>Click or press Enter on any day column to lock its breakdown. Use Arrow keys to navigate days.</span><span>Direct model snowfall output in inches</span></div>`;
+<div class="flex flex-wrap justify-between gap-2 text-[11px] text-slate-500 mt-2"><span>Click or press Enter on any day column to lock its breakdown. Use Arrow keys to navigate days.</span></div>`;
   if (active != null) { const el = root.querySelector(`.ssn-day[data-day="${active}"]`); if (el) el.focus(); }
 }
 
@@ -3632,7 +3632,7 @@ function ssnHeat() {
   const cell = (v, t) => { if (v == null) return `<td class="ssn-hc text-slate-300">—</td>`; const b = ssnBin(v); return `<td class="ssn-hc" style="background:${b[1]};color:${b[2]}${t ? ';font-weight:700' : ''}" title="${ssnF(v)} in">${v <= 0 ? '0' : ssnF(v)}</td>`; };
   const seg = (act, cur, o) => `<div class="ssn-seg">${o.map(([v, l]) => `<button type="button" data-act="${act}" data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const foc = SSN.focus && M.byId.get(SSN.focus), fb = foc ? `<div class="ssn-lockbox"><b>${foc.label}</b> · total ${ssnF(foc.total)} in · track: ${M.dates.map((d, i) => foc.daily[i] > 0 ? `${ssnWd(d)} ${ssnF(foc.daily[i])}` : '').filter(Boolean).join(' · ') || 'no snow'} · <a href="#" data-act="clearfocus" class="text-sky-700 underline">clear</a></div>` : '';
-  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Ensemble Member-by-Day Snowfall Heatmap</h2><span class="ssn-chip ssn-chip-blue">${M.members.length} members</span></div><p class="ssn-sub">Every individual EPS, AIFS &amp; GEFS member by day with pinned deterministic runs and period totals. Click a row (or a swarm dot) to focus that member.</p></div>
+  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Ensemble Member-by-Day Snowfall Heatmap</h2></div><p class="ssn-sub">Every individual EPS, AIFS &amp; GEFS member by day with pinned deterministic runs and period totals. Click a row (or a swarm dot) to focus that member.</p></div>
 <div class="flex flex-wrap items-center gap-2"><label class="text-xs font-semibold text-slate-700">Sort <select data-act="sort" class="ssn-sel-in">${[['total_desc', 'Total Snowfall (High → Low)'], ['total_asc', 'Total Snowfall (Low → High)'], ['source', 'Ensemble / Member #'], ['peak', 'Earliest Peak Day']].map(([v, l]) => `<option value="${v}"${SSN.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${seg('filter', SSN.filter, [['all', 'All Members'], ['snow', 'Snowing (>0.1)']])}${seg('dense', SSN.dense, [['c', 'Compact'], ['e', 'Expanded']])}</div></div>
 <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div class="flex flex-wrap items-center gap-1.5 text-[11px]"><span class="font-semibold text-slate-600 mr-1">Depth [in]:</span>${SSN_BINS.map(b => `<span class="ssn-lg" style="background:${b[1]};color:${b[2]}">${b[0]}</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">Showing ${rows.length} of ${M.members.length} ensemble members + ${M.dets.length} deterministic</span></div>${fb}
 <div class="ssn-scroll"><table class="ssn-ht ssn-d${SSN.dense}"><thead><tr><th class="text-left">Member</th>${M.dates.map(d => `<th>${ssnMd(d).toUpperCase()}<br><span>${ssnWd(d)}</span></th>`).join('')}<th>Total</th></tr></thead><tbody>${M.dets.map(d => `<tr class="ssn-detrow"><td class="ssn-ml2"><i style="background:${d.col}"></i>${d.nm} Det</td>${d.daily.map(v => cell(v)).join('')}${cell(d.total, 1)}</tr>`).join('')}${rows.map(m => `<tr class="${SSN.focus === m.id ? 'ssn-foc' : ''}" data-act="focus" data-mid="${m.id}"><td class="ssn-ml2"><i style="background:${m.col}"></i>${m.label}</td>${m.daily.map(v => cell(v)).join('')}${cell(m.total, 1)}</tr>`).join('')}</tbody></table></div>`;
@@ -4178,8 +4178,8 @@ document.getElementById('kpi-rain-rrfs').textContent = STATE.rrfsAvailable ? `${
 document.getElementById('kpi-snow-ecmwf').textContent = `${sE.toFixed(1)} in`;
 document.getElementById('kpi-snow-gfs').textContent = `${sG.toFixed(1)} in`;
 document.getElementById('kpi-snow-rrfs').textContent = STATE.rrfsAvailable ? `${sR.toFixed(1)} in` : 'N/A';
-document.getElementById('kpi-rain-note').textContent = `Liquid rain across ${h}-day window (RRFS covers first ~84h)`;
-document.getElementById('kpi-snow-note').textContent = `Snowfall across ${h}-day window (RRFS covers first ~84h)`;
+document.getElementById('kpi-rain-note').textContent = `Liquid rain across the ${h}-day window`;
+document.getElementById('kpi-snow-note').textContent = `Snowfall across the ${h}-day window`;
 }
 
 /* ======================== REIMAGINED 84-HOUR HOURLY TRACE ======================== */
