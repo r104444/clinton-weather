@@ -493,6 +493,7 @@ rawData: null, kfitObs: null, modelRunsMeta: {}, runShiftComparison: null,
 activeAlerts: [], dismissedAlertIds: new Set(), _alertAutoTimers: {}, _alertReappearTimers: {}, _alertHoveredIds: new Set(), activeAlertModalIdx: 0,
 ensembleData: { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null },
 ensembleSavedAt: { ecmwf_eps: null, aifs_ens: null, gefs: null },
+feedUpdatedAt: {},
 ensembleLocationKey: null,
 lastFetchTime: null,
 lastObsFetchTime: 0,
@@ -1596,6 +1597,7 @@ if (footerLoc) footerLoc.textContent = `${STATE.locationName} (${formatCoords(ST
 STATE.rawData = null;
 STATE.ensembleData = { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null };
 STATE.ensembleSavedAt = { ecmwf_eps: null, aifs_ens: null, gefs: null };
+STATE.feedUpdatedAt = {};
 STATE.ensembleLocationKey = null;
 STATE.runShiftComparison = null;
 STATE.kfitObs = null;
@@ -1895,6 +1897,19 @@ if (entry.data?.daily?.time) return parseEnsemblePayload(entry.data);
 return null;
 }
 
+/* Per-feed "new data arrived" timestamps (persisted per location) so the header badge can show when data last changed */
+function feedUpdatedKey(locPrefix) { return `wx_feedupd_v1_${locPrefix}`; }
+function loadFeedUpdated(locPrefix, fallback) {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(feedUpdatedKey(locPrefix)) || '{}') || {}; } catch (e) { m = {}; }
+  Object.keys(fallback || {}).forEach(k => { if (!m[k] && fallback[k]) m[k] = fallback[k]; });
+  STATE.feedUpdatedAt = m;
+}
+function markFeedUpdated(locPrefix, feed) {
+  STATE.feedUpdatedAt = { ...STATE.feedUpdatedAt, [feed]: Date.now() };
+  try { localStorage.setItem(feedUpdatedKey(locPrefix), JSON.stringify(STATE.feedUpdatedAt)); } catch (e) {}
+}
+
 /* Hydrate deterministic, RRFS, and ensemble feeds from IndexedDB / localStorage before making network requests */
 async function hydrateLocationFromCache(locPrefix) {
   const [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
@@ -1953,6 +1968,11 @@ async function hydrateLocationFromCache(locPrefix) {
     if (detRec.savedAt) STATE.lastFetchTime = new Date(detRec.savedAt);
     hasDet = true;
   }
+
+  loadFeedUpdated(locPrefix, {
+    det: detRec?.savedAt, rrfs: rrfs84Rec?.savedAt || rrfsSlRec?.savedAt,
+    eps: epsEntry?.savedAt, aifs: aifsEntry?.savedAt, gefs: gefsEntry?.savedAt
+  });
 
   return {
     hasDet,
@@ -2174,7 +2194,7 @@ try {
             j = await fetchDetSeparately(urls, ctrl.signal);
           }
           if (j?.daily?.time?.length && j?.hourly?.time?.length) {
-            if (!sameForecastContent(detPayload, j)) changedFeeds.push('ECMWF/GFS');
+            if (!sameForecastContent(detPayload, j)) { changedFeeds.push('ECMWF/GFS'); markFeedUpdated(locPrefix, 'det'); }
             detPayload = j;
             detUpdated = true;
             await WxCache.idbSet(`${locPrefix}_det`, {
@@ -2198,7 +2218,7 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
-              if (!sameEnsembleContent(epsParsed, parsed)) changedFeeds.push('ECMWF EPS');
+              if (!sameEnsembleContent(epsParsed, parsed)) { changedFeeds.push('ECMWF EPS'); markFeedUpdated(locPrefix, 'eps'); }
               epsParsed = parsed;
               STATE.ensembleSavedAt.ecmwf_eps = Date.now();
               saveEnsembleCache(epsParsed, null, null, { eps: getRunSignature(runsMeta?.EPS) });
@@ -2219,7 +2239,7 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
-              if (!sameEnsembleContent(aifsParsed, parsed)) changedFeeds.push('AIFS ENS');
+              if (!sameEnsembleContent(aifsParsed, parsed)) { changedFeeds.push('AIFS ENS'); markFeedUpdated(locPrefix, 'aifs'); }
               aifsParsed = parsed;
               STATE.ensembleSavedAt.aifs_ens = Date.now();
               saveEnsembleCache(null, aifsParsed, null, { aifs: getRunSignature(runsMeta?.AIFS) });
@@ -2240,7 +2260,7 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
-              if (!sameEnsembleContent(gefsParsed, parsed)) changedFeeds.push('GEFS');
+              if (!sameEnsembleContent(gefsParsed, parsed)) { changedFeeds.push('GEFS'); markFeedUpdated(locPrefix, 'gefs'); }
               gefsParsed = parsed;
               STATE.ensembleSavedAt.gefs = Date.now();
               saveEnsembleCache(null, null, gefsParsed, { gefs: getRunSignature(runsMeta?.GEFS) });
@@ -2259,7 +2279,7 @@ try {
         try {
           const rr84 = await fetchRrfs84h(ctrl.signal, runsMeta?.RRFS);
           if (rr84?.payload) {
-            if (!sameForecastContent(rrfs84Payload, rr84.payload)) changedFeeds.push('RRFS');
+            if (!sameForecastContent(rrfs84Payload, rr84.payload)) { changedFeeds.push('RRFS'); markFeedUpdated(locPrefix, 'rrfs'); }
             rrfs84Payload = rr84.payload;
             await WxCache.idbSet(`${locPrefix}_rrfs84`, {
               payload: rr84.payload,
@@ -2269,7 +2289,7 @@ try {
             // Only fall back to seamless RRFS when no cached RRFS payload exists at all
             const rrSl = await dedupedFetchJson(urls.rrfsSeamless, { signal: ctrl.signal });
             if (rrSl?.daily?.time?.length) {
-              if (!sameForecastContent(rrfsSlPayload, rrSl)) changedFeeds.push('RRFS');
+              if (!sameForecastContent(rrfsSlPayload, rrSl)) { changedFeeds.push('RRFS'); markFeedUpdated(locPrefix, 'rrfs'); }
               rrfsSlPayload = rrSl;
               await WxCache.idbSet(`${locPrefix}_rrfs_seamless`, {
                 payload: rrSl,
@@ -3207,14 +3227,27 @@ function renderDashboard() { if (!STATE.rawData) return; updateHorizonLabels(); 
 function updateFreshBadge() {
   const tsEl = document.getElementById('fetch-timestamp');
   const dotEl = document.getElementById('fresh-badge-dot');
+  const badgeEl = document.getElementById('fresh-badge');
   const lockout = RateLimitGuard.getLockout();
+
+  // Latest time ANY feed (ECMWF/GFS, RRFS, EPS, AIFS, GEFS) received new data
+  const feedLabels = { det: 'ECMWF/GFS', rrfs: 'RRFS 3km', eps: 'ECMWF EPS', aifs: 'AIFS ENS', gefs: 'GEFS' };
+  const fu = STATE.feedUpdatedAt || {};
+  const stamps = Object.keys(feedLabels).filter(k => fu[k]).map(k => ({ k, t: new Date(fu[k]) }));
+  let latest = stamps.length ? new Date(Math.max(...stamps.map(x => x.t.getTime()))) : STATE.lastFetchTime;
+  const fmtT = d => d.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' });
+  const dayKey = d => d.toLocaleDateString('en-US', { timeZone: STATE.tz });
+  const fmtStamp = d => (dayKey(d) === dayKey(new Date()) ? '' : d.toLocaleDateString('en-US', { timeZone: STATE.tz, month: 'numeric', day: 'numeric' }) + ' ') + fmtT(d);
+  if (badgeEl) {
+    badgeEl.title = stamps.length
+      ? 'New data last arrived:\n' + stamps.sort((a, b) => b.t - a.t).map(x => `${feedLabels[x.k]}: ${fmtStamp(x.t)}`).join('\n')
+      : 'Time new model data was last added to this page';
+  }
 
   if (lockout) {
     if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-amber-500';
     if (tsEl) {
-      const timeStr = STATE.lastFetchTime
-        ? STATE.lastFetchTime.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' })
-        : 'Saved';
+      const timeStr = latest ? fmtStamp(latest) : 'Saved';
       tsEl.textContent = `Cached (${timeStr}) · API limit (${RateLimitGuard.formatRemaining(lockout)})`;
     }
     return;
@@ -3222,15 +3255,15 @@ function updateFreshBadge() {
 
   if (STATE.dataIsStaleBehindMeta) {
     if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-amber-500';
-    if (tsEl && STATE.lastFetchTime) {
-      tsEl.textContent = `Cached ${STATE.lastFetchTime.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' })} · Newer run pending`;
+    if (tsEl && latest) {
+      tsEl.textContent = `Cached ${fmtStamp(latest)} · Newer run pending`;
     }
     return;
   }
 
   if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-emerald-600';
-  if (STATE.lastFetchTime && tsEl) {
-    tsEl.textContent = `Synced ${STATE.lastFetchTime.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' })}`;
+  if (latest && tsEl) {
+    tsEl.textContent = `Data updated ${fmtStamp(latest)}`;
   }
 }
 
@@ -4474,33 +4507,6 @@ const RED_ALERT_REAPPEAR_MS = 30 * 60 * 1000; // Red (Extreme/Severe) alerts rea
 function isRedAlert(a) {
 return a && (a.severity === 'Extreme' || a.severity === 'Severe');
 }
-// Yellow / blue (non-red) alerts: once shown and dismissed (auto or manual), stay hidden for 60 min.
-// Saved in localStorage so page refreshes don't bring them back.
-const ALERT_SNOOZE_MS = 60 * 60 * 1000;
-const ALERT_SNOOZE_STORE = 'wx_alert_snooze_v1';
-function alertSnoozeKey(a) {
-return `${Number(STATE.lat).toFixed(3)},${Number(STATE.lon).toFixed(3)}|${(a && a.event) || ''}`;
-}
-function readAlertSnoozes() {
-try {
-const o = JSON.parse(localStorage.getItem(ALERT_SNOOZE_STORE) || '{}') || {};
-const now = Date.now(); let changed = false;
-Object.keys(o).forEach(k => { if (!(o[k] > now)) { delete o[k]; changed = true; } });
-if (changed) localStorage.setItem(ALERT_SNOOZE_STORE, JSON.stringify(o));
-return o;
-} catch (e) { return {}; }
-}
-function isAlertSnoozed(a) {
-return !!a && !isRedAlert(a) && readAlertSnoozes()[alertSnoozeKey(a)] > Date.now();
-}
-function snoozeAlert(a) {
-if (!a || isRedAlert(a)) return;
-try {
-const o = readAlertSnoozes();
-o[alertSnoozeKey(a)] = Date.now() + ALERT_SNOOZE_MS;
-localStorage.setItem(ALERT_SNOOZE_STORE, JSON.stringify(o));
-} catch (e) {}
-}
 function clearAlertTimers(id) {
 if (STATE._alertAutoTimers[id]) { clearTimeout(STATE._alertAutoTimers[id]); delete STATE._alertAutoTimers[id]; }
 if (STATE._alertReappearTimers[id]) { clearTimeout(STATE._alertReappearTimers[id]); delete STATE._alertReappearTimers[id]; }
@@ -4512,7 +4518,6 @@ STATE._alertAutoTimers[id] = setTimeout(() => {
 delete STATE._alertAutoTimers[id];
 if (STATE._alertHoveredIds.has(id)) return;
 STATE.dismissedAlertIds.add(id);
-snoozeAlert((STATE.activeAlerts || []).find(al => al.id === id));
 renderAlertsUI();
 }, delayMs);
 }
@@ -4553,7 +4558,6 @@ STATE._alertHoveredIds.delete(id);
 STATE.dismissedAlertIds.add(id);
 const a = (STATE.activeAlerts || []).find(al => al.id === id);
 if (isRedAlert(a)) scheduleRedAlertReappear(id);
-else snoozeAlert(a);
 renderAlertsUI();
 }
 function dismissCurrentModalAlert() {
@@ -4563,7 +4567,6 @@ clearAlertTimers(a.id);
 STATE._alertHoveredIds.delete(a.id);
 STATE.dismissedAlertIds.add(a.id);
 if (isRedAlert(a)) scheduleRedAlertReappear(a.id);
-else snoozeAlert(a);
 }
 renderAlertsUI();
 closeAlertModal();
@@ -4576,7 +4579,7 @@ openAlertModal(0);
 function renderAlertsUI() {
 const container = document.getElementById('nws-alerts'), chip = document.getElementById('nws-chip');
 const alerts = STATE.activeAlerts || [];
-const visibleAlerts = alerts.filter(a => !STATE.dismissedAlertIds.has(a.id) && !isAlertSnoozed(a));
+const visibleAlerts = alerts.filter(a => !STATE.dismissedAlertIds.has(a.id));
 
 if (!alerts.length) {
 if (container) container.innerHTML = '';
@@ -4598,7 +4601,7 @@ chip.title = 'Click to read full NWS alert text';
 
 visibleAlerts.forEach(a => {
   // Red (Extreme/Severe) alerts stay on screen until manually dismissed (reappear after 30m).
-  // Yellow, green, and blue alerts auto-dismiss after 8s unless hovered (then 3s after mouseleave), then stay hidden for 60 min.
+  // Yellow, green, and blue alerts auto-dismiss after 8s unless hovered (then 3s after mouseleave).
   if (!a.id || isRedAlert(a) || STATE._alertHoveredIds.has(a.id) || STATE._alertAutoTimers[a.id]) return;
   scheduleAlertDismiss(a.id, ALERT_AUTO_DISMISS_MS);
 });
