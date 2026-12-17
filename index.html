@@ -231,27 +231,33 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .pens-pbar{height:4px;border-radius:9999px;background:#e2e8f0;overflow:hidden}
 .pens-pbar > i{display:block;height:100%;border-radius:9999px}
 
-/* ===== Reimagined Cache & Model Updates Pill & Popover ===== */
-#fresh-badge{transition:all .18s cubic-bezier(.22,1,.36,1)}
-#fresh-badge[aria-expanded="true"]{background:#0f172a;border-color:#0f172a;color:#f8fafc;box-shadow:0 4px 12px -4px rgba(15,23,42,.35)}
+/* ===== Rebuilt Cache & Cycle Telemetry Hub ===== */
+#fresh-badge{transition:all .16s cubic-bezier(.22,1,.36,1);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+#fresh-badge:hover{transform:translateY(-.5px)}
+#fresh-badge[aria-expanded="true"]{background:#0f172a;border-color:#0f172a;color:#f8fafc;box-shadow:0 6px 16px -6px rgba(15,23,42,.42)}
 #fresh-badge[aria-expanded="true"] #fresh-badge-caret{transform:rotate(180deg);color:#cbd5e1}
-#fresh-badge-caret{display:inline-block;transition:transform .18s ease}
+#fresh-badge-caret{display:inline-block;transition:transform .16s ease}
 #fresh-badge.pill-warn{background:#fffbeb;border-color:#fcd34d;color:#92400e}
 #fresh-badge.pill-warn:hover{background:#fef3c7}
 #fresh-badge.pill-info{background:#f0f9ff;border-color:#7dd3fc;color:#075985}
 #fresh-badge.pill-info:hover{background:#e0f2fe}
-#fresh-badge.pill-busy #fresh-badge-dot{animation:cacheDotPulse 1s ease-in-out infinite}
-@keyframes cacheDotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.55}}
-@keyframes cachePopIn{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-#cache-popover{animation:cachePopIn .16s cubic-bezier(.22,1,.36,1);box-shadow:0 20px 44px -16px rgba(15,23,42,.28),0 4px 14px -4px rgba(15,23,42,.10);border-color:#cbd5e1}
+#fresh-badge.pill-busy #fresh-badge-dot{animation:cachePulseRing 1.1s ease-in-out infinite}
+@keyframes cachePulseRing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.5}}
+@keyframes cacheSheetIn{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+#cache-popover{animation:cacheSheetIn .16s cubic-bezier(.22,1,.36,1);box-shadow:0 24px 48px -16px rgba(15,23,42,.3),0 6px 18px -6px rgba(15,23,42,.12);border-color:#cbd5e1}
+.cm-filter-btn{padding:3px 8px;border-radius:7px;font-size:10px;font-weight:700;border:1px solid transparent;transition:all .12s ease;white-space:nowrap}
+.cm-filter-btn.is-on{background:#0f172a;color:#fff;border-color:#0f172a}
+.cm-filter-btn:not(.is-on){background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+.cm-filter-btn:not(.is-on):hover{background:#e2e8f0;color:#0f172a}
 .cache-row{transition:background-color .12s ease}
 .cache-row:hover{background:#f8fafc}
+.cache-row.is-updating{background:#f0f9ff}
 .cache-row-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#475569;transition:all .14s ease;flex-shrink:0}
 .cache-row-btn:hover:not(:disabled){background:#f1f5f9;border-color:#cbd5e1;color:#0f172a}
-.cache-row-btn:disabled{opacity:.55;cursor:not-allowed}
+.cache-row-btn:disabled{opacity:.5;cursor:not-allowed}
 .cache-spin{animation:cacheSpin .75s linear infinite}
 @keyframes cacheSpin{to{transform:rotate(360deg)}}
-.cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:4px 12px;display:flex;align-items:center;justify-content:space-between}
+.cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 14px;display:flex;align-items:center;justify-content:space-between}
 
 </style>
 <script src="./wx-shared.js"></script>
@@ -282,13 +288,13 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 
 <div id="cache-popover-wrap" class="relative">
-<button id="fresh-badge" type="button" onclick="toggleCachePopover(event)" aria-haspopup="true" aria-expanded="false" title="Inspect model cycle freshness, cache health, and refresh individual feeds" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap">
+<button id="fresh-badge" type="button" onclick="toggleCachePopover(event)" aria-haspopup="true" aria-expanded="false" title="Inspect model cycle freshness, cache telemetry, and per-model updates" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap">
 <span id="fresh-badge-dot" class="h-2 w-2 rounded-full bg-emerald-500 shrink-0"></span>
 <span id="fetch-timestamp">Checking model cycles...</span>
 <span id="fresh-badge-count" class="hidden px-1.5 py-px rounded-full bg-amber-500 text-white text-[9.5px] font-bold leading-none"></span>
 <span id="fresh-badge-caret" class="text-[9px] text-slate-400 leading-none">▾</span>
 </button>
-<div id="cache-popover" role="dialog" aria-label="Cache and Model Updates" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-[345px] sm:w-[415px] rounded-2xl bg-white border border-slate-200 z-50 overflow-hidden text-xs"></div>
+<div id="cache-popover" role="dialog" aria-label="Cache and Model Updates" class="hidden fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 mt-2 w-auto sm:w-[432px] max-w-[calc(100vw-1rem)] rounded-2xl bg-white border border-slate-200 z-50 overflow-hidden text-xs"></div>
 </div>
 </div>
 <p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + AIFS ENS (51) + NOAA GEFS (31) · Deterministic IFS / GFS / RRFS 3km (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
@@ -4640,507 +4646,602 @@ function renderSnowSuite() {
 }
 
 function renderDashboard() { if (!STATE.rawData) return; updateHorizonLabels(); renderHero(); renderEnsembleMeteogram(); renderPrecipEns(); renderOutlook(); renderBufrComparison(); renderKpis(); renderHourlySection(); renderComparisonTable(); renderSnowSuite(); }
-let _forceRedownloadArmed = false, _forceRedownloadTimer = null;
-let _clearCacheArmed = false, _clearCacheTimer = null;
-let _feedRefreshing = new Set();
-let _cacheLastActionNote = null;
+const CacheHub = (() => {
+  let forceArmed = false, forceTimer = null;
+  let clearArmed = false, clearTimer = null;
+  let filterMode = 'all';
+  let lastAction = null;
+  let liveTickTimer = null;
+  const refreshing = new Set();
 
-function fmtStampLocal(ts) {
-  if (!ts) return '—';
-  const d = ts instanceof Date ? ts : new Date(ts);
-  if (Number.isNaN(d.getTime())) return '—';
-  const fmtT = d.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' });
-  const dayKey = x => x.toLocaleDateString('en-US', { timeZone: STATE.tz });
-  return (dayKey(d) === dayKey(new Date()) ? '' : d.toLocaleDateString('en-US', { timeZone: STATE.tz, month: 'numeric', day: 'numeric' }) + ' ') + fmtT;
-}
-function fmtRelAge(ts) {
-  if (!ts) return '';
-  const ms = Date.now() - (ts instanceof Date ? ts.getTime() : Number(ts));
-  if (!Number.isFinite(ms) || ms < 0) return 'just now';
-  const mins = Math.floor(ms / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 48) return `${hrs}h ${mins % 60}m ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
-function fmtCycleZ(initSec) {
-  if (!initSec) return '—';
-  return String(new Date(initSec * 1000).getUTCHours()).padStart(2, '0') + 'Z';
-}
-function setCacheNote(msg, tone = 'slate') {
-  _cacheLastActionNote = { msg, tone, at: Date.now() };
-  const pop = document.getElementById('cache-popover');
-  if (pop && !pop.classList.contains('hidden')) renderCachePopover();
-}
-function toggleCachePopover(ev) {
-  if (ev) ev.stopPropagation();
-  const pop = document.getElementById('cache-popover');
-  const btn = document.getElementById('fresh-badge');
-  if (!pop) return;
-  const isHidden = pop.classList.contains('hidden');
-  if (isHidden) {
-    renderCachePopover();
-    pop.classList.remove('hidden');
-    if (btn) btn.setAttribute('aria-expanded', 'true');
-  } else {
-    _forceRedownloadArmed = false;
-    _clearCacheArmed = false;
-    clearTimeout(_forceRedownloadTimer);
-    clearTimeout(_clearCacheTimer);
-    pop.classList.add('hidden');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
+  function parseSigInit(sig) {
+    if (!sig) return null;
+    const n = Number(String(sig).split('_')[0]);
+    return Number.isFinite(n) && n > 0 ? n : null;
   }
-}
-document.addEventListener('click', e => {
-  const wrap = document.getElementById('cache-popover-wrap');
-  const pop = document.getElementById('cache-popover');
-  const btn = document.getElementById('fresh-badge');
-  if (wrap && pop && !wrap.contains(e.target) && !pop.classList.contains('hidden')) {
-    _forceRedownloadArmed = false;
-    _clearCacheArmed = false;
-    pop.classList.add('hidden');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  }
-});
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  const pop = document.getElementById('cache-popover');
-  const btn = document.getElementById('fresh-badge');
-  if (pop && !pop.classList.contains('hidden')) {
-    _forceRedownloadArmed = false;
-    _clearCacheArmed = false;
-    pop.classList.add('hidden');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-    if (btn) btn.focus();
-  }
-});
 
-async function readCacheStatusOnly(locPrefix) {
-  let [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
-    WxCache.idbGet(`${locPrefix}_det`),
-    WxCache.idbGet(`${locPrefix}_rrfs84`),
-    WxCache.idbGet(`${locPrefix}_rrfs_seamless`),
-    WxCache.idbGet(`${locPrefix}_ens_eps`),
-    WxCache.idbGet(`${locPrefix}_ens_aifs`),
-    WxCache.idbGet(`${locPrefix}_ens_gefs`)
-  ]);
-  if (!detRec && !rrfs84Rec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
-    const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
-    [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
-      WxCache.idbGet(`${v3Prefix}_det`),
-      WxCache.idbGet(`${v3Prefix}_rrfs84`),
-      WxCache.idbGet(`${v3Prefix}_rrfs_seamless`),
-      WxCache.idbGet(`${v3Prefix}_ens_eps`),
-      WxCache.idbGet(`${v3Prefix}_ens_aifs`),
-      WxCache.idbGet(`${v3Prefix}_ens_gefs`)
-    ]);
+  function fmtStampLocal(ts) {
+    if (!ts) return '—';
+    const d = ts instanceof Date ? ts : new Date(ts);
+    if (Number.isNaN(d.getTime())) return '—';
+    const fmtT = d.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' });
+    const dayKey = x => x.toLocaleDateString('en-US', { timeZone: STATE.tz });
+    return (dayKey(d) === dayKey(new Date()) ? '' : d.toLocaleDateString('en-US', { timeZone: STATE.tz, month: 'numeric', day: 'numeric' }) + ' ') + fmtT;
   }
-  return { detRec, rrfs84Rec, rrfsSlRec, epsEntry: epsIdbRec, aifsEntry: aifsIdbRec, gefsEntry: gefsIdbRec };
-}
 
-function getLastMetaCheckAt() {
-  try {
-    const m = WxCache.lsGet(`wx_model_runs_meta_${CONFIG.CACHE_SCHEMA_VERSION}`);
-    return m?.savedAt || null;
-  } catch (e) { return null; }
-}
+  function fmtRelAge(ts) {
+    if (!ts) return '';
+    const ms = Date.now() - (ts instanceof Date ? ts.getTime() : Number(ts));
+    if (!Number.isFinite(ms) || ms < 0) return 'just now';
+    const mins = Math.floor(ms / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 48) return `${hrs}h ${mins % 60}m ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  }
 
-async function clearLocationCacheStorage() {
-  const locPrefix = WxCache.buildLocationCachePrefix();
-  const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
-  const suffixes = ['_det', '_rrfs84', '_rrfs_seamless', '_ens_eps', '_ens_aifs', '_ens_gefs'];
-  await Promise.all([
-    ...suffixes.map(s => WxCache.idbDelete(locPrefix + s)),
-    ...suffixes.map(s => WxCache.idbDelete(v3Prefix + s))
-  ]);
-  _memEnsembleCache.clear();
-  _replicaRetryState.clear();
-  try {
-    localStorage.removeItem(feedUpdatedKey(locPrefix));
-    localStorage.removeItem(getEnsembleCacheKey());
-    localStorage.removeItem(`wx_model_runs_meta_${CONFIG.CACHE_SCHEMA_VERSION}`);
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (k && (k.startsWith(`wx_rep_${locPrefix}_`) || (k.startsWith('wx_missing_feed_') && k.includes(locPrefix)))) {
-        localStorage.removeItem(k);
-      }
+  function fmtCycleZ(initSec) {
+    if (!initSec) return '—';
+    return String(new Date(initSec * 1000).getUTCHours()).padStart(2, '0') + 'Z';
+  }
+
+  function setNote(msg, tone = 'slate') {
+    lastAction = { msg, tone, at: Date.now() };
+    const pop = document.getElementById('cache-popover');
+    if (pop && !pop.classList.contains('hidden')) renderPopover();
+  }
+
+  function disarmConfirmations() {
+    forceArmed = false;
+    clearArmed = false;
+    clearTimeout(forceTimer);
+    clearTimeout(clearTimer);
+  }
+
+  function setFilter(nextFilter) {
+    filterMode = nextFilter || 'all';
+    renderPopover();
+  }
+
+  function syncLiveTicker() {
+    const pop = document.getElementById('cache-popover');
+    const isOpen = !!(pop && !pop.classList.contains('hidden'));
+    const hasBusy = STATE.activeFetch || refreshing.size > 0;
+    if ((isOpen || hasBusy) && !liveTickTimer) {
+      liveTickTimer = setInterval(() => {
+        const p = document.getElementById('cache-popover');
+        if (p && !p.classList.contains('hidden')) renderPopover();
+        if (STATE.activeFetch || refreshing.size > 0) updateBadge();
+        else if (!p || p.classList.contains('hidden')) { clearInterval(liveTickTimer); liveTickTimer = null; }
+      }, 1000);
+    } else if (!isOpen && !hasBusy && liveTickTimer) {
+      clearInterval(liveTickTimer);
+      liveTickTimer = null;
     }
-  } catch (e) {}
-  STATE.dataIsStaleBehindMeta = false;
-  STATE.feedUpdatedAt = {};
-  STATE.ensembleSavedAt = { ecmwf_eps: null, aifs_ens: null, gefs: null };
-}
-
-async function forceClearCurrentCache() {
-  await clearLocationCacheStorage();
-  STATE.rawData = null;
-  STATE.ensembleData = { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null };
-  STATE.lastFetchTime = null;
-  _cacheLastActionNote = { msg: `Cache cleared for ${STATE.locationName}.`, tone: 'amber', at: Date.now() };
-  showBanner(`Cleared cached forecasts for ${STATE.locationName}. Click Check for Updates or Refresh to download fresh data.`, 'info', 'Download Now', () => fetchWeatherData(true, true));
-  updateFreshBadge();
-  const pop = document.getElementById('cache-popover');
-  if (pop && !pop.classList.contains('hidden')) renderCachePopover();
-}
-
-async function forceRedownloadAll() {
-  _cacheLastActionNote = { msg: 'Re-downloading all models…', tone: 'sky', at: Date.now() };
-  await clearLocationCacheStorage();
-  STATE.rawData = null;
-  STATE.ensembleData = { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null };
-  showBanner(`Re-downloading all cached models for ${STATE.locationName}…`, 'info');
-  const pop = document.getElementById('cache-popover');
-  if (pop && !pop.classList.contains('hidden')) renderCachePopover();
-  await fetchWeatherData(true, true);
-  setCacheNote('All models re-synced.', 'emerald');
-}
-
-function handleForceRedownloadClick() {
-  _clearCacheArmed = false;
-  clearTimeout(_clearCacheTimer);
-  if (!_forceRedownloadArmed) {
-    _forceRedownloadArmed = true;
-    clearTimeout(_forceRedownloadTimer);
-    _forceRedownloadTimer = setTimeout(() => { _forceRedownloadArmed = false; renderCachePopover(); }, 5000);
-    renderCachePopover();
-    return;
-  }
-  _forceRedownloadArmed = false;
-  clearTimeout(_forceRedownloadTimer);
-  forceRedownloadAll();
-}
-
-function handleClearCacheClick() {
-  _forceRedownloadArmed = false;
-  clearTimeout(_forceRedownloadTimer);
-  if (!_clearCacheArmed) {
-    _clearCacheArmed = true;
-    clearTimeout(_clearCacheTimer);
-    _clearCacheTimer = setTimeout(() => { _clearCacheArmed = false; renderCachePopover(); }, 5000);
-    renderCachePopover();
-    return;
-  }
-  _clearCacheArmed = false;
-  clearTimeout(_clearCacheTimer);
-  forceClearCurrentCache();
-}
-
-async function refreshAllFromPopover() {
-  if (STATE.activeFetch) return;
-  _cacheLastActionNote = { msg: 'Checking Open-Meteo metadata…', tone: 'sky', at: Date.now() };
-  updateFreshBadge();
-  renderCachePopover();
-  await fetchWeatherData(true, true);
-  setCacheNote(`Checked ${fmtStampLocal(new Date())}.`, 'emerald');
-  updateFreshBadge();
-}
-
-/* True per-model refresh: updates only the requested feed instead of re-fetching everything */
-async function refreshSingleFeed(feedKey) {
-  if (_feedRefreshing.has(feedKey) || STATE.activeFetch) return;
-  const lockout = RateLimitGuard.getLockout();
-  if (lockout) {
-    setCacheNote(`API limit active (~${RateLimitGuard.formatRemaining(lockout)} left).`, 'amber');
-    return;
   }
 
-  // ECMWF & GFS share the combined deterministic payload
-  const spinKeys = (feedKey === 'ecmwf' || feedKey === 'gfs') ? ['ecmwf', 'gfs'] : [feedKey];
-  spinKeys.forEach(k => _feedRefreshing.add(k));
-  const locPrefix = WxCache.buildLocationCachePrefix();
-  const urls = buildApiUrls();
-  const labelMap = { ecmwf: 'ECMWF IFS', gfs: 'GFS', rrfs: 'RRFS 3km', eps: 'ECMWF EPS', aifs: 'AIFS ENS', gefs: 'NOAA GEFS' };
-  const label = (feedKey === 'ecmwf' || feedKey === 'gfs') ? 'ECMWF & GFS' : (labelMap[feedKey] || feedKey.toUpperCase());
-  setCacheNote(`Refreshing ${label}…`, 'sky');
-  updateFreshBadge();
+  function toggle(ev) {
+    if (ev) ev.stopPropagation();
+    const pop = document.getElementById('cache-popover');
+    const btn = document.getElementById('fresh-badge');
+    if (!pop) return;
+    const isHidden = pop.classList.contains('hidden');
+    if (isHidden) {
+      disarmConfirmations();
+      renderPopover();
+      pop.classList.remove('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+      syncLiveTicker();
+    } else {
+      disarmConfirmations();
+      pop.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      syncLiveTicker();
+    }
+  }
 
-  try {
-    const runsMeta = await fetchModelRuns(undefined, true);
-    let updated = false;
+  document.addEventListener('click', e => {
+    const wrap = document.getElementById('cache-popover-wrap');
+    const pop = document.getElementById('cache-popover');
+    const btn = document.getElementById('fresh-badge');
+    if (wrap && pop && !wrap.contains(e.target) && !pop.classList.contains('hidden')) {
+      disarmConfirmations();
+      pop.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      syncLiveTicker();
+    }
+  });
 
-    if (feedKey === 'ecmwf' || feedKey === 'gfs') {
-      let j = null;
-      try { j = await dedupedFetchJson(urls.combined); }
-      catch (combErr) {
-        if (combErr.status === 429 || combErr.isRateLimitLockout) throw combErr;
-        j = await fetchDetSeparately(urls);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const pop = document.getElementById('cache-popover');
+    const btn = document.getElementById('fresh-badge');
+    if (pop && !pop.classList.contains('hidden')) {
+      disarmConfirmations();
+      pop.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (btn) btn.focus();
+      syncLiveTicker();
+    }
+  });
+
+  async function readStatus(locPrefix) {
+    let [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
+      WxCache.idbGet(`${locPrefix}_det`),
+      WxCache.idbGet(`${locPrefix}_rrfs84`),
+      WxCache.idbGet(`${locPrefix}_rrfs_seamless`),
+      WxCache.idbGet(`${locPrefix}_ens_eps`),
+      WxCache.idbGet(`${locPrefix}_ens_aifs`),
+      WxCache.idbGet(`${locPrefix}_ens_gefs`)
+    ]);
+    if (!detRec && !rrfs84Rec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
+      const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
+      [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
+        WxCache.idbGet(`${v3Prefix}_det`),
+        WxCache.idbGet(`${v3Prefix}_rrfs84`),
+        WxCache.idbGet(`${v3Prefix}_rrfs_seamless`),
+        WxCache.idbGet(`${v3Prefix}_ens_eps`),
+        WxCache.idbGet(`${v3Prefix}_ens_aifs`),
+        WxCache.idbGet(`${v3Prefix}_ens_gefs`)
+      ]);
+    }
+    return { detRec, rrfs84Rec, rrfsSlRec, epsEntry: epsIdbRec, aifsEntry: aifsIdbRec, gefsEntry: gefsIdbRec };
+  }
+
+  function getLastMetaCheckAt() {
+    try {
+      const m = WxCache.lsGet(`wx_model_runs_meta_${CONFIG.CACHE_SCHEMA_VERSION}`);
+      return m?.savedAt || null;
+    } catch (e) { return null; }
+  }
+
+  async function clearStorage() {
+    const locPrefix = WxCache.buildLocationCachePrefix();
+    const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
+    const suffixes = ['_det', '_rrfs84', '_rrfs_seamless', '_ens_eps', '_ens_aifs', '_ens_gefs'];
+    await Promise.all([
+      ...suffixes.map(s => WxCache.idbDelete(locPrefix + s)),
+      ...suffixes.map(s => WxCache.idbDelete(v3Prefix + s))
+    ]);
+    _memEnsembleCache.clear();
+    _replicaRetryState.clear();
+    try {
+      localStorage.removeItem(feedUpdatedKey(locPrefix));
+      localStorage.removeItem(getEnsembleCacheKey());
+      localStorage.removeItem(`wx_model_runs_meta_${CONFIG.CACHE_SCHEMA_VERSION}`);
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith(`wx_rep_${locPrefix}_`) || (k.startsWith('wx_missing_feed_') && k.includes(locPrefix)))) {
+          localStorage.removeItem(k);
+        }
       }
-      if (j?.daily?.time?.length && j?.hourly?.time?.length) {
-        const eSig = getRunSignature(runsMeta?.ECMWF);
-        const gSig = getRunSignature(runsMeta?.GFS);
-        const prevSnap = await readCacheStatusOnly(locPrefix);
-        updated = !sameForecastContent(prevSnap.detRec?.payload, j);
-        await WxCache.idbSet(`${locPrefix}_det`, { payload: j, ecmwfRunSig: eSig, gfsRunSig: gSig });
-        if (updated) {
-          markFeedUpdated(locPrefix, 'det');
-          if (eSig) clearReplicaRetry('ecmwf', eSig);
-          if (gSig) clearReplicaRetry('gfs', gSig);
+    } catch (e) {}
+    STATE.dataIsStaleBehindMeta = false;
+    STATE.feedUpdatedAt = {};
+    STATE.ensembleSavedAt = { ecmwf_eps: null, aifs_ens: null, gefs: null };
+  }
+
+  async function forceClear() {
+    await clearStorage();
+    STATE.rawData = null;
+    STATE.ensembleData = { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null };
+    STATE.lastFetchTime = null;
+    lastAction = { msg: `Cache cleared for ${STATE.locationName}.`, tone: 'amber', at: Date.now() };
+    showBanner(`Cleared cached forecasts for ${STATE.locationName}. Click Check Updates or Refresh to download fresh data.`, 'info', 'Download Now', () => fetchWeatherData(true, true));
+    updateBadge();
+    const pop = document.getElementById('cache-popover');
+    if (pop && !pop.classList.contains('hidden')) renderPopover();
+  }
+
+  async function forceRedownloadAll() {
+    lastAction = { msg: 'Re-downloading all models…', tone: 'sky', at: Date.now() };
+    await clearStorage();
+    STATE.rawData = null;
+    STATE.ensembleData = { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null };
+    showBanner(`Re-downloading all cached models for ${STATE.locationName}…`, 'info');
+    const pop = document.getElementById('cache-popover');
+    if (pop && !pop.classList.contains('hidden')) renderPopover();
+    await fetchWeatherData(true, true);
+    setNote('All models re-synced.', 'emerald');
+  }
+
+  function handleForceClick() {
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    if (!forceArmed) {
+      forceArmed = true;
+      clearTimeout(forceTimer);
+      forceTimer = setTimeout(() => { forceArmed = false; renderPopover(); }, 5000);
+      renderPopover();
+      return;
+    }
+    disarmConfirmations();
+    forceRedownloadAll();
+  }
+
+  function handleClearClick() {
+    forceArmed = false;
+    clearTimeout(forceTimer);
+    if (!clearArmed) {
+      clearArmed = true;
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(() => { clearArmed = false; renderPopover(); }, 5000);
+      renderPopover();
+      return;
+    }
+    disarmConfirmations();
+    forceClear();
+  }
+
+  async function refreshAll() {
+    if (STATE.activeFetch) return;
+    lastAction = { msg: 'Checking Open-Meteo metadata…', tone: 'sky', at: Date.now() };
+    updateBadge();
+    renderPopover();
+    await fetchWeatherData(true, true);
+    setNote(`Checked ${fmtStampLocal(new Date())}.`, 'emerald');
+    updateBadge();
+  }
+
+  async function refreshSingle(feedKey) {
+    if (refreshing.has(feedKey) || STATE.activeFetch) return;
+    const lockout = RateLimitGuard.getLockout();
+    if (lockout) {
+      setNote(`API limit active (~${RateLimitGuard.formatRemaining(lockout)} left).`, 'amber');
+      return;
+    }
+
+    const spinKeys = (feedKey === 'ecmwf' || feedKey === 'gfs') ? ['ecmwf', 'gfs'] : [feedKey];
+    spinKeys.forEach(k => refreshing.add(k));
+    const locPrefix = WxCache.buildLocationCachePrefix();
+    const urls = buildApiUrls();
+    const labelMap = { ecmwf: 'ECMWF IFS', gfs: 'GFS', rrfs: 'RRFS 3km', eps: 'ECMWF EPS', aifs: 'AIFS ENS', gefs: 'NOAA GEFS' };
+    const label = (feedKey === 'ecmwf' || feedKey === 'gfs') ? 'ECMWF & GFS' : (labelMap[feedKey] || feedKey.toUpperCase());
+    setNote(`Refreshing ${label}…`, 'sky');
+    updateBadge();
+    syncLiveTicker();
+
+    try {
+      const runsMeta = await fetchModelRuns(undefined, true);
+      let updated = false;
+
+      if (feedKey === 'ecmwf' || feedKey === 'gfs') {
+        let j = null;
+        try { j = await dedupedFetchJson(urls.combined); }
+        catch (combErr) {
+          if (combErr.status === 429 || combErr.isRateLimitLockout) throw combErr;
+          j = await fetchDetSeparately(urls);
+        }
+        if (j?.daily?.time?.length && j?.hourly?.time?.length) {
+          const eSig = getRunSignature(runsMeta?.ECMWF);
+          const gSig = getRunSignature(runsMeta?.GFS);
+          const prevSnap = await readStatus(locPrefix);
+          updated = !sameForecastContent(prevSnap.detRec?.payload, j);
+          await WxCache.idbSet(`${locPrefix}_det`, { payload: j, ecmwfRunSig: eSig, gfsRunSig: gSig });
+          if (updated) {
+            markFeedUpdated(locPrefix, 'det');
+            if (eSig) clearReplicaRetry('ecmwf', eSig);
+            if (gSig) clearReplicaRetry('gfs', gSig);
+          }
+          const hydrated = await hydrateLocationFromCache(locPrefix);
+          if (hydrated.hasDet) {
+            evaluateRunToRunShift(STATE.rawData, runsMeta || {});
+            renderDashboard();
+          }
+        }
+      } else if (feedKey === 'rrfs') {
+        const rr84 = await fetchRrfs84h(undefined, runsMeta?.RRFS);
+        const prevSnap = await readStatus(locPrefix);
+        if (rr84?.payload) {
+          const rrSig = getRunSignature(runsMeta?.RRFS) || `init_${rr84.initSec}`;
+          updated = !sameForecastContent(prevSnap.rrfs84Rec?.payload, rr84.payload);
+          await WxCache.idbSet(`${locPrefix}_rrfs84`, { payload: rr84.payload, runSig: rrSig });
+          if (updated) { markFeedUpdated(locPrefix, 'rrfs'); clearReplicaRetry('rrfs', rrSig); }
+        } else {
+          const rrSl = await dedupedFetchJson(urls.rrfsSeamless);
+          if (rrSl?.daily?.time?.length) {
+            updated = !sameForecastContent(prevSnap.rrfsSlRec?.payload, rrSl);
+            await WxCache.idbSet(`${locPrefix}_rrfs_seamless`, { payload: rrSl, runSig: getRunSignature(runsMeta?.RRFS) });
+            if (updated) markFeedUpdated(locPrefix, 'rrfs');
+          }
         }
         const hydrated = await hydrateLocationFromCache(locPrefix);
-        if (hydrated.hasDet) {
-          evaluateRunToRunShift(STATE.rawData, runsMeta || {});
-          renderDashboard();
-        }
-      }
-    } else if (feedKey === 'rrfs') {
-      const rr84 = await fetchRrfs84h(undefined, runsMeta?.RRFS);
-      const prevSnap = await readCacheStatusOnly(locPrefix);
-      if (rr84?.payload) {
-        const rrSig = getRunSignature(runsMeta?.RRFS) || `init_${rr84.initSec}`;
-        updated = !sameForecastContent(prevSnap.rrfs84Rec?.payload, rr84.payload);
-        await WxCache.idbSet(`${locPrefix}_rrfs84`, { payload: rr84.payload, runSig: rrSig });
-        if (updated) { markFeedUpdated(locPrefix, 'rrfs'); clearReplicaRetry('rrfs', rrSig); }
-      } else {
-        const rrSl = await dedupedFetchJson(urls.rrfsSeamless);
-        if (rrSl?.daily?.time?.length) {
-          updated = !sameForecastContent(prevSnap.rrfsSlRec?.payload, rrSl);
-          await WxCache.idbSet(`${locPrefix}_rrfs_seamless`, { payload: rrSl, runSig: getRunSignature(runsMeta?.RRFS) });
-          if (updated) markFeedUpdated(locPrefix, 'rrfs');
-        }
-      }
-      const hydrated = await hydrateLocationFromCache(locPrefix);
-      if (hydrated.hasDet) renderDashboard();
-    } else if (feedKey === 'eps' || feedKey === 'aifs' || feedKey === 'gefs') {
-      const urlMap = { eps: urls.eps, aifs: urls.aifs, gefs: urls.gefs };
-      const metaMap = { eps: runsMeta?.EPS, aifs: runsMeta?.AIFS, gefs: runsMeta?.GEFS };
-      const stateKeyMap = { eps: 'ecmwf_eps', aifs: 'aifs_ens', gefs: 'gefs' };
-      const j = await fetchEnsembleWithRetry(urlMap[feedKey], {}, 0);
-      if (j?.daily?.time?.length) {
-        const parsed = parseEnsemblePayload(j);
-        if (parsed) {
-          const sig = getRunSignature(metaMap[feedKey]);
-          const prevParsed = STATE.ensembleData[stateKeyMap[feedKey]];
-          updated = !sameEnsembleContent(prevParsed, parsed);
-          if (updated) {
-            markFeedUpdated(locPrefix, feedKey);
-            if (sig) clearReplicaRetry(feedKey, sig);
+        if (hydrated.hasDet) renderDashboard();
+      } else if (feedKey === 'eps' || feedKey === 'aifs' || feedKey === 'gefs') {
+        const urlMap = { eps: urls.eps, aifs: urls.aifs, gefs: urls.gefs };
+        const metaMap = { eps: runsMeta?.EPS, aifs: runsMeta?.AIFS, gefs: runsMeta?.GEFS };
+        const stateKeyMap = { eps: 'ecmwf_eps', aifs: 'aifs_ens', gefs: 'gefs' };
+        const j = await fetchEnsembleWithRetry(urlMap[feedKey], {}, 0);
+        if (j?.daily?.time?.length) {
+          const parsed = parseEnsemblePayload(j);
+          if (parsed) {
+            const sig = getRunSignature(metaMap[feedKey]);
+            const prevParsed = STATE.ensembleData[stateKeyMap[feedKey]];
+            updated = !sameEnsembleContent(prevParsed, parsed);
+            if (updated) {
+              markFeedUpdated(locPrefix, feedKey);
+              if (sig) clearReplicaRetry(feedKey, sig);
+            }
+            STATE.ensembleSavedAt[stateKeyMap[feedKey]] = Date.now();
+            await saveEnsembleCache(
+              feedKey === 'eps' ? parsed : null,
+              feedKey === 'aifs' ? parsed : null,
+              feedKey === 'gefs' ? parsed : null,
+              { [feedKey]: sig }
+            );
+            const hydrated = await hydrateLocationFromCache(locPrefix);
+            if (hydrated.hasDet) renderDashboard();
           }
-          STATE.ensembleSavedAt[stateKeyMap[feedKey]] = Date.now();
-          await saveEnsembleCache(
-            feedKey === 'eps' ? parsed : null,
-            feedKey === 'aifs' ? parsed : null,
-            feedKey === 'gefs' ? parsed : null,
-            { [feedKey]: sig }
-          );
-          const hydrated = await hydrateLocationFromCache(locPrefix);
-          if (hydrated.hasDet) renderDashboard();
         }
+      }
+
+      if (updated) {
+        notifyOtherTabsCacheUpdated(locPrefix);
+        setNote(`${label} updated (${fmtStampLocal(new Date())}).`, 'emerald');
+        showBanner(`${label} refreshed with new data.`, 'success');
+      } else {
+        setNote(`${label} is already current.`, 'slate');
+      }
+    } catch (e) {
+      setNote(`${label} failed: ${e.message || 'error'}`, 'rose');
+      showBanner(`Could not refresh ${label}: ${e.message || 'network error'}.`, 'warn');
+    } finally {
+      spinKeys.forEach(k => refreshing.delete(k));
+      updateBadge();
+      const pop = document.getElementById('cache-popover');
+      if (pop && !pop.classList.contains('hidden')) renderPopover();
+      syncLiveTicker();
+    }
+  }
+
+  function buildFeedItems(snap, meta, fu) {
+    return [
+      { key: 'ecmwf', group: 'det', label: 'ECMWF IFS', sub: '0.25° Global', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: parseSigInit(snap.detRec?.ecmwfRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
+      { key: 'gfs', group: 'det', label: 'GFS', sub: 'Seamless', dot: 'bg-amber-500', meta: meta.GFS, cachedSig: snap.detRec?.gfsRunSig, cachedInit: parseSigInit(snap.detRec?.gfsRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
+      { key: 'rrfs', group: 'det', label: 'RRFS 3km', sub: 'CONUS · 84h', dot: 'bg-emerald-600', meta: meta.RRFS, cachedSig: snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig, cachedInit: parseSigInit(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), updatedAt: fu.rrfs || snap.rrfs84Rec?.savedAt || snap.rrfsSlRec?.savedAt },
+      { key: 'eps', group: 'ens', label: 'ECMWF EPS', sub: '51 mbr', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps || snap.epsEntry?.savedAt },
+      { key: 'aifs', group: 'ens', label: 'AIFS ENS', sub: '51 mbr', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs || snap.aifsEntry?.savedAt },
+      { key: 'gefs', group: 'ens', label: 'NOAA GEFS', sub: '31 mbr · 10d', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs || snap.gefsEntry?.savedAt }
+    ];
+  }
+
+  async function renderPopover() {
+    const pop = document.getElementById('cache-popover');
+    if (!pop) return;
+    const locPrefix = WxCache.buildLocationCachePrefix();
+    const snap = await readStatus(locPrefix);
+    const meta = STATE.modelRunsMeta || {};
+    const fu = STATE.feedUpdatedAt || {};
+    const lockout = RateLimitGuard.getLockout();
+    const lastMetaAt = getLastMetaCheckAt();
+    const feeds = buildFeedItems(snap, meta, fu);
+
+    let currentCount = 0, readyCount = 0, pendingCount = 0, missingCount = 0;
+    const enriched = feeds.map(f => {
+      const chk = isModelUpdateReady(f.meta, f.cachedSig, false, f.key);
+      const isBusy = refreshing.has(f.key);
+      let kind = 'current';
+      if (!f.cachedSig) { kind = 'missing'; missingCount++; }
+      else if (chk.shouldFetch) { kind = 'ready'; readyCount++; }
+      else if (chk.isPendingPropagation || chk.reason === 'replica_retry_wait') { kind = 'pending'; pendingCount++; }
+      else { currentCount++; }
+      return { ...f, chk, isBusy, kind };
+    });
+
+    const renderRow = f => {
+      const serverZ = f.meta?.init ? fmtCycleZ(f.meta.init) : '—';
+      const cachedZ = f.cachedInit ? fmtCycleZ(f.cachedInit) : '—';
+      const ageStr = f.updatedAt ? fmtRelAge(f.updatedAt) : '';
+      let pill = '';
+      if (f.isBusy) {
+        pill = '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-[9.5px]"><span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>Updating</span>';
+      } else if (f.kind === 'missing') {
+        pill = '<span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold text-[9.5px]">Missing</span>';
+      } else if (f.kind === 'ready') {
+        pill = '<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[9.5px]">Update Ready</span>';
+      } else if (f.chk.reason === 'replica_retry_wait') {
+        pill = `<span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-[9.5px]" title="Server metadata flipped; waiting for API replica sync">Sync ${Math.max(1, Math.ceil(f.chk.readyInSec / 60))}m</span>`;
+      } else if (f.chk.isPendingPropagation) {
+        pill = `<span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-[9.5px]" title="New cycle propagating on Open-Meteo">Pending ${Math.max(1, Math.ceil(f.chk.readyInSec / 60))}m</span>`;
+      } else if (f.chk.reason === 'replica_max_retries') {
+        pill = '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold text-[9.5px]" title="Server returned identical bytes on retry">Synced*</span>';
+      } else {
+        pill = '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[9.5px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Current</span>';
+      }
+
+      const cycleMismatch = f.cachedInit && f.meta?.init && f.cachedInit !== f.meta.init;
+      const cycleHtml = cycleMismatch
+        ? `<span class="text-slate-600">${cachedZ}</span> <span class="text-amber-600 font-bold">→ ${serverZ}</span>`
+        : `<span>Cached ${cachedZ}</span> · <span>Server ${serverZ}</span>`;
+      const btnTitle = (f.key === 'ecmwf' || f.key === 'gfs') ? 'Refresh ECMWF & GFS now' : `Refresh ${f.label} only`;
+
+      return `<div class="cache-row ${f.isBusy ? 'is-updating' : ''} flex items-center justify-between gap-2.5 px-3.5 py-2 border-b border-slate-100 last:border-b-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="w-2 h-2 rounded-full ${f.dot} shrink-0"></span>
+            <span class="font-semibold text-slate-900">${f.label}</span>
+            <span class="text-[9.5px] text-slate-400 font-medium">${f.sub}</span>
+            <span class="ml-auto">${pill}</span>
+          </div>
+          <div class="text-[10px] font-mono text-slate-500 mt-0.5 flex items-center justify-between gap-2">
+            <span class="truncate">${cycleHtml}</span>
+            <span class="shrink-0 text-slate-400">${f.updatedAt ? `${fmtStampLocal(f.updatedAt)}${ageStr ? ` · ${ageStr}` : ''}` : 'not cached'}</span>
+          </div>
+        </div>
+        <button type="button" onclick="refreshSingleFeed('${f.key}')" ${f.isBusy || STATE.activeFetch || lockout ? 'disabled' : ''} title="${btnTitle}" aria-label="${btnTitle}" class="cache-row-btn">
+          <svg class="w-3.5 h-3.5 ${f.isBusy ? 'cache-spin text-sky-600' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+      </div>`;
+    };
+
+    const actionCount = readyCount + missingCount;
+    const matchFilter = f => {
+      if (filterMode === 'updates') return f.kind === 'ready' || f.kind === 'missing' || f.kind === 'pending';
+      if (filterMode === 'det') return f.group === 'det';
+      if (filterMode === 'ens') return f.group === 'ens';
+      return true;
+    };
+    const detFiltered = enriched.filter(f => f.group === 'det' && matchFilter(f));
+    const ensFiltered = enriched.filter(f => f.group === 'ens' && matchFilter(f));
+
+    let listHtml = '';
+    if (!detFiltered.length && !ensFiltered.length) {
+      listHtml = `<div class="px-3.5 py-6 text-center text-slate-500">
+        <div class="font-semibold text-slate-700">No feeds match "${escapeHtml(filterMode)}"</div>
+        <button type="button" onclick="CacheHub.setFilter('all')" class="mt-1.5 text-[11px] font-semibold text-sky-700 hover:underline">Show all 6 feeds</button>
+      </div>`;
+    } else {
+      if (detFiltered.length) {
+        listHtml += `<div class="cache-section-lbl"><span>Deterministic Models</span><span class="font-mono font-semibold text-slate-400">${detFiltered.length} feed${detFiltered.length === 1 ? '' : 's'}</span></div><div>${detFiltered.map(renderRow).join('')}</div>`;
+      }
+      if (ensFiltered.length) {
+        listHtml += `<div class="cache-section-lbl"><span>Ensemble Suites</span><span class="font-mono font-semibold text-slate-400">${ensFiltered.length} suite${ensFiltered.length === 1 ? '' : 's'}</span></div><div>${ensFiltered.map(renderRow).join('')}</div>`;
       }
     }
 
-    if (updated) {
-      notifyOtherTabsCacheUpdated(locPrefix);
-      setCacheNote(`${label} updated (${fmtStampLocal(new Date())}).`, 'emerald');
-      showBanner(`${label} refreshed with new data.`, 'success');
-    } else {
-      setCacheNote(`${label} is already current.`, 'slate');
+    const anyReady = readyCount > 0 || pendingCount > 0 || missingCount > 0;
+    const isCheckingAll = STATE.activeFetch;
+
+    let summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[9.5px]">${currentCount}/6 Current</span>`;
+    if (lockout) {
+      summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[9.5px]">API Limit · ${RateLimitGuard.formatRemaining(lockout)}</span>`;
+    } else if (readyCount > 0) {
+      summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[9.5px]">${readyCount} Update${readyCount > 1 ? 's' : ''} Ready</span>`;
+    } else if (missingCount > 0) {
+      summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[9.5px]">${missingCount} Missing</span>`;
+    } else if (pendingCount > 0) {
+      summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[9.5px]">${pendingCount} Pending</span>`;
     }
-  } catch (e) {
-    setCacheNote(`${label} failed: ${e.message || 'error'}`, 'rose');
-    showBanner(`Could not refresh ${label}: ${e.message || 'network error'}.`, 'warn');
-  } finally {
-    spinKeys.forEach(k => _feedRefreshing.delete(k));
-    updateFreshBadge();
-    const pop = document.getElementById('cache-popover');
-    if (pop && !pop.classList.contains('hidden')) renderCachePopover();
+
+    const lockoutBanner = lockout
+      ? `<div class="px-3.5 py-2 bg-amber-50 border-b border-amber-200 text-[10.5px] text-amber-900 flex items-start gap-2"><span class="shrink-0">⚠️</span><div class="leading-snug"><b>Rate limit active.</b> Showing cached forecasts. Retry in ~${RateLimitGuard.formatRemaining(lockout)}.</div></div>`
+      : '';
+
+    const noteToneMap = {
+      emerald: 'text-emerald-700',
+      sky: 'text-sky-700',
+      amber: 'text-amber-700',
+      rose: 'text-rose-700',
+      slate: 'text-slate-500'
+    };
+    const showNote = lastAction && (Date.now() - lastAction.at) < 90000;
+    const metaFootText = showNote
+      ? `<span class="${noteToneMap[lastAction.tone] || 'text-slate-600'} font-medium">${escapeHtml(lastAction.msg)}</span>`
+      : `Meta ${lastMetaAt ? fmtRelAge(lastMetaAt) : '—'} · Poll ${Math.round(CONFIG.METADATA_CHECK_INTERVAL_MS / 60000)}m`;
+
+    const filterChip = (id, label, count = null) => `<button type="button" onclick="CacheHub.setFilter('${id}')" class="cm-filter-btn ${filterMode === id ? 'is-on' : ''}">${label}${count != null && count > 0 ? ` <span class="font-mono opacity-80">${count}</span>` : ''}</button>`;
+
+    pop.innerHTML = `
+      <div class="px-3.5 py-3 bg-gradient-to-b from-slate-50 to-white border-b border-slate-200 flex items-center justify-between gap-2.5">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-[12.5px] text-slate-900 leading-none">Cache &amp; Model Updates</span>
+            ${summaryBadge}
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1 font-mono truncate">${CONFIG.CACHE_SCHEMA_VERSION} · ${escapeHtml(STATE.locationName)}</div>
+        </div>
+        <button type="button" onclick="refreshAllFromPopover()" ${isCheckingAll || lockout ? 'disabled' : ''} class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all shadow-sm disabled:opacity-60 ${anyReady ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+          <svg class="w-3 h-3 ${isCheckingAll ? 'cache-spin' : ''}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>${isCheckingAll ? 'Checking…' : (readyCount > 0 ? 'Update Now' : 'Check Updates')}</span>
+        </button>
+      </div>
+      ${lockoutBanner}
+      <div class="px-3.5 py-1.5 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1 overflow-x-auto">
+          ${filterChip('all', 'All', 6)}
+          ${filterChip('updates', 'Needs Sync', actionCount + pendingCount)}
+          ${filterChip('det', 'Det', 3)}
+          ${filterChip('ens', 'Ens', 3)}
+        </div>
+        <span class="text-[10px] font-mono text-slate-400 shrink-0">${currentCount}/6 ok</span>
+      </div>
+      <div class="max-h-[330px] overflow-y-auto wx-scroll">
+        ${listHtml}
+      </div>
+      <div class="px-3.5 py-1.5 bg-slate-50/70 border-t border-slate-100 text-[10px] font-mono text-slate-500 flex items-center justify-between gap-2">
+        <span class="truncate">${metaFootText}</span>
+        <span class="shrink-0 text-slate-400">IFS+GFS = 1 req</span>
+      </div>
+      <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button type="button" onclick="handleForceRedownloadClick()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-semibold transition-colors ${forceArmed ? 'bg-rose-600 text-white border-rose-700 shadow-sm' : 'bg-white hover:bg-rose-50 text-rose-700 border-slate-300'}">${forceArmed ? 'Confirm Re-download?' : 'Force Re-download All'}</button>
+        <button type="button" onclick="handleClearClick()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-medium transition-colors ${clearArmed ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">${clearArmed ? 'Confirm Clear?' : 'Clear Cache'}</button>
+      </div>`;
   }
-}
 
-async function renderCachePopover() {
-  const pop = document.getElementById('cache-popover');
-  if (!pop) return;
-  const locPrefix = WxCache.buildLocationCachePrefix();
-  const snap = await readCacheStatusOnly(locPrefix);
-  const meta = STATE.modelRunsMeta || {};
-  const fu = STATE.feedUpdatedAt || {};
-  const lockout = RateLimitGuard.getLockout();
-  const lastMetaAt = getLastMetaCheckAt();
+  function updateBadge() {
+    const pillBtn = document.getElementById('fresh-badge');
+    const tsEl = document.getElementById('fetch-timestamp');
+    const dotEl = document.getElementById('fresh-badge-dot');
+    const countEl = document.getElementById('fresh-badge-count');
+    const lockout = RateLimitGuard.getLockout();
 
-  const parseSigInit = sig => { if (!sig) return null; const n = Number(String(sig).split('_')[0]); return Number.isFinite(n) && n > 0 ? n : null; };
-  const feeds = [
-    { key: 'ecmwf', group: 'det', label: 'ECMWF IFS', sub: '0.25° Global', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: parseSigInit(snap.detRec?.ecmwfRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
-    { key: 'gfs', group: 'det', label: 'GFS', sub: 'Seamless', dot: 'bg-amber-500', meta: meta.GFS, cachedSig: snap.detRec?.gfsRunSig, cachedInit: parseSigInit(snap.detRec?.gfsRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
-    { key: 'rrfs', group: 'det', label: 'RRFS 3km', sub: 'CONUS · 84h', dot: 'bg-emerald-600', meta: meta.RRFS, cachedSig: snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig, cachedInit: parseSigInit(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), updatedAt: fu.rrfs || snap.rrfs84Rec?.savedAt || snap.rrfsSlRec?.savedAt },
-    { key: 'eps', group: 'ens', label: 'ECMWF EPS', sub: '51 mbr', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps || snap.epsEntry?.savedAt },
-    { key: 'aifs', group: 'ens', label: 'AIFS ENS', sub: '51 mbr', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs || snap.aifsEntry?.savedAt },
-    { key: 'gefs', group: 'ens', label: 'NOAA GEFS', sub: '31 mbr · 10d', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs || snap.gefsEntry?.savedAt }
-  ];
+    const feedLabels = { det: 'ECMWF/GFS', rrfs: 'RRFS 3km', eps: 'ECMWF EPS', aifs: 'AIFS ENS', gefs: 'GEFS' };
+    const fu = STATE.feedUpdatedAt || {};
+    const stamps = Object.keys(feedLabels).filter(k => fu[k]).map(k => ({ k, t: new Date(fu[k]) }));
+    let latest = stamps.length ? new Date(Math.max(...stamps.map(x => x.t.getTime()))) : STATE.lastFetchTime;
 
-  let currentCount = 0, readyCount = 0, pendingCount = 0, missingCount = 0;
-  const renderRow = f => {
-    const chk = isModelUpdateReady(f.meta, f.cachedSig, false, f.key);
-    const isBusy = _feedRefreshing.has(f.key);
-    const serverZ = f.meta?.init ? fmtCycleZ(f.meta.init) : '—';
-    const cachedZ = f.cachedInit ? fmtCycleZ(f.cachedInit) : '—';
-    const ageStr = f.updatedAt ? fmtRelAge(f.updatedAt) : '';
+    const isBusy = STATE.activeFetch || refreshing.size > 0;
+    if (pillBtn) {
+      pillBtn.classList.remove('pill-warn', 'pill-info', 'pill-busy');
+      if (isBusy) pillBtn.classList.add('pill-busy');
+    }
+    if (countEl) { countEl.classList.add('hidden'); countEl.textContent = ''; }
 
-    let pill = '';
+    if (lockout) {
+      if (pillBtn) pillBtn.classList.add('pill-warn');
+      if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-amber-500 shrink-0';
+      if (tsEl) tsEl.textContent = `Cached (${latest ? fmtStampLocal(latest) : 'Saved'}) · API limit (${RateLimitGuard.formatRemaining(lockout)})`;
+      return;
+    }
+
     if (isBusy) {
-      pill = '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-[9.5px]"><span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>Updating</span>';
-    } else if (!f.cachedSig) {
-      missingCount++;
-      pill = '<span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold text-[9.5px]">Missing</span>';
-    } else if (chk.shouldFetch) {
-      readyCount++;
-      pill = '<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[9.5px]">Update Ready</span>';
-    } else if (chk.reason === 'replica_retry_wait') {
-      pendingCount++;
-      pill = `<span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-[9.5px]" title="Server metadata flipped; waiting for API replica sync">Sync ${Math.max(1, Math.ceil(chk.readyInSec / 60))}m</span>`;
-    } else if (chk.isPendingPropagation) {
-      pendingCount++;
-      pill = `<span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-[9.5px]" title="New cycle propagating on Open-Meteo">Pending ${Math.max(1, Math.ceil(chk.readyInSec / 60))}m</span>`;
-    } else if (chk.reason === 'replica_max_retries') {
-      currentCount++;
-      pill = '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold text-[9.5px]" title="Server returned identical bytes on retry">Synced*</span>';
-    } else {
-      currentCount++;
-      pill = '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[9.5px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Current</span>';
+      if (pillBtn) pillBtn.classList.add('pill-info');
+      if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-sky-500 shrink-0';
+      if (tsEl) tsEl.textContent = latest ? `Checking… (${fmtStampLocal(latest)})` : 'Checking model cycles…';
+      const pop = document.getElementById('cache-popover');
+      if (pop && !pop.classList.contains('hidden')) renderPopover();
+      syncLiveTicker();
+      return;
     }
 
-    const cycleMismatch = f.cachedInit && f.meta?.init && f.cachedInit !== f.meta.init;
-    const cycleHtml = cycleMismatch
-      ? `<span class="text-slate-600">${cachedZ}</span> <span class="text-amber-600 font-bold">→ ${serverZ}</span>`
-      : `<span>Cached ${cachedZ}</span> · <span>Server ${serverZ}</span>`;
-    const btnTitle = (f.key === 'ecmwf' || f.key === 'gfs') ? 'Refresh ECMWF & GFS now' : `Refresh ${f.label} only`;
+    if (STATE.dataIsStaleBehindMeta) {
+      if (pillBtn) pillBtn.classList.add('pill-warn');
+      if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-amber-500 shrink-0';
+      if (tsEl) tsEl.textContent = latest ? `Updated ${fmtStampLocal(latest)} · Pending` : 'Update pending';
+      if (countEl) { countEl.textContent = '!'; countEl.classList.remove('hidden'); }
+      const pop = document.getElementById('cache-popover');
+      if (pop && !pop.classList.contains('hidden')) renderPopover();
+      return;
+    }
 
-    return `<div class="cache-row flex items-center justify-between gap-2.5 px-3.5 py-2 border-b border-slate-100 last:border-b-0">
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="w-2 h-2 rounded-full ${f.dot} shrink-0"></span>
-          <span class="font-semibold text-slate-900">${f.label}</span>
-          <span class="text-[9.5px] text-slate-400 font-medium">${f.sub}</span>
-          <span class="ml-auto">${pill}</span>
-        </div>
-        <div class="text-[10px] font-mono text-slate-500 mt-0.5 flex items-center justify-between gap-2">
-          <span class="truncate">${cycleHtml}</span>
-          <span class="shrink-0 text-slate-400">${f.updatedAt ? `${fmtStampLocal(f.updatedAt)}${ageStr ? ` · ${ageStr}` : ''}` : 'not cached'}</span>
-        </div>
-      </div>
-      <button type="button" onclick="refreshSingleFeed('${f.key}')" ${isBusy || STATE.activeFetch || lockout ? 'disabled' : ''} title="${btnTitle}" aria-label="${btnTitle}" class="cache-row-btn">
-        <svg class="w-3.5 h-3.5 ${isBusy ? 'cache-spin text-sky-600' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-      </button>
-    </div>`;
-  };
-
-  const detRows = feeds.filter(f => f.group === 'det').map(renderRow).join('');
-  const ensRows = feeds.filter(f => f.group === 'ens').map(renderRow).join('');
-
-  const anyReady = readyCount > 0 || pendingCount > 0 || missingCount > 0;
-  const isCheckingAll = STATE.activeFetch;
-
-  let summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[9.5px]">${currentCount}/6 Current</span>`;
-  if (lockout) {
-    summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[9.5px]">API Limit · ${RateLimitGuard.formatRemaining(lockout)}</span>`;
-  } else if (readyCount > 0) {
-    summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[9.5px]">${readyCount} Update${readyCount > 1 ? 's' : ''} Ready</span>`;
-  } else if (missingCount > 0) {
-    summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[9.5px]">${missingCount} Missing</span>`;
-  } else if (pendingCount > 0) {
-    summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[9.5px]">${pendingCount} Pending</span>`;
-  }
-
-  const lockoutBanner = lockout
-    ? `<div class="px-3.5 py-2 bg-amber-50 border-b border-amber-200 text-[10.5px] text-amber-900 flex items-start gap-2"><span class="shrink-0">⚠️</span><div class="leading-snug"><b>Rate limit active.</b> Showing cached forecasts. Retry in ~${RateLimitGuard.formatRemaining(lockout)}.</div></div>`
-    : '';
-
-  const noteToneMap = {
-    emerald: 'text-emerald-700',
-    sky: 'text-sky-700',
-    amber: 'text-amber-700',
-    rose: 'text-rose-700',
-    slate: 'text-slate-500'
-  };
-  const showNote = _cacheLastActionNote && (Date.now() - _cacheLastActionNote.at) < 90000;
-  const metaFootText = showNote
-    ? `<span class="${noteToneMap[_cacheLastActionNote.tone] || 'text-slate-600'} font-medium">${escapeHtml(_cacheLastActionNote.msg)}</span>`
-    : `Meta checked ${lastMetaAt ? `${fmtStampLocal(lastMetaAt)} (${fmtRelAge(lastMetaAt)})` : '—'} · Auto every ${Math.round(CONFIG.METADATA_CHECK_INTERVAL_MS / 60000)}m`;
-
-  pop.innerHTML = `
-    <div class="px-3.5 py-3 bg-gradient-to-b from-slate-50 to-white border-b border-slate-200 flex items-center justify-between gap-2.5">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="font-bold text-[12.5px] text-slate-900 leading-none">Cache &amp; Model Updates</span>
-          ${summaryBadge}
-        </div>
-        <div class="text-[10px] text-slate-500 mt-1 font-mono truncate">Schema ${CONFIG.CACHE_SCHEMA_VERSION} · ${escapeHtml(STATE.locationName)}</div>
-      </div>
-      <button type="button" onclick="refreshAllFromPopover()" ${isCheckingAll || lockout ? 'disabled' : ''} class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all shadow-sm disabled:opacity-60 ${anyReady ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-        <svg class="w-3 h-3 ${isCheckingAll ? 'cache-spin' : ''}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-        <span>${isCheckingAll ? 'Checking…' : (readyCount > 0 ? 'Update Now' : 'Check Updates')}</span>
-      </button>
-    </div>
-    ${lockoutBanner}
-    <div class="max-h-[340px] overflow-y-auto wx-scroll">
-      <div class="cache-section-lbl"><span>Deterministic Models</span><span class="font-mono font-semibold text-slate-400">3 feeds</span></div>
-      <div>${detRows}</div>
-      <div class="cache-section-lbl"><span>Ensemble Suites</span><span class="font-mono font-semibold text-slate-400">133 mbr total</span></div>
-      <div>${ensRows}</div>
-    </div>
-    <div class="px-3.5 py-1.5 bg-slate-50/70 border-t border-slate-100 text-[10px] font-mono text-slate-500 flex items-center justify-between gap-2">
-      <span class="truncate">${metaFootText}</span>
-      <span class="shrink-0 text-slate-400">ECMWF/GFS share 1 call</span>
-    </div>
-    <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
-      <button type="button" onclick="handleForceRedownloadClick()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-semibold transition-colors ${_forceRedownloadArmed ? 'bg-rose-600 text-white border-rose-700 shadow-sm' : 'bg-white hover:bg-rose-50 text-rose-700 border-slate-300'}">${_forceRedownloadArmed ? 'Confirm Re-download?' : 'Force Re-download All'}</button>
-      <button type="button" onclick="handleClearCacheClick()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-medium transition-colors ${_clearCacheArmed ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">${_clearCacheArmed ? 'Confirm Clear?' : 'Clear Cache'}</button>
-    </div>`;
-}
-
-function updateFreshBadge() {
-  const pillBtn = document.getElementById('fresh-badge');
-  const tsEl = document.getElementById('fetch-timestamp');
-  const dotEl = document.getElementById('fresh-badge-dot');
-  const countEl = document.getElementById('fresh-badge-count');
-  const lockout = RateLimitGuard.getLockout();
-
-  const feedLabels = { det: 'ECMWF/GFS', rrfs: 'RRFS 3km', eps: 'ECMWF EPS', aifs: 'AIFS ENS', gefs: 'GEFS' };
-  const fu = STATE.feedUpdatedAt || {};
-  const stamps = Object.keys(feedLabels).filter(k => fu[k]).map(k => ({ k, t: new Date(fu[k]) }));
-  let latest = stamps.length ? new Date(Math.max(...stamps.map(x => x.t.getTime()))) : STATE.lastFetchTime;
-
-  const isBusy = STATE.activeFetch || _feedRefreshing.size > 0;
-  if (pillBtn) {
-    pillBtn.classList.remove('pill-warn', 'pill-info', 'pill-busy');
-    if (isBusy) pillBtn.classList.add('pill-busy');
-  }
-  if (countEl) { countEl.classList.add('hidden'); countEl.textContent = ''; }
-
-  if (lockout) {
-    if (pillBtn) pillBtn.classList.add('pill-warn');
-    if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-amber-500 shrink-0';
-    if (tsEl) tsEl.textContent = `Cached (${latest ? fmtStampLocal(latest) : 'Saved'}) · API limit (${RateLimitGuard.formatRemaining(lockout)})`;
-    return;
-  }
-
-  if (isBusy) {
-    if (pillBtn) pillBtn.classList.add('pill-info');
-    if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-sky-500 shrink-0';
-    if (tsEl) tsEl.textContent = latest ? `Checking… (${fmtStampLocal(latest)})` : 'Checking model cycles…';
+    if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-emerald-500 shrink-0';
+    if (latest && tsEl) {
+      tsEl.textContent = `Data updated ${fmtStampLocal(latest)}`;
+    } else if (tsEl) {
+      tsEl.textContent = 'No cached data';
+    }
     const pop = document.getElementById('cache-popover');
-    if (pop && !pop.classList.contains('hidden')) renderCachePopover();
-    return;
+    if (pop && !pop.classList.contains('hidden')) renderPopover();
   }
 
-  if (STATE.dataIsStaleBehindMeta) {
-    if (pillBtn) pillBtn.classList.add('pill-warn');
-    if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-amber-500 shrink-0';
-    if (tsEl) tsEl.textContent = latest ? `Updated ${fmtStampLocal(latest)} · Pending` : 'Update pending';
-    if (countEl) { countEl.textContent = '!'; countEl.classList.remove('hidden'); }
-    const pop = document.getElementById('cache-popover');
-    if (pop && !pop.classList.contains('hidden')) renderCachePopover();
-    return;
-  }
+  return {
+    toggle, setFilter, renderPopover, updateBadge, refreshAll, refreshSingle,
+    handleForceClick, handleClearClick, fmtStampLocal, fmtRelAge, fmtCycleZ, setNote
+  };
+})();
 
-  if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-emerald-500 shrink-0';
-  if (latest && tsEl) {
-    tsEl.textContent = `Data updated ${fmtStampLocal(latest)}`;
-  } else if (tsEl) {
-    tsEl.textContent = 'No cached data';
-  }
-  const pop = document.getElementById('cache-popover');
-  if (pop && !pop.classList.contains('hidden')) renderCachePopover();
-}
+function fmtStampLocal(ts) { return CacheHub.fmtStampLocal(ts); }
+function fmtRelAge(ts) { return CacheHub.fmtRelAge(ts); }
+function fmtCycleZ(initSec) { return CacheHub.fmtCycleZ(initSec); }
+function setCacheNote(msg, tone = 'slate') { CacheHub.setNote(msg, tone); }
+function toggleCachePopover(ev) { CacheHub.toggle(ev); }
+function handleForceRedownloadClick() { CacheHub.handleForceClick(); }
+function handleClearCacheClick() { CacheHub.handleClearClick(); }
+function refreshAllFromPopover() { return CacheHub.refreshAll(); }
+function refreshSingleFeed(feedKey) { return CacheHub.refreshSingle(feedKey); }
+function renderCachePopover() { return CacheHub.renderPopover(); }
+function updateFreshBadge() { CacheHub.updateBadge(); }
 
 function formatHorizonWindowRange(times, h) {
 const list = Array.isArray(times) ? times.slice(0, h).filter(Boolean) : [];
