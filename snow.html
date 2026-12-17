@@ -1683,7 +1683,10 @@ async function fetchModelMetadata(gen, options = {}){
   const results = await Promise.all(RUN_DOMAINS.map(async m => {
     for(const d of m.domains){
       try{
-        const j = await getJSON(`https://api.open-meteo.com/data/${d}/static/meta.json`, {}, 9000, 1);
+        const metaUrl = forceNetwork
+          ? `https://api.open-meteo.com/data/${d}/static/meta.json?_=${Date.now()}`
+          : `https://api.open-meteo.com/data/${d}/static/meta.json`;
+        const j = await getJSON(metaUrl, forceNetwork ? { cache: 'no-store' } : {}, 9000, 1);
         if(j && j.last_run_initialisation_time){
           return {
             m,
@@ -5617,7 +5620,7 @@ async function fetchAll(options = {}){
       if(recheckDetCore){
         try{
           const prevDetForRrfs = S.det;
-          nextDet = await getJSON(u.detCore, {}, 22000, 1);
+          nextDet = await getJSON(u.detCore, { cache: 'no-store' }, 22000, 1);
           carryOverRrfs(prevDetForRrfs, nextDet);
           S.det = nextDet;
           S.detTs = Date.now();
@@ -5663,21 +5666,21 @@ async function fetchAll(options = {}){
       const ensPromises = [];
       if(!rateLimitErr && recheckEps){
         ensPromises.push(
-          getJSON(u.eps, {}, 25000, 1)
+          getJSON(u.eps, { cache: 'no-store' }, 25000, 1)
             .then(res => ({ kind:'eps', ok:true, data:res }))
             .catch(err => ({ kind:'eps', ok:false, err }))
         );
       }
       if(!rateLimitErr && recheckAifs){
         ensPromises.push(
-          getJSON(u.aifs, {}, 25000, 1)
+          getJSON(u.aifs, { cache: 'no-store' }, 25000, 1)
             .then(res => ({ kind:'aifs', ok:true, data:res }))
             .catch(err => ({ kind:'aifs', ok:false, err }))
         );
       }
       if(!rateLimitErr && recheckGefs){
         ensPromises.push(
-          getJSON(u.gefs, {}, 25000, 1)
+          getJSON(u.gefs, { cache: 'no-store' }, 25000, 1)
             .then(res => ({ kind:'gefs', ok:true, data:res }))
             .catch(err => ({ kind:'gefs', ok:false, err }))
         );
