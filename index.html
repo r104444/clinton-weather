@@ -4099,86 +4099,222 @@ el.classList.toggle('bg-slate-50', i % 2 === 1);
 }
 
 function renderOutlook() {
-const box = document.getElementById('outlook-body'), ens = STATE.ensembleData[STATE.ensembleModel]; if (!box) return;
-if (!ens || !ens.days[0]?.probs || !STATE.rawData) { box.innerHTML = '<p class="text-xs text-slate-500">Ensemble data unavailable.</p>'; return; }
-const n = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, n), EE = STATE.ensembleData.ecmwf_eps, EA = STATE.ensembleData.aifs_ens, EG = STATE.ensembleData.gefs;
-const tot = (e, a, b) => { const L = [], S = [], Rr = [], K = e.snowM[0]?.length || 0; for (let j = 0; j < K; j++) { let s = 0, r = 0, ok = 1; for (let i = a; i <= b; i++) { const u = e.snowM[i]?.[j], w = e.rainM[i]?.[j]; if (u == null || w == null) { ok = 0; break; } s += u; r += w; } if (ok) { S.push(s); Rr.push(r); L.push(r + s / 10); } } return { L, S, R: Rr }; };
-const chn = (e, a, b) => { if (!e) return null; const { L } = tot(e, a, b); return L.length ? L.filter(v => v >= .1).length / L.length : null; };
-const q = (a, p) => computeQuantile([...a].sort((u, w) => u - w), p) || 0, mean = a => a.length ? a.reduce((u, w) => u + w, 0) / a.length : 0;
-const act = days.map(d => (d.probs.qpf01 || 0) >= .3), evs = []; for (let i = 0; i < n; i++) { if (!act[i]) continue; let b = i; while (b + 1 < n && act[b + 1]) b++; evs.push([i, b]); i = b; }
-const D = STATE.rawData.daily, SU = STATE.snowUnits, cl = STATE.rawData._cleanRrfs;
-const dets = [['ECMWF', D.rain_sum_ecmwf_ifs025, D.snowfall_sum_ecmwf_ifs025, SU.ecmwf, 'bg-sky-600'], ['GFS', D.rain_sum_gfs_seamless, D.snowfall_sum_gfs_seamless, SU.gfs, 'bg-amber-500'], ['RRFS', cl.rain, cl.snow, SU.rrfs, 'bg-emerald-600']];
-const detSum = (Rr, Ss, u, a, b) => { let r = 0, s = 0; for (let i = a; i <= b; i++) { if (Rr?.[i] == null || Ss?.[i] == null) return null; r += +Rr[i]; s += snowValueToInches(Ss[i], u); } return { r, s }; };
-const infos = evs.map(([a, b]) => { const { L, S, R: Rr } = tot(ens, a, b), c = L.length ? L.filter(v => v >= .1).length / L.length : 0, sf = mean(S) / 10 / (mean(L) || 1e-6);
-const df = i => { const s = days[i].snow ? days[i].snow.mean / 10 : 0, r = days[i].rain ? days[i].rain.mean : 0; return s + r > 0 ? s / (s + r) : 0; }, f0 = df(a), f1 = df(b);
-let type = sf >= .7 ? 'Snow' : sf <= .25 ? 'Rain' : 'Wintry mix'; if (b > a && f0 < .3 && f1 > .7) type = 'Rain → snow'; else if (b > a && f0 > .7 && f1 < .3) type = 'Snow → rain';
-const snowy = sf >= .25, ic = type === 'Snow' ? '❄️' : type === 'Rain' ? '🌧️' : '🌨️';
-const tone = type === 'Snow' ? { bd: 'border-l-blue-500', bar: 'bg-gradient-to-r from-blue-500 to-indigo-500', chip: 'bg-blue-50 text-blue-800 border-blue-200', hiBox: 'bg-blue-50/80 border-blue-200' } : type === 'Rain' ? { bd: 'border-l-emerald-500', bar: 'bg-gradient-to-r from-emerald-500 to-teal-500', chip: 'bg-emerald-50 text-emerald-800 border-emerald-200', hiBox: 'bg-emerald-50/80 border-emerald-200' } : { bd: 'border-l-pink-500', bar: 'bg-gradient-to-r from-pink-500 to-violet-500', chip: 'bg-pink-50 text-pink-800 border-pink-200', hiBox: 'bg-pink-50/80 border-pink-200' };
-const cE = chn(EE, a, b), cA = chn(EA, a, b), cG = chn(EG, a, b);
-const cVals = [cE, cA, cG].filter(v => v != null);
-const gap = cVals.length >= 2 ? Math.max(...cVals) - Math.min(...cVals) : null;
-const agreeLabel = cVals.length === 3 ? 'All ensembles agree' : 'Ensembles agree';
-const ag = gap == null ? ['Single ensemble', 'bg-slate-100 text-slate-600 border-slate-200'] : gap <= .15 ? [agreeLabel, 'bg-emerald-50 text-emerald-800 border-emerald-200'] : gap <= .3 ? ['Some spread', 'bg-amber-50 text-amber-800 border-amber-200'] : ['Models disagree', 'bg-rose-50 text-rose-800 border-rose-200'];
-const confTxt = c >= .7 ? ['High', 'text-emerald-700'] : c >= .45 ? ['Moderate', 'text-amber-700'] : ['Low', 'text-slate-600'];
-const dm = dets.map(([nm, r1, s1, u, dot]) => { const v = detSum(r1, s1, u, a, b); if (!v) return null; return { nm, dot, val: snowy ? `${v.s.toFixed(1)}" snow` : `${v.r.toFixed(2)}" rain` }; }).filter(Boolean);
-const pk = [...Array(b - a + 1)].map((_, k) => a + k).sort((u, w) => (days[w].probs.qpf01 || 0) - (days[u].probs.qpf01 || 0))[0];
-return { a, b, L, S, R: Rr, c, sf, type, snowy, ic, tone, ag, confTxt, cE, cA, cG, dm, pk, liqMean: mean(L), dur: b - a + 1, when: a === b ? formatDayLabel(days[a].date) : `${formatDayLabel(days[a].date)} – ${formatDayLabel(days[b].date)}`, amt: snowy ? q(S, .5) : q(Rr, .5), hi: snowy ? q(S, .9) : q(Rr, .9) };
-});
-const top = [...infos].sort((u, w) => (w.c - u.c) || (w.liqMean - u.liqMean))[0];
-const bigS = [...infos].filter(e => e.snowy && e.amt >= .5).sort((u, w) => w.amt - u.amt)[0];
-const wet = [...infos].sort((u, w) => w.liqMean - u.liqMean)[0];
-const lead = !infos.length ? `<span class="font-bold text-slate-900">Mostly dry</span> for the next ${n} days — no precipitation signal reaches 30% of ensemble members.`
-: (bigS && bigS !== top && bigS.c >= .4 ? `<span class="mr-1.5">${top.ic}</span><span class="font-bold text-slate-900">Next up:</span> ${top.type} ${top.when} <span class="text-slate-500">(${Math.round(top.c * 100)}% chance)</span>. <span class="font-bold text-slate-900">Bigger snow potential</span> ${bigS.when}: likely ~<b>${bigS.amt.toFixed(1)} in</b> <span class="text-slate-500">(1-in-10 up to ${bigS.hi.toFixed(1)} in, ${Math.round(bigS.c * 100)}% chance)</span>.`
-: `<span class="mr-1.5">${top.ic}</span><span class="font-bold text-slate-900">Main event:</span> ${top.type} ${top.when} — <b>${Math.round(top.c * 100)}%</b> of members, likely ~<b>${top.amt.toFixed(top.snowy ? 1 : 2)} in</b>${wet && wet !== top ? ` · Heaviest liquid ${wet.when} (~${wet.liqMean.toFixed(2)} in)` : ''}.`);
-const fmtAmountGrid = (label, arr, dec, hiBox) => `<div class="rounded-lg border border-slate-100 bg-slate-50/80 p-2">
-<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">${label}</div>
-<div class="grid grid-cols-3 gap-1.5 text-center font-mono tabular-nums">
-<div class="rounded-md bg-white border border-slate-200/80 py-1 px-1"><div class="text-[9.5px] font-sans text-slate-500">Low</div><div class="text-xs font-semibold text-slate-700">${q(arr, .1).toFixed(dec)}"</div></div>
-<div class="rounded-md border ${hiBox} py-1 px-1"><div class="text-[9.5px] font-sans font-bold text-slate-700">Likely</div><div class="text-xs sm:text-sm font-extrabold text-slate-900">${q(arr, .5).toFixed(dec)}"</div></div>
-<div class="rounded-md bg-white border border-slate-200/80 py-1 px-1"><div class="text-[9.5px] font-sans text-slate-500">High</div><div class="text-xs font-semibold text-slate-700">${q(arr, .9).toFixed(dec)}"</div></div>
-</div></div>`;
-const cards = infos.map(e => {
-const p = Math.round(e.c * 100);
-const isTop = infos.length > 1 && e === top;
-const ensPills = [
-  e.cE != null ? ['EPS', Math.round(e.cE * 100), '#ea580c'] : null,
-  e.cA != null ? ['AIFS', Math.round(e.cA * 100), '#0d9488'] : null,
-  e.cG != null ? ['GEFS', Math.round(e.cG * 100), '#db2777'] : null
-].filter(Boolean).map(([nm, pct, col]) => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-700 font-mono text-[10.5px]"><i class="w-1.5 h-1.5 rounded-full" style="background:${col}"></i>${nm} <b>${pct}%</b></span>`).join('');
-const detPills = e.dm.map(d => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200/80 text-[11px] font-mono text-slate-700"><i class="w-1.5 h-1.5 rounded-full ${d.dot}"></i><span class="font-semibold text-slate-900">${d.nm}</span> ${d.val}</span>`).join('');
-return `<div class="ol-card ${isTop ? 'ol-card-top' : ''} rounded-xl border border-slate-200 border-l-4 ${e.tone.bd} bg-white p-3.5 flex flex-col justify-between gap-3">
-<div class="space-y-2.5">
-<div class="flex flex-wrap items-start justify-between gap-2">
-<div class="min-w-0">
-<div class="flex items-center gap-1.5"><span class="text-base leading-none">${e.ic}</span><span class="font-bold text-sm text-slate-900">${e.when}</span></div>
-<div class="flex flex-wrap items-center gap-1.5 mt-1">
-<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10.5px] font-semibold ${e.tone.chip}">${e.type}</span>
-<span class="text-[10.5px] font-mono text-slate-500">${e.dur}d · ~${e.liqMean.toFixed(2)}" liq</span>
-</div>
-</div>
-<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${e.ag[1]} shrink-0">${e.ag[0]}</span>
-</div>
-<div>
-<div class="flex items-baseline justify-between gap-2 mb-1">
-<span class="text-[11px] font-medium text-slate-500">Confidence · <b class="${e.confTxt[1]}">${e.confTxt[0]}</b></span>
-<span class="font-mono tabular-nums text-base font-extrabold text-slate-900 leading-none">${p}%</span>
-</div>
-<div class="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${e.tone.bar} transition-all" style="width:${p}%"></div></div>
-${ensPills ? `<div class="flex flex-wrap gap-1 mt-1.5">${ensPills}</div>` : ''}
-</div>
-</div>
-<div class="space-y-2 pt-2.5 border-t border-slate-100">
-${e.snowy ? fmtAmountGrid('❄️ Snowfall range', e.S, 1, e.tone.hiBox) : ''}
-${mean(e.R) >= .05 ? fmtAmountGrid('🌧️ Rainfall range', e.R, 2, e.tone.hiBox) : ''}
-${detPills ? `<div class="space-y-1"><div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Deterministic runs</div><div class="flex flex-wrap gap-1.5">${detPills}</div></div>` : ''}
-</div></div>`; }).join('');
-const dryP = Math.round(days.filter(d => (d.probs.qpf01 || 0) < .3).length / n * 100);
-box.innerHTML = `<div class="rounded-xl bg-gradient-to-r from-slate-50 to-sky-50/40 border border-slate-200 px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(lead)}</div>
-${infos.length ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">${cards}</div>` : ''}
-<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-0.5">
-<span>${infos.length} event${infos.length === 1 ? '' : 's'} shown · <b>${dryP}%</b> of the next ${n} days look mostly dry</span>
-<span class="font-mono text-[10.5px] text-slate-400">Low / Likely / High = 10th / 50th / 90th pct (${ens.memberCount} members)</span>
-</div>`;
+  const box = document.getElementById('outlook-body');
+  if (!box) return;
+  const ens = STATE.ensembleData?.[STATE.ensembleModel];
+  if (!ens?.days?.[0]?.probs || !STATE.rawData) {
+    box.innerHTML = '<p class="text-xs text-slate-500">Ensemble data unavailable.</p>';
+    return;
+  }
+
+  const n = Math.min(STATE.horizon, ens.days.length);
+  const days = ens.days.slice(0, n);
+  const { ecmwf_eps: EE, aifs_ens: EA, gefs: EG } = STATE.ensembleData;
+  const { daily: D, _cleanRrfs: cl } = STATE.rawData;
+  const SU = STATE.snowUnits;
+
+  const mean = arr => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+  const pctAt = (arr, p) => computeQuantile([...arr].sort((a, b) => a - b), p) || 0;
+
+  function windowTotals(ensObj, a, b) {
+    const L = [], S = [], R = [];
+    const K = ensObj.snowM?.[0]?.length || 0;
+    for (let j = 0; j < K; j++) {
+      let s = 0, r = 0, valid = true;
+      for (let i = a; i <= b; i++) {
+        const sv = ensObj.snowM?.[i]?.[j];
+        const rv = ensObj.rainM?.[i]?.[j];
+        if (sv == null || rv == null) { valid = false; break; }
+        s += sv;
+        r += rv;
+      }
+      if (valid) {
+        S.push(s);
+        R.push(r);
+        L.push(r + s / 10);
+      }
+    }
+    return { L, S, R };
+  }
+
+  function windowChance(ensObj, a, b) {
+    if (!ensObj) return null;
+    const { L } = windowTotals(ensObj, a, b);
+    return L.length ? L.filter(v => v >= 0.1).length / L.length : null;
+  }
+
+  function detWindowSum(rainArr, snowArr, unit, a, b) {
+    let r = 0, s = 0;
+    for (let i = a; i <= b; i++) {
+      if (rainArr?.[i] == null || snowArr?.[i] == null) return null;
+      r += Number(rainArr[i]);
+      s += snowValueToInches(snowArr[i], unit);
+    }
+    return { r, s };
+  }
+
+  function classifyEvent(ev, a, b) {
+    const snowRatio = mean(ev.S) / 10 / (mean(ev.L) || 1e-6);
+    const daySnowShare = i => {
+      const s = days[i].snow ? days[i].snow.mean / 10 : 0;
+      const r = days[i].rain ? days[i].rain.mean : 0;
+      return s + r > 0 ? s / (s + r) : 0;
+    };
+    const f0 = daySnowShare(a), f1 = daySnowShare(b);
+    let type = snowRatio >= 0.7 ? 'Snow' : snowRatio <= 0.25 ? 'Rain' : 'Wintry mix';
+    if (b > a && f0 < 0.3 && f1 > 0.7) type = 'Rain → snow';
+    else if (b > a && f0 > 0.7 && f1 < 0.3) type = 'Snow → rain';
+
+    const snowy = snowRatio >= 0.25;
+    const icon = type === 'Snow' ? '❄️' : type === 'Rain' ? '🌧️' : '🌨️';
+    const tones = {
+      Snow: { bd: 'border-l-blue-500', bar: 'bg-gradient-to-r from-blue-500 to-indigo-500', chip: 'bg-blue-50 text-blue-800 border-blue-200', hiBox: 'bg-blue-50/80 border-blue-200' },
+      Rain: { bd: 'border-l-emerald-500', bar: 'bg-gradient-to-r from-emerald-500 to-teal-500', chip: 'bg-emerald-50 text-emerald-800 border-emerald-200', hiBox: 'bg-emerald-50/80 border-emerald-200' },
+      Mix:  { bd: 'border-l-pink-500', bar: 'bg-gradient-to-r from-pink-500 to-violet-500', chip: 'bg-pink-50 text-pink-800 border-pink-200', hiBox: 'bg-pink-50/80 border-pink-200' }
+    };
+    return { type, snowy, icon, tone: tones[type] || tones.Mix };
+  }
+
+  function agreementBadge(cE, cA, cG) {
+    const vals = [cE, cA, cG].filter(v => v != null);
+    if (vals.length < 2) return ['Single ensemble', 'bg-slate-100 text-slate-600 border-slate-200'];
+    const spread = Math.max(...vals) - Math.min(...vals);
+    const label = vals.length === 3 ? 'All ensembles agree' : 'Ensembles agree';
+    if (spread <= 0.15) return [label, 'bg-emerald-50 text-emerald-800 border-emerald-200'];
+    if (spread <= 0.30) return ['Some spread', 'bg-amber-50 text-amber-800 border-amber-200'];
+    return ['Models disagree', 'bg-rose-50 text-rose-800 border-rose-200'];
+  }
+
+  const activeDays = days.map(d => (d.probs.qpf01 || 0) >= 0.3);
+  const spans = [];
+  for (let i = 0; i < n; i++) {
+    if (!activeDays[i]) continue;
+    let end = i;
+    while (end + 1 < n && activeDays[end + 1]) end++;
+    spans.push([i, end]);
+    i = end;
+  }
+
+  const detSources = [
+    ['ECMWF', D.rain_sum_ecmwf_ifs025, D.snowfall_sum_ecmwf_ifs025, SU.ecmwf, 'bg-sky-600'],
+    ['GFS', D.rain_sum_gfs_seamless, D.snowfall_sum_gfs_seamless, SU.gfs, 'bg-amber-500'],
+    ['RRFS', cl.rain, cl.snow, SU.rrfs, 'bg-emerald-600']
+  ];
+
+  const events = spans.map(([a, b]) => {
+    const { L, S, R } = windowTotals(ens, a, b);
+    const chance = L.length ? L.filter(v => v >= 0.1).length / L.length : 0;
+    const base = { L, S, R };
+    const { type, snowy, icon, tone } = classifyEvent(base, a, b);
+    const cE = windowChance(EE, a, b);
+    const cA = windowChance(EA, a, b);
+    const cG = windowChance(EG, a, b);
+    const conf = chance >= 0.7 ? ['High', 'text-emerald-700'] : chance >= 0.45 ? ['Moderate', 'text-amber-700'] : ['Low', 'text-slate-600'];
+    const dets = detSources.map(([nm, rArr, sArr, unit, dot]) => {
+      const sum = detWindowSum(rArr, sArr, unit, a, b);
+      if (!sum) return null;
+      return { nm, dot, val: snowy ? `${sum.s.toFixed(1)}" snow` : `${sum.r.toFixed(2)}" rain` };
+    }).filter(Boolean);
+    const when = a === b ? formatDayLabel(days[a].date) : `${formatDayLabel(days[a].date)} – ${formatDayLabel(days[b].date)}`;
+    const primarySeries = snowy ? S : R;
+    return {
+      a, b, L, S, R, chance, type, snowy, icon, tone, conf,
+      cE, cA, cG, dets,
+      agree: agreementBadge(cE, cA, cG),
+      liqMean: mean(L),
+      dur: b - a + 1,
+      when,
+      amt: pctAt(primarySeries, 0.5),
+      hi: pctAt(primarySeries, 0.9)
+    };
+  });
+
+  const top = [...events].sort((x, y) => (y.chance - x.chance) || (y.liqMean - x.liqMean))[0];
+  const bigSnow = [...events].filter(e => e.snowy && e.amt >= 0.5).sort((x, y) => y.amt - x.amt)[0];
+  const wettest = [...events].sort((x, y) => y.liqMean - x.liqMean)[0];
+
+  // Build lead summary with plain text (no raw HTML tags inside escapeHtml)
+  let leadHtml;
+  if (!events.length) {
+    leadHtml = `<span class="font-bold text-slate-900">Mostly dry</span> for the next ${n} days — no precipitation signal reaches 30% of ensemble members.`;
+  } else if (bigSnow && bigSnow !== top && bigSnow.chance >= 0.4) {
+    leadHtml = `<span class="mr-1.5">${escapeHtml(top.icon)}</span>`
+      + `<span class="font-bold text-slate-900">Next up:</span> ${escapeHtml(top.type)} ${escapeHtml(top.when)} `
+      + `<span class="text-slate-500">(${Math.round(top.chance * 100)}% chance)</span>. `
+      + `<span class="font-bold text-slate-900">Bigger snow potential</span> ${escapeHtml(bigSnow.when)}: likely ~<b class="font-semibold text-slate-900">${bigSnow.amt.toFixed(1)} in</b> `
+      + `<span class="text-slate-500">(1-in-10 up to ${bigSnow.hi.toFixed(1)} in, ${Math.round(bigSnow.chance * 100)}% chance)</span>.`;
+  } else {
+    const wetNote = wettest && wettest !== top
+      ? ` · Heaviest liquid ${escapeHtml(wettest.when)} (~${wettest.liqMean.toFixed(2)} in)`
+      : '';
+    leadHtml = `<span class="mr-1.5">${escapeHtml(top.icon)}</span>`
+      + `<span class="font-bold text-slate-900">Main event:</span> ${escapeHtml(top.type)} ${escapeHtml(top.when)} — `
+      + `<b class="font-semibold text-slate-900">${Math.round(top.chance * 100)}%</b> of members, likely ~<b class="font-semibold text-slate-900">${top.amt.toFixed(top.snowy ? 1 : 2)} in</b>${wetNote}.`;
+  }
+
+  const renderRangeGrid = (label, arr, dec, hiBox) => `
+    <div class="rounded-lg border border-slate-100 bg-slate-50/80 p-2">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">${escapeHtml(label)}</div>
+      <div class="grid grid-cols-3 gap-1.5 text-center font-mono tabular-nums">
+        <div class="rounded-md bg-white border border-slate-200/80 py-1 px-1"><div class="text-[9.5px] font-sans text-slate-500">Low</div><div class="text-xs font-semibold text-slate-700">${pctAt(arr, 0.1).toFixed(dec)}"</div></div>
+        <div class="rounded-md border ${hiBox} py-1 px-1"><div class="text-[9.5px] font-sans font-bold text-slate-700">Likely</div><div class="text-xs sm:text-sm font-extrabold text-slate-900">${pctAt(arr, 0.5).toFixed(dec)}"</div></div>
+        <div class="rounded-md bg-white border border-slate-200/80 py-1 px-1"><div class="text-[9.5px] font-sans text-slate-500">High</div><div class="text-xs font-semibold text-slate-700">${pctAt(arr, 0.9).toFixed(dec)}"</div></div>
+      </div>
+    </div>`;
+
+  const cardsHtml = events.map(ev => {
+    const pct = Math.round(ev.chance * 100);
+    const isTop = events.length > 1 && ev === top;
+    const ensPills = [
+      ev.cE != null ? ['EPS', Math.round(ev.cE * 100), '#ea580c'] : null,
+      ev.cA != null ? ['AIFS', Math.round(ev.cA * 100), '#0d9488'] : null,
+      ev.cG != null ? ['GEFS', Math.round(ev.cG * 100), '#db2777'] : null
+    ].filter(Boolean).map(([nm, p, col]) =>
+      `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-700 font-mono text-[10.5px]"><i class="w-1.5 h-1.5 rounded-full" style="background:${col}"></i>${nm} <b class="font-semibold">${p}%</b></span>`
+    ).join('');
+
+    const detPills = ev.dets.map(d =>
+      `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200/80 text-[11px] font-mono text-slate-700"><i class="w-1.5 h-1.5 rounded-full ${d.dot}"></i><span class="font-semibold text-slate-900">${escapeHtml(d.nm)}</span> ${escapeHtml(d.val)}</span>`
+    ).join('');
+
+    return `
+      <div class="ol-card ${isTop ? 'ol-card-top' : ''} rounded-xl border border-slate-200 border-l-4 ${ev.tone.bd} bg-white p-3.5 flex flex-col justify-between gap-3">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5"><span class="text-base leading-none">${escapeHtml(ev.icon)}</span><span class="font-bold text-sm text-slate-900">${escapeHtml(ev.when)}</span></div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10.5px] font-semibold ${ev.tone.chip}">${escapeHtml(ev.type)}</span>
+                <span class="text-[10.5px] font-mono text-slate-500">${ev.dur}d · ~${ev.liqMean.toFixed(2)}" liq</span>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${ev.agree[1]} shrink-0">${escapeHtml(ev.agree[0])}</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium text-slate-500">Confidence · <b class="font-semibold ${ev.conf[1]}">${escapeHtml(ev.conf[0])}</b></span>
+              <span class="font-mono tabular-nums text-base font-extrabold text-slate-900 leading-none">${pct}%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${ev.tone.bar} transition-all" style="width:${pct}%"></div></div>
+            ${ensPills ? `<div class="flex flex-wrap gap-1 mt-1.5">${ensPills}</div>` : ''}
+          </div>
+        </div>
+        <div class="space-y-2 pt-2.5 border-t border-slate-100">
+          ${ev.snowy ? renderRangeGrid('❄️ Snowfall range', ev.S, 1, ev.tone.hiBox) : ''}
+          ${mean(ev.R) >= 0.05 ? renderRangeGrid('🌧️ Rainfall range', ev.R, 2, ev.tone.hiBox) : ''}
+          ${detPills ? `<div class="space-y-1"><div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Deterministic runs</div><div class="flex flex-wrap gap-1.5">${detPills}</div></div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  const dryPct = Math.round(days.filter(d => (d.probs.qpf01 || 0) < 0.3).length / n * 100);
+  box.innerHTML = `
+    <div class="rounded-xl bg-gradient-to-r from-slate-50 to-sky-50/40 border border-slate-200 px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">${leadHtml}</div>
+    ${events.length ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">${cardsHtml}</div>` : ''}
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-0.5">
+      <span>${events.length} event${events.length === 1 ? '' : 's'} shown · <b class="font-semibold text-slate-700">${dryPct}%</b> of the next ${n} days look mostly dry</span>
+      <span class="font-mono text-[10.5px] text-slate-400">Low / Likely / High = 10th / 50th / 90th pct (${ens.memberCount} members)</span>
+    </div>`;
 }
 
 function getActiveModelIds() { const l = []; if (STATE.visibleModels.ecmwf) l.push('ecmwf_ifs025'); if (STATE.visibleModels.gfs) l.push('gfs_seamless'); if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) l.push('ncep_rrfs_conus'); return l.length ? l : ['ecmwf_ifs025', 'gfs_seamless']; }
