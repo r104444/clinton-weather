@@ -1,0 +1,36 @@
+name: Fetch Open-Meteo BUFR Cycles
+
+on:
+  schedule:
+    - cron: '5 * * * *' # Runs at :05 past every hour (UTC)
+  workflow_dispatch:     # Allows manual trigger from GitHub Actions tab
+
+permissions:
+  contents: write        # Required to commit bufr-history.json back to the repo
+
+jobs:
+  update-cycles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch latest model cycles
+        run: node scripts/fetch-cycles.mjs
+
+      - name: Commit and push updated JSON
+        run: |
+          if [[ -n "$(git status --porcelain bufr-history.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add bufr-history.json
+            git commit -m "chore: update bufr-history.json [skip ci]"
+            git push
+          else
+            echo "No new model cycles detected."
+          fi
