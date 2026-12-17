@@ -3451,7 +3451,7 @@ pts.forEach(p => { ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0f172a'; ctx.l
 };
 if (mode === 'high') drawSeries('max', 'rgba(203,213,225,0.88)', '#2563eb', false, 'center');
 else if (mode === 'low') drawSeries('min', 'rgba(191,219,254,0.88)', '#0284c7', false, 'center');
-else { drawSeries('max', 'rgba(254,215,170,0.88)', '#d97706', true, 'left'); drawSeries('min', 'rgba(191,219,254,0.88)', '#2563eb', true, 'right'); }
+else { drawSeries('max', 'rgba(203,213,225,0.88)', '#2563eb', true, 'left'); drawSeries('min', 'rgba(191,219,254,0.88)', '#2563eb', true, 'right'); }
 if (STATE.showDetOverlay) {
 const drawDots = (arr, color, dx) => {
 days.forEach((_, i) => { const v = arr[i]; if (v === null || v === undefined) return; const cx = margin.left + (i + 0.5) * colW + dx, cy = yToPx(v); ctx.fillStyle = color; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
