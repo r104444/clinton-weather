@@ -1,7 +1,6 @@
 /* wx-shared.js — shared cache health, validation and recovery layer
-   Used by index.html and snow.html. Both dashboards share:
+   Used by index.html.
    IndexedDB: clinton_wx_shared_idb_v1 / payloads
-   Their cache keys and forecast record formats remain separate.
 */
 (() => {
   'use strict';
@@ -20,7 +19,7 @@
   };
 
   /* Shared Open-Meteo request guard configuration. It wraps the real fetch
-     boundary so both dashboards (and their retry helpers) use the same lockout,
+     boundary so the dashboard (and its retry helpers) use the same lockout,
      weighted daily budget, short-lived response cache, metadata run-tracking,
      and cross-tab lock.
 
@@ -1177,7 +1176,7 @@
     return (await raceAbort(work, signal)).clone();
   }
 
-  // Use one interception point for both pages. Metadata requests are cached
+  // Use one interception point for the page. Metadata requests are cached
   // and deduplicated without counting against the daily quota; forecast,
   // ensemble, single-run and geocoding GETs are weighted and counted.
   if (!window.__wxSharedFetchGuardInstalled) {

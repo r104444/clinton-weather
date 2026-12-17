@@ -101,8 +101,6 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <div id="location-search-dropdown" class="hidden absolute left-0 mt-1.5 w-72 sm:w-80 rounded-xl bg-white border border-slate-200 shadow-xl z-50 overflow-hidden text-xs"></div>
 </div>
 
-<a id="nav-snow-link" href="snow.html" title="Open dedicated Snow & Storm Tracker for this location" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 transition-colors">❄️ Snow Tracker</a>
-
 <div id="cache-popover-wrap" class="relative">
 <button id="fresh-badge" type="button" onclick="toggleCachePopover(event)" aria-haspopup="true" aria-expanded="false" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer">
 <span id="fresh-badge-dot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
@@ -542,7 +540,7 @@ Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener 
 const CONFIG = {
   CACHE_SCHEMA_VERSION: 'v4',
   LEGACY_SCHEMA_VERSION: 'v3',
-  GEFS_FORECAST_DAYS: 10,            // GFS 0.25 ensemble only reaches 10 days; asking for 15 doubled the cost for empty days. Matches snow.html so both pages share one request.
+  GEFS_FORECAST_DAYS: 10,            // GFS 0.25 ensemble only reaches 10 days; asking for 15 doubled the cost for empty days.
   FORECAST_DAYS: 15,                 // Optional: setting to 14 halves Open-Meteo's >2-week horizon multiplier
   METADATA_TTL_MS: 10 * 60 * 1000,   // Cache Open-Meteo meta.json for 10 minutes
   PROPAGATION_BUFFER_SEC: 2 * 60,    // Wait 2 minutes for automatic polling (manual refresh bypasses instantly)
@@ -607,8 +605,7 @@ dataIsStaleBehindMeta: false,
 charts: { hourly: null, hourlyPrecip: null, hourlyWind: null }
 };
 
-/* Ensemble daily variables: identical to snow.html's ENS_VARS so both dashboards issue the same
-   ensemble requests and wx-shared.js serves the second page from the first page's response. */
+/* Ensemble daily variables requested from the ensemble endpoints. */
 const ENS_SHARED_DAILY = 'temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,precipitation_sum';
 const BASE_DAILY = 'temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum';
 const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowfall,wind_speed_10m,wind_gusts_10m';
@@ -1377,7 +1374,7 @@ return base;
 }
 
 
-/* ---- Shared Favorites, Cross-Page Nav & Location Persistence ---- */
+/* ---- Favorites & Location Persistence ---- */
 const SHARED_FAV_KEY = 'snow_favorites_v1';
 const SHARED_LOC_KEY = 'snow_selected_location_v1';
 function getSharedFavorites() {
@@ -1414,16 +1411,6 @@ function syncSharedLocationAndLinks() {
       countryCode: STATE.countryCode || 'US', country: STATE.countryCode === 'US' ? 'United States' : '', admin1: ''
     }));
   } catch (e) {}
-  const snowLink = document.getElementById('nav-snow-link');
-  if (snowLink) {
-    const sp = new URLSearchParams();
-    sp.set('loc', STATE.locationName);
-    sp.set('lat', Number(STATE.lat).toFixed(4));
-    sp.set('lon', Number(STATE.lon).toFixed(4));
-    sp.set('tz', STATE.tz);
-    if (STATE.countryCode) sp.set('cc', STATE.countryCode);
-    snowLink.href = `snow.html?${sp.toString()}`;
-  }
   const coordsEl = document.getElementById('header-coords-label');
   if (coordsEl) coordsEl.textContent = formatCoords(STATE.lat, STATE.lon, 4);
   updateFavoriteStarUI();
