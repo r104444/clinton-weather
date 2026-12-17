@@ -5276,4 +5276,22 @@ initHourlyInteractions();
 fetchWeatherData(false, true);
 </script>
 </body>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const inputs = document.querySelectorAll('input[type="text"], input[type="search"], [contenteditable="true"]');
+    inputs.forEach(input => {
+      input.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if(!val) return;
+        const isZip = /^\d{5}$/.test(val);
+        const isTownState = /^[A-Za-z\s]+,\s*[A-Z]{2}$/.test(val) || /^[A-Za-z\s]+\s+[A-Z]{2}$/.test(val);
+        if (!isZip && !isTownState) {
+          e.target.setCustomValidity('US locations only: Enter ZIP or Town, State');
+        } else {
+          e.target.setCustomValidity('');
+        }
+      });
+    });
+  });
+</script>
 </html>
