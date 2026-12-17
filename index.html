@@ -2802,11 +2802,50 @@ const highImpact = days.findIndex(d => d.probs && d.probs.snow3 >= 0.60);
 const bestSnowDay = bestSnow >= 0 ? days[bestSnow] : null;
 const isRainHeavyMix = bestSnowDay && bestSnowDay.rain && bestSnowDay.rain.mean >= 0.15 && bestSnowDay.rain.mean > (bestSnowDay.snow.mean / 10) * 1.4;
 if (severe) { hd.textContent = `⚠️ ${severe.event || 'Severe Weather Alert'}`; const h = severe.headline || ''; sub.textContent = h.length > 130 ? h.substring(0, 127) + '...' : h; }
-else if (highImpact >= 0) { const d = days[highImpact]; const hasSigRain = d.rain && d.rain.mean >= 0.25; hd.textContent = `${hasSigRain ? '🌧️❄️' : '🌨️'} High-impact ${hasSigRain ? 'rain & snow' : 'snow'} ${when(highImpact)}`; sub.textContent = `${pct(d.probs.snow3)}% of members ≥3 in · avg ${hasSigRain ? `${rainAmt(d).toFixed(2)} in rain + ` : ''}${snowAmt(d)} in snow. ${freezeNights} freezing night${freezeNights === 1 ? '' : 's'} · highs ${trendVal} (${trend}).`; }
-else if (isRainHeavyMix) { const d = bestSnowDay; const wp = pct(Math.max(d.probs.rain10 || 0, d.probs.snow01 || 0)); hd.textContent = `🌧️❄️ Rain & snow ${when(bestSnow)} · ${wp}% of members`; sub.textContent = `Avg ${rainAmt(d).toFixed(2)} in rain + ${snowAmt(d)} in snow. ${freezeNights} freezing night${freezeNights === 1 ? '' : 's'} · highs ${trendVal} (${trend}).`; }
-else if (bestSnow >= 0 && (days[bestSnow].probs.snow01 || 0) >= 0.3) { const d = days[bestSnow]; hd.textContent = `🌨️ Snow chance ${when(bestSnow)} · ${pct(d.probs.snow01)}% of members`; const np = nextIdx >= 0 && nextIdx !== bestSnow ? ` Next ${nextType.toLowerCase()} ${when(nextIdx)} (${pct(nextProb)}%).` : ''; sub.textContent = `Avg ${snowAmt(d)} in.${np} ${freezeNights} freezing night${freezeNights === 1 ? '' : 's'} · highs ${trendVal}.`; }
-else if (nextIdx >= 0) { const d = days[nextIdx], amt = nextType === 'Snow' ? snowAmt(d) : rainAmt(d).toFixed(2); hd.textContent = `🌧️ ${nextType} likely ${when(nextIdx)} · ${pct(nextProb)}%`; sub.textContent = `About ${amt} in expected. ${freezeNights ? freezeNights + ' freezing night' + (freezeNights === 1 ? '' : 's') + ' · ' : ''}highs ${trendVal} (${trend}).`; }
-else { hd.textContent = `☀️ Mostly dry next ${n} days`; sub.textContent = `${freezeNights ? freezeNights + ' freezing night' + (freezeNights === 1 ? '' : 's') + ' · ' : ''}highs ${trendVal} (${trend}). No strong rain/snow signal.`; }
+else {
+const wetP = d => Math.max(d.probs.qpf01 || 0, d.probs.rain10 || 0, d.probs.snow01 || 0);
+const rng = (a, b) => a === b ? when(a) : `${when(a)}–${when(b)}`;
+const tile = (lbl, main, note, extra = '') => `<div class="rounded-lg border border-slate-200 bg-white/80 px-2 py-1 min-w-[88px]"><div class="text-[9px] font-bold uppercase tracking-wider text-slate-500">${lbl}</div><div class="text-xs font-bold text-slate-900">${main}</div>${extra}<div class="text-[10px] text-slate-500 leading-snug">${note}</div></div>`;
+const arrow = trend === 'warming' ? '↗' : trend === 'cooling' ? '↘' : '→';
+const tempTile = tile('Highs', trendVal, `${arrow} ${trend}`);
+const frzTile = tile('Freezing nights', `${freezeNights} of ${n}`, 'lows ≤ 32°F');
+const pill = (cls, txt, tip) => `<span title="${tip}" class="ml-1 align-middle inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cls}">${txt}</span>`;
+const wrap = tiles => `<div class="mt-1.5 flex flex-wrap items-stretch gap-1.5">${tiles}</div>`;
+let wa = days.findIndex(d => wetP(d) >= 0.3), wb = wa;
+while (wa >= 0 && wb + 1 < n && wetP(days[wb + 1]) >= 0.3) wb++;
+if (wa >= 0) {
+let pk = wa; for (let i = wa; i <= wb; i++) if (wetP(days[i]) > wetP(days[pk])) pk = i;
+const pd = days[pk], pp = pct(wetP(pd)), k = wb - wa + 1;
+const sn = pd.snow ? pd.snow.mean : 0, rn = pd.rain ? pd.rain.mean : 0;
+const hasS = sn >= 0.1, hasR = rn >= 0.05;
+const type = hasR && hasS ? (sn / 10 > rn * 2 ? 'Snow & rain' : 'Rain & snow') : hasS ? 'Snow' : hasR ? 'Rain' : ((pd.probs.snow01 || 0) > (pd.probs.rain10 || 0) ? 'Snow' : 'Rain');
+const ic = hasR && hasS ? '🌧️❄️' : type === 'Snow' ? '❄️' : '🌧️';
+const sIn = snowAmt(pd) || 0, rIn = rainAmt(pd) || 0;
+const impact = sIn >= 6 ? 'Major snow' : sIn >= 3 ? 'Plowable snow' : sIn >= 1 ? 'Slick travel' : (hasR && hasS) ? 'Light wintry mix' : hasS ? 'Flurries / dusting' : rIn >= 0.75 ? 'Heavy rain' : rIn >= 0.25 ? 'Steady rain' : 'Light rain';
+const conf = pp >= 70 ? 'High' : pp >= 45 ? 'Moderate' : 'Low';
+const confCls = pp >= 70 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : pp >= 45 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-700 border-slate-200';
+const barCls = pp >= 70 ? 'bg-emerald-500' : pp >= 45 ? 'bg-amber-500' : 'bg-slate-400';
+const mTip = `Share of ${ens.memberCount} ensemble members with a wet day (≥0.1 in liquid) on ${when(pk)}`;
+hd.innerHTML = `${ic} ${type} ${rng(wa, wb)}${pill(confCls, `${conf} confidence · ${pp}%`, mTip)}${pill('bg-white text-slate-700 border-slate-200', impact, 'Impact based on the ensemble-mean amount on the peak day')}`;
+const lo = (dist, f) => dist && dist.p10 != null ? f(dist.p10) : null, hi = (dist, f) => dist && dist.p90 != null ? f(dist.p90) : null;
+const fR = v => formatRainIn(v), fS = v => formatSnowIn(v, 'inch');
+const wtR = days.slice(wa, wb + 1).reduce((s, d) => s + (d.rain ? d.rain.mean : 0), 0), wtS = days.slice(wa, wb + 1).reduce((s, d) => s + (d.snow ? d.snow.mean : 0), 0);
+const rngTxt = (l, h, dp) => (l == null || h == null) ? '' : `likely ${l.toFixed(dp)}–${h.toFixed(dp)} in`;
+const tiles = [tile('Chance', `${pp}% <span class="font-medium text-slate-500">of members</span>`, `peak ${when(pk)}`, `<div class="h-1 rounded-full bg-slate-200 my-0.5 overflow-hidden"><div class="h-full rounded-full ${barCls}" style="width:${Math.max(3, pp)}%"></div></div>`)];
+if (hasR || !hasS) tiles.push(tile(`Rain${k > 1 ? ' · peak day' : ''}`, `${rIn.toFixed(2)} in`, `${rngTxt(lo(pd.rain, fR), hi(pd.rain, fR), 2)}${k > 1 ? `<br>${(fR(wtR) || 0).toFixed(2)} in over ${k} days` : ''}`));
+if (hasS) tiles.push(tile(`Snow${k > 1 ? ' · peak day' : ''}`, `${sIn.toFixed(1)} in`, `${rngTxt(lo(pd.snow, fS), hi(pd.snow, fS), 1)}${k > 1 ? `<br>${(fS(wtS) || 0).toFixed(1)} in over ${k} days` : ''}`));
+tiles.push(tempTile, frzTile);
+const nx = days.findIndex((d, i) => i > wb && wetP(d) >= 0.3);
+const lead = wa > 0 ? `Dry ${rng(0, wa - 1)} first` : 'Starts today';
+const tail = nx >= 0 ? `next chance ${when(nx)} (${pct(wetP(days[nx]))}%)` : `no further signal through ${when(n - 1)}`;
+sub.innerHTML = `${wrap(tiles.join(''))}<div class="mt-1 text-[11px] text-slate-600">${lead} · wet ${rng(wa, wb)} · peak ${when(pk)} · ${tail}</div>`;
+} else {
+let bi = 0; days.forEach((d, i) => { if (wetP(d) > wetP(days[bi])) bi = i; });
+const bp = pct(wetP(days[bi]));
+hd.innerHTML = `☀️ Mostly dry next ${n} days${pill('bg-emerald-50 text-emerald-800 border-emerald-200', 'Low precip risk', `No day reaches 30% of ${ens.memberCount} ensemble members with a wet signal`)}`;
+sub.innerHTML = `${wrap(tile('Best wet chance', bp >= 10 ? `${bp}% <span class="font-medium text-slate-500">of members</span>` : 'None', bp >= 10 ? when(bi) : 'no signal') + tempTile + frzTile)}<div class="mt-1 text-[11px] text-slate-600">No rain or snow signal reaches 30% of members on any day.</div>`;
+}
+}
 
 if (stats && STATE.rawData) {
 const w7 = days.slice(0, 7);
