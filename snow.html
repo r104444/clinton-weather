@@ -421,7 +421,7 @@ tailwind.config = {
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Storm Windows &amp; Snowfall Accumulation</h2>
             <span id="snow-evolution-horizon" class="text-xs font-mono px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800">10 days</span>
-            <span id="pack-net-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700">Analyzing pack balance…</span>
+            <span id="pack-net-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700">Analyzing snowpack…</span>
           </div>
           <p id="snow-evolution-note" class="text-xs text-slate-600 mt-1">Auto-detected storm windows paired with cumulative ensemble snowfall and ground snowpack balance.</p>
         </div>
@@ -1142,7 +1142,7 @@ function snowColor(inches){
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const IN_FLIGHT_REQUESTS = new Map();
 const TAB_ID = `${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
-const WX_BC = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('clinton_wx_shared_sync_v2') : null;
+const WX_BC = (() => { try { return (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('clinton_wx_shared_sync_v2') : null; } catch(e) { return null; } })();
 
 class OpenMeteoRateLimitError extends Error {
   constructor(message, retryAfterMs, isDailyLimit){
@@ -1328,10 +1328,12 @@ async function getJSON(url, opts = {}, ms = 18000, maxTransientRetries = 1){
     }
   };
 
-  const promise = exec().finally(() => {
-    if(dedupKey) IN_FLIGHT_REQUESTS.delete(dedupKey);
-  });
-  if(dedupKey) IN_FLIGHT_REQUESTS.set(dedupKey, promise);
+  const promise = exec();
+  if(dedupKey){
+    IN_FLIGHT_REQUESTS.set(dedupKey, promise);
+    const cleanup = () => { if(IN_FLIGHT_REQUESTS.get(dedupKey) === promise) IN_FLIGHT_REQUESTS.delete(dedupKey); };
+    promise.then(cleanup, cleanup);
+  }
   return promise;
 }
 
@@ -1351,7 +1353,20 @@ function openForecastDB(){
     _idbPromise = Promise.resolve(null);
     return _idbPromise;
   }
-  _idbPromise = new Promise(resolve => {
+  let shouldCachePromise = true;
+  const p = new Promise(resolve => {
+    let settled = false;
+    const finish = (db, reset) => {
+      if(settled) return;
+      settled = true;
+      clearTimeout(openTimer);
+      if(reset){
+        shouldCachePromise = false;
+        if(_idbPromise === p) _idbPromise = null;
+      }
+      resolve(db);
+    };
+    const openTimer = setTimeout(() => finish(null, true), 8000);
     try{
       const req = indexedDB.open(IDB_NAME, IDB_VERSION);
       req.onupgradeneeded = e => {
@@ -1361,14 +1376,26 @@ function openForecastDB(){
           store.createIndex('updatedAt', 'updatedAt', { unique:false });
         }
       };
-      req.onsuccess = e => resolve(e.target.result);
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
+      req.onsuccess = e => {
+        const db = e.target.result;
+        if(settled){
+          try{ db.close(); }catch(_){}
+          return;
+        }
+        db.onversionchange = () => {
+          try{ db.close(); }catch(_){}
+          if(_idbPromise === p) _idbPromise = null;
+        };
+        finish(db, false);
+      };
+      req.onerror = () => finish(null, true);
+      req.onblocked = () => finish(null, true);
     }catch(e){
-      resolve(null);
+      finish(null, true);
     }
   });
-  return _idbPromise;
+  if(shouldCachePromise) _idbPromise = p;
+  return p;
 }
 
 async function idbGetRecord(key, bypassMem = false){
@@ -1378,17 +1405,22 @@ async function idbGetRecord(key, bypassMem = false){
   const db = await openForecastDB();
   if(!db) return null;
   return new Promise(resolve => {
+    let settled = false;
+    const done = val => { if(!settled){ settled = true; resolve(val); } };
     try{
       const tx = db.transaction(IDB_STORE, 'readonly');
+      tx.onabort = () => done(null);
+      tx.onerror = () => done(null);
       const req = tx.objectStore(IDB_STORE).get(key);
       req.onsuccess = () => {
         const val = req.result || null;
         if(val) MEM_WX_CACHE.set(key, val);
-        resolve(val);
+        done(val);
       };
-      req.onerror = () => resolve(null);
+      req.onerror = () => done(null);
     }catch(e){
-      resolve(null);
+      if(e && e.name === 'InvalidStateError') _idbPromise = null;
+      done(null);
     }
   });
 }
@@ -1419,17 +1451,22 @@ async function idbPutRecord(key, valueObj){
   const db = await openForecastDB();
   if(!db) return false;
   return new Promise(resolve => {
+    let settled = false;
+    const done = ok => { if(!settled){ settled = true; resolve(ok); } };
     try{
       const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.onabort = () => done(false);
+      tx.onerror = () => done(false);
       const store = tx.objectStore(IDB_STORE);
       const req = store.put(record);
       req.onsuccess = () => {
         idbPruneOldRecords(db);
-        resolve(true);
+        done(true);
       };
-      req.onerror = () => resolve(false);
+      req.onerror = () => done(false);
     }catch(e){
-      resolve(false);
+      if(e && e.name === 'InvalidStateError') _idbPromise = null;
+      done(false);
     }
   });
 }
