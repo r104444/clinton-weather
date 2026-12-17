@@ -2256,7 +2256,8 @@ try {
   sk.classList.add('hidden');
   content.classList.remove('hidden');
   renderDashboard();
-  notifyOtherTabsCacheUpdated(locPrefix);
+  // Only wake the other dashboard/tabs when something actually changed (prevents refresh ping-pong).
+  if (changedFeeds.length) notifyOtherTabsCacheUpdated(locPrefix);
 
   await Promise.allSettled([obsPromise, alertsPromise]);
 

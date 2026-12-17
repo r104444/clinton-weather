@@ -220,7 +220,7 @@
           const now = Date.now();
           for (const record of records) {
             const key = record?.key;
-            if (typeof key === 'string' && (key.startsWith(API.RESPONSE_PREFIX) || key.startsWith(API.META_PREFIX)) && Number(record.cacheUntil) <= now) {
+            if (typeof key === 'string' && (key.startsWith(API.RESPONSE_PREFIX) || key.startsWith(API.META_PREFIX) || key.startsWith(API.NWS_PREFIX)) && Number(record.cacheUntil) <= now) {
               if (await deleteRecord(key, 'expired-api-response')) removed++;
               continue;
             }
@@ -228,7 +228,7 @@
             if (!verdict.ok) {
               if (typeof key === 'string' && await deleteRecord(key, verdict.reason)) removed++;
               else log('unkeyed-corrupt-record-found', { reason: verdict.reason });
-            } else if (!key.startsWith(API.RESPONSE_PREFIX) && !key.startsWith(API.META_PREFIX)) {
+            } else if (!key.startsWith(API.RESPONSE_PREFIX) && !key.startsWith(API.META_PREFIX) && !key.startsWith(API.NWS_PREFIX)) {
               setMemory(key, record);
             }
           }
@@ -269,6 +269,8 @@
     CHANNEL: 'wx_shared_api_guard_v1',
     RESPONSE_PREFIX: 'wx_api_response_v1_',
     META_PREFIX: 'wx_meta_response_v1_',
+    NWS_PREFIX: 'wx_nws_points_v1_',
+    NWS_POINTS_TTL_MS: 30 * 24 * 60 * 60 * 1000, // a lat/lon's NWS grid, zone and city never change
     RESPONSE_TTL_MS: 5 * 60 * 1000,            // forecast / ensemble / current conditions
     GEOCODE_TTL_MS: 24 * 60 * 60 * 1000,       // place search results barely change
     ARCHIVE_TTL_MS: 30 * 24 * 60 * 60 * 1000,  // historical data never changes
@@ -552,17 +554,26 @@
     copy.signal = ctrl.signal;
     return { init: copy, done: () => clearTimeout(timer) };
   }
-  async function guardedMetaFetch(input, init) {
+  function isNwsPointsUrl(input) {
+    try {
+      const u = new URL(extractUrl(input), location.href);
+      return u.hostname.toLowerCase() === 'api.weather.gov' && /^\/points\/-?[\d.]+,-?[\d.]+\/?$/.test(u.pathname);
+    } catch (_) { return false; }
+  }
+  function guardedMetaFetch(input, init) { return guardedStaticFetch(input, init, API.META_PREFIX, API.META_TTL_MS, 'meta'); }
+  /* Cached, de-duplicated GET for data that is free (not quota-counted) but slow-changing:
+     Open-Meteo model metadata and NWS /points lookups. */
+  async function guardedStaticFetch(input, init, prefix, ttlMs, kind) {
     const url = new URL(extractUrl(input), location.href).href;
-    const key = API.META_PREFIX + hashText(url);
+    const key = prefix + hashText(url);
     const signal = init?.signal;
     if (localInFlight.has(key)) {
       const shared = await raceAbort(localInFlight.get(key), signal);
       return shared.clone();
     }
-    const work = underLock('wx-shared-meta-request-' + hashText(url), async () => {
+    const work = underLock('wx-shared-' + kind + '-request-' + hashText(url), async () => {
       const cached = await cachedApiResponse(key, url);
-      if (cached) { log('shared-meta-cache-hit', { urlHash: hashText(url) }); return cached; }
+      if (cached) { log(`shared-${kind}-cache-hit`, { urlHash: hashText(url) }); return cached; }
 
       const native = nativeInitFor(init);
       let response;
@@ -576,8 +587,8 @@
         try {
           const body = JSON.parse(bodyText);
           if (body && typeof body === 'object') {
-            updateObservedMetaRun(url, body);
-            await saveApiResponse(key, url, body, API.META_TTL_MS, API.META_PREFIX);
+            if (kind === 'meta') updateObservedMetaRun(url, body);
+            await saveApiResponse(key, url, body, ttlMs, prefix);
           }
         } catch (_) {}
       }
@@ -611,6 +622,7 @@
     const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     if (method !== 'GET') return nativeFetch(input, init);
     if (isMetaUrl(input)) return guardedMetaFetch(input, init);
+    if (isNwsPointsUrl(input)) return guardedStaticFetch(input, init, API.NWS_PREFIX, API.NWS_POINTS_TTL_MS, 'nws-points');
     if (!quotaUrl(input)) return nativeFetch(input, init);
 
     const rawUrl = new URL(extractUrl(input), location.href).href;
