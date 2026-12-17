@@ -259,7 +259,16 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 @keyframes cacheSpin{to{transform:rotate(360deg)}}
 .cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 14px;display:flex;align-items:center;justify-content:space-between}
 
-
+/* Flippable 10d / 15d Ensemble Probability Bubble Card */
+.ens-flip-scene{perspective:1200px}
+.ens-flip-inner{display:grid;transform-style:preserve-3d;transition:transform .52s cubic-bezier(.22,1,.36,1)}
+.ens-flip-inner.is-flipped{transform:rotateY(180deg)}
+.ens-flip-face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0}
+.ens-flip-back{transform:rotateY(180deg)}
+.ens-bubble{position:relative;border-radius:14px;border:1px solid rgba(148,163,184,.28);padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.ens-bubble:hover{transform:translateY(-2px);box-shadow:0 8px 18px -10px rgba(15,23,42,.22)}
+.ens-bubble-orb{position:absolute;right:-10px;bottom:-12px;border-radius:9999px;pointer-events:none;transition:transform .2s ease}
+.ens-bubble:hover .ens-bubble-orb{transform:scale(1.08)}
 </style>
 <script src="./wx-shared.js"></script>
 </head>
@@ -3257,6 +3266,7 @@ const buildHorizonBubbles = (horizonSpan) => {
 const renderFace = (targetHorizon, isBack = false) => {
   const span = Math.max(1, Math.min(targetHorizon, ens.days.length));
   const bubbles = buildHorizonBubbles(span);
+  const flipBtn = `<button type="button" onclick="setHorizon(${targetHorizon === 10 ? 15 : 10})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-mono text-[10px] font-bold shadow-xs transition-colors cursor-pointer" title="Flip between 10-day and 15-day ensemble bubbles">↻ Flip to ${targetHorizon === 10 ? 15 : 10}d</button>`;
   const tilesHtml = bubbles.map(b => {
     const scale = 0.78 + (b.obj.pct / 100) * 0.42;
     const orbSize = Math.round(38 + (b.obj.pct / 100) * 34);
@@ -3272,7 +3282,7 @@ const renderFace = (targetHorizon, isBack = false) => {
     </div>`;
   }).join('');
 
-  return `<div class="rounded-xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/70 to-sky-50/40 p-2.5 sm:p-3 shadow-xs">
+  return `<div class="ens-flip-face ${isBack ? 'ens-flip-back' : ''} rounded-xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/70 to-sky-50/40 p-2.5 sm:p-3 shadow-xs">
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
       <div class="flex items-center gap-2 min-w-0">
         <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-sky-100/80 border border-sky-200 text-xs shrink-0" aria-hidden="true">🫧</span>
@@ -3292,7 +3302,15 @@ const renderFace = (targetHorizon, isBack = false) => {
   </div>`;
 };
 
-hd.innerHTML = renderFace(STATE.horizon === 10 ? 10 : 15, false);
+const frontH = STATE.horizon === 10 ? 10 : 15;
+const backH = frontH === 10 ? 15 : 10;
+const isFlipped = STATE.horizon === 10;
+hd.innerHTML = `<div class="ens-flip-scene">
+  <div id="hero-flip-inner" class="ens-flip-inner ${isFlipped ? 'is-flipped' : ''}">
+    ${renderFace(15, false)}
+    ${renderFace(10, true)}
+  </div>
+</div>`;
 sub.innerHTML = '';
 }
 
