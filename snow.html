@@ -281,6 +281,9 @@ tailwind.config = {
 
           <!-- 4 Diagnostic Cards -->
           <div id="hero-tiles" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5"></div>
+
+          <!-- 133-Member Intelligence Strip (Participation, Scenario Paths, Thermal/Wind & Model Spread) -->
+          <div id="member-intel-strip" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5"></div>
         </div>
       </div>
     </section>
@@ -3621,6 +3624,238 @@ function renderHero(){
     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${t.label}</div>
     <div class="text-sm font-extrabold ${t.accent} leading-tight mt-0.5 truncate" title="${t.value}">${t.value}</div>
     <div class="text-xs text-slate-600 mt-0.5 truncate" title="${t.sub}">${t.sub}</div></div>`).join('');
+
+  renderMemberIntelStrip(ens, n, days, top, cumTotals, cumWeights);
+}
+
+function memberScenarioBreakdown(ens, n, top, cumTotals, cumWeights){
+  const idxList = (top && top.dist && top.dist.mean >= 0.4)
+    ? top.idx
+    : Array.from({ length: n }, (_, i) => i);
+  const weights = ens.days[0] ? ens.days[0].weights : null;
+  const rawActive = S.ens === 'eps' ? S.ensRaw.eps
+    : S.ens === 'aifs' ? S.ensRaw.aifs
+    : S.ens === 'gefs' ? S.ensRaw.gefs
+    : S.ensRaw.blended;
+
+  const memberSums = [];
+  const memberWeights = [];
+  const memberWarm = [];
+  const memberCold = [];
+
+  if(rawActive && Array.isArray(rawActive.snowIn)){
+    const maxD = Math.min(n, rawActive.dates.length);
+    for(let j = 0; j < rawActive.memberCount; j++){
+      let s = 0, ok = true, anyWarm = false, allCold = true;
+      for(const i of idxList){
+        if(i >= maxD){ ok = false; break; }
+        const val = rawActive.snowIn[i] ? rawActive.snowIn[i][j] : null;
+        if(val === null || val === undefined || !Number.isFinite(val)){ ok = false; break; }
+        s += val;
+        const rainV = rawActive.rainIn && rawActive.rainIn[i] ? rawActive.rainIn[i][j] : 0;
+        const tAvgV = rawActive.tMean && rawActive.tMean[i] ? rawActive.tMean[i][j] : null;
+        const warmHit = (rainV !== null && Number.isFinite(rainV) && rainV >= 0.08) || (tAvgV !== null && Number.isFinite(tAvgV) && tAvgV >= 34);
+        if(warmHit){ anyWarm = true; allCold = false; }
+      }
+      if(ok){
+        memberSums.push(s);
+        memberWeights.push(weights && weights[j] !== undefined ? weights[j] : 1);
+        memberWarm.push(anyWarm);
+        memberCold.push(allCold);
+      }
+    }
+  }
+
+  const tot = memberSums.length || cumTotals.length || ens.memberCount;
+  const sums = memberSums.length ? memberSums : cumTotals;
+  const wts = memberSums.length ? memberWeights : cumWeights;
+
+  const wShare = pred => {
+    let hitW = 0, totW = 0;
+    for(let i = 0; i < sums.length; i++){
+      const w = (wts && wts[i] !== undefined) ? wts[i] : 1;
+      if(w > 0){
+        totW += w;
+        if(pred(sums[i], i)) hitW += w;
+      }
+    }
+    return totW > 0 ? hitW / totW : 0;
+  };
+
+  const countPred = pred => {
+    let c = 0;
+    for(let i = 0; i < sums.length; i++) if(pred(sums[i], i)) c++;
+    return c;
+  };
+
+  const dryCount = countPred(v => v < 0.1);
+  const dryShare = wShare(v => v < 0.1);
+
+  const lightCount = countPred(v => v >= 0.1 && v < 3);
+  const lightShare = wShare(v => v >= 0.1 && v < 3);
+
+  const modCount = countPred(v => v >= 3 && v < 6);
+  const modShare = wShare(v => v >= 3 && v < 6);
+
+  const heavyCount = countPred(v => v >= 6);
+  const heavyShare = wShare(v => v >= 6);
+
+  const coldSnowCount = memberSums.length ? countPred((v, i) => v >= 0.1 && memberCold[i]) : 0;
+  const coldSnowShare = memberSums.length ? wShare((v, i) => v >= 0.1 && memberCold[i]) : 0;
+
+  const warmMixCount = memberSums.length ? countPred((v, i) => v >= 0.1 && memberWarm[i]) : 0;
+  const warmMixShare = memberSums.length ? wShare((v, i) => v >= 0.1 && memberWarm[i]) : 0;
+
+  const sysBreakdown = ['eps', 'aifs', 'gefs'].map(sys => {
+    const rawSys = S.ensRaw[sys];
+    const label = sys === 'eps' ? 'EPS' : sys === 'aifs' ? 'AIFS' : 'GEFS';
+    if(!rawSys || !Array.isArray(rawSys.snowIn) || !rawSys.dates.length) return null;
+    const maxD = Math.min(n, rawSys.dates.length);
+    let hits = 0, valid = 0, sSum = 0;
+    for(let j = 0; j < rawSys.memberCount; j++){
+      let mSum = 0, ok = true;
+      for(const i of idxList){
+        if(i >= maxD){ ok = false; break; }
+        const val = rawSys.snowIn[i] ? rawSys.snowIn[i][j] : null;
+        if(val === null || val === undefined || !Number.isFinite(val)){ ok = false; break; }
+        mSum += val;
+      }
+      if(ok){
+        valid++;
+        sSum += mSum;
+        if(mSum >= 1.0) hits++;
+      }
+    }
+    if(!valid) return null;
+    return {
+      sys, label, hits, valid,
+      pct: Math.round((hits / valid) * 100),
+      mean: sSum / valid
+    };
+  }).filter(Boolean);
+
+  return {
+    tot, dryCount, dryShare, lightCount, lightShare, modCount, modShare,
+    heavyCount, heavyShare, coldSnowCount, coldSnowShare, warmMixCount, warmMixShare,
+    sysBreakdown
+  };
+}
+
+function renderMemberIntelStrip(ens, n, days, top, cumTotals, cumWeights){
+  const host = el('member-intel-strip');
+  if(!host) return;
+  const info = memberScenarioBreakdown(ens, n, top, cumTotals, cumWeights);
+  const { tot, dryCount, dryShare, lightCount, lightShare, modCount, modShare, heavyCount, heavyShare, coldSnowCount, coldSnowShare, warmMixCount, warmMixShare, sysBreakdown } = info;
+
+  const pctNum = frac => Math.round(clamp(frac, 0, 1) * 100);
+  const dPct = pctNum(dryShare);
+  const lPct = pctNum(lightShare);
+  const mPct = pctNum(modShare);
+  const hPct = pctNum(heavyShare);
+
+  const cPct = pctNum(coldSnowShare);
+  const wPct = pctNum(warmMixShare);
+  const thermalSplitPct = (cPct + wPct) > 0 ? Math.round((cPct / (cPct + wPct)) * 100) : 50;
+
+  const maxSysMean = sysBreakdown.length ? Math.max(...sysBreakdown.map(s => s.mean)) : 0;
+  const minSysMean = sysBreakdown.length ? Math.min(...sysBreakdown.map(s => s.mean)) : 0;
+  const sysSpread = sysBreakdown.length >= 2 ? (maxSysMean - minSysMean) : 0;
+
+  const card1 = `
+    <div class="rounded-xl border border-slate-200 bg-white/90 p-3 flex flex-col justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">133-Member Outcome Mix</span>
+        <span class="font-mono text-[11px] font-bold text-blue-800">${tot} mbrs</span>
+      </div>
+      <div class="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-100 border border-slate-200">
+        <div style="width:${dPct}%" class="bg-slate-300 h-full" title="Dry / &lt;0.1 in: ${dryCount}/${tot} (${dPct}%)"></div>
+        <div style="width:${lPct}%" class="bg-sky-400 h-full" title="Light 0.1–2.9 in: ${lightCount}/${tot} (${lPct}%)"></div>
+        <div style="width:${mPct}%" class="bg-blue-600 h-full" title="Moderate 3–5.9 in: ${modCount}/${tot} (${mPct}%)"></div>
+        <div style="width:${hPct}%" class="bg-indigo-800 h-full" title="Heavy ≥6 in: ${heavyCount}/${tot} (${hPct}%)"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-x-2 gap-y-1 font-mono text-[11px] text-slate-700">
+        <span class="flex items-center justify-between"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300 inline-block"></span>Dry &lt;0.1"</span><b>${dPct}% <span class="text-slate-400">(${dryCount})</span></b></span>
+        <span class="flex items-center justify-between"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400 inline-block"></span>0.1–3"</span><b>${lPct}% <span class="text-slate-400">(${lightCount})</span></b></span>
+        <span class="flex items-center justify-between"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-600 inline-block"></span>3–6"</span><b>${mPct}% <span class="text-slate-400">(${modCount})</span></b></span>
+        <span class="flex items-center justify-between"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-800 inline-block"></span>6"+</span><b>${hPct}% <span class="text-slate-400">(${heavyCount})</span></b></span>
+      </div>
+    </div>`;
+
+  const card2 = `
+    <div class="rounded-xl border border-slate-200 bg-white/90 p-3 flex flex-col justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Thermal &amp; Mix Path</span>
+        <span class="font-mono text-[11px] font-bold text-slate-700">${cPct}% Cold · ${wPct}% Warm/Mix</span>
+      </div>
+      <div class="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-100 border border-slate-200">
+        <div style="width:${thermalSplitPct}%" class="bg-cyan-600 h-full"></div>
+        <div style="width:${100 - thermalSplitPct}%" class="bg-pink-500 h-full"></div>
+      </div>
+      <div class="space-y-1 text-xs text-slate-700">
+        <div class="flex items-center justify-between font-mono text-[11px]">
+          <span class="text-cyan-800 font-semibold">❄️ Cold snow path</span>
+          <b>${cPct}% (${coldSnowCount}/${tot})</b>
+        </div>
+        <div class="flex items-center justify-between font-mono text-[11px]">
+          <span class="text-pink-800 font-semibold">🌧️ Rain / warm-T path</span>
+          <b>${wPct}% (${warmMixCount}/${tot})</b>
+        </div>
+      </div>
+    </div>`;
+
+  const sysBars = sysBreakdown.length ? sysBreakdown.map(s => {
+    const barW = clamp(s.pct, 0, 100);
+    const colCls = s.sys === 'eps' ? 'bg-sky-600' : s.sys === 'aifs' ? 'bg-violet-600' : 'bg-indigo-600';
+    return `<div class="space-y-0.5">
+      <div class="flex items-center justify-between font-mono text-[11px]">
+        <span class="font-bold text-slate-800">${s.label} <span class="font-normal text-slate-500">(${s.hits}/${s.valid})</span></span>
+        <span class="font-bold text-slate-900">${s.pct}% <span class="font-normal text-slate-500">· ${fmtDepth(s.mean)}"</span></span>
+      </div>
+      <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+        <div class="${colCls} h-full rounded-full" style="width:${barW}%"></div>
+      </div>
+    </div>`;
+  }).join('') : `<div class="text-xs text-slate-500">Ensemble system breakdown unavailable</div>`;
+
+  const card3 = `
+    <div class="rounded-xl border border-slate-200 bg-white/90 p-3 flex flex-col justify-between gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">≥1" Odds by Model</span>
+        <span class="font-mono text-[11px] font-bold ${sysSpread >= 2.5 ? 'text-amber-700' : 'text-emerald-700'}">Δ ${fmtDepth(sysSpread)}"</span>
+      </div>
+      <div class="space-y-1.5">${sysBars}</div>
+    </div>`;
+
+  const tailHitCount = countPred(v => v >= 10);
+  const tailHitShare = wShare(v => v >= 10);
+  const tailPct = pctNum(tailHitShare);
+  const highImpactCount = countPred(v => v >= 6);
+  const highImpactPct = pctNum(heavyShare);
+
+  const card4 = `
+    <div class="rounded-xl border border-slate-200 bg-white/90 p-3 flex flex-col justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">High-Impact &amp; Tail Risk</span>
+        <span class="font-mono text-[11px] font-bold ${highImpactPct >= 30 ? 'text-indigo-800' : 'text-slate-700'}">${highImpactPct}% ≥6"</span>
+      </div>
+      <div class="space-y-1 font-mono text-[11px] text-slate-700">
+        <div class="flex items-center justify-between">
+          <span>Warning-level (≥6")</span>
+          <b>${highImpactPct}% (${highImpactCount}/${tot})</b>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Major/Boomer (≥10")</span>
+          <b>${tailPct}% (${tailHitCount}/${tot})</b>
+        </div>
+      </div>
+      <div class="text-[11px] text-slate-600 border-t border-slate-100 pt-1.5 truncate">
+        ${highImpactPct >= 40 ? 'Strong high-end snow cluster across ensemble members.'
+          : highImpactPct >= 15 ? 'Notable high-end tail; watch track &amp; boundary cooling.'
+          : 'Tail risk limited; low-to-moderate accumulation favored.'}
+      </div>
+    </div>`;
+
+  host.innerHTML = card1 + card2 + card3 + card4;
 }
 
 /* ============================ RENDER: DAILY SNOWFALL DISTRIBUTION ============================ */
