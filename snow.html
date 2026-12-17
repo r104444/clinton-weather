@@ -1703,9 +1703,20 @@ function cycleSignature(meta){
 }
 
 /* ============================ ENDPOINTS & MODEL-SPECIFIC FETCHERS ============================ */
+const RRFS_SEEN_STORE = 'snow_rrfs_seen_v1';
+function rrfsSeenGet(kind){
+  try{ const o=JSON.parse(localStorage.getItem(RRFS_SEEN_STORE)||'{}')||{}; return Number(o[`${kind}|${normalizedCoordPart()}`])||0; }catch(e){ return 0; }
+}
+function rrfsSeenSet(kind, init){
+  try{
+    const o=JSON.parse(localStorage.getItem(RRFS_SEEN_STORE)||'{}')||{};
+    const k=`${kind}|${normalizedCoordPart()}`;
+    if(init > (Number(o[k])||0)){ o[k]=init; localStorage.setItem(RRFS_SEEN_STORE, JSON.stringify(o)); }
+  }catch(e){}
+}
 function rrfsHasNewerInit(latest){
   if(!latest || !latest.init || !isRunPropagationReady(latest)) return false;
-  const consumed = Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0);
+  const consumed = Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0, rrfsSeenGet('consumed'));
   return !consumed || latest.init > consumed;
 }
 
@@ -5570,7 +5581,10 @@ async function fetchAll(options = {}){
           const rrfsRes = await fetchRrfsBest(meta.RRFS, recheckHasRrfs);
           if(rrfsRes && rrfsRes.data && nextDet){
             const prevRrfsInit = Math.max((S.detRuns && S.detRuns.RRFS && S.detRuns.RRFS.init) || 0, S.rrfsRunInit || 0);
-            rrfsInitAdvanced = ((meta.RRFS && meta.RRFS.init) || rrfsRes.runInit || 0) > prevRrfsInit;
+            const dlRrfsInit = (meta.RRFS && meta.RRFS.init) || rrfsRes.runInit || 0;
+            rrfsInitAdvanced = dlRrfsInit > Math.max(prevRrfsInit, rrfsSeenGet('consumed'), rrfsSeenGet('announced'));
+            rrfsSeenSet('consumed', dlRrfsInit);
+            rrfsSeenSet('announced', dlRrfsInit);
             mergeRrfs(nextDet, rrfsRes.data);
             S.det = nextDet;
             S.rrfsSource = rrfsRes.source;
@@ -5702,9 +5716,10 @@ async function fetchAll(options = {}){
         banner(`${missing.join(', ')} unavailable — running on ${avail.join(' + ')}.`, 'info');
       } else {
         setFresh('ok');
-        const rrfsOnlyNoNewRun = downloadedFeeds.length === 1 && downloadedFeeds[0] === 'RRFS' && !rrfsInitAdvanced;
-        if(downloadedFeeds.length && (manual || hydrated) && (manual || !rrfsOnlyNoNewRun)){
-          banner(`Updated ${downloadedFeeds.join(', ')} for ${SITE.name}.`, 'ok');
+        // RRFS is only announced when it is a genuinely new run (once per run), or on a manual refresh.
+        const bannerFeeds = downloadedFeeds.filter(f => f !== 'RRFS' || rrfsInitAdvanced || manual);
+        if(bannerFeeds.length && (manual || hydrated)){
+          banner(`Updated ${bannerFeeds.join(', ')} for ${SITE.name}.`, 'ok');
         }
       }
       scheduleWinterScan();
