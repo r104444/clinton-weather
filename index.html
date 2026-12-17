@@ -1533,8 +1533,8 @@ if (STATE.showHourlyModels) { hmBtn.className = 'inline-flex items-center gap-1.
 else { hmBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs font-semibold border border-slate-200 transition-colors'; hmBtn.querySelector('span:last-child').textContent = 'Model Lines: OFF'; }
 }
 const w = document.getElementById('wind-dew-wrapper'), wb = document.getElementById('btn-toggle-wind');
-if (STATE.showWindLayer) { if (w) w.classList.remove('hidden'); if (wb) { wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors'; const wl = wb.querySelector('span:last-child'); if (wl) wl.textContent = 'Wind & Chill: ON'; } }
-else { if (w) w.classList.add('hidden'); if (wb) { wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; const wl = wb.querySelector('span:last-child'); if (wl) wl.textContent = 'Wind & Chill: OFF'; } }
+if (STATE.showWindLayer) { w.classList.remove('hidden'); wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-900 text-xs font-semibold border border-teal-300 transition-colors'; wb.querySelector('span:last-child').textContent = 'Wind & Chill: ON'; }
+else { w.classList.add('hidden'); wb.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors'; wb.querySelector('span:last-child').textContent = 'Wind & Chill: OFF'; }
 }
 
 function formatCoords(lat, lon, d = 2) { return `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? 'E' : 'W'}`; }
@@ -2837,9 +2837,17 @@ const tempTile = tile('Highs', trendVal, `${arrow} ${trend}`);
 const frzTile = tile('Freezing nights', `${freezeNights} of ${n}`, 'lows ≤ 32°F');
 const pill = (cls, txt, tip) => `<span title="${tip}" class="ml-1 align-middle inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cls}">${txt}</span>`;
 const wrap = tiles => `<div class="mt-1.5 flex flex-wrap items-stretch gap-1.5">${tiles}</div>`;
-let wa = days.findIndex(d => wetP(d) >= 0.3), wb = wa;
-while (wa >= 0 && wb + 1 < n && wetP(days[wb + 1]) >= 0.3) wb++;
-if (wa >= 0) {
+const windows = [];
+for (let i = 0; i < n; i++) {
+  if (wetP(days[i]) < 0.3) continue;
+  let b = i;
+  while (b + 1 < n && wetP(days[b + 1]) >= 0.3) b++;
+  windows.push([i, b]);
+  i = b;
+}
+const nearTerm = windows.find(([, b]) => b <= Math.min(n - 1, 5)) || windows[0] || null;
+if (nearTerm) {
+const [wa, wb] = nearTerm;
 let pk = wa; for (let i = wa; i <= wb; i++) if (wetP(days[i]) > wetP(days[pk])) pk = i;
 const pd = days[pk], pp = pct(wetP(pd)), k = wb - wa + 1;
 const sn = pd.snow ? pd.snow.mean : 0, rn = pd.rain ? pd.rain.mean : 0;
@@ -2852,7 +2860,10 @@ const conf = pp >= 70 ? 'High' : pp >= 45 ? 'Moderate' : 'Low';
 const confCls = pp >= 70 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : pp >= 45 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-700 border-slate-200';
 const barCls = pp >= 70 ? 'bg-emerald-500' : pp >= 45 ? 'bg-amber-500' : 'bg-slate-400';
 const mTip = `Share of ${ens.memberCount} ensemble members with a wet day (≥0.1 in liquid) on ${when(pk)}`;
-hd.innerHTML = `${ic} ${type} ${rng(wa, wb)}${pill(confCls, `${conf} confidence · ${pp}%`, mTip)}${pill('bg-white text-slate-700 border-slate-200', impact, 'Impact based on the ensemble-mean amount on the peak day')}`;
+const evCnt = windows.length;
+const evBadge = evCnt > 1 ? pill('bg-sky-50 text-sky-800 border-sky-200', `${evCnt} wet windows in ${n}d`, `There are ${evCnt} active wet windows across the ${n}-day forecast; this highlights the near-term stretch`) : '';
+const winScope = wa > 5 ? 'Next feature' : 'Near-term highlight';
+hd.innerHTML = `<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">${winScope}</span>${ic} ${type} ${rng(wa, wb)}${pill(confCls, `${conf} confidence · ${pp}%`, mTip)}${pill('bg-white text-slate-700 border-slate-200', impact, 'Impact based on the ensemble-mean amount on the peak day')}${evBadge}`;
 const lo = (dist, f) => dist && dist.p10 != null ? f(dist.p10) : null, hi = (dist, f) => dist && dist.p90 != null ? f(dist.p90) : null;
 const fR = v => formatRainIn(v), fS = v => formatSnowIn(v, 'inch');
 const wtR = days.slice(wa, wb + 1).reduce((s, d) => s + (d.rain ? d.rain.mean : 0), 0), wtS = days.slice(wa, wb + 1).reduce((s, d) => s + (d.snow ? d.snow.mean : 0), 0);
@@ -2861,15 +2872,15 @@ const tiles = [tile('Chance', `${pp}% <span class="font-medium text-slate-500">o
 if (hasR || !hasS) tiles.push(tile(`Rain${k > 1 ? ' · peak day' : ''}`, `${rIn.toFixed(2)} in`, `${rngTxt(lo(pd.rain, fR), hi(pd.rain, fR), 2)}${k > 1 ? `<br>${(fR(wtR) || 0).toFixed(2)} in over ${k} days` : ''}`));
 if (hasS) tiles.push(tile(`Snow${k > 1 ? ' · peak day' : ''}`, `${sIn.toFixed(1)} in`, `${rngTxt(lo(pd.snow, fS), hi(pd.snow, fS), 1)}${k > 1 ? `<br>${(fS(wtS) || 0).toFixed(1)} in over ${k} days` : ''}`));
 tiles.push(tempTile, frzTile);
-const nx = days.findIndex((d, i) => i > wb && wetP(d) >= 0.3);
+const nx = windows.find(([a]) => a > wb);
 const lead = wa > 0 ? `Dry ${rng(0, wa - 1)} first` : 'Starts today';
-const tail = nx >= 0 ? `next chance ${when(nx)} (${pct(wetP(days[nx]))}%)` : `no further signal through ${when(n - 1)}`;
-sub.innerHTML = `${wrap(tiles.join(''))}<div class="mt-1 text-[11px] text-slate-600">${lead} · wet ${rng(wa, wb)} · peak ${when(pk)} · ${tail}</div>`;
+const tail = nx ? `later window ${rng(nx[0], nx[1])} (${pct(wetP(days[nx[0]]))}%+)` : `no other wet windows through ${when(n - 1)}`;
+sub.innerHTML = `${wrap(tiles.join(''))}<div class="mt-1 text-[11px] text-slate-600">Near-term window (${n}-day forecast): ${lead} · active ${rng(wa, wb)} · peak ${when(pk)} · ${tail}</div>`;
 } else {
 let bi = 0; days.forEach((d, i) => { if (wetP(d) > wetP(days[bi])) bi = i; });
 const bp = pct(wetP(days[bi]));
-hd.innerHTML = `☀️ Mostly dry next ${n} days${pill('bg-emerald-50 text-emerald-800 border-emerald-200', 'Low precip risk', `No day reaches 30% of ${ens.memberCount} ensemble members with a wet signal`)}`;
-sub.innerHTML = `${wrap(tile('Best wet chance', bp >= 10 ? `${bp}% <span class="font-medium text-slate-500">of members</span>` : 'None', bp >= 10 ? when(bi) : 'no signal') + tempTile + frzTile)}<div class="mt-1 text-[11px] text-slate-600">No rain or snow signal reaches 30% of members on any day.</div>`;
+hd.innerHTML = `<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Near-term &amp; ${n}-day outlook</span>☀️ Mostly dry next ${n} days${pill('bg-emerald-50 text-emerald-800 border-emerald-200', 'Low precip risk', `No day reaches 30% of ${ens.memberCount} ensemble members with a wet signal`)}`;
+sub.innerHTML = `${wrap(tile('Best wet chance', bp >= 10 ? `${bp}% <span class="font-medium text-slate-500">of members</span>` : 'None', bp >= 10 ? when(bi) : 'no signal') + tempTile + frzTile)}<div class="mt-1 text-[11px] text-slate-600">No rain or snow signal reaches 30% of members across the ${n}-day window.</div>`;
 }
 }
 
