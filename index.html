@@ -79,6 +79,28 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-dia{display:inline-block;width:8px;height:8px;transform:rotate(45deg);margin-right:5px;vertical-align:0}
 .ssn-dot{cursor:pointer;transition:r .12s ease,fill-opacity .12s ease,stroke-width .12s ease}
 .ssn-dot:hover{stroke:#0f172a;stroke-width:2}
+.ssn-left{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ssn-side-card{border:1px solid #e2e8f0;border-radius:12px;padding:11px 13px;background:linear-gradient(180deg,#fff 0%,#f8fafc 100%);box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.ssn-side-card h3{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#475569;display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.ssn-sys-row{display:flex;flex-direction:column;gap:3px;padding:6px 0;border-top:1px solid #f1f5f9}
+.ssn-sys-row:first-of-type{border-top:none;padding-top:0}
+.ssn-sys-row:last-of-type{padding-bottom:0}
+.ssn-sys-top{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;gap:6px}
+.ssn-sys-bar{height:5px;border-radius:9999px;background:#e2e8f0;overflow:hidden}
+.ssn-sys-bar i{display:block;height:100%;border-radius:9999px;transition:width .25s ease}
+.ssn-sys-sub{display:flex;justify-content:space-between;font-size:10px;color:#64748b;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.ssn-snap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ssn-snap{border:1px solid #e2e8f0;border-radius:8px;padding:7px 8px;background:#fff}
+.ssn-snap-k{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.ssn-snap-v{font-size:12.5px;font-weight:800;font-family:'JetBrains Mono',ui-monospace,monospace;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums}
+.ssn-snap-s{font-size:10px;color:#64748b;margin-top:1px;line-height:1.25}
+.ssn-pct-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;border-top:1px solid #e2e8f0;margin:0 -10px;padding:7px 10px;background:#fbfdff}
+@media(max-width:640px){.ssn-pct-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ssn-pct-cell{text-align:center;border:1px solid #e2e8f0;border-radius:7px;padding:4px 2px;background:#fff;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.ssn-pct-cell span{display:block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.ssn-pct-cell b{display:block;font-size:11.5px;color:#0f172a;margin-top:1px}
+.ssn-pct-cell.hi{background:#eff6ff;border-color:#bfdbfe}
+.ssn-pct-cell.hi b{color:#1d4ed8}
 .ssn-sw{display:inline-block;width:12px;height:12px;border-radius:2px;background:linear-gradient(180deg,#93c5fd,#bfdbfe);border:1px solid #2563eb;margin-right:5px;vertical-align:-2px}
 .ssn-ml{display:inline-block;width:14px;height:2px;background:#0f172a;margin-right:5px;vertical-align:3px;border-radius:1px}
 .ssn-wh{display:inline-flex;flex-direction:column;align-items:center;justify-content:space-between;height:13px;width:9px;margin-right:4px;vertical-align:-2px}
@@ -4037,10 +4059,32 @@ function ssnWindows(M) {
 }
 
 function ssnSwarm(M) {
-  const W = 900, H = 248, L = 28, R = 30, top = 28, ph = H - 28 - top, cy = top + ph / 2, pw = W - L - R;
+  const W = 900, H = 224, L = 28, R = 28, top = 28, histH = 26, ph = H - 28 - histH - top, cy = top + ph / 2, pw = W - L - R;
   const tot = M.members.map(m => m.total), sorted = [...tot].sort((a, b) => a - b), mx = Math.max(1e-6, ...tot, ...M.dets.map(d => d.total));
   const step = mx <= 2 ? .5 : mx <= 6 ? 1 : mx <= 12 ? 2 : mx <= 30 ? 5 : mx <= 60 ? 10 : 20, xMax = Math.max(step * 2, Math.ceil(mx / step) * step), X = v => L + Math.min(v, xMax) / xMax * pw;
-  const r = 4.2, s = r * .86, maxK = Math.floor((ph / 2 - r) / s) * 2, placed = [];
+  const q10 = ssnQ(sorted, .1), q25 = ssnQ(sorted, .25), q75 = ssnQ(sorted, .75), med = ssnQ(sorted, .5), q90 = ssnQ(sorted, .9), mu = ssnMean(tot);
+  const pMin = sorted[0] || 0, pMax = sorted[sorted.length - 1] || 0;
+
+  // Background density histogram strip along the bottom of the swarm plot
+  const bins = 24, binCounts = new Array(bins).fill(0);
+  tot.forEach(v => {
+    const idx = Math.min(bins - 1, Math.max(0, Math.floor((v / xMax) * bins)));
+    binCounts[idx]++;
+  });
+  const maxBin = Math.max(1, ...binCounts);
+  const bw = pw / bins;
+  const histYBase = top + ph + histH - 2;
+  const histSvg = binCounts.map((c, idx) => {
+    if (!c) return '';
+    const bh = Math.max(3, (c / maxBin) * (histH - 6));
+    const bx = L + idx * bw + 1;
+    const xCenter = (idx + 0.5) / bins * xMax;
+    const inIqr = xCenter >= q25 && xCenter <= q75;
+    return `<rect x="${bx.toFixed(1)}" y="${(histYBase - bh).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${inIqr ? '#60a5fa' : '#cbd5e1'}" fill-opacity="${inIqr ? '0.68' : '0.58'}"><title>${((idx / bins) * xMax).toFixed(1)}–${(((idx + 1) / bins) * xMax).toFixed(1)}" : ${c} member${c === 1 ? '' : 's'}</title></rect>`;
+  }).join('');
+
+  // Beeswarm dot placement
+  const r = 4.1, s = r * .86, maxK = Math.floor((ph / 2 - r) / s) * 2, placed = [];
   [...M.members].sort((a, b) => a.total - b.total).forEach(m => {
     const x0 = X(m.total); let done = false;
     for (let c = 0; c < 40 && !done; c++) for (let k = 0; k <= maxK && !done; k++) {
@@ -4049,31 +4093,48 @@ function ssnSwarm(M) {
     }
     if (!done) placed.push({ x: x0, y: cy, m });
   });
-  const q10 = ssnQ(sorted, .1), q25 = ssnQ(sorted, .25), q75 = ssnQ(sorted, .75), med = ssnQ(sorted, .5), q90 = ssnQ(sorted, .9), mu = ssnMean(tot);
+
   let g = '';
   for (let t = 0; t <= xMax + 1e-9; t += step) {
-    g += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top + ph}" stroke="${t === 0 ? '#94a3b8' : '#e2e8f0'}" ${t === 0 ? '' : 'stroke-dasharray="2 4"'}/><text x="${X(t)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569" font-family="JetBrains Mono,monospace">${t === 0 ? '0' : (Number.isInteger(t) ? t : t.toFixed(1)) + '"'}</text>`;
+    g += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${histYBase}" stroke="${t === 0 ? '#94a3b8' : '#e2e8f0'}" ${t === 0 ? '' : 'stroke-dasharray="2 4"'}/><text x="${X(t)}" y="${H - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="#475569" font-family="JetBrains Mono,monospace">${t === 0 ? '0' : (Number.isInteger(t) ? t : t.toFixed(1)) + '"'}</text>`;
   }
+
+  // Subtle tail zone label on the right when most members sit left of Q90
+  const xQ90 = X(q90);
+  const tailWidth = (W - R) - xQ90;
+  let tailSvg = '';
+  if (tailWidth > 140) {
+    const tailCount = tot.filter(v => v >= q90 - 1e-9).length;
+    const tx = xQ90 + tailWidth / 2;
+    tailSvg = `<rect x="${xQ90.toFixed(1)}" y="${top}" width="${tailWidth.toFixed(1)}" height="${ph}" fill="rgba(241,245,249,0.52)"/>
+<text x="${tx.toFixed(1)}" y="${top + 16}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b" font-family="JetBrains Mono,monospace" letter-spacing="0.04em">TOP 10% TAIL (${tailCount} MBRS)</text>
+<text x="${tx.toFixed(1)}" y="${top + 29}" text-anchor="middle" font-size="9.5" fill="#94a3b8" font-family="JetBrains Mono,monospace">${ssnF(q90)}–${ssnF(pMax)}"</text>`;
+  }
+
   const hasFocus = !!SSN.focus;
   const dots = placed.map(p => {
     const isF = SSN.focus === p.m.id;
     const op = isF ? 1 : (hasFocus ? .26 : .92);
     return `<circle class="ssn-dot" data-act="focus" data-mid="${p.m.id}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isF ? 6.5 : r}" fill="${p.m.col}" fill-opacity="${op}" stroke="${isF ? '#0f172a' : '#fff'}" stroke-width="${isF ? 2.2 : .85}"><title>${p.m.label} · ${ssnF(p.m.total)} in · peak ${p.m.peak < 99 ? ssnWd(M.dates[p.m.peak]) : 'none'}</title></circle>`;
   }).join('');
-  const lane = { RRFS: cy - ph * .40, ECMWF: cy + ph * .30, GFS: cy + ph * .42 };
+  const lane = { RRFS: cy - ph * .38, ECMWF: cy + ph * .28, GFS: cy + ph * .40 };
   const dia = M.dets.map(d => { const x = X(d.total), y = lane[d.nm]; return `<g><polygon points="${x},${y - 7.5} ${x + 7.5},${y} ${x},${y + 7.5} ${x - 7.5},${y}" fill="${d.col}" stroke="#fff" stroke-width="1.6"><title>${d.nm} Det · ${ssnF(d.total)} in</title></polygon></g>`; }).join('');
   const xMed = X(med), xMean = X(mu);
   const medLabelX = Math.max(L + 36, Math.min(W - R - 38, xMed));
-  const meanLabelX = Math.max(L + 36, Math.min(W - R - 38, Math.abs(xMean - medLabelX) < 76 ? (xMean >= medLabelX ? xMean + 42 : xMean - 42) : xMean));
+  const meanLabelX = Math.max(L + 36, Math.min(W - R - 38, Math.abs(xMean - medLabelX) < 76 ? (xMean >= medLabelX ? xMean + 44 : xMean - 44) : xMean));
   const iqrW = Math.max(2, X(q75) - X(q25));
-  return { q25, q75, med, mean: mu, q90, max: sorted[sorted.length - 1], svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ensemble member 10-day snowfall totals">
+
+  return { q10, q25, q75, med, mean: mu, q90, min: pMin, max: pMax, svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ensemble member 10-day snowfall totals">
 <defs><linearGradient id="ssnIqrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93c5fd" stop-opacity=".35"/><stop offset="100%" stop-color="#dbeafe" stop-opacity=".22"/></linearGradient></defs>
+${tailSvg}
 <line x1="${X(q10)}" x2="${X(q90)}" y1="${cy}" y2="${cy}" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/>
 <rect x="${X(q25)}" y="${top}" width="${iqrW}" height="${ph}" rx="3" fill="url(#ssnIqrG)" stroke="#60a5fa" stroke-width="1.1"/>
 ${g}
-<line x1="${xMean}" x2="${xMean}" y1="${top - 3}" y2="${top + ph}" stroke="#0284c7" stroke-width="1.75" stroke-dasharray="3 3" opacity=".85"/>
+<line x1="${L}" x2="${W - R}" y1="${histYBase}" y2="${histYBase}" stroke="#cbd5e1" stroke-width="1"/>
+${histSvg}
+<line x1="${xMean}" x2="${xMean}" y1="${top - 3}" y2="${histYBase}" stroke="#0284c7" stroke-width="1.75" stroke-dasharray="3 3" opacity=".85"/>
 <text x="${meanLabelX}" y="${top - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1" font-family="JetBrains Mono,monospace">AVG ${ssnF(mu)}"</text>
-<line x1="${xMed}" x2="${xMed}" y1="${top - 5}" y2="${top + ph}" stroke="#0f172a" stroke-width="2.1"/>
+<line x1="${xMed}" x2="${xMed}" y1="${top - 5}" y2="${histYBase}" stroke="#0f172a" stroke-width="2.1"/>
 <text x="${medLabelX}" y="${top - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a" font-family="JetBrains Mono,monospace">MED ${ssnF(med)}"</text>
 ${dots}${dia}</svg>` };
 }
@@ -4093,6 +4154,34 @@ function ssnStorm() {
 <div class="flex justify-between text-xs mt-2.5"><span>Peak: <b>${ssnWd(M.dates[w.peak])}</b></span><span>Consensus: <b class="${w.cons === 'Low' ? 'text-rose-700' : w.cons === 'High' ? 'text-emerald-700' : 'text-amber-700'}">${w.cons}</b></span></div>
 <div class="ssn-mono text-[11px] mt-1.5 pt-1.5 border-t border-slate-100">${w.dets.map(d => `<span style="color:${SSN_DCOL[d.nm]};font-weight:700">${d.nm} ${ssnF(d.v)}</span>`).join(' · ')}</div>
 ${w.warm ? '<div class="ssn-warn">⚠️ Warm / rain-mix risk in window</div>' : ''}</div>`;
+
+  // Left-column filler cards: Model System Split + Snow Outlook Snapshot
+  const sysRows = M.srcs.map(s => {
+    const vals = M.members.filter(m => m.src === s.s).map(m => m.total).sort((a, b) => a - b);
+    const mu = ssnMean(vals), med = ssnQ(vals, .5), p75 = ssnQ(vals, .75), p25 = ssnQ(vals, .25), pMax = vals[vals.length - 1] || 0;
+    const pct1 = vals.length ? Math.round(ssnGE(vals, 1) / vals.length * 100) : 0;
+    return { s, n: vals.length, mu, med, p25, p75, pMax, pct1 };
+  });
+  const maxSysMean = Math.max(.25, ...sysRows.map(r => r.mu));
+  const sysCard = `<div class="ssn-side-card"><h3><span>Model System Split</span><span class="ssn-mono font-semibold text-slate-500">${M.n}D TOTAL</span></h3>${sysRows.map(r => `<div class="ssn-sys-row"><div class="ssn-sys-top"><span class="font-semibold text-slate-800 inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full" style="background:${r.s.col}"></i>${r.s.s} <span class="text-[10px] font-normal text-slate-400">(${r.n})</span></span><span class="ssn-mono font-bold text-slate-900">${ssnF(r.mu)}" avg</span></div><div class="ssn-sys-bar"><i style="width:${Math.max(r.mu > 0 ? 5 : 0, Math.min(100, (r.mu / maxSysMean) * 100))}%;background:${r.s.col}"></i></div><div class="ssn-sys-sub"><span>Med ${ssnF(r.med)}" · IQR ${ssnF(r.p25)}–${ssnF(r.p75)}"</span><span>≥1": <b>${r.pct1}%</b></span></div></div>`).join('')}</div>`;
+
+  let snowiestIdx = 0, snowiestMean = -1, traceDays = 0, mixDays = 0;
+  M.dates.forEach((d, i) => {
+    const dayVals = M.members.map(m => m.daily[i]).filter(v => v != null);
+    const dMu = ssnMean(dayVals);
+    if (dMu > snowiestMean) { snowiestMean = dMu; snowiestIdx = i; }
+    if (dMu < 0.1) traceDays++;
+    const avgT = ssnMean(M.members.map(m => m.tmax[i]).filter(v => v != null));
+    const avgR = ssnMean(M.members.map(m => m.rain[i]).filter(v => v != null));
+    if (avgT >= 36 || avgR >= 0.1) mixDays++;
+  });
+  const snapCard = `<div class="ssn-side-card"><h3><span>${M.n}-Day Snapshot</span><span class="ssn-mono font-semibold text-slate-500">SUMMARY</span></h3><div class="ssn-snap-grid">
+<div class="ssn-snap"><div class="ssn-snap-k">Snowiest Day</div><div class="ssn-snap-v text-blue-700">${ssnWd(M.dates[snowiestIdx])}</div><div class="ssn-snap-s">${ssnMd(M.dates[snowiestIdx])} · ${ssnF(snowiestMean)}" avg</div></div>
+<div class="ssn-snap"><div class="ssn-snap-k">Quiet / Dry</div><div class="ssn-snap-v">${traceDays} of ${M.n}d</div><div class="ssn-snap-s">&lt;0.1" mean snow</div></div>
+<div class="ssn-snap"><div class="ssn-snap-k">Warm / Mix</div><div class="ssn-snap-v ${mixDays > 0 ? 'text-amber-700' : 'text-emerald-700'}">${mixDays} of ${M.n}d</div><div class="ssn-snap-s">Tmax ≥36° or rain</div></div>
+<div class="ssn-snap"><div class="ssn-snap-k">Spread (10–90)</div><div class="ssn-snap-v">${ssnF(sw.q90 - sw.q10)}"</div><div class="ssn-snap-s">P10 ${ssnF(sw.q10)}–P90 ${ssnF(sw.q90)}"</div></div>
+</div></div>`;
+
   const top = wins.slice().sort((a, b) => b.mean - a.mean)[0];
   const strip = top ? `<div class="ssn-strip"><div class="flex flex-wrap justify-between gap-2 mb-2.5"><span class="ssn-cap">Top storm window exceedance (${top.a === 0 && top.b === 0 ? 'today' : ssnMd(M.dates[top.a]) + (top.b > top.a ? '–' + ssnMd(M.dates[top.b]) : '')})</span><span class="ssn-mono text-[11px] text-slate-600">≥1 in: ${top.per.map(p => `${p.s} ${p.c1}/${p.n} (${p.n ? Math.round(p.c1 / p.n * 100) : 0}%)`).join(' · ')}</span></div>
 <div class="grid grid-cols-2 md:grid-cols-5 gap-2">${[.1, 1, 3, 6, 10].map(t => { const c = ssnGE(top.tots, t), pct = Math.round(c / top.N * 100); return `<div class="ssn-ex ${t === .1 ? 'ssn-ex-on' : t === 1 ? 'ssn-ex-key' : ''}"><div class="flex justify-between font-bold text-xs"><span>Storm ≥ ${t} in</span><span class="ssn-mono">${pct}%</span></div><div class="ssn-ex-bar"><i style="width:${Math.max(pct, pct > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] opacity-80">${c}/${top.N} mbrs</div></div>`; }).join('')}</div></div>` : '';
@@ -4102,11 +4191,21 @@ ${w.warm ? '<div class="ssn-warn">⚠️ Warm / rain-mix risk in window</div>' :
     return `<div class="ssn-bcol" title="${ssnLong(d)}: ${M.pack[i].toFixed(1)} in modeled snowpack"><span class="ssn-mono text-[10.5px] font-bold ${M.pack[i] < .05 ? 'text-slate-400' : (isPeak ? 'text-sky-800' : 'text-slate-900')}">${M.pack[i] < .05 ? '0.0' : M.pack[i].toFixed(1)}</span><div class="ssn-bar ${isPeak ? 'ssn-bar-peak' : ''}" style="height:${Math.max(4, M.pack[i] / pm * 42)}px;background:${bg}"></div><span class="text-[10.5px] ${isPeak ? 'font-bold text-sky-800' : 'text-slate-500'}">${ssnWd(d)}</span></div>`;
   }).join('');
   const foc = SSN.focus && M.byId.get(SSN.focus), fm = foc ? `<b>${foc.label}</b> · total <b>${ssnF(foc.total)} in</b> · peak ${foc.peak < 99 ? ssnWd(M.dates[foc.peak]) + ' (' + ssnF(foc.daily[foc.peak]) + ' in)' : 'none'} · <a href="#" data-act="clearfocus" class="text-sky-700 font-semibold underline">clear focus</a>` : 'Hover or click any dot in the swarm to inspect that member’s total and peak day (syncs with the heatmap below).';
-  root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">❄️</span><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Storm Windows &amp; Snowfall Accumulation</h2><span class="ssn-chip ssn-chip-sky">${M.n} days</span>${badge}</div><p class="ssn-sub">Every dot is one ensemble member’s ${M.n}-day cumulative snowfall total. Shaded band marks the 25–75% core; dashed line marks 10–90%; diamonds mark deterministic runs.</p></div></div><button type="button" data-act="pack" class="ssn-toggle ${SSN.pack ? '' : 'off'}"><i></i>Snowpack: ${SSN.pack ? 'ON' : 'OFF'}</button></div>
-<div class="ssn-split"><div><div class="flex items-center gap-2"><span class="ssn-cap">Detected storm windows</span><span class="ssn-chip ssn-chip-slate">${wins.length} detected</span></div><p class="text-[11px] text-slate-500 my-2">Consecutive snow-signal days (≥30% of members with ≥0.1 in) grouped into candidate events (${N} members).</p>${wins.length ? wins.map(winCard).join('<div class="h-2.5"></div>') : '<div class="ssn-win text-xs text-slate-600">No storm window detected: no day reaches 30% of members with ≥0.1 in of snow.</div>'}</div>
-<div class="min-w-0"><div class="ssn-kpis">${kpi('10-day new snow (mean)', ssnMean(tot).toFixed(1) + ' in', `IQR ${ssnF(sw.q25)}–${ssnF(sw.q75)} · P90 ${ssnF(ssnQ(tot, .9))}`, 'text-blue-700', 'ssn-kpi-blue')}${kpi('Current ground snowpack', off || cur.toFixed(1) + ' in', off ? 'Snowpack model off' : `Model spread: ${ssnF(ssnQ(M.day0, .1))}–${ssnF(ssnQ(M.day0, .9))} in`)}${kpi('Peak modeled snowpack', off || pkV.toFixed(1) + ' in', off ? 'Snowpack model off' : 'Peaks ' + ssnLong(M.dates[pkI]), 'text-sky-700', 'ssn-kpi-sky')}${kpi('End-of-' + M.n + 'd snowpack', off || end.toFixed(1) + ' in', off ? 'Snowpack model off' : `Net change: ${net >= 0 ? '+' : ''}${net.toFixed(1)} in (after melt)`)}</div>
-<div class="flex flex-wrap justify-between gap-2 text-xs mt-4 mb-2"><div class="flex flex-wrap items-center gap-3 font-semibold">${M.srcs.map(s => `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${N} members · Max ${ssnF(sw.max)}"</span></div>
-<div class="ssn-swarm">${sw.svg}<div class="ssn-note">${fm}</div></div>
+  const pctLadder = `<div class="ssn-pct-row">${[
+    ['Min', sw.min, ''],
+    ['P10', sw.q10, ''],
+    ['Q25', sw.q25, ''],
+    ['Med', sw.med, 'hi'],
+    ['Mean', sw.mean, 'hi'],
+    ['Q75', sw.q75, ''],
+    ['P90', sw.q90, '']
+  ].map(([lbl, val, cls]) => `<div class="ssn-pct-cell ${cls}"><span>${lbl}</span><b>${ssnF(val)}"</b></div>`).join('')}</div>`;
+
+  root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">❄️</span><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Storm Windows &amp; Snowfall Accumulation</h2><span class="ssn-chip ssn-chip-sky">${M.n} days</span>${badge}</div><p class="ssn-sub">Every dot is one ensemble member’s ${M.n}-day cumulative snowfall total. Shaded band marks the 25–75% core; dashed line marks 10–90%; histogram shows concentration; diamonds mark deterministic runs.</p></div></div><button type="button" data-act="pack" class="ssn-toggle ${SSN.pack ? '' : 'off'}"><i></i>Snowpack: ${SSN.pack ? 'ON' : 'OFF'}</button></div>
+<div class="ssn-split"><div class="ssn-left"><div><div class="flex items-center gap-2"><span class="ssn-cap">Detected storm windows</span><span class="ssn-chip ssn-chip-slate">${wins.length} detected</span></div><p class="text-[11px] text-slate-500 mt-1.5 mb-2">Consecutive snow-signal days (≥30% of members with ≥0.1 in) grouped into candidate events (${N} members).</p>${wins.length ? wins.map(winCard).join('<div class="h-2.5"></div>') : '<div class="ssn-win text-xs text-slate-600">No storm window detected: no day reaches 30% of members with ≥0.1 in of snow.</div>'}</div>${sysCard}${snapCard}</div>
+<div class="min-w-0 flex flex-col justify-between"><div class="ssn-kpis">${kpi(M.n + '-day new snow (mean)', ssnMean(tot).toFixed(1) + ' in', `IQR ${ssnF(sw.q25)}–${ssnF(sw.q75)} · P90 ${ssnF(ssnQ(tot, .9))}`, 'text-blue-700', 'ssn-kpi-blue')}${kpi('Current ground snowpack', off || cur.toFixed(1) + ' in', off ? 'Snowpack model off' : `Model spread: ${ssnF(ssnQ(M.day0, .1))}–${ssnF(ssnQ(M.day0, .9))} in`)}${kpi('Peak modeled snowpack', off || pkV.toFixed(1) + ' in', off ? 'Snowpack model off' : 'Peaks ' + ssnLong(M.dates[pkI]), 'text-sky-700', 'ssn-kpi-sky')}${kpi('End-of-' + M.n + 'd snowpack', off || end.toFixed(1) + ' in', off ? 'Snowpack model off' : `Net change: ${net >= 0 ? '+' : ''}${net.toFixed(1)} in (after melt)`)}</div>
+<div class="flex flex-wrap justify-between gap-2 text-xs mt-4 mb-1.5"><div class="flex flex-wrap items-center gap-3 font-semibold">${M.srcs.map(s => `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${N} members · Max ${ssnF(sw.max)}"</span></div>
+<div class="ssn-swarm">${sw.svg}${pctLadder}<div class="ssn-note">${fm}</div></div>
 ${SSN.pack ? `<div class="ssn-traj"><div class="flex flex-wrap justify-between gap-1"><span class="ssn-cap" style="color:#075985">Modeled ground snowpack trajectory (end-of-day depth after melt &amp; compaction)</span><span class="ssn-mono text-[11px] text-slate-600">${cur.toFixed(1)}" today → ${end.toFixed(1)}" end of ${M.n}d</span></div><div class="ssn-bars" style="grid-template-columns:repeat(${M.n},minmax(0,1fr))">${bars}</div></div>` : ''}</div></div>${strip}`;
 }
 
