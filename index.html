@@ -8,7 +8,6 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🌦%3C/text%3E%3C/svg%3E" />
 <title>Clinton, MA — Temp, Rain &amp; Snow Model &amp; Ensemble View</title>
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1067,7 +1066,7 @@ postcodes: item.postcodes || []
 };
 }
 
-let _geoSearchTimer = null, _geoSearchCtrl = null, _geoLastResults = [], _geoLastQuery = '', _geoInFlightQuery = '', _geoInFlightPromise = null;
+let _geoSearchTimer = null, _geoSearchCtrl = null, _geoLastResults = [], _geoLastQuery = '', _geoInFlightQuery = '', _geoInFlightPromise = null, _geoActiveIdx = -1;
 
 function isConusLocation(item) {
   const cc = String(item?.country_code || item?.countryCode || '').toUpperCase();
@@ -1181,7 +1180,7 @@ function renderLocationDropdown(results, loading = false, queryText = '') {
   } else if (conusResults.length) {
     html += `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">US Search Results</div>`;
     html += conusResults.map((r, idx) => `
-<button type="button" onclick="selectSearchResult(${idx})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition-colors">
+<button type="button" data-geo-idx="${idx}" onclick="selectSearchResult(${idx})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition-colors">
 <div class="min-w-0">
 <div class="font-semibold text-slate-900 truncate">${escapeHtml(r.name)}</div>
 <div class="text-[10px] font-mono text-slate-500">${formatCoords(r.lat, r.lon, 2)} · ${escapeHtml(r.tz)}</div>
@@ -1268,11 +1267,22 @@ function initLocationSearch() {
   inp.addEventListener('focus', () => {
     renderLocationDropdown(_geoLastResults, false, inp.value.trim());
   });
+  const updateSearchHighlight = () => {
+    const btns = dd.querySelectorAll('button[data-geo-idx]');
+    btns.forEach(b => {
+      const active = Number(b.getAttribute('data-geo-idx')) === _geoActiveIdx;
+      b.classList.toggle('bg-sky-100', active);
+      b.classList.toggle('ring-1', active);
+      b.classList.toggle('ring-inset', active);
+      b.classList.toggle('ring-sky-400', active);
+    });
+  };
   inp.addEventListener('input', () => {
     const val = inp.value.trim();
+    _geoActiveIdx = -1;
     if (clr) clr.classList.toggle('hidden', !val);
     clearTimeout(_geoSearchTimer);
-    if (!val) {
+    if (!val || (!/^\d+$/.test(val) && val.length < 2)) {
       _geoLastResults = [];
       _geoLastQuery = '';
       renderLocationDropdown([]);
@@ -1287,7 +1297,10 @@ function initLocationSearch() {
     _geoSearchTimer = setTimeout(async () => {
       try {
         const res = await queryOpenMeteoGeocode(val);
-        if (inp.value.trim() === val) renderLocationDropdown(res, false, val);
+        if (inp.value.trim() === val) {
+          _geoActiveIdx = -1;
+          renderLocationDropdown(res, false, val);
+        }
       } catch (e) {
         if (e.name !== 'AbortError' && inp.value.trim() === val) {
           if (e.status === 429 || e.isRateLimitLockout) showBanner(e.message, 'info');
@@ -1297,12 +1310,22 @@ function initLocationSearch() {
     }, 240);
   });
   inp.addEventListener('keydown', async e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!_geoLastResults.length || dd.classList.contains('hidden')) return;
+      e.preventDefault();
+      const max = _geoLastResults.length - 1;
+      _geoActiveIdx = e.key === 'ArrowDown'
+        ? (_geoActiveIdx >= max ? 0 : _geoActiveIdx + 1)
+        : (_geoActiveIdx <= 0 ? max : _geoActiveIdx - 1);
+      updateSearchHighlight();
+      return;
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       const val = inp.value.trim();
       if (!val) return;
       if (_geoLastQuery === val.toLowerCase() && _geoLastResults.length) {
-        selectSearchResult(0);
+        selectSearchResult(_geoActiveIdx >= 0 ? _geoActiveIdx : 0);
         return;
       }
       clearTimeout(_geoSearchTimer);
@@ -1315,6 +1338,7 @@ function initLocationSearch() {
         if (err.name !== 'AbortError' && inp.value.trim() === val) renderLocationDropdown([], false, val);
       }
     } else if (e.key === 'Escape') {
+      _geoActiveIdx = -1;
       dd.classList.add('hidden');
       inp.blur();
     }
@@ -2327,11 +2351,21 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
 
 /* Did a download actually change anything? (ignores per-request noise like generationtime_ms) */
 function sameForecastContent(a, b) {
-  try { return !!a && !!b && JSON.stringify(a.daily) === JSON.stringify(b.daily) && JSON.stringify(a.hourly) === JSON.stringify(b.hourly); }
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const ad = a.daily, bd = b.daily, ah = a.hourly, bh = b.hourly;
+  if (!ad || !bd || !ah || !bh) return false;
+  if (ad.time?.length !== bd.time?.length || ah.time?.length !== bh.time?.length) return false;
+  if (ad.time?.[0] !== bd.time?.[0] || ad.time?.[ad.time.length - 1] !== bd.time?.[bd.time.length - 1]) return false;
+  try { return JSON.stringify(ad) === JSON.stringify(bd) && JSON.stringify(ah) === JSON.stringify(bh); }
   catch (e) { return false; }
 }
 function sameEnsembleContent(a, b) {
-  try { return !!a && !!b && JSON.stringify([a.dates, a.maxM, a.minM, a.rainM, a.snowM]) === JSON.stringify([b.dates, b.maxM, b.minM, b.rainM, b.snowM]); }
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (a.dates?.length !== b.dates?.length || a.memberCount !== b.memberCount) return false;
+  if (a.dates?.[0] !== b.dates?.[0] || a.dates?.[a.dates.length - 1] !== b.dates?.[b.dates.length - 1]) return false;
+  try { return JSON.stringify([a.dates, a.maxM, a.minM, a.rainM, a.snowM]) === JSON.stringify([b.dates, b.maxM, b.minM, b.rainM, b.snowM]); }
   catch (e) { return false; }
 }
 /* A feed that is MISSING from cache (as opposed to outdated) is retried at most every 15 minutes,
@@ -2418,7 +2452,7 @@ try {
     updateFreshBadge();
     if (isManualRefresh) {
       if (plan.anyPendingPropagation) {
-        showBanner('New model run detected on Open-Meteo; waiting 10 min for server propagation before downloading.', 'info');
+        showBanner(`New model run detected on Open-Meteo; waiting ${Math.ceil(CONFIG.PROPAGATION_BUFFER_SEC / 60)} min for server propagation before downloading.`, 'info');
       } else {
         showBanner(`${fetchName} forecasts are already current with the latest available model runs.`, 'success');
       }
@@ -3777,6 +3811,38 @@ document.addEventListener('click', e => {
     if (btn) btn.setAttribute('aria-expanded', 'false');
   }
 });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const pop = document.getElementById('cache-popover');
+  const btn = document.getElementById('fresh-badge');
+  if (pop && !pop.classList.contains('hidden')) {
+    pop.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+async function readCacheStatusOnly(locPrefix) {
+  let [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
+    WxCache.idbGet(`${locPrefix}_det`),
+    WxCache.idbGet(`${locPrefix}_rrfs84`),
+    WxCache.idbGet(`${locPrefix}_rrfs_seamless`),
+    WxCache.idbGet(`${locPrefix}_ens_eps`),
+    WxCache.idbGet(`${locPrefix}_ens_aifs`),
+    WxCache.idbGet(`${locPrefix}_ens_gefs`)
+  ]);
+  if (!detRec && !rrfs84Rec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
+    const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
+    [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
+      WxCache.idbGet(`${v3Prefix}_det`),
+      WxCache.idbGet(`${v3Prefix}_rrfs84`),
+      WxCache.idbGet(`${v3Prefix}_rrfs_seamless`),
+      WxCache.idbGet(`${v3Prefix}_ens_eps`),
+      WxCache.idbGet(`${v3Prefix}_ens_aifs`),
+      WxCache.idbGet(`${v3Prefix}_ens_gefs`)
+    ]);
+  }
+  return { detRec, rrfs84Rec, rrfsSlRec, epsEntry: epsIdbRec, aifsEntry: aifsIdbRec, gefsEntry: gefsIdbRec };
+}
 
 async function forceClearCurrentCache() {
   const locPrefix = WxCache.buildLocationCachePrefix();
@@ -3787,9 +3853,17 @@ async function forceClearCurrentCache() {
     ...suffixes.map(s => WxCache.idbDelete(v3Prefix + s))
   ]);
   _memEnsembleCache.clear();
+  _replicaRetryState.clear();
   try {
     localStorage.removeItem(feedUpdatedKey(locPrefix));
     localStorage.removeItem(getEnsembleCacheKey());
+    localStorage.removeItem(`wx_model_runs_meta_${CONFIG.CACHE_SCHEMA_VERSION}`);
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(`wx_rep_${locPrefix}_`) || k.startsWith(`wx_missing_feed_`) && k.includes(locPrefix))) {
+        localStorage.removeItem(k);
+      }
+    }
   } catch (e) {}
   STATE.rawData = null;
   STATE.ensembleData = { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null };
@@ -3817,7 +3891,7 @@ async function renderCachePopover() {
   const pop = document.getElementById('cache-popover');
   if (!pop) return;
   const locPrefix = WxCache.buildLocationCachePrefix();
-  const snap = await hydrateLocationFromCache(locPrefix);
+  const snap = await readCacheStatusOnly(locPrefix);
   const meta = STATE.modelRunsMeta || {};
   const fu = STATE.feedUpdatedAt || {};
 
@@ -4045,7 +4119,7 @@ function ensureClimatology() {
   }).catch(() => {}).finally(() => { _climoBusy = null; });
 }
 
-function renderEnsembleMeteogram() {
+function renderEnsembleMeteogram(rebuildStrip = true) {
 const canvas = document.getElementById('ensembleMeteogramCanvas'), strip = document.getElementById('ensemble-strip-container'), ens = STATE.ensembleData[STATE.ensembleModel];
 if (!canvas || !ens || !STATE.rawData) { if (canvas && !ens && STATE.rawData) showEnsembleUnavailable(); return; }
 const count = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, count), mode = STATE.ensembleTempMode;
@@ -4168,7 +4242,7 @@ if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) drawDots(dets.rrfsMin, '#16
 }
 }
 ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.strokeRect(margin.left, margin.top, plotW, plotH);
-renderEnsembleStrip(days, count, margin, mode);
+if (rebuildStrip) renderEnsembleStrip(days, count, margin, mode);
 }
 function renderEnsembleStrip(days, count, margin, mode) {
 const strip = document.getElementById('ensemble-strip-container'); if (!strip) return;
@@ -4235,7 +4309,25 @@ strip.addEventListener('mouseleave', () => clearHoveredDay());
 }
 function setHoveredDay(idx) {
 const g = STATE.meteogramGeometry; if (!g || idx < 0 || idx >= g.count) return;
-if (STATE.hoverDayIdx !== idx) { STATE.hoverDayIdx = idx; renderEnsembleMeteogram(); }
+if (STATE.hoverDayIdx !== idx) {
+  STATE.hoverDayIdx = idx;
+  renderEnsembleMeteogram(false);
+  const strip = document.getElementById('ensemble-strip-container');
+  if (strip) {
+    strip.querySelectorAll('.ens-strip-col').forEach(el => {
+      const i = Number(el.getAttribute('data-day-idx'));
+      if (el.classList.contains('font-mono')) {
+        el.classList.toggle('ring-2', i === idx);
+        el.classList.toggle('ring-inset', i === idx);
+        el.classList.toggle('ring-slate-900', i === idx);
+      } else {
+        el.classList.toggle('bg-sky-100', i === idx);
+        el.classList.toggle('bg-white', i !== idx && i % 2 === 0);
+        el.classList.toggle('bg-slate-50', i !== idx && i % 2 === 1);
+      }
+    });
+  }
+}
 const tip = document.getElementById('ens-tooltip'), day = g.days[idx], dets = g.dets;
 const fmtR = st => st ? `${Math.round(st.mean)}°F (IQR ${Math.round(st.p25)}–${Math.round(st.p75)}° · 10–90% ${Math.round(st.p10)}–${Math.round(st.p90)}°)` : '--';
 const eHi = dets.ecmwfMax[idx] != null ? `${Math.round(dets.ecmwfMax[idx])}°` : '--', gHi = dets.gfsMax[idx] != null ? `${Math.round(dets.gfsMax[idx])}°` : '--', rHi = dets.rrfsMax[idx] != null ? `${Math.round(dets.rrfsMax[idx])}°` : '--';
@@ -4253,7 +4345,21 @@ tip.style.left = `${left}px`; tip.style.top = '10px';
 }
 function clearHoveredDay() {
 const t = document.getElementById('ens-tooltip'); if (t) t.classList.add('hidden');
-if (STATE.hoverDayIdx !== null) { STATE.hoverDayIdx = null; renderEnsembleMeteogram(); }
+if (STATE.hoverDayIdx !== null) {
+  STATE.hoverDayIdx = null;
+  renderEnsembleMeteogram(false);
+  const strip = document.getElementById('ensemble-strip-container');
+  if (strip) {
+    strip.querySelectorAll('.ens-strip-col').forEach(el => {
+      const i = Number(el.getAttribute('data-day-idx'));
+      el.classList.remove('ring-2', 'ring-inset', 'ring-slate-900', 'bg-sky-100');
+      if (!el.classList.contains('font-mono')) {
+        el.classList.toggle('bg-white', i % 2 === 0);
+        el.classList.toggle('bg-slate-50', i % 2 === 1);
+      }
+    });
+  }
+}
 }
 
 function renderKpis() {
@@ -4936,7 +5042,7 @@ if (e.target.id === 'nws-alert-modal') closeAlertModal();
 });
 
 let _resizeT = null;
-window.addEventListener('resize', () => { clearTimeout(_resizeT); _resizeT = setTimeout(() => { if (STATE.rawData) { renderEnsembleMeteogram(); renderPrecipEns(false); renderBufrComparison(); } }, 150); });
+window.addEventListener('resize', () => { clearTimeout(_resizeT); _resizeT = setTimeout(() => { requestAnimationFrame(() => { if (STATE.rawData) { renderEnsembleMeteogram(true); renderPrecipEns(false); renderBufrComparison(); } }); }, 150); });
 
 // Metadata-driven periodic check (only while visible; skips forecast downloads if models haven't updated)
 setInterval(() => {
@@ -5294,22 +5400,4 @@ initHourlyInteractions();
 fetchWeatherData(false, true);
 </script>
 </body>
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const inputs = document.querySelectorAll('input[type="text"], input[type="search"], [contenteditable="true"]');
-    inputs.forEach(input => {
-      input.addEventListener('input', (e) => {
-        const val = e.target.value.trim();
-        if(!val) return;
-        const isZip = /^\d{5}$/.test(val);
-        const isTownState = /^[A-Za-z\s]+,\s*[A-Z]{2}$/.test(val) || /^[A-Za-z\s]+\s+[A-Z]{2}$/.test(val);
-        if (!isZip && !isTownState) {
-          e.target.setCustomValidity('US locations only: Enter ZIP or Town, State');
-        } else {
-          e.target.setCustomValidity('');
-        }
-      });
-    });
-  });
-</script>
 </html>
