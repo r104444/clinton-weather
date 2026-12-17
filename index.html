@@ -1944,9 +1944,9 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot) {
   const gefsCheck = isModelUpdateReady(runsMeta.GEFS, cacheSnapshot.gefsEntry?.runSig);
 
   const needDet = !cacheSnapshot.hasDet || ecmwfCheck.shouldFetch || gfsCheck.shouldFetch;
-  const needRrfs = (!cacheSnapshot.rrfs84Rec && !cacheSnapshot.rrfsSlRec) || rrfsCheck.shouldFetch;
-  const needEps = !cacheSnapshot.epsParsed || epsCheck.shouldFetch;
-  const needGefs = !cacheSnapshot.gefsParsed || gefsCheck.shouldFetch;
+  const needRrfs = ((!cacheSnapshot.rrfs84Rec && !cacheSnapshot.rrfsSlRec) && missingFeedRetryOk('rrfs')) || rrfsCheck.shouldFetch;
+  const needEps = (!cacheSnapshot.epsParsed && missingFeedRetryOk('eps')) || epsCheck.shouldFetch;
+  const needGefs = (!cacheSnapshot.gefsParsed && missingFeedRetryOk('gefs')) || gefsCheck.shouldFetch;
 
   const anyPendingPropagation = [ecmwfCheck, gfsCheck, rrfsCheck, epsCheck, gefsCheck].some(c => c.isPendingPropagation);
   const anyNewerAvailableButUnfetched = (
@@ -1965,6 +1965,29 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot) {
     anyPendingPropagation,
     anyNewerAvailableButUnfetched
   };
+}
+
+/* Did a download actually change anything? (ignores per-request noise like generationtime_ms) */
+function sameForecastContent(a, b) {
+  try { return !!a && !!b && JSON.stringify(a.daily) === JSON.stringify(b.daily) && JSON.stringify(a.hourly) === JSON.stringify(b.hourly); }
+  catch (e) { return false; }
+}
+function sameEnsembleContent(a, b) {
+  try { return !!a && !!b && JSON.stringify([a.dates, a.maxM, a.minM, a.rainM, a.snowM]) === JSON.stringify([b.dates, b.maxM, b.minM, b.rainM, b.snowM]); }
+  catch (e) { return false; }
+}
+/* A feed that is MISSING from cache (as opposed to outdated) is retried at most every 15 minutes,
+   so a feed that keeps failing or is unavailable for a location can't trigger downloads on every refresh. */
+const MISSING_FEED_RETRY_MS = 15 * 60 * 1000;
+function missingFeedRetryOk(feed) {
+  try {
+    const k = `wx_missing_feed_${feed}_${WxCache.buildLocationCachePrefix()}`;
+    const last = Number(localStorage.getItem(k) || 0);
+    return !last || (Date.now() - last) >= MISSING_FEED_RETRY_MS;
+  } catch (e) { return true; }
+}
+function noteMissingFeedAttempt(feed) {
+  try { localStorage.setItem(`wx_missing_feed_${feed}_${WxCache.buildLocationCachePrefix()}`, String(Date.now())); } catch (e) {}
 }
 
 /* ======================== METADATA-FIRST MAIN PIPELINE ======================== */
@@ -2029,6 +2052,8 @@ try {
     return;
   }
 
+  console.debug('[wx] feed plan', { needDet: plan.needDet, needRrfs: plan.needRrfs, needEps: plan.needEps, needGefs: plan.needGefs, pendingPropagation: plan.anyPendingPropagation });
+
   // Step 6: If no model has updated, make ZERO forecast API requests
   if (!plan.anyNeeded && cacheSnap.hasDet) {
     evaluateRunToRunShift(STATE.rawData, runsMeta || {});
@@ -2054,6 +2079,7 @@ try {
   let gefsParsed = cacheSnap.gefsParsed || null;
   const staleNotes = [];
   const fetchErrors = [];
+  const changedFeeds = [];
 
   await withCrossTabLock(`lock_${locPrefix}`, async () => {
     // Re-read cache inside the lock in case another tab completed the download while we waited
@@ -2079,6 +2105,7 @@ try {
             j = await fetchDetSeparately(urls, ctrl.signal);
           }
           if (j?.daily?.time?.length && j?.hourly?.time?.length) {
+            if (!sameForecastContent(detPayload, j)) changedFeeds.push('ECMWF/GFS');
             detPayload = j;
             detUpdated = true;
             await WxCache.idbSet(`${locPrefix}_det`, {
@@ -2102,6 +2129,7 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
+              if (!sameEnsembleContent(epsParsed, parsed)) changedFeeds.push('ECMWF EPS');
               epsParsed = parsed;
               STATE.ensembleSavedAt.ecmwf_eps = Date.now();
               saveEnsembleCache(epsParsed, null, { eps: getRunSignature(runsMeta?.EPS) });
@@ -2122,6 +2150,7 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
+              if (!sameEnsembleContent(gefsParsed, parsed)) changedFeeds.push('GEFS');
               gefsParsed = parsed;
               STATE.ensembleSavedAt.gefs = Date.now();
               saveEnsembleCache(null, gefsParsed, { gefs: getRunSignature(runsMeta?.GEFS) });
@@ -2140,6 +2169,7 @@ try {
         try {
           const rr84 = await fetchRrfs84h(ctrl.signal, runsMeta?.RRFS);
           if (rr84?.payload) {
+            if (!sameForecastContent(rrfs84Payload, rr84.payload)) changedFeeds.push('RRFS');
             rrfs84Payload = rr84.payload;
             await WxCache.idbSet(`${locPrefix}_rrfs84`, {
               payload: rr84.payload,
@@ -2149,6 +2179,7 @@ try {
             // Only fall back to seamless RRFS when no cached RRFS payload exists at all
             const rrSl = await dedupedFetchJson(urls.rrfsSeamless, { signal: ctrl.signal });
             if (rrSl?.daily?.time?.length) {
+              if (!sameForecastContent(rrfsSlPayload, rrSl)) changedFeeds.push('RRFS');
               rrfsSlPayload = rrSl;
               await WxCache.idbSet(`${locPrefix}_rrfs_seamless`, {
                 payload: rrSl,
@@ -2165,6 +2196,9 @@ try {
     }
 
     await Promise.all(tasks);
+    if (freshPlan.needRrfs && !rrfs84Payload && !rrfsSlPayload) noteMissingFeedAttempt('rrfs');
+    if (freshPlan.needEps && !epsParsed) noteMissingFeedAttempt('eps');
+    if (freshPlan.needGefs && !gefsParsed) noteMissingFeedAttempt('gefs');
   });
 
   if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc) return;
@@ -2237,7 +2271,8 @@ try {
     if (unavailable.length) parts.push(`${unavailable.join(', ')} unavailable`);
     showBanner(`Forecast synced; ${parts.join(' · ')}.`, 'info');
   } else if (isManualRefresh) {
-    showBanner(`Updated ${fetchName} with latest available model cycles.`, 'success');
+    if (changedFeeds.length) showBanner(`Updated ${fetchName}: new data from ${[...new Set(changedFeeds)].join(', ')}.`, 'success');
+    else showBanner(`No new model data found. ${fetchName} forecasts are already current with the latest available runs.`, 'success');
   }
 } catch (e) {
   if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc || ctrl.signal.aborted) return;
