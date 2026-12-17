@@ -4474,6 +4474,33 @@ const RED_ALERT_REAPPEAR_MS = 30 * 60 * 1000; // Red (Extreme/Severe) alerts rea
 function isRedAlert(a) {
 return a && (a.severity === 'Extreme' || a.severity === 'Severe');
 }
+// Yellow / blue (non-red) alerts: once shown and dismissed (auto or manual), stay hidden for 60 min.
+// Saved in localStorage so page refreshes don't bring them back.
+const ALERT_SNOOZE_MS = 60 * 60 * 1000;
+const ALERT_SNOOZE_STORE = 'wx_alert_snooze_v1';
+function alertSnoozeKey(a) {
+return `${Number(STATE.lat).toFixed(3)},${Number(STATE.lon).toFixed(3)}|${(a && a.event) || ''}`;
+}
+function readAlertSnoozes() {
+try {
+const o = JSON.parse(localStorage.getItem(ALERT_SNOOZE_STORE) || '{}') || {};
+const now = Date.now(); let changed = false;
+Object.keys(o).forEach(k => { if (!(o[k] > now)) { delete o[k]; changed = true; } });
+if (changed) localStorage.setItem(ALERT_SNOOZE_STORE, JSON.stringify(o));
+return o;
+} catch (e) { return {}; }
+}
+function isAlertSnoozed(a) {
+return !!a && !isRedAlert(a) && readAlertSnoozes()[alertSnoozeKey(a)] > Date.now();
+}
+function snoozeAlert(a) {
+if (!a || isRedAlert(a)) return;
+try {
+const o = readAlertSnoozes();
+o[alertSnoozeKey(a)] = Date.now() + ALERT_SNOOZE_MS;
+localStorage.setItem(ALERT_SNOOZE_STORE, JSON.stringify(o));
+} catch (e) {}
+}
 function clearAlertTimers(id) {
 if (STATE._alertAutoTimers[id]) { clearTimeout(STATE._alertAutoTimers[id]); delete STATE._alertAutoTimers[id]; }
 if (STATE._alertReappearTimers[id]) { clearTimeout(STATE._alertReappearTimers[id]); delete STATE._alertReappearTimers[id]; }
@@ -4485,6 +4512,7 @@ STATE._alertAutoTimers[id] = setTimeout(() => {
 delete STATE._alertAutoTimers[id];
 if (STATE._alertHoveredIds.has(id)) return;
 STATE.dismissedAlertIds.add(id);
+snoozeAlert((STATE.activeAlerts || []).find(al => al.id === id));
 renderAlertsUI();
 }, delayMs);
 }
@@ -4525,6 +4553,7 @@ STATE._alertHoveredIds.delete(id);
 STATE.dismissedAlertIds.add(id);
 const a = (STATE.activeAlerts || []).find(al => al.id === id);
 if (isRedAlert(a)) scheduleRedAlertReappear(id);
+else snoozeAlert(a);
 renderAlertsUI();
 }
 function dismissCurrentModalAlert() {
@@ -4534,6 +4563,7 @@ clearAlertTimers(a.id);
 STATE._alertHoveredIds.delete(a.id);
 STATE.dismissedAlertIds.add(a.id);
 if (isRedAlert(a)) scheduleRedAlertReappear(a.id);
+else snoozeAlert(a);
 }
 renderAlertsUI();
 closeAlertModal();
@@ -4546,7 +4576,7 @@ openAlertModal(0);
 function renderAlertsUI() {
 const container = document.getElementById('nws-alerts'), chip = document.getElementById('nws-chip');
 const alerts = STATE.activeAlerts || [];
-const visibleAlerts = alerts.filter(a => !STATE.dismissedAlertIds.has(a.id));
+const visibleAlerts = alerts.filter(a => !STATE.dismissedAlertIds.has(a.id) && !isAlertSnoozed(a));
 
 if (!alerts.length) {
 if (container) container.innerHTML = '';
@@ -4568,7 +4598,7 @@ chip.title = 'Click to read full NWS alert text';
 
 visibleAlerts.forEach(a => {
   // Red (Extreme/Severe) alerts stay on screen until manually dismissed (reappear after 30m).
-  // Yellow, green, and blue alerts auto-dismiss after 8s unless hovered (then 3s after mouseleave).
+  // Yellow, green, and blue alerts auto-dismiss after 8s unless hovered (then 3s after mouseleave), then stay hidden for 60 min.
   if (!a.id || isRedAlert(a) || STATE._alertHoveredIds.has(a.id) || STATE._alertAutoTimers[a.id]) return;
   scheduleAlertDismiss(a.id, ALERT_AUTO_DISMISS_MS);
 });
