@@ -328,7 +328,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 
 <section aria-label="Rain, Snow and Run-to-Run Summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-rain-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Rain</span><span class="text-[11px] font-mono text-emerald-700">Rain Only (in)</span></div>
+<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-rain-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Rain · Dec 17–31</span><span class="text-[11px] font-mono text-emerald-700">Rain Only (in)</span></div>
 <div class="mt-3 space-y-1.5 text-sm">
 <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF Det</span><span id="kpi-rain-ecmwf" class="font-mono font-semibold text-slate-900">--</span></div>
 <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span> GFS Det</span><span id="kpi-rain-gfs" class="font-mono font-semibold text-slate-900">--</span></div>
@@ -337,7 +337,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 <p id="kpi-rain-note" class="mt-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">Liquid rain excluding modeled snowfall</p>
 </div>
 <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-snow-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Snow</span><span class="text-[11px] font-mono text-blue-700">Snowfall (in)</span></div>
+<div class="flex items-center justify-between pb-2 border-b border-slate-100"><span id="kpi-snow-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">15-Day Snow · Dec 17–31</span><span class="text-[11px] font-mono text-blue-700">Snowfall (in)</span></div>
 <div class="mt-3 space-y-1.5 text-sm">
 <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-sky-700 font-medium"><span class="w-2 h-2 rounded-full bg-sky-600"></span> ECMWF Det</span><span id="kpi-snow-ecmwf" class="font-mono font-semibold text-slate-900">--</span></div>
 <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span> GFS Det</span><span id="kpi-snow-gfs" class="font-mono font-semibold text-slate-900">--</span></div>
@@ -3898,8 +3898,24 @@ function updateFreshBadge() {
   if (pop && !pop.classList.contains('hidden')) renderCachePopover();
 }
 
+function formatHorizonWindowRange(times, h) {
+const list = Array.isArray(times) ? times.slice(0, h).filter(Boolean) : [];
+if (!list.length) return '';
+const fmt = iso => {
+const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+};
+const first = fmt(list[0]);
+const last = fmt(list[list.length - 1]);
+return list.length === 1 ? first : `${first}–${last}`;
+}
 function updateHorizonLabels() {
-const h = STATE.horizon; document.getElementById('kpi-rain-label').textContent = `${h}-Day Rain`; document.getElementById('kpi-snow-label').textContent = `${h}-Day Snow`; document.getElementById('table-horizon-tag').textContent = `Showing ${h} Days`;
+const h = STATE.horizon;
+const rng = formatHorizonWindowRange(STATE.rawData?.daily?.time, h);
+const suffix = rng ? ` · ${rng}` : '';
+document.getElementById('kpi-rain-label').textContent = `${h}-Day Rain${suffix}`;
+document.getElementById('kpi-snow-label').textContent = `${h}-Day Snow${suffix}`;
+document.getElementById('table-horizon-tag').textContent = `Showing ${h} Days${suffix}`;
 document.getElementById('btn-horizon-10').className = h === 10 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
 document.getElementById('btn-horizon-15').className = h === 15 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
 }
