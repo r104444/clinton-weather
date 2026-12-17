@@ -199,7 +199,9 @@ tailwind.config = {
 
   <div id="app" class="hidden space-y-5">
     <!-- CLICKABLE ACTIVE ALERTS FOR SELECTED LOCATION -->
-    <div id="alerts-box" class="space-y-2" aria-live="polite"></div>
+    <div id="alerts-box" class="space-y-2"></div>
+    <div id="alerts-sr-urgent" class="sr-only" role="alert"></div>
+    <div id="alerts-sr-polite" class="sr-only" role="status" aria-live="polite"></div>
 
     <!-- 1. HERO: STORM THREAT INDEX & EXECUTIVE BRIEFING -->
     <section class="relative overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-4 sm:p-6">
@@ -2111,18 +2113,27 @@ function alertIsPersistent(p){
   return sev==='Extreme'||sev==='Severe'||SNOW_WATCH_WARNING_RE.test((p&&p.event)||'');
 }
 const alertAutoHidden = new Set();
-let alertHideTimer = null;
+let alertHideTimers = [];
+const alertAnnounced = new Set();
+// Screen readers: red alerts are announced assertively, once; everything else politely, once.
+function announceAlert(key, text, urgent){
+  if(alertAnnounced.has(key)) return;
+  alertAnnounced.add(key);
+  const r=el(urgent?'alerts-sr-urgent':'alerts-sr-polite'); if(!r) return;
+  // Append one node per message so simultaneous alerts are each read out instead of overwriting each other.
+  const d=document.createElement('div');
+  setTimeout(()=>{ d.textContent=text; r.appendChild(d); setTimeout(()=>d.remove(), 15000); }, 60);
+}
 function alertBannerKey(f){ const p=(f&&f.properties)||{}; return `${SITE.lat},${SITE.lon}|${(f&&f.id)||p.id||((p.event||'')+'|'+(p.expires||''))}`; }
 function renderAlertsList(feats, forceShow){
   const box=el('alerts-box'), chip=el('alert-chip');
   box.replaceChildren();
-  clearTimeout(alertHideTimer); chip.onclick=null; chip.style.cursor='';
+  alertHideTimers.forEach(t=>clearTimeout(t.timer)); alertHideTimers=[]; chip.onclick=null; chip.style.cursor='';
   if(!feats.length){
     chip.className='inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800';
     chip.textContent=`No active NWS alerts`;
   } else {
     const tz=isValidTimeZone(SITE.tz)?SITE.tz:'UTC';
-    const transient=[];
     feats.forEach(f=>{
       const p=f.properties||{};
       const bannerKey=alertBannerKey(f);
@@ -2149,12 +2160,30 @@ function renderAlertsList(feats, forceShow){
       const d=document.createElement('div'); d.className='text-xs mt-1 opacity-90 line-clamp-2'; d.textContent=p.headline||p.description||'Click to read full NWS alert text.';
       card.append(topRow,d);
       card.addEventListener('click',()=>openAlertModal(p, null));
-      if(!hidden){ box.append(card); if(!persistent) transient.push({key:bannerKey, card}); }
+      if(!hidden){
+        box.append(card);
+        const until2=p.expires?new Date(p.expires).toLocaleString('en-US',{timeZone:tz,weekday:'long',hour:'numeric',minute:'2-digit'}):'';
+        announceAlert(bannerKey, `${persistent?'Urgent weather alert':'Weather alert'}: ${p.event||'Alert'}${until2?', until '+until2:''}`, persistent);
+        if(!persistent){
+          // Yellow/blue banners fade after 10 s, but hovering or focusing one pauses the countdown.
+          const t={ left:ALERT_AUTO_HIDE_MS, started:0, timer:null };
+          const start=()=>{
+            if(card.matches(':hover')||card.matches(':focus-within')) return;
+            clearTimeout(t.timer); t.started=Date.now();
+            t.timer=setTimeout(()=>{ alertAutoHidden.add(bannerKey); card.remove(); }, t.left);
+          };
+          const pause=()=>{
+            if(t.timer===null) return;
+            clearTimeout(t.timer); t.timer=null;
+            t.left=Math.max(2000, t.left-(Date.now()-t.started));
+          };
+          card.addEventListener('pointerenter',pause); card.addEventListener('focusin',pause);
+          card.addEventListener('pointerleave',start); card.addEventListener('focusout',start);
+          start(); alertHideTimers.push(t);
+        }
+      }
     });
-    // Red alerts stay put. Yellow/blue banners disappear 10 seconds after they first show; click the alert chip to bring them back.
-    if(transient.length){
-      alertHideTimer=setTimeout(()=>{ transient.forEach(t=>{ alertAutoHidden.add(t.key); t.card.remove(); }); }, ALERT_AUTO_HIDE_MS);
-    }
+    // Red alerts stay put. Yellow/blue banners fade after 10 s each (timers are per card, above); click the alert chip to bring them back.
     chip.style.cursor='pointer'; chip.title='Click to show alert banners';
     chip.onclick=()=>renderAlertsList(feats, true);
     const nWinter=feats.filter(f=>POINT_WINTER_RE.test((f.properties&&f.properties.event)||'')).length;
@@ -2684,6 +2713,25 @@ function terrainNote(c){
   if(c.divergent) bits.push(`snow signal is confined to the zone (STI ${c.zoneRawSti} there vs ${c.townThreat.score} at the town)`);
   return bits.join('; ');
 }
+// Saves the scan without alert polygons (never needed after the scan). If the browser still refuses,
+// falls back to trimmed alert text so the chips and 30-minute cache survive a full localStorage.
+function saveWinterScanCache(cands){
+  const put=list=>{ try{ localStorage.setItem(WINTER_SCAN_CACHE_KEY,JSON.stringify({ts:Date.now(),candidates:list})); return true; }catch(e){ return false; } };
+  const base=cands.map(c=>({...c,feature:null}));
+  if(put(base)) return true;
+  const slim=base.map(c=>{ const p=c.p||{}; return {...c,p:{id:p.id,event:p.event,headline:p.headline,areaDesc:p.areaDesc,severity:p.severity,senderName:p.senderName,effective:p.effective,onset:p.onset,ends:p.ends,expires:p.expires}}; });
+  return put(slim);
+}
+function readStaleWinterScan(){
+  try{
+    const c=JSON.parse(localStorage.getItem(WINTER_SCAN_CACHE_KEY)||'null');
+    if(c && Array.isArray(c.candidates) && (Date.now()-c.ts)<6*3600*1000){
+      const now=Date.now();
+      return c.candidates.filter(x=>!x.p||!x.p.expires||new Date(x.p.expires).getTime()>now);
+    }
+  }catch(e){}
+  return [];
+}
 function sortWinterPicks(picks){
   picks.sort((a,b)=>{
     if(a.isNE !== b.isNE) return a.isNE ? -1 : 1;
@@ -2894,6 +2942,7 @@ async function estimateWinterAreaThreat(candidates){
 }
 const WINTER_SCAN_CACHE_KEY='snow_winter_scan_v4';
 const WINTER_SCAN_TTL_MS=30*60*1000; // localStorage (shared by every tab) instead of per-tab sessionStorage
+const WL_MIN_VISIBLE=6, WL_MAX_ROUNDS=3, WL_ROUND_SIZE=28, WL_ROUND_PICKS=12, WL_MAX_PICKS=24;
 async function scanNationalWinterAlerts(force=false){
   if(winterScanBusy||!el('winter-alert-list')) return;
   if(!force){
@@ -2909,7 +2958,14 @@ async function scanNationalWinterAlerts(force=false){
   if(Date.now()-winterScanLastAt<30*1000 && !force) return;
   winterScanBusy=true; winterScanLastAt=Date.now();
   const button=el('btn-winter-scan'); if(button) button.disabled=true;
-  if(!winterAlertCandidates.length) renderWinterBoard([],'Scanning NWS snowfall watches & warnings (NE prioritized)…');
+  const listEl=el('winter-alert-list');
+  // Show the last known chips immediately (expired alerts dropped) while the fresh scan runs.
+  if(!winterAlertCandidates.length){
+    const stale=readStaleWinterScan();
+    if(stale.length){ winterAlertCandidates=stale; renderWinterBoard(stale,''); }
+    else renderWinterBoard([],'Scanning NWS snowfall watches & warnings (NE prioritized)…');
+  }
+  if(listEl){ listEl.classList.add('opacity-60'); listEl.setAttribute('aria-busy','true'); }
   try{
     const feed=await getJSON('https://api.weather.gov/alerts/active?status=actual&message_type=alert',{headers:{Accept:'application/geo+json'}},18000,1);
     const features=(feed&&feed.features)||[];
@@ -2920,85 +2976,111 @@ async function scanNationalWinterAlerts(force=false){
       return {feature:f,p,isNE,priority:winterAlertPriority(p,isNE)};
     }).filter(x=>SNOW_WATCH_WARNING_RE.test(x.p.event||'')).sort((a,b)=>b.priority-a.priority);
 
-    const picks=[];
-    const shortlist=winter.slice(0,28);
     const zoneCache=loadZoneCentroidCache();
-    let zoneCacheDirty=false;
+    const picks=[];
 
-    const centers=await Promise.all(shortlist.map(async item=>{
-      let center=geometryCentroid(item.feature.geometry);
-      if(center) center.samples=geometrySamplePoints(item.feature.geometry);
-      if(!center && Array.isArray(item.p.affectedZones) && item.p.affectedZones.length){
-        const zUrl=item.p.affectedZones[0];
-        if(zoneCache[zUrl]){
-          center=zoneCache[zUrl];
-        } else {
-          try{
-            const zone=await getJSON(zUrl,{headers:{Accept:'application/geo+json'}},5000,0);
-            center=geometryCentroid(zone&&zone.geometry);
-            if(center){ center.samples=geometrySamplePoints(zone.geometry); zoneCache[zUrl]=center; zoneCacheDirty=true; }
-          }catch(e){}
+    // Turn a slice of the priority list into scored candidates (zone centre, nearest town, elevations, STI at both places).
+    const buildRound=async batch=>{
+      let zoneCacheDirty=false;
+      const centers=await Promise.all(batch.map(async item=>{
+        let center=geometryCentroid(item.feature.geometry);
+        if(center) center.samples=geometrySamplePoints(item.feature.geometry);
+        if(!center && Array.isArray(item.p.affectedZones) && item.p.affectedZones.length){
+          const zUrl=item.p.affectedZones[0];
+          if(zoneCache[zUrl]){
+            center=zoneCache[zUrl];
+          } else {
+            try{
+              const zone=await getJSON(zUrl,{headers:{Accept:'application/geo+json'}},5000,0);
+              center=geometryCentroid(zone&&zone.geometry);
+              if(center){ center.samples=geometrySamplePoints(zone.geometry); zoneCache[zUrl]=center; zoneCacheDirty=true; }
+            }catch(e){}
+          }
         }
+        return {item,center};
+      }));
+      if(zoneCacheDirty) saveZoneCentroidCache(zoneCache);
+
+      const fresh=[];
+      let consumed=batch.length;
+      for(let ci=0; ci<centers.length; ci++){
+        const {item,center}=centers[ci];
+        if(!center) continue;
+        const minSpacing=item.isNE ? 65 : 135;
+        if(picks.concat(fresh).some(existing=>distanceKm(existing,center)<minSpacing)) continue;
+        // The alert polygon is only needed above; it is deliberately not kept on the candidate.
+        const cand={lat:center.lat,lon:center.lon,feature:null,p:item.p,priority:item.priority,placeName:null,cityOnly:null,timezone:'UTC',state:'',loadLat:null,loadLon:null,isNE:item.isNE,zoneElevFt:null,loadElevFt:null,elevGapFt:null,terrainOnly:false,zoneSamples:(center.samples||[]),zoneThreat:null,townThreat:null};
+        cand.isNE=isNewEnglandAlert(cand);
+        fresh.push(cand);
+        if(fresh.length>=WL_ROUND_PICKS || picks.length+fresh.length>=WL_MAX_PICKS){ consumed=ci+1; break; }
       }
-      return {item,center};
-    }));
-    if(zoneCacheDirty) saveZoneCentroidCache(zoneCache);
+      if(!fresh.length) return {fresh,consumed};
 
-    for(const result of centers){
-      const {item,center}=result; if(!center) continue;
-      const minSpacing=item.isNE ? 65 : 135;
-      if(picks.some(existing=>distanceKm(existing,center)<minSpacing)) continue;
-      const cand={lat:center.lat,lon:center.lon,feature:item.feature,p:item.p,priority:item.priority,placeName:null,cityOnly:null,timezone:'UTC',state:'',loadLat:null,loadLon:null,isNE:item.isNE,zoneElevFt:null,loadElevFt:null,elevGapFt:null,terrainOnly:false,zoneSamples:(center.samples||[]),zoneThreat:null,townThreat:null};
-      cand.isNE=isNewEnglandAlert(cand);
-      picks.push(cand);
-      if(picks.length>=12) break;
+      await Promise.all(fresh.map(async c=>{
+        try{
+          const point=await getJSON(`https://api.weather.gov/points/${c.lat.toFixed(4)},${c.lon.toFixed(4)}`,{headers:{Accept:'application/geo+json'}},9000,0);
+          const props=point&&point.properties||{};
+          const relativeFeature=props.relativeLocation||{};
+          const rel=relativeFeature.properties||{};
+          if(rel.city){
+            c.cityOnly=rel.city;
+            c.placeName=normalizePlaceName(rel.city, rel.state, 'US', 'United States');
+          }
+          const relCoords=relativeFeature.geometry&&relativeFeature.geometry.coordinates;
+          if(Array.isArray(relCoords)&&relCoords.length>=2){ c.loadLon=num(relCoords[0]); c.loadLat=num(relCoords[1]); }
+          c.timezone=props.timeZone||'UTC';
+          c.state=rel.state||'';
+          c.isNE=isNewEnglandAlert(c);
+        }catch(e){}
+      }));
+      // Elevation of the alert zone (mean of ~8 points spread across it) vs. the town the chip will load.
+      const elevPts=[], ranges=[];
+      fresh.forEach(c=>{
+        const zp=[{lat:c.lat,lon:c.lon}, ...(c.zoneSamples||[])];
+        ranges.push({start:elevPts.length, n:zp.length});
+        elevPts.push(...zp, {lat:c.loadLat!=null?c.loadLat:c.lat, lon:c.loadLon!=null?c.loadLon:c.lon});
+      });
+      const elevs=await fetchElevationsFt(elevPts);
+      fresh.forEach((c,i)=>{
+        const r=ranges[i];
+        const vals=elevs.slice(r.start,r.start+r.n).filter(v=>v!==null);
+        c.zoneElevFt=vals.length?Math.round(vals.reduce((x,y)=>x+y,0)/vals.length):null;
+        c.loadElevFt=elevs[r.start+r.n];
+      });
+      await estimateWinterAreaThreat(fresh);
+      fresh.forEach(applyTerrainFlag);
+      return {fresh,consumed};
+    };
+
+    // Backfill: if hiding high-terrain alerts leaves too few chips, keep working down the priority list (bounded).
+    let cursor=0;
+    for(let round=0; round<WL_MAX_ROUNDS; round++){
+      const batch=winter.slice(cursor, cursor+WL_ROUND_SIZE);
+      if(!batch.length) break;
+      const {fresh,consumed}=await buildRound(batch);
+      cursor+=consumed;   // alerts skipped by the per-round cap are retried next round, not lost
+      picks.push(...fresh);
+      const visible=picks.filter(c=>!c.terrainOnly).length;
+      if(visible>=WL_MIN_VISIBLE || picks.length>=WL_MAX_PICKS) break;
     }
-    winterAlertCandidates=picks;
-    if(!picks.length){ renderWinterBoard([],'No active U.S. snowfall watches or warnings right now.'); return; }
-    renderWinterBoard(picks,'');
 
-    await Promise.all(picks.map(async c=>{
-      try{
-        const point=await getJSON(`https://api.weather.gov/points/${c.lat.toFixed(4)},${c.lon.toFixed(4)}`,{headers:{Accept:'application/geo+json'}},9000,0);
-        const props=point&&point.properties||{};
-        const relativeFeature=props.relativeLocation||{};
-        const rel=relativeFeature.properties||{};
-        if(rel.city){
-          c.cityOnly=rel.city;
-          c.placeName=normalizePlaceName(rel.city, rel.state, 'US', 'United States');
-        }
-        const relCoords=relativeFeature.geometry&&relativeFeature.geometry.coordinates;
-        if(Array.isArray(relCoords)&&relCoords.length>=2){ c.loadLon=num(relCoords[0]); c.loadLat=num(relCoords[1]); }
-        c.timezone=props.timeZone||'UTC';
-        c.state=rel.state||'';
-        c.isNE=isNewEnglandAlert(c);
-      }catch(e){}
-    }));
-    // Elevation of the alert zone (mean of ~a dozen points spread across it) vs. the town the chip will load.
-    const elevPts=[], ranges=[];
-    picks.forEach(c=>{
-      const zp=[{lat:c.lat,lon:c.lon}, ...(c.zoneSamples||[])];
-      ranges.push({start:elevPts.length, n:zp.length});
-      elevPts.push(...zp, {lat:c.loadLat!=null?c.loadLat:c.lat, lon:c.loadLon!=null?c.loadLon:c.lon});
-    });
-    const elevs=await fetchElevationsFt(elevPts);
-    picks.forEach((c,i)=>{
-      const r=ranges[i];
-      const vals=elevs.slice(r.start,r.start+r.n).filter(v=>v!==null);
-      c.zoneElevFt=vals.length?Math.round(vals.reduce((x,y)=>x+y,0)/vals.length):null;
-      c.loadElevFt=elevs[r.start+r.n];
-    });
-    await estimateWinterAreaThreat(picks);
+    if(!picks.length){
+      winterAlertCandidates=[];
+      try{ localStorage.removeItem(WINTER_SCAN_CACHE_KEY); }catch(e){}
+      renderWinterBoard([],'No active U.S. snowfall watches or warnings right now.');
+      return;
+    }
     picks.forEach(applyTerrainFlag);
     sortWinterPicks(picks);
     winterAlertCandidates=picks;
-    try{ localStorage.setItem(WINTER_SCAN_CACHE_KEY,JSON.stringify({ts:Date.now(),candidates:picks})); }catch(e){}
+    saveWinterScanCache(picks);
     renderWinterBoard(picks,'');
   }catch(e){
     if(!winterAlertCandidates.length) renderWinterBoard([],'NWS snowfall alert feed unavailable.');
   }finally{
     winterScanBusy=false;
     if(button) button.disabled=false;
+    if(listEl){ listEl.classList.remove('opacity-60'); listEl.removeAttribute('aria-busy'); }
   }
 }
 
@@ -5507,7 +5589,7 @@ function wire(){
       try{ localStorage.setItem('wl_elev_limit_ft',String(S.wlElevLimitFt)); }catch(e){}
       winterAlertCandidates.forEach(applyTerrainFlag);
       sortWinterPicks(winterAlertCandidates);
-      try{ localStorage.setItem(WINTER_SCAN_CACHE_KEY,JSON.stringify({ts:Date.now(),candidates:winterAlertCandidates})); }catch(e){}
+      saveWinterScanCache(winterAlertCandidates);
       renderWinterBoard(winterAlertCandidates,'');
     });
   }
