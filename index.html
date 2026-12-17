@@ -349,23 +349,23 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 </div>
 </div>
-<div class="mt-2 pt-1.5 border-t border-slate-100">
+<div class="mt-2 pt-1.5 border-t border-slate-100 space-y-1.5">
+<div>
 <div id="hero-obs-time" class="text-[10px] text-slate-500 truncate">Waiting for station report…</div>
 <div id="hero-obs-notice" class="hidden"></div>
+</div>
+<div class="pt-1 border-t border-slate-100/80 flex items-center justify-between gap-2">
+<button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors max-w-full truncate">Checking NWS alerts…</button>
+</div>
 </div>
 </div>
 
 <!-- Outlook + Next 24h + 7-Day Ensemble Strip: ~67% (8 of 12 cols on desktop) -->
 <div class="lg:col-span-8 flex flex-col justify-between gap-2.5">
-<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-<div class="min-w-0">
-<div id="hero-headline" class="text-base sm:text-lg font-bold text-slate-900 leading-snug">Loading outlook…</div>
-<div id="hero-sub" class="text-xs text-slate-600 mt-0.5"></div>
-</div>
-<div class="flex flex-wrap items-center gap-1.5 shrink-0">
-<button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 transition-colors">Checking NWS alerts…</button>
-<div id="run-trend-chip" class="hidden inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700"></div>
-</div>
+<div class="w-full">
+<div id="hero-headline" class="w-full text-base sm:text-lg font-bold text-slate-900 leading-snug">Loading member probabilities…</div>
+<div id="hero-sub" class="text-xs text-slate-600 mt-0.5 empty:hidden"></div>
+<div id="run-trend-chip" class="hidden mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700"></div>
 </div>
 
 <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch">
@@ -595,10 +595,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 </div>
 <p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Precipitation rate, totals and phase type for each deterministic model and the ensemble, stacked for side-by-side comparison.</p>
 </div></div>
-<div class="flex flex-wrap items-center gap-2">
-<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-semibold">All Models Expanded</span>
-<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-white text-slate-900 border border-slate-300 text-xs font-semibold">10d Full View</span>
-</div>
+
 </div>
 <div class="relative mt-3 overflow-x-auto wx-scroll">
 <div class="min-w-[680px]">
@@ -3110,141 +3107,107 @@ const tempTile = tile('Highs', trendVal, `${arrow} ${trend}`);
 const frzTile = tile('Freezing nights', `${freezeNights} of ${n}`, 'lows ≤ 32°F');
 const pill = (cls, txt, tip) => `<span title="${tip}" class="ml-1 align-middle inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cls}">${txt}</span>`;
 const wrap = tiles => `<div class="mt-1.5 flex flex-wrap items-stretch gap-1.5">${tiles}</div>`;
-const windows = [];
-for (let i = 0; i < n; i++) {
-  if (wetP(days[i]) < 0.3) continue;
-  let b = i;
-  while (b + 1 < n && wetP(days[b + 1]) >= 0.3) b++;
-  windows.push([i, b]);
-  i = b;
-}
-const nearTerm = windows.find(([, b]) => b <= Math.min(n - 1, 5)) || windows[0] || null;
-const loV = (dist, f) => dist && dist.p10 != null ? f(dist.p10) : null;
-const hiV = (dist, f) => dist && dist.p90 != null ? f(dist.p90) : null;
-const fRv = v => formatRainIn(v), fSv = v => formatSnowIn(v, 'inch');
-if (nearTerm) {
-  const [wa, wb] = nearTerm;
-  let pk = wa; for (let i = wa; i <= wb; i++) if (wetP(days[i]) > wetP(days[pk])) pk = i;
-  const pd = days[pk], pp = pct(wetP(pd)), k = wb - wa + 1;
-  const sn = pd.snow ? pd.snow.mean : 0, rn = pd.rain ? pd.rain.mean : 0;
-  const hasS = sn >= 0.1, hasR = rn >= 0.05;
-  const type = hasR && hasS ? (sn / 10 > rn * 2 ? 'Snow & Rain' : 'Rain & Snow') : hasS ? 'Snow' : hasR ? 'Rain' : ((pd.probs.snow01 || 0) > (pd.probs.rain10 || 0) ? 'Snow' : 'Rain');
-  const ic = hasR && hasS ? '🌧️❄️' : type === 'Snow' ? '❄️' : '🌧️';
-  const sIn = snowAmt(pd) || 0, rIn = rainAmt(pd) || 0;
-  const wtR = days.slice(wa, wb + 1).reduce((s, d) => s + (d.rain ? d.rain.mean : 0), 0);
-  const wtS = days.slice(wa, wb + 1).reduce((s, d) => s + (d.snow ? d.snow.mean : 0), 0);
-  const impact = sIn >= 6 ? 'Major snow' : sIn >= 3 ? 'Plowable snow' : sIn >= 1 ? 'Slick travel' : (hasR && hasS) ? 'Light wintry mix' : hasS ? 'Flurries / dusting' : rIn >= 0.75 ? 'Heavy rain' : rIn >= 0.25 ? 'Steady rain' : 'Light rain';
-  const conf = pp >= 70 ? 'High' : pp >= 45 ? 'Moderate' : 'Low';
-  const theme = hasS && !hasR
-    ? { border: 'border-l-blue-600', bg: 'bg-blue-50/50', badge: 'bg-blue-100/80 text-blue-800 border-blue-200', bar: 'bg-blue-600', dot: 'bg-blue-600' }
-    : hasR && hasS
-    ? { border: 'border-l-pink-600', bg: 'bg-gradient-to-r from-blue-50/40 via-white to-emerald-50/40', badge: 'bg-pink-100/80 text-pink-800 border-pink-200', bar: 'bg-pink-500', dot: 'bg-pink-500' }
-    : { border: 'border-l-emerald-600', bg: 'bg-emerald-50/50', badge: 'bg-emerald-100/80 text-emerald-800 border-emerald-200', bar: 'bg-emerald-600', dot: 'bg-emerald-600' };
-  const confBadge = pp >= 70 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : pp >= 45 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200';
-  const evCnt = windows.length;
-  const winScope = wa > 5 ? 'Next Feature' : 'Near-Term Highlight';
-  const nx = windows.find(([a]) => a > wb);
-  const leadTxt = wa > 0 ? `Dry ${rng(0, wa - 1)}` : 'Starts today';
-  const tailTxt = nx ? `Next: ${rng(nx[0], nx[1])} (${pct(wetP(days[nx[0]]))}%+)` : `Quiet through ${when(n - 1)}`;
-
-  const kpiBox = (lbl, val, meta, barHtml = '') =>
-    `<div class="rounded-lg bg-white border border-slate-200/85 px-2.5 py-2 flex flex-col justify-between min-w-0">
-      <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 truncate">${lbl}</div>
-      <div class="text-sm sm:text-[15px] font-extrabold font-mono text-slate-900 leading-tight mt-0.5 truncate">${val}</div>
-      ${barHtml}
-      <div class="text-[10px] text-slate-500 leading-snug mt-0.5 truncate">${meta}</div>
-    </div>`;
-
-  const rngTxt = (l, h, dp) => (l == null || h == null) ? '' : `P10–90: ${l.toFixed(dp)}–${h.toFixed(dp)}"`;
-  const precipCards = [];
-  if (hasR || !hasS) {
-    precipCards.push(kpiBox(
-      `Rain${k > 1 ? ' · Peak' : ''}`,
-      `${rIn.toFixed(2)}"`,
-      k > 1 ? `${(fRv(wtR) || 0).toFixed(2)}" / ${k}d · ${rngTxt(loV(pd.rain, fRv), hiV(pd.rain, fRv), 2)}` : (rngTxt(loV(pd.rain, fRv), hiV(pd.rain, fRv), 2) || 'Liquid precip')
-    ));
+const validNum = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+const memberCount = ens.memberCount || 0;
+const calcPeakDayProb = (mat, thr, cmp = '>=') => {
+  let bestIdx = -1, bestFrac = -1, bestHits = 0, bestTotal = 0;
+  for (let i = 0; i < n; i++) {
+    const row = (mat?.[i] || []).filter(validNum).map(Number);
+    if (!row.length) continue;
+    const hits = cmp === '<=' ? row.filter(v => v <= thr).length : row.filter(v => v >= thr).length;
+    const frac = hits / row.length;
+    if (frac > bestFrac) {
+      bestFrac = frac;
+      bestIdx = i;
+      bestHits = hits;
+      bestTotal = row.length;
+    }
   }
-  if (hasS) {
-    precipCards.push(kpiBox(
-      `Snow${k > 1 ? ' · Peak' : ''}`,
-      `${sIn.toFixed(1)}"`,
-      k > 1 ? `${(fSv(wtS) || 0).toFixed(1)}" / ${k}d · ${rngTxt(loV(pd.snow, fSv), hiV(pd.snow, fSv), 1)}` : (rngTxt(loV(pd.snow, fSv), hiV(pd.snow, fSv), 1) || 'Snowfall')
-    ));
+  return bestIdx >= 0
+    ? { idx: bestIdx, pct: Math.round(bestFrac * 100), hits: bestHits, total: bestTotal, dayLabel: when(bestIdx) }
+    : { idx: -1, pct: 0, hits: 0, total: memberCount, dayLabel: '—' };
+};
+const calcPeriodCumProb = (mat, thr) => {
+  const K = mat?.[0]?.length || 0;
+  let hits = 0, validM = 0;
+  for (let j = 0; j < K; j++) {
+    let sum = 0, hasAny = false;
+    for (let i = 0; i < n; i++) {
+      const v = mat?.[i]?.[j];
+      if (validNum(v)) { sum += Number(v); hasAny = true; }
+    }
+    if (hasAny) {
+      validM++;
+      if (sum >= thr) hits++;
+    }
   }
-  const oddsCard = kpiBox(
-    'Member Odds',
-    `${pp}%`,
-    `${conf} conf · peak ${when(pk)}`,
-    `<div class="h-1.5 rounded-full bg-slate-100 mt-1 overflow-hidden"><div class="h-full rounded-full ${theme.bar}" style="width:${Math.max(4, pp)}%"></div></div>`
-  );
-  const hiCard = kpiBox('Highs Trend', trendVal, `${arrow} ${trend.charAt(0).toUpperCase() + trend.slice(1)}`);
-  const frzCard = kpiBox('Freeze Nights', `${freezeNights}/${n}`, 'Lows ≤ 32°F');
-  const gridCols = precipCards.length >= 2 ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4';
+  return validM ? { pct: Math.round((hits / validM) * 100), hits, total: validM } : { pct: 0, hits: 0, total: memberCount };
+};
 
-  hd.innerHTML = `<div class="rounded-xl border border-slate-200 border-l-4 ${theme.border} ${theme.bg} p-2.5 sm:p-3 shadow-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="text-xl leading-none shrink-0" aria-hidden="true">${ic}</span>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[9.5px] font-bold uppercase tracking-widest text-slate-500">${winScope}</span>
-            ${evCnt > 1 ? `<span class="text-[9.5px] font-semibold px-1.5 py-px rounded bg-sky-50 text-sky-700 border border-sky-200">${evCnt} windows in ${n}d</span>` : ''}
-          </div>
-          <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">${type} · ${rng(wa, wb)}</div>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-        <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${theme.badge}">${impact}</span>
-        <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${confBadge}" title="Share of ${ens.memberCount} ensemble members with ≥0.1 in liquid on ${when(pk)}">${conf} · ${pp}%</span>
-      </div>
+const pRain01 = calcPeakDayProb(ens.rainM, 0.1);
+const pRain05 = calcPeakDayProb(ens.rainM, 0.5);
+const pSnow01 = calcPeakDayProb(ens.snowM, 0.1);
+const pSnow1  = calcPeakDayProb(ens.snowM, 1.0);
+const pSnow3  = calcPeakDayProb(ens.snowM, 3.0);
+const pFreeze = calcPeakDayProb(ens.minM, 32.0, '<=');
+
+const cRain05 = calcPeriodCumProb(ens.rainM, 0.5);
+const cRain10 = calcPeriodCumProb(ens.rainM, 1.0);
+const cSnow1  = calcPeriodCumProb(ens.snowM, 1.0);
+const cSnow3  = calcPeriodCumProb(ens.snowM, 3.0);
+const cSnow6  = calcPeriodCumProb(ens.snowM, 6.0);
+
+const probTile = (lbl, obj, barCls, textCls, subPrefix = 'Peak') => {
+  const barW = obj.pct > 0 ? Math.max(4, obj.pct) : 0;
+  return `<div class="rounded-lg bg-white border border-slate-200/85 px-2 py-1.5 flex flex-col justify-between min-w-0">
+    <div class="flex items-center justify-between gap-1">
+      <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500 truncate">${lbl}</span>
     </div>
-    <div class="grid ${gridCols} gap-1.5 mt-2">
-      ${oddsCard}${precipCards.join('')}${hiCard}${frzCard}
+    <div class="flex items-baseline justify-between gap-1 mt-0.5">
+      <span class="text-sm sm:text-[15px] font-extrabold font-mono leading-none ${obj.pct > 0 ? textCls : 'text-slate-400'}">${obj.pct}%</span>
+      <span class="text-[9.5px] font-mono text-slate-400 truncate">${obj.hits}/${obj.total}</span>
     </div>
-    <div class="mt-2 pt-1.5 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10.5px] text-slate-600">
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <span class="inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-slate-300 inline-block"></i>${leadTxt}</span>
-        <span class="text-slate-300">→</span>
-        <span class="inline-flex items-center gap-1 font-semibold text-slate-900"><i class="w-1.5 h-1.5 rounded-full ${theme.dot} inline-block"></i>Active ${rng(wa, wb)} <span class="font-normal text-slate-500">(peak ${when(pk)})</span></span>
-      </div>
-      <span class="font-mono text-[10px] text-slate-500">${tailTxt}</span>
+    <div class="h-1.5 rounded-full bg-slate-100 mt-1 overflow-hidden">
+      <div class="h-full rounded-full ${barCls}" style="width:${barW}%"></div>
     </div>
+    <div class="text-[9.5px] text-slate-500 leading-tight mt-1 truncate">${obj.pct > 0 ? `${subPrefix} ${obj.dayLabel}` : 'No signal'}</div>
   </div>`;
-  sub.innerHTML = '';
-} else {
-  let bi = 0; days.forEach((d, i) => { if (wetP(d) > wetP(days[bi])) bi = i; });
-  const bp = pct(wetP(days[bi]));
-  hd.innerHTML = `<div class="rounded-xl border border-slate-200 border-l-4 border-l-emerald-500 bg-emerald-50/40 p-2.5 sm:p-3 shadow-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="text-xl leading-none shrink-0" aria-hidden="true">☀️</span>
-        <div class="min-w-0">
-          <div class="text-[9.5px] font-bold uppercase tracking-widest text-slate-500">Near-Term Highlight</div>
-          <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">Mostly Dry · Next ${n} Days</div>
-        </div>
-      </div>
-      <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-bold bg-emerald-50 text-emerald-800 border-emerald-200">Low Precip Risk</span>
-    </div>
-    <div class="grid grid-cols-3 gap-1.5 mt-2">
-      <div class="rounded-lg bg-white border border-slate-200/85 px-2.5 py-2">
-        <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Best Wet Signal</div>
-        <div class="text-sm font-extrabold font-mono text-slate-900 mt-0.5">${bp >= 10 ? bp + '%' : 'None'}</div>
-        <div class="text-[10px] text-slate-500 mt-0.5">${bp >= 10 ? when(bi) : 'No signal'}</div>
-      </div>
-      <div class="rounded-lg bg-white border border-slate-200/85 px-2.5 py-2">
-        <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Highs Trend</div>
-        <div class="text-sm font-extrabold font-mono text-slate-900 mt-0.5">${trendVal}</div>
-        <div class="text-[10px] text-slate-500 mt-0.5">${arrow} ${trend.charAt(0).toUpperCase() + trend.slice(1)}</div>
-      </div>
-      <div class="rounded-lg bg-white border border-slate-200/85 px-2.5 py-2">
-        <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Freeze Nights</div>
-        <div class="text-sm font-extrabold font-mono text-slate-900 mt-0.5">${freezeNights}/${n}</div>
-        <div class="text-[10px] text-slate-500 mt-0.5">Lows ≤ 32°F</div>
+};
+
+const cumPill = (lbl, obj, toneCls) =>
+  `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border font-mono text-[10px] ${obj.pct > 0 ? toneCls : 'bg-white border-slate-200 text-slate-400'}"><span>${lbl}</span><b>${obj.pct}%</b></span>`;
+
+hd.innerHTML = `<div class="rounded-xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/70 to-sky-50/40 p-2.5 sm:p-3 shadow-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-sky-100/80 border border-sky-200 text-xs shrink-0" aria-hidden="true">📊</span>
+      <div class="min-w-0">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-slate-600 leading-none">Ensemble Member Probabilities · Next ${n} Days</div>
+        <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">Peak single-day odds across ${memberCount} members (share reaching threshold)</div>
       </div>
     </div>
-    <div class="mt-2 pt-1.5 border-t border-slate-200/60 text-[10.5px] text-slate-600">No rain or snow signal reaches 30% of ${ens.memberCount} ensemble members across the ${n}-day forecast.</div>
-  </div>`;
-  sub.innerHTML = '';
+    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+      <span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">${memberCount} members</span>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 mt-2">
+    ${probTile('Rain ≥0.1"', pRain01, 'bg-emerald-500', 'text-emerald-700')}
+    ${probTile('Rain ≥0.5"', pRain05, 'bg-emerald-600', 'text-emerald-800')}
+    ${probTile('Snow ≥0.1"', pSnow01, 'bg-sky-500', 'text-sky-700')}
+    ${probTile('Snow ≥1"', pSnow1, 'bg-blue-600', 'text-blue-700')}
+    ${probTile('Snow ≥3"', pSnow3, 'bg-indigo-600', 'text-indigo-700')}
+    ${probTile('Low ≤32°F', pFreeze, 'bg-cyan-600', 'text-cyan-800', 'Peak')}
+  </div>
+  <div class="mt-2 pt-1.5 border-t border-slate-200/60 flex flex-wrap items-center gap-1.5 text-[10px]">
+    <span class="font-bold uppercase tracking-wider text-slate-400 mr-0.5">${n}d Total Odds:</span>
+    ${cumPill('Rain ≥0.5"', cRain05, 'bg-emerald-50 border-emerald-200 text-emerald-800')}
+    ${cumPill('Rain ≥1.0"', cRain10, 'bg-emerald-50 border-emerald-200 text-emerald-900')}
+    ${cumPill('Snow ≥1"', cSnow1, 'bg-blue-50 border-blue-200 text-blue-800')}
+    ${cumPill('Snow ≥3"', cSnow3, 'bg-indigo-50 border-indigo-200 text-indigo-800')}
+    ${cumPill('Snow ≥6"', cSnow6, 'bg-violet-50 border-violet-200 text-violet-800')}
+  </div>
+</div>`;
+sub.innerHTML = '';
 }
 }
 
