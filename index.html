@@ -868,10 +868,10 @@ section{max-width:100%!important}
 <div class="px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
 <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
 <h2 class="text-sm font-bold text-slate-900">Day-by-Day Summary</h2>
-<p class="text-[11px] text-slate-500 truncate">Hi/Lo (°F) &amp; daily rain / snow (in) · E/G/R/N (per-model dates)</p>
+<p class="text-[11px] text-slate-500 truncate">Hi/Lo (°F) &amp; daily rain / snow (in) · E/G/N/R (per-model dates)</p>
 </div>
 <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono text-slate-500">
-<span class="hidden sm:inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-blue-600"></i>E <i class="w-1.5 h-1.5 rounded-full bg-orange-500"></i>G <i class="w-1.5 h-1.5 rounded-full bg-emerald-600"></i>R <i class="w-1.5 h-1.5 rounded-full bg-fuchsia-600"></i>N</span>
+<span class="hidden sm:inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-blue-600"></i>E <i class="w-1.5 h-1.5 rounded-full bg-orange-500"></i>G <i class="w-1.5 h-1.5 rounded-full bg-fuchsia-600"></i>N <i class="w-1.5 h-1.5 rounded-full bg-emerald-600"></i>R</span>
 <span id="table-horizon-tag" class="text-[10.5px] font-mono px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">Showing 15 Days</span>
 </div>
 </div>
@@ -891,10 +891,10 @@ section{max-width:100%!important}
 <th class="py-2 px-2.5 sticky left-0 bg-slate-50 z-20 whitespace-nowrap">Date</th>
 <th class="py-2 px-2 text-blue-700 text-center whitespace-nowrap">ECMWF <span class="font-normal text-slate-400">Hi/Lo</span></th>
 <th class="py-2 px-2 text-orange-600 text-center whitespace-nowrap">GFS <span class="font-normal text-slate-400">Hi/Lo</span></th>
-<th class="py-2 px-2 text-emerald-600 text-center whitespace-nowrap">RRFS <span class="font-normal text-slate-400">Hi/Lo</span></th>
 <th class="py-2 px-2 text-fuchsia-600 text-center whitespace-nowrap">NBM <span class="font-normal text-slate-400">Hi/Lo</span></th>
-<th class="py-2 px-2 text-emerald-700 text-center whitespace-nowrap border-l border-slate-200">Rain <span class="font-normal text-slate-400">E/G/R/N</span></th>
-<th class="py-2 px-2 text-blue-700 text-center whitespace-nowrap border-l border-slate-200">Snow <span class="font-normal text-slate-400">E/G/R/N</span></th>
+<th class="py-2 px-2 text-emerald-600 text-center whitespace-nowrap">RRFS <span class="font-normal text-slate-400">Hi/Lo</span></th>
+<th class="py-2 px-2 text-emerald-700 text-center whitespace-nowrap border-l border-slate-200">Rain <span class="font-normal text-slate-400">E/G/N/R</span></th>
+<th class="py-2 px-2 text-blue-700 text-center whitespace-nowrap border-l border-slate-200">Snow <span class="font-normal text-slate-400">E/G/N/R</span></th>
 </tr>
 </thead>
 <tbody id="comparison-table-body" class="divide-y divide-slate-100 text-[11px] font-mono tabular-nums text-slate-800"></tbody>
@@ -7277,7 +7277,7 @@ const fmtPart = (val, kind, cls) => {
   return `<span class="${val >= 0.5 ? cls + ' font-bold' : 'text-slate-700'}">${val.toFixed(1)}</span>`;
 };
 const fmtQuad = (recs, kind) => {
-  const cols = [['text-blue-700', 'E'], ['text-orange-600', 'G'], ['text-emerald-700', 'R'], ['text-fuchsia-700', 'N']];
+  const cols = [['text-blue-700', 'E'], ['text-orange-600', 'G'], ['text-fuchsia-700', 'N'], ['text-emerald-700', 'R']];
   const parts = recs.map((rec, idx) => {
     const v = rec ? rec[kind] : null;
     const lbl = rec ? `${cols[idx][1]} (${rec.date}): ${v == null ? '—' : v.toFixed(kind === 'rain' ? 2 : 1)}` : `${cols[idx][1]}: —`;
@@ -7288,7 +7288,7 @@ const fmtQuad = (recs, kind) => {
 let rows = '';
 allDates.forEach((dateStr, i) => {
   const eRec = eMap.get(dateStr) || null, gRec = gMap.get(dateStr) || null, rRec = rMap.get(dateStr) || null, nRec = nMap.get(dateStr) || null;
-  const recs = [eRec, gRec, rRec, nRec];
+  const recs = [eRec, gRec, nRec, rRec];
   const maxSnowIn = Math.max(...recs.map(r => r?.snow || 0));
   const maxRainIn = Math.max(...recs.map(r => r?.rain || 0));
   const hiVals = recs.map(r => r?.hi).filter(v => v != null);
@@ -7301,7 +7301,7 @@ allDates.forEach((dateStr, i) => {
   else if (spread >= 7) badge = `<span class="ml-1 px-1.5 py-px text-[9px] font-sans font-semibold rounded-full bg-amber-100 text-amber-800">±${Math.round(spread)}°</span>`;
   const rowBg = maxSnowIn >= 1.0 ? 'bg-blue-50/40' : (i % 2 === 1 ? 'bg-slate-50/50' : 'bg-white');
   const stickyBg = maxSnowIn >= 1.0 ? 'bg-blue-50/95' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white');
-  rows += `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors align-middle"><td class="py-1.5 px-2.5 font-sans font-semibold text-slate-800 whitespace-nowrap sticky left-0 ${stickyBg}">${escapeHtml(formatWeekdayShort(dateStr))} <span class="font-mono font-normal text-slate-500">${escapeHtml(formatShortMonthDay(dateStr))}</span>${badge}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(eRec, 'ECMWF')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(gRec, 'GFS')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(rRec, 'RRFS')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(nRec, 'NBM')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap border-l border-slate-200">${fmtQuad(recs, 'rain')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap border-l border-slate-200">${fmtQuad(recs, 'snow')}</td></tr>`;
+  rows += `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors align-middle"><td class="py-1.5 px-2.5 font-sans font-semibold text-slate-800 whitespace-nowrap sticky left-0 ${stickyBg}">${escapeHtml(formatWeekdayShort(dateStr))} <span class="font-mono font-normal text-slate-500">${escapeHtml(formatShortMonthDay(dateStr))}</span>${badge}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(eRec, 'ECMWF')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(gRec, 'GFS')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(nRec, 'NBM')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(rRec, 'RRFS')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap border-l border-slate-200">${fmtQuad(recs, 'rain')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap border-l border-slate-200">${fmtQuad(recs, 'snow')}</td></tr>`;
 });
 tbody.innerHTML = rows;
 }
