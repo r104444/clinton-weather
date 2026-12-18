@@ -2,7 +2,7 @@ name: Fetch Open-Meteo BUFR Cycles
 
 on:
   schedule:
-    - cron: '17 * * * *' # Runs at :05 past every hour (UTC)
+    - cron: '28 * * * *' # Runs at :28 past every hour (UTC)
   workflow_dispatch:     # Allows manual trigger from GitHub Actions tab
 
 permissions:
