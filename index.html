@@ -2964,12 +2964,13 @@ async function hydrateLocationFromCache(locPrefix) {
   ]);
 
   // Seamless v3 -> v4 read migration so replacing index.html triggers zero wasted API calls
-  if (!detRec && !rrfs84Rec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
+  if (!detRec && !rrfs84Rec && !rrfsSlRec && !nbmRec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
     const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
-    const [v3Det, v3Rr84, v3RrSl, v3Eps, v3Aifs, v3Gefs] = await Promise.all([
+    const [v3Det, v3Rr84, v3RrSl, v3Nbm, v3Eps, v3Aifs, v3Gefs] = await Promise.all([
       WxCache.idbGet(`${v3Prefix}_det`),
       WxCache.idbGet(`${v3Prefix}_rrfs84`),
       WxCache.idbGet(`${v3Prefix}_rrfs_seamless`),
+      WxCache.idbGet(`${v3Prefix}_nbm`),
       WxCache.idbGet(`${v3Prefix}_ens_eps`),
       WxCache.idbGet(`${v3Prefix}_ens_aifs`),
       WxCache.idbGet(`${v3Prefix}_ens_gefs`)
@@ -2977,6 +2978,7 @@ async function hydrateLocationFromCache(locPrefix) {
     detRec = v3Det || detRec;
     rrfs84Rec = v3Rr84 || rrfs84Rec;
     rrfsSlRec = v3RrSl || rrfsSlRec;
+    nbmRec = v3Nbm || nbmRec;
     epsIdbRec = v3Eps || epsIdbRec;
     aifsIdbRec = v3Aifs || aifsIdbRec;
     gefsIdbRec = v3Gefs || gefsIdbRec;
@@ -3396,7 +3398,7 @@ try {
               }
               epsParsed = parsed;
               STATE.ensembleSavedAt.ecmwf_eps = Date.now();
-              await saveEnsembleCache(epsParsed, null, null, { eps: epsSig });
+              await saveEnsembleCache(epsParsed, null, null, { eps: epsSig }, {}, { eps: runsMeta?.EPS?.init || null });
             }
           }
         } catch (e) {
@@ -3424,7 +3426,7 @@ try {
               }
               aifsParsed = parsed;
               STATE.ensembleSavedAt.aifs_ens = Date.now();
-              await saveEnsembleCache(null, aifsParsed, null, { aifs: aifsSig });
+              await saveEnsembleCache(null, aifsParsed, null, { aifs: aifsSig }, {}, { aifs: runsMeta?.AIFS?.init || null });
             }
           }
         } catch (e) {
@@ -3452,7 +3454,7 @@ try {
               }
               gefsParsed = parsed;
               STATE.ensembleSavedAt.gefs = Date.now();
-              await saveEnsembleCache(null, null, gefsParsed, { gefs: gefsSig });
+              await saveEnsembleCache(null, null, gefsParsed, { gefs: gefsSig }, {}, { gefs: runsMeta?.GEFS?.init || null });
             }
           }
         } catch (e) {
@@ -5436,6 +5438,8 @@ const CacheHub = (() => {
   let filterMode = 'all';
   let lastAction = null;
   let liveTickTimer = null;
+  let liveTickCount = 0;
+  let renderGen = 0;
   const refreshing = new Set();
 
   function parseSigInit(sig) {
@@ -5468,15 +5472,27 @@ const CacheHub = (() => {
     const isOpen = !!(pop && !pop.classList.contains('hidden'));
     const hasBusy = STATE.activeFetch || refreshing.size > 0;
     if ((isOpen || hasBusy) && !liveTickTimer) {
+      liveTickCount = 0;
       liveTickTimer = setInterval(() => {
+        liveTickCount++;
         const p = document.getElementById('cache-popover');
-        if (p && !p.classList.contains('hidden')) renderPopover();
-        if (STATE.activeFetch || refreshing.size > 0) updateBadge();
-        else if (!p || p.classList.contains('hidden')) { clearInterval(liveTickTimer); liveTickTimer = null; }
+        const openNow = !!(p && !p.classList.contains('hidden'));
+        const busyNow = STATE.activeFetch || refreshing.size > 0;
+        if (busyNow) {
+          if (openNow) renderPopover();
+          updateBadge();
+        } else if (openNow) {
+          if (liveTickCount % 15 === 0) renderPopover();
+        } else {
+          clearInterval(liveTickTimer);
+          liveTickTimer = null;
+          liveTickCount = 0;
+        }
       }, 1000);
     } else if (!isOpen && !hasBusy && liveTickTimer) {
       clearInterval(liveTickTimer);
       liveTickTimer = null;
+      liveTickCount = 0;
     }
   }
 
@@ -5535,7 +5551,7 @@ const CacheHub = (() => {
       WxCache.idbGet(`${locPrefix}_ens_aifs`),
       WxCache.idbGet(`${locPrefix}_ens_gefs`)
     ]);
-    if (!detRec && !rrfs84Rec && !nbmRec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
+    if (!detRec && !rrfs84Rec && !rrfsSlRec && !nbmRec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
       const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
       [detRec, rrfs84Rec, rrfsSlRec, nbmRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
         WxCache.idbGet(`${v3Prefix}_det`),
@@ -5740,7 +5756,9 @@ const CacheHub = (() => {
               feedKey === 'eps' ? parsed : null,
               feedKey === 'aifs' ? parsed : null,
               feedKey === 'gefs' ? parsed : null,
-              { [feedKey]: sig }
+              { [feedKey]: sig },
+              {},
+              { [feedKey]: metaMap[feedKey]?.init || null }
             );
             const hydrated = await hydrateLocationFromCache(locPrefix);
             if (hydrated.hasDet) renderDashboard();
@@ -5748,6 +5766,9 @@ const CacheHub = (() => {
         }
       }
 
+      const postSnap = await hydrateLocationFromCache(locPrefix);
+      const postPlan = evaluateFeedNeeds(runsMeta || {}, postSnap, false);
+      STATE.dataIsStaleBehindMeta = !!postPlan.anyNewerAvailableButUnfetched;
       if (updated) {
         notifyOtherTabsCacheUpdated(locPrefix);
         setNote(`${label} updated (${fmtStampLocal(new Date())}).`, 'emerald');
@@ -5782,8 +5803,10 @@ const CacheHub = (() => {
   async function renderPopover() {
     const pop = document.getElementById('cache-popover');
     if (!pop) return;
+    const myGen = ++renderGen;
     const locPrefix = WxCache.buildLocationCachePrefix();
     const snap = await readStatus(locPrefix);
+    if (myGen !== renderGen) return;
     const meta = STATE.modelRunsMeta || {};
     const fu = STATE.feedUpdatedAt || {};
     const lockout = RateLimitGuard.getLockout();
@@ -5855,6 +5878,8 @@ const CacheHub = (() => {
       if (filterMode === 'ens') return f.group === 'ens';
       return true;
     };
+    const detTotal = enriched.filter(f => f.group === 'det').length;
+    const ensTotal = enriched.filter(f => f.group === 'ens').length;
     const detFiltered = enriched.filter(f => f.group === 'det' && matchFilter(f));
     const ensFiltered = enriched.filter(f => f.group === 'ens' && matchFilter(f));
 
@@ -5862,7 +5887,7 @@ const CacheHub = (() => {
     if (!detFiltered.length && !ensFiltered.length) {
       listHtml = `<div class="px-3.5 py-6 text-center text-slate-500">
         <div class="font-semibold text-slate-700">No feeds match "${escapeHtml(filterMode)}"</div>
-        <button type="button" onclick="CacheHub.setFilter('all')" class="mt-1.5 text-[11px] font-semibold text-sky-700 hover:underline">Show all 6 feeds</button>
+        <button type="button" onclick="CacheHub.setFilter('all')" class="mt-1.5 text-[11px] font-semibold text-sky-700 hover:underline">Show all ${feeds.length} feeds</button>
       </div>`;
     } else {
       if (detFiltered.length) {
@@ -5876,7 +5901,7 @@ const CacheHub = (() => {
     const anyReady = readyCount > 0 || pendingCount > 0 || missingCount > 0;
     const isCheckingAll = STATE.activeFetch;
 
-    let summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[9.5px]">${currentCount}/6 Current</span>`;
+    let summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[9.5px]">${currentCount}/${feeds.length} Current</span>`;
     if (lockout) {
       summaryBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[9.5px]">API Limit · ${RateLimitGuard.formatRemaining(lockout)}</span>`;
     } else if (readyCount > 0) {
@@ -5922,12 +5947,12 @@ const CacheHub = (() => {
       ${lockoutBanner}
       <div class="px-3.5 py-1.5 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
         <div class="flex items-center gap-1 overflow-x-auto">
-          ${filterChip('all', 'All', 6)}
+          ${filterChip('all', 'All', feeds.length)}
           ${filterChip('updates', 'Needs Sync', actionCount + pendingCount)}
-          ${filterChip('det', 'Det', 3)}
-          ${filterChip('ens', 'Ens', 3)}
+          ${filterChip('det', 'Det', detTotal)}
+          ${filterChip('ens', 'Ens', ensTotal)}
         </div>
-        <span class="text-[10px] font-mono text-slate-400 shrink-0">${currentCount}/6 ok</span>
+        <span class="text-[10px] font-mono text-slate-400 shrink-0">${currentCount}/${feeds.length} ok</span>
       </div>
       <div class="wx-scroll">
         ${listHtml}
