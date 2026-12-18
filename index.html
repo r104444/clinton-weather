@@ -2861,7 +2861,6 @@ try {
     return;
   }
 
-  console.debug('[wx] feed plan', { needDet: plan.needDet, needRrfs: plan.needRrfs, needEps: plan.needEps, needAifs: plan.needAifs, needGefs: plan.needGefs, pendingPropagation: plan.anyPendingPropagation });
 
   // Step 6: If no model has updated, make ZERO forecast API requests
   if (!plan.anyNeeded && cacheSnap.hasDet) {
@@ -3463,23 +3462,8 @@ const hd = document.getElementById('hero-headline'), sub = document.getElementBy
 const severe = (STATE.activeAlerts || []).find(a => a.severity === 'Extreme' || a.severity === 'Severe');
 if (!ens || !ens.days[0]?.probs) { hd.textContent = severe ? `⚠️ ${severe.event || 'Severe Weather Alert'}` : 'Ensemble Outlook'; sub.textContent = severe ? (severe.headline || '') : 'Ensemble data unavailable right now.'; if (stats) stats.innerHTML = ''; return; }
 const days = ens.days.slice(0, STATE.horizon), n = days.length;
-const when = i => i === 0 ? 'Today' : formatWeekdayShort(days[i].date);
-let nextIdx = -1, nextType = 'Rain', nextProb = 0;
-for (let i = 0; i < n; i++) { const p = days[i].probs, sp = p.snow01 || 0, rp = p.rain10 || 0; if (sp >= 0.2 || rp >= 0.4) { nextIdx = i; nextProb = Math.max(sp, rp); nextType = (sp >= 0.2 && rp >= 0.3) ? 'Mix' : (sp > rp ? 'Snow' : 'Rain'); break; } }
-let bestSnow = -1, bestSnowAmt = 0;
-days.forEach((d, i) => { if (d.snow && (d.probs.snow01 || 0) >= 0.15 && d.snow.mean > bestSnowAmt) { bestSnowAmt = d.snow.mean; bestSnow = i; } });
-const freezeNights = days.filter(d => d.min && d.min.mean <= 32).length;
-const hiMean = d => d.max ? d.max.mean : null;
-const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
-const a3 = avg(days.slice(0, 3).map(hiMean)), b3 = avg(days.slice(3, 6).map(hiMean));
-let trend = 'steady', trendVal = '—';
-if (a3 != null && b3 != null) { const dl = b3 - a3; trend = dl > 2 ? 'warming' : dl < -2 ? 'cooling' : 'steady'; trendVal = `${Math.round(a3)}→${Math.round(b3)}°F`; }
 if (severe) { hd.textContent = `⚠️ ${severe.event || 'Severe Weather Alert'}`; const h = severe.headline || ''; sub.textContent = h.length > 130 ? h.substring(0, 127) + '...' : h; }
 else {
-const tile = (lbl, main, note, extra = '') => `<div class="rounded-lg border border-slate-200 bg-white/80 px-2 py-1 min-w-[88px]"><div class="text-[9px] font-bold uppercase tracking-wider text-slate-500">${lbl}</div><div class="text-xs font-bold text-slate-900">${main}</div>${extra}<div class="text-[10px] text-slate-500 leading-snug">${note}</div></div>`;
-const arrow = trend === 'warming' ? '↗' : trend === 'cooling' ? '↘' : '→';
-const pill = (cls, txt, tip) => `<span title="${escapeHtml(tip)}" class="ml-1 align-middle inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cls}">${txt}</span>`;
-const wrap = tiles => `<div class="mt-1.5 flex flex-wrap items-stretch gap-1.5">${tiles}</div>`;
 const validNum = v => v !== null && v !== undefined && Number.isFinite(Number(v));
 const memberCount = ens.memberCount || 0;
 const buildHorizonBubbles = (horizonSpan) => {
@@ -4070,7 +4054,6 @@ const m = { t: 14, r: 14, b: 8, l: W < 520 ? 44 : 56 };
 const pw = W - m.l - m.r, ph = H - m.t - m.b, cw = pw / n;
 const fixedAxisMax = (peak, def) => { if (peak * 1.08 <= def) return def; const step = peak > 6 ? 2 : 1; return Math.ceil(peak * 1.12 / step) * step; };
 const axisTickStep = mx => mx > 6 ? 2 : 1;
-const nice = v => { const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
 
 const drawPeakCallout = (arr, yFn, topY, labelColor, dec, minThreshold) => {
   if (cum) return;
@@ -4613,7 +4596,6 @@ function renderOutlook() {
     const strip = ds.slice(w.a, w.b + 1).map((d, k) => { const j = w.a + k, v = w.snowy ? d.mS : d.mR; return `<div class="stm-day ${d.core ? 'core' : ''} ${j === w.peak ? 'peak' : ''}" title="${escapeHtml(ssnLong(M.dates[j]))}: avg ${v.toFixed(w.dec)} in${d.core ? '' : ' (light edge day)'}"><span class="stm-dv">${v.toFixed(w.dec)}</span><i style="height:${Math.max(3, v / vmax * 20)}px"></i><span class="stm-dl">${ssnWd(M.dates[j])}</span></div>`; }).join('');
     const pills = w.per.map(x => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-700 font-mono text-[10.5px]"><i class="w-1.5 h-1.5 rounded-full" style="background:${x.col}"></i>${x.nm} <b class="font-semibold text-slate-900">${Math.round(x.v * 100)}%</b> · ${x.amt.toFixed(w.dec)}″</span>`).join('');
     const sec = w.snowy ? (w.mR >= .05 ? `<span class="ssn-mono">🌧 ${w.mR.toFixed(2)}″ rain avg</span>` : '') : (w.mS >= .5 ? `<span class="ssn-mono">❄ ${w.mS.toFixed(1)}″ snow avg</span>` : '');
-    const dets = w.snowy ? w.dets.filter(d => d.v != null).map(d => `<span style="color:${SSN_DCOL[d.nm]};font-weight:700">${d.nm} ${ssnF(d.v)}″</span>`).join('') : '';
     return `<article class="ol-card ${isTop ? 'ol-card-top' : ''} rounded-xl border border-slate-200 border-l-4 ${w.tone.bd} bg-white p-2.5 flex flex-col gap-2">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
@@ -4780,8 +4762,6 @@ function ssnSwarm(M, rows, dets) {
   const tailWidth = (W - R) - xQ90;
   let tailSvg = '';
   if (tailWidth > 140) {
-    const tailCount = tot.filter(v => v >= q90 - 1e-9).length;
-    const tx = xQ90 + tailWidth / 2;
     tailSvg = `<rect x="${xQ90.toFixed(1)}" y="${top}" width="${tailWidth.toFixed(1)}" height="${ph}" fill="rgba(241,245,249,0.52)"/>`;
   }
 
@@ -5632,13 +5612,10 @@ function fmtCycleZ(initSec) {
   if (!initSec) return '—';
   return String(new Date(initSec * 1000).getUTCHours()).padStart(2, '0') + 'Z';
 }
-function setCacheNote(msg, tone = 'slate') { CacheHub.setNote(msg, tone); }
 function toggleCachePopover(ev) { CacheHub.toggle(ev); }
 function handleForceRedownloadClick() { CacheHub.handleForceClick(); }
-function handleClearCacheClick() { CacheHub.handleClearClick(); }
 function refreshAllFromPopover() { return CacheHub.refreshAll(); }
 function refreshSingleFeed(feedKey) { return CacheHub.refreshSingle(feedKey); }
-function renderCachePopover() { return CacheHub.renderPopover(); }
 function updateFreshBadge() { CacheHub.updateBadge(); }
 
 function formatHorizonWindowRange(times, h) {
@@ -6047,12 +6024,8 @@ if (STATE.hoverDayIdx !== null) {
 function renderKpis() {
 const d = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs, h = Math.min(STATE.horizon, d.time.length);
 const rng = formatHorizonWindowRange(d.time, h);
-const rrfsDays = cleanRrfs?.validHours ? cleanRrfs.validHours.filter(v => v >= 6).length : 0;
-const rrfsRng = rrfsDays > 0 ? formatHorizonWindowRange(d.time, Math.min(rrfsDays, h)) : '';
 const winPill = document.getElementById('kpi-window-pill');
 if (winPill) winPill.textContent = `${h}-Day Forecast Window${rng ? ' · ' + rng : ''}`;
-const rrfsPill = document.getElementById('kpi-rrfs-pill');
-if (rrfsPill) rrfsPill.textContent = rrfsDays > 0 ? `RRFS: ${rrfsRng} (84h)` : 'RRFS: N/A';
 
 const ens = STATE.ensembleData?.[STATE.ensembleModel];
 const ensNames = { blended: 'Blended', ecmwf_eps: 'EPS', aifs_ens: 'AIFS', gefs: 'GEFS' };
