@@ -4741,7 +4741,7 @@ function ssnWin(M, a, b) {
     tavg: tN ? tS / tN : null, ravg: rows.length ? rS / rows.length : 0, warm: (tN && tS / tN >= 36) || (rows.length && rS / rows.length >= .1), cls: med < 1 ? 'Trace' : med < 3 ? 'Light' : med < 6 ? 'Moderate' : med < 10 ? 'Heavy' : 'Major' };
 }
 function ssnSwarm(M, rows, dets) {
-  const W = 900, H = 224, L = 28, R = 28, top = 28, histH = 26, ph = H - 28 - histH - top, cy = top + ph / 2, pw = W - L - R;
+  const W = 900, H = 250, L = 28, R = 28, top = 58, histH = 26, ph = H - 28 - histH - top, cy = top + ph / 2, pw = W - L - R;
   const tot = rows.map(r => r.S), sorted = [...tot].sort((a, b) => a - b), mx = Math.max(1e-6, ...tot, ...dets.map(d => d.total));
   const step = mx <= 2 ? .5 : mx <= 6 ? 1 : mx <= 12 ? 2 : mx <= 30 ? 5 : mx <= 60 ? 10 : 20, xMax = Math.max(step * 2, Math.ceil(mx / step) * step), X = v => L + Math.min(v, xMax) / xMax * pw;
   const q10 = stmWQ(rows, 'S', .1), q25 = stmWQ(rows, 'S', .25), q75 = stmWQ(rows, 'S', .75), med = stmWQ(rows, 'S', .5), q90 = stmWQ(rows, 'S', .9), mu = stmWMean(rows, 'S');
@@ -4821,7 +4821,19 @@ function ssnSwarm(M, rows, dets) {
   }).join('');
   const lane = { RRFS: cy - ph * .38, NBM: cy - ph * .26, ECMWF: cy + ph * .28, GFS: cy + ph * .40 };
   const dia = dets.map(d => { const x = X(d.total), y = lane[d.nm]; return `<g><polygon points="${x},${y - 7.5} ${x + 7.5},${y} ${x},${y + 7.5} ${x - 7.5},${y}" fill="${d.col}" stroke="#fff" stroke-width="1.6"><title>${escapeHtml(d.nm)} Det${ssnRunTag(d.nm, false)} · ${ssnF(d.total)} in</title></polygon></g>`; }).join('');
-  const thrSvg = [1, 3, 6].filter(t => t < xMax - 1e-9).map(t => { const pc = Math.round(stmBal(rows, 'S', t, M.srcs) * 100), x = X(t), rt = x > W - R - 80; return `<line x1="${x}" x2="${x}" y1="${top}" y2="${top + ph}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="5 3" opacity=".8"/><text x="${rt ? x - 4 : x + 4}" y="${top + 11}" text-anchor="${rt ? 'end' : 'start'}" font-size="9.5" font-weight="700" fill="#b45309" font-family="JetBrains Mono,monospace" stroke="#fff" stroke-width="3" paint-order="stroke">≥${t}\" ${pc}%</text>`; }).join('');
+  // Threshold zones: soft amber bands (1-3, 3-6, 6+) with small flag labels in a strip above the plot
+  const thrs = [1, 3, 6].filter(t => t < xMax - 1e-9), tints = [.05, .09, .13], pillH = 16, rowY = [5, 24], usedP = [[], []];
+  const bnd = thrs.map(t => X(t)).concat(W - R);
+  const bandSvg = thrs.map((t, k) => `<rect x="${bnd[k].toFixed(1)}" y="${top}" width="${(bnd[k + 1] - bnd[k]).toFixed(1)}" height="${ph}" fill="#f59e0b" fill-opacity="${tints[k]}"/>`).join('');
+  const thrSvg = thrs.map(t => {
+    const pc = Math.round(stmBal(rows, 'S', t, M.srcs) * 100), x = X(t), lbl = `≥${t}″`, pct = `${pc}%`;
+    const w = Math.round(9 + lbl.length * 6.3 + 6 + pct.length * 6.1 + 9);
+    let px = x - 8; if (px + w > W - R + 8) px = x + 8 - w;
+    let row = usedP[0].some(([a, b]) => px < b + 3 && px + w > a - 3) ? 1 : 0;
+    usedP[row].push([px, px + w]);
+    const ry = rowY[row];
+    return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ry + pillH}" y2="${top + ph}" stroke="#f59e0b" stroke-opacity=".5" stroke-width="1"/><rect x="${px.toFixed(1)}" y="${ry}" width="${w}" height="${pillH}" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/><text x="${(px + 9).toFixed(1)}" y="${ry + 11.2}" font-size="10" font-family="JetBrains Mono,monospace"><tspan font-weight="700" fill="#92400e">${lbl}</tspan><tspan dx="6" font-weight="600" fill="#b45309">${pct}</tspan></text>`;
+  }).join('');
   const xMed = X(med), xMean = X(mu);
   const medLabelX = Math.max(L + 36, Math.min(W - R - 38, xMed));
   const meanLabelX = Math.max(L + 36, Math.min(W - R - 38, Math.abs(xMean - medLabelX) < 76 ? (xMean >= medLabelX ? xMean + 44 : xMean - 44) : xMean));
@@ -4829,16 +4841,16 @@ function ssnSwarm(M, rows, dets) {
 
   return { q10, q25, q75, med, mean: mu, q90, min: pMin, max: pMax, svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ensemble member snowfall totals">
 <defs><linearGradient id="ssnIqrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93c5fd" stop-opacity=".35"/><stop offset="100%" stop-color="#dbeafe" stop-opacity=".22"/></linearGradient></defs>
-${tailSvg}
+${tailSvg}${bandSvg}
 <line x1="${X(q10)}" x2="${X(q90)}" y1="${cy}" y2="${cy}" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/>
 <rect x="${X(q25)}" y="${top}" width="${iqrW}" height="${ph}" rx="3" fill="url(#ssnIqrG)" stroke="#60a5fa" stroke-width="1.1"/>
 ${g}${thrSvg}
 <line x1="${L}" x2="${W - R}" y1="${histYBase}" y2="${histYBase}" stroke="#cbd5e1" stroke-width="1"/>
 ${histSvg}
 <line x1="${xMean}" x2="${xMean}" y1="${top - 3}" y2="${histYBase}" stroke="#0284c7" stroke-width="1.75" stroke-dasharray="3 3" opacity=".85"/>
-<text x="${meanLabelX}" y="${top - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1" font-family="JetBrains Mono,monospace">AVG ${ssnF(mu)}"</text>
+<text x="${meanLabelX}" y="${top - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="JetBrains Mono,monospace">AVG ${ssnF(mu)}"</text>
 <line x1="${xMed}" x2="${xMed}" y1="${top - 5}" y2="${histYBase}" stroke="#0f172a" stroke-width="2.1"/>
-<text x="${medLabelX}" y="${top - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a" font-family="JetBrains Mono,monospace">MED ${ssnF(med)}"</text>
+<text x="${medLabelX}" y="${top - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="JetBrains Mono,monospace">MED ${ssnF(med)}"</text>
 ${dots}${dia}</svg>` };
 }
 
@@ -4868,7 +4880,7 @@ function stmSwarmCard() {
     const isPeak = i === pkI && M.pack[i] >= .1, bg = M.pack[i] < .05 ? '#e2e8f0' : (isPeak ? 'linear-gradient(180deg,#0284c7,#38bdf8)' : 'linear-gradient(180deg,#0ea5e9,#7dd3fc)');
     return `<div class="ssn-bcol" title="${escapeHtml(ssnLong(d))}: ${M.pack[i].toFixed(1)} in modeled snowpack"><span class="ssn-mono text-[10px] font-bold ${M.pack[i] < .05 ? 'text-slate-400' : (isPeak ? 'text-sky-800' : 'text-slate-900')}">${M.pack[i] < .05 ? '0.0' : M.pack[i].toFixed(1)}</span><div class="ssn-bar ${isPeak ? 'ssn-bar-peak' : ''}" style="height:${Math.max(4, M.pack[i] / pm * 38)}px;background:${bg}"></div><span class="text-[10px] ${isPeak ? 'font-bold text-sky-800' : 'text-slate-500'}">${ssnWd(d)}</span></div>`;
   }).join('');
-  root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">❄️</span><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Member Snowfall Spread</h2><span class="ssn-chip ssn-chip-sky">${N} members</span></div><p class="ssn-sub">Each dot is one ensemble member's snow total for the period you pick. Dashed amber lines mark the 1, 3 and 6 in storm-window thresholds. Diamonds are deterministic runs.</p></div></div><div class="stm-chips" role="group" aria-label="Period">${chips}</div></div>
+  root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">❄️</span><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Member Snowfall Spread</h2><span class="ssn-chip ssn-chip-sky">${N} members</span></div><p class="ssn-sub">Each dot is one ensemble member's snow total for the period you pick. Shaded zones mark the 1, 3 and 6 in storm-window thresholds, with the share of members reaching each. Diamonds are deterministic runs.</p></div></div><div class="stm-chips" role="group" aria-label="Period">${chips}</div></div>
 <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1"><div class="flex flex-wrap items-center gap-3 font-semibold">${M.srcs.map(s => `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${escapeHtml(scopeLbl)} · Max ${ssnF(sw.max)}"</span></div>
 <div class="ssn-swarm">${sw.svg}${ladder}<div class="ssn-note">${fm}</div></div>
 <div class="mt-3">${strip}</div>
