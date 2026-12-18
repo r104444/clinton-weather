@@ -633,7 +633,7 @@ section{max-width:100%!important}
 <div>
 <div class="flex flex-wrap items-center gap-2">
 <h2 id="ens-meteogram-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+AIFS+GEFS+GOOGLE | Daily High Temperature [°F]</h2>
-<span id="ens-member-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">197-Member Plume Active</span>
+<span id="ens-member-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">197-Member Plume Active</span>
 </div>
 <p id="ens-meteogram-subtitle" class="text-xs text-slate-600 mt-0.5">15-day Ensemble Probability Meteogram · Clinton, MA</p>
 </div>
@@ -2202,14 +2202,32 @@ const d = new Date(entry.init * 1000); const z = String(d.getUTCHours()).padStar
 if (d.toLocaleDateString('en-US', { timeZone: 'UTC' }) === new Date().toLocaleDateString('en-US', { timeZone: 'UTC' })) return z;
 return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) + ' ' + z;
 }
+function formatEnsembleFallbackStamp(metaKey, stateKey) {
+const metaEntry = STATE.modelRunsMeta?.[metaKey];
+const initStamp = formatRunInitStamp(metaEntry);
+if (initStamp) return initStamp;
+const savedAt = STATE.ensembleSavedAt?.[stateKey];
+if (savedAt) {
+const d = new Date(savedAt);
+if (Number.isFinite(d.getTime())) {
+const z = String(d.getUTCHours()).padStart(2, '0') + 'Z';
+const sameUtc = d.toLocaleDateString('en-US', { timeZone: 'UTC' }) === new Date().toLocaleDateString('en-US', { timeZone: 'UTC' });
+return (sameUtc ? z : d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) + ' ' + z) + ' (cached)';
+}
+}
+return STATE.ensembleData?.[stateKey]?.days?.length ? 'active' : '—';
+}
 function buildEnsembleRunStamp() {
-const meta = STATE.modelRunsMeta || {}; const eps = formatRunInitStamp(meta.EPS), aifs = formatRunInitStamp(meta.AIFS), gefs = formatRunInitStamp(meta.GEFS), wn2 = formatRunInitStamp(meta.WN2);
-if (STATE.ensembleModel === 'ecmwf_eps') return eps ? `Data from EPS ${eps} run` : 'EPS run time unavailable';
-if (STATE.ensembleModel === 'aifs_ens') return aifs ? `Data from AIFS ${aifs} run` : 'AIFS run time unavailable';
-if (STATE.ensembleModel === 'gefs') return gefs ? `Data from GEFS ${gefs} run` : 'GEFS run time unavailable';
-if (STATE.ensembleModel === 'weathernext2') return wn2 ? `Data from GOOGLE ${wn2} run` : 'GOOGLE run time unavailable';
-if (!eps && !aifs && !gefs && !wn2) return 'Model run times unavailable';
-return `Data from EPS ${eps || '—'} + AIFS ${aifs || '—'} + GEFS ${gefs || '—'} + GOOGLE ${wn2 || '—'} runs`;
+const eps = formatEnsembleFallbackStamp('EPS', 'ecmwf_eps');
+const aifs = formatEnsembleFallbackStamp('AIFS', 'aifs_ens');
+const gefs = formatEnsembleFallbackStamp('GEFS', 'gefs');
+const wn2 = formatEnsembleFallbackStamp('WN2', 'weathernext2');
+if (STATE.ensembleModel === 'ecmwf_eps') return eps !== '—' ? `Data from EPS ${eps} run` : 'EPS run time unavailable';
+if (STATE.ensembleModel === 'aifs_ens') return aifs !== '—' ? `Data from AIFS ${aifs} run` : 'AIFS run time unavailable';
+if (STATE.ensembleModel === 'gefs') return gefs !== '—' ? `Data from GEFS ${gefs} run` : 'GEFS run time unavailable';
+if (STATE.ensembleModel === 'weathernext2') return wn2 !== '—' ? `Data from GOOGLE ${wn2} run` : 'GOOGLE run time unavailable';
+if (eps === '—' && aifs === '—' && gefs === '—' && wn2 === '—') return 'Model run times unavailable';
+return `Data from EPS ${eps} + AIFS ${aifs} + GEFS ${gefs} + GOOGLE ${wn2} runs`;
 }
 function showBanner(msg, type = 'info', actionLabel = null, actionFn = null) {
 const b = document.getElementById('status-banner'), t = document.getElementById('status-banner-text'), act = document.getElementById('status-banner-action');
@@ -6285,7 +6303,7 @@ const count = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0,
 const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS' : (STATE.ensembleModel === 'gefs' ? 'GEFS' : (STATE.ensembleModel === 'weathernext2' ? 'GOOGLE' : 'Blended EPS+AIFS+GEFS+GOOGLE')));
 const modeLabel = mode === 'high' ? 'Daily High Temperature [°F]' : mode === 'low' ? 'Daily Low Temperature [°F]' : 'Daily High & Low Temperature [°F]';
 const _mt = document.getElementById('ens-meteogram-title'); if (_mt) _mt.textContent = `${mName} | ${modeLabel}`;
-const _mb = document.getElementById('ens-member-badge'); if (_mb) _mb.textContent = `${ens.memberCount}-Member Plume Active`;
+const _mb = document.getElementById('ens-member-badge'); if (_mb) { _mb.textContent = `${ens.memberCount}-Member Plume Active`; _mb.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap'; }
 const _ms = document.getElementById('ens-meteogram-subtitle'); if (_ms) _ms.innerHTML = `${count}-day Ensemble Probability Meteogram<br>${escapeHtml(buildEnsembleRunStamp())} · ${escapeHtml(STATE.locationName)}`;
 const daily = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs, cleanNbm = STATE.rawData._cleanNbm || { max: [], min: [] };
 const dets = {
