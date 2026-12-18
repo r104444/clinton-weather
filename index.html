@@ -422,7 +422,7 @@ section{max-width:100%!important}
 </div>
 </div>
 <p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">EPS (51) + AIFS (51) + GEFS (31) · GFS / RRFS (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
-<div id="model-runs" class="hidden sm:flex flex-nowrap items-center gap-x-2 xl:gap-x-3 mt-1 text-[10.5px] xl:text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-hidden"><span class="text-slate-400">Loading model runs…</span></div>
+<div id="model-runs" class="hidden sm:flex flex-wrap items-center gap-x-1.5 xl:gap-x-2 gap-y-0.5 mt-1 text-[10px] xl:text-[10.5px] tracking-tight font-mono text-slate-600 whitespace-nowrap"><span class="text-slate-400">Loading model runs…</span></div>
 </div>
 
 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
@@ -3348,10 +3348,10 @@ const fmtC = ts => { const d = new Date(ts * 1000), same = d.toLocaleDateString(
 const stamp = r => r.j ? (r.j.last_run_availability_time || r.j.last_run_modification_time || r.j.last_run_initialisation_time) : -1;
 const sorted = [...results].sort((x, y) => stamp(y) - stamp(x));
 box.innerHTML = '<span class="text-slate-400 font-sans font-semibold">Runs</span>' + sorted.map(({ m, j }) => {
-if (!j) return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span>${m.label} —</span>`;
+if (!j) return `<span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${m.dot}"></span>${m.label}—</span>`;
 const z = String(new Date(j.last_run_initialisation_time * 1000).getUTCHours()).padStart(2, '0');
 const avail = j.last_run_availability_time || j.last_run_modification_time;
-return `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${m.dot}"></span><b class="text-slate-800">${m.label}</b> ${z}Z <span class="text-slate-400">${avail ? fmtC(avail) : '—'}</span></span>`;
+return `<span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${m.dot}"></span><b class="text-slate-800">${m.label}</b>${z}Z<span class="text-slate-400 ml-0.5">${avail ? fmtC(avail) : '—'}</span></span>`;
 }).join('');
 }
 
