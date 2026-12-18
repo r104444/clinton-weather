@@ -264,12 +264,15 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ens-bubble:hover{border-color:#cbd5e1;box-shadow:0 2px 8px -4px rgba(15,23,42,.12)}
 .ens-bubble-orb{position:absolute;right:-10px;bottom:-12px;border-radius:9999px;pointer-events:none;opacity:.65}
 
-/* Show everything without scrollbars */
-html,body{overflow:visible!important;height:auto!important;min-height:100vh}
-.overflow-x-auto,.overflow-y-auto,.overflow-auto,.wx-scroll,.ssn-mx-wrap,.ssn-scroll,.hx-winrow{overflow:visible!important;max-height:none!important}
+/* Page & Heatmap Scrollbars */
+html,body{overflow-y:auto;overflow-x:hidden;height:auto!important;min-height:100vh;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
+.overflow-x-auto,.overflow-y-auto,.overflow-auto,.wx-scroll,.ssn-mx-wrap,.hx-winrow{overflow:visible!important;max-height:none!important}
 .ssn-mx,.ssn-ht,#bufr-comparison-section .min-w-\[680px\]{min-width:0!important;width:100%!important}
-.ssn-scroll::-webkit-scrollbar,.wx-scroll::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
-*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+.ssn-scroll{overflow:auto!important;max-height:390px;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
+.ssn-scroll::-webkit-scrollbar{width:8px;height:8px}
+.ssn-scroll::-webkit-scrollbar-track{background:#e2e8f0;border-radius:9999px}
+.ssn-scroll::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:9999px}
+.ssn-scroll::-webkit-scrollbar-thumb:hover{background:#64748b}
 section{max-width:100%!important}
 </style>
 <script src="./wx-shared.js"></script>
@@ -351,45 +354,50 @@ section{max-width:100%!important}
 <section class="rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-sky-50/90 via-white to-indigo-50/80 p-3.5 sm:p-4">
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 items-stretch">
 <!-- Current Conditions: ~33% (4 of 12 cols on desktop) -->
-<div class="lg:col-span-4 flex flex-col justify-between bg-white/75 rounded-xl border border-slate-200/80 px-3 py-2">
-<div>
-<div class="flex items-center justify-between gap-2">
-<div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-<span id="kfit-status-dot" class="h-2 w-2 rounded-full bg-emerald-500"></span>
-<span>Current · <span id="hero-station-id">KFIT</span></span>
-</div>
-<span id="hero-obs-age" class="text-[10px] font-mono text-slate-500">Local ASOS</span>
-</div>
-<div class="grid grid-cols-12 items-center gap-2 mt-1">
-<div id="hero-temp" class="col-span-5 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 tabular-nums leading-none">--°F</div>
-<div class="col-span-7 min-w-0 border-l border-slate-100 pl-2">
-<div id="hero-condition" class="font-semibold text-xs sm:text-sm text-slate-900 truncate leading-tight">Loading observation…</div>
-<div id="hero-dew-rh" class="font-mono text-[10.5px] text-slate-600 mt-0.5 truncate leading-tight">Dew --°F · RH --%</div>
-<div id="hero-wind" class="font-mono text-[10.5px] text-slate-600 truncate leading-tight">Wind: -- mph</div>
-</div>
-</div>
-</div>
-<div class="mt-1.5 pt-1.5 border-t border-slate-100 flex flex-col gap-1">
-<div class="flex items-center justify-between gap-1.5 min-w-0">
-<div id="hero-obs-time" class="text-[10px] text-slate-500 truncate min-w-0">Waiting for station report…</div>
-<button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors shrink-0 max-w-[165px] truncate">Checking NWS alerts…</button>
-</div>
-<div id="hero-obs-notice" class="hidden"></div>
-<div id="hero-station-extra" class="mt-0.5 pt-1.5 border-t border-slate-100/90 grid grid-cols-3 gap-1.5 text-[10px]">
-<div class="rounded-lg bg-slate-50/90 border border-slate-200/75 px-2 py-1 min-w-0">
-<div class="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-none">Feels Like</div>
-<div id="hero-feels-like" class="font-mono font-bold text-[11px] text-slate-800 leading-tight mt-0.5 truncate">--°F</div>
-</div>
-<div class="rounded-lg bg-slate-50/90 border border-slate-200/75 px-2 py-1 min-w-0">
-<div class="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-none">Wet-Bulb</div>
-<div id="hero-wet-bulb" class="font-mono font-bold text-[11px] text-slate-800 leading-tight mt-0.5 truncate">--°F</div>
-</div>
-<div class="rounded-lg bg-slate-50/90 border border-slate-200/75 px-2 py-1 min-w-0">
-<div class="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-none">Station</div>
-<div id="hero-station-name" class="font-mono font-semibold text-[10.5px] text-slate-700 leading-tight mt-0.5 truncate">ASOS</div>
-</div>
-</div>
-</div>
+<div class="lg:col-span-4 flex flex-col justify-between gap-3 bg-white/85 rounded-xl border border-slate-200/90 shadow-sm p-3.5 sm:p-4">
+  <!-- Top bar -->
+  <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+    <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+      <span id="kfit-status-dot" class="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20 shrink-0"></span>
+      <span>Current · <span id="hero-station-id" class="font-mono text-slate-900">KFIT</span></span>
+    </div>
+    <span id="hero-obs-age" class="text-[11px] font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200/80 rounded-full px-2 py-0.5 leading-none shrink-0">Local ASOS</span>
+  </div>
+
+  <!-- Main temp & condition block -->
+  <div class="flex items-center justify-between gap-3 py-1">
+    <div id="hero-temp" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 tabular-nums leading-none shrink-0">--°F</div>
+    <div class="min-w-0 flex-1 border-l border-slate-200 pl-3 flex flex-col justify-center gap-1">
+      <div id="hero-condition" class="font-bold text-base sm:text-lg text-slate-900 truncate leading-tight">Loading observation…</div>
+      <div id="hero-dew-rh" class="font-mono text-xs font-medium text-slate-600 truncate leading-snug">Dew --°F · RH --%</div>
+      <div id="hero-wind" class="font-mono text-xs font-medium text-slate-600 truncate leading-snug">Wind: -- mph</div>
+    </div>
+  </div>
+
+  <!-- Notice banner (hidden unless fallback/stale) -->
+  <div id="hero-obs-notice" class="hidden"></div>
+
+  <!-- Refined inline metric strip (hairline-divided) -->
+  <div id="hero-station-extra" class="grid grid-cols-3 divide-x divide-slate-200/80 border-y border-slate-100 py-2">
+    <div class="pr-2.5 min-w-0 flex flex-col items-center justify-center text-center">
+      <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 leading-none">Feels Like</span>
+      <span id="hero-feels-like" class="font-mono font-semibold text-sm sm:text-[15px] text-slate-800 tabular-nums leading-tight mt-1 truncate">--°F</span>
+    </div>
+    <div class="px-2.5 min-w-0 flex flex-col items-center justify-center text-center">
+      <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 leading-none">Wet-Bulb</span>
+      <span id="hero-wet-bulb" class="font-mono font-semibold text-sm sm:text-[15px] text-sky-700 tabular-nums leading-tight mt-1 truncate">--°F</span>
+    </div>
+    <div class="pl-2.5 min-w-0 flex flex-col items-center justify-center text-center">
+      <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 leading-none">Station</span>
+      <span id="hero-station-name" class="font-mono font-semibold text-sm sm:text-[15px] text-slate-700 leading-tight mt-1 truncate">ASOS</span>
+    </div>
+  </div>
+
+  <!-- Footer: obs time + NWS alert chip -->
+  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
+    <div id="hero-obs-time" class="text-[11px] text-slate-500 truncate min-w-0">Waiting for station report…</div>
+    <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 max-w-[175px] truncate">Checking NWS alerts…</button>
+  </div>
 </div>
 
 <!-- Outlook + Next 24h + 7-Day Ensemble Strip: ~67% (8 of 12 cols on desktop) -->
@@ -4378,6 +4386,8 @@ const ssnF = v => v == null || !Number.isFinite(v) ? '—' : (Math.round(v * 10)
 const ssnDt = (iso, o) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o)); };
 const ssnWd = i => ssnDt(i, { weekday: 'short' }), ssnMd = i => ssnDt(i, { month: 'short', day: 'numeric' }), ssnLong = i => ssnDt(i, { weekday: 'short', month: 'short', day: 'numeric' });
 const ssnGE = (a, t) => a.filter(v => v >= t - 1e-9).length;
+const ssnRunZ = key => { const e = STATE.modelRunsMeta && STATE.modelRunsMeta[key]; return (e && e.init) ? String(new Date(e.init * 1000).getUTCHours()).padStart(2, '0') + 'Z' : ''; };
+const ssnRunTag = (key, light) => { const z = ssnRunZ(key); return z ? (light ? ` <span class="ssn-mono text-[10px] font-normal text-slate-400">${z}</span>` : ` ${z}`) : ''; };
 
 function ssnBuild() {
   const E = STATE.ensembleData || {}, srcs = SSN_SRC.filter(s => E[s.key] && E[s.key].snowM && E[s.key].dates).map(s => Object.assign({ ens: E[s.key] }, s));
@@ -4507,10 +4517,10 @@ function ssnSwarm(M) {
   const dots = placed.map(p => {
     const isF = SSN.focus === p.m.id;
     const op = isF ? 1 : (hasFocus ? .26 : .92);
-    return `<circle class="ssn-dot" data-act="focus" data-mid="${p.m.id}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isF ? 6.5 : r}" fill="${p.m.col}" fill-opacity="${op}" stroke="${isF ? '#0f172a' : '#fff'}" stroke-width="${isF ? 2.2 : .85}"><title>${escapeHtml(p.m.label)} · ${ssnF(p.m.total)} in · peak ${p.m.peak < 99 ? escapeHtml(ssnWd(M.dates[p.m.peak])) : 'none'}</title></circle>`;
+    return `<circle class="ssn-dot" data-act="focus" data-mid="${p.m.id}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isF ? 6.5 : r}" fill="${p.m.col}" fill-opacity="${op}" stroke="${isF ? '#0f172a' : '#fff'}" stroke-width="${isF ? 2.2 : .85}"><title>${escapeHtml(p.m.label)}${ssnRunTag(p.m.src, false)} · ${ssnF(p.m.total)} in · peak ${p.m.peak < 99 ? escapeHtml(ssnWd(M.dates[p.m.peak])) : 'none'}</title></circle>`;
   }).join('');
   const lane = { RRFS: cy - ph * .38, ECMWF: cy + ph * .28, GFS: cy + ph * .40 };
-  const dia = M.dets.map(d => { const x = X(d.total), y = lane[d.nm]; return `<g><polygon points="${x},${y - 7.5} ${x + 7.5},${y} ${x},${y + 7.5} ${x - 7.5},${y}" fill="${d.col}" stroke="#fff" stroke-width="1.6"><title>${escapeHtml(d.nm)} Det · ${ssnF(d.total)} in</title></polygon></g>`; }).join('');
+  const dia = M.dets.map(d => { const x = X(d.total), y = lane[d.nm]; return `<g><polygon points="${x},${y - 7.5} ${x + 7.5},${y} ${x},${y + 7.5} ${x - 7.5},${y}" fill="${d.col}" stroke="#fff" stroke-width="1.6"><title>${escapeHtml(d.nm)} Det${ssnRunTag(d.nm, false)} · ${ssnF(d.total)} in</title></polygon></g>`; }).join('');
   const xMed = X(med), xMean = X(mu);
   const medLabelX = Math.max(L + 36, Math.min(W - R - 38, xMed));
   const meanLabelX = Math.max(L + 36, Math.min(W - R - 38, Math.abs(xMean - medLabelX) < 76 ? (xMean >= medLabelX ? xMean + 44 : xMean - 44) : xMean));
@@ -4565,7 +4575,7 @@ ${w.warm ? '<div class="ssn-warn">⚠️ Warm / rain-mix risk in window</div>' :
 
   const foc = SSN.focus && M.byId.get(SSN.focus);
   const fm = foc
-    ? `<b>${foc.label}</b> · total <b>${ssnF(foc.total)} in</b> · peak ${foc.peak < 99 ? ssnWd(M.dates[foc.peak]) + ' (' + ssnF(foc.daily[foc.peak]) + ' in)' : 'none'} · <a href="#" data-act="clearfocus" class="text-sky-700 font-semibold underline">clear focus</a>`
+    ? `<b>${foc.label}</b>${ssnRunTag(foc.src, true)} · total <b>${ssnF(foc.total)} in</b> · peak ${foc.peak < 99 ? ssnWd(M.dates[foc.peak]) + ' (' + ssnF(foc.daily[foc.peak]) + ' in)' : 'none'} · <a href="#" data-act="clearfocus" class="text-sky-700 font-semibold underline">clear focus</a>`
     : 'Hover or click any member dot to inspect total &amp; peak day (syncs with heatmap below).';
 
   const pctLadder = `<div class="ssn-pct-row">${[
@@ -4646,12 +4656,12 @@ function ssnHeat() {
   const cell = (v, t) => { if (v == null) return `<td class="ssn-hc text-slate-300${t ? ' ssn-htot' : ''}">—</td>`; const b = ssnBin(v); return `<td class="ssn-hc${t ? ' ssn-htot' : ''}" style="background:${b[1]};color:${b[2]}${t ? ';font-weight:700' : ''}" title="${ssnF(v)} in">${v <= 0 ? '0' : ssnF(v)}</td>`; };
   const seg = (act, cur, o) => `<div class="ssn-seg">${o.map(([v, l]) => `<button type="button" data-act="${act}" data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const foc = SSN.focus && M.byId.get(SSN.focus);
-  const fb = foc ? `<div class="ssn-lockbox mb-2.5 flex flex-wrap items-center justify-between gap-2"><div><b>${foc.label}</b> <span class="ssn-chip ssn-chip-blue ml-1">Rank #${rankMap.get(foc.id)} / ${M.members.length}</span> · total <b>${ssnF(foc.total)} in</b> · track: ${M.dates.map((d, i) => foc.daily[i] > 0 ? `${ssnWd(d)} <b>${ssnF(foc.daily[i])}"</b>` : '').filter(Boolean).join(' · ') || 'no snow'}</div><a href="#" data-act="clearfocus" class="text-sky-700 font-semibold text-xs underline shrink-0">clear focus</a></div>` : '';
+  const fb = foc ? `<div class="ssn-lockbox mb-2.5 flex flex-wrap items-center justify-between gap-2"><div><b>${foc.label}</b>${ssnRunTag(foc.src, true)} <span class="ssn-chip ssn-chip-blue ml-1">Rank #${rankMap.get(foc.id)} / ${M.members.length}</span> · total <b>${ssnF(foc.total)} in</b> · track: ${M.dates.map((d, i) => foc.daily[i] > 0 ? `${ssnWd(d)} <b>${ssnF(foc.daily[i])}"</b>` : '').filter(Boolean).join(' · ') || 'no snow'}</div><a href="#" data-act="clearfocus" class="text-sky-700 font-semibold text-xs underline shrink-0">clear focus</a></div>` : '';
   root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Ensemble Member-by-Day Snowfall Heatmap</h2><span class="ssn-chip ssn-chip-slate">${rows.length} / ${M.members.length} shown</span></div><p class="ssn-sub">Every individual EPS, AIFS &amp; GEFS member by day with pinned deterministic runs and period totals. Click a row (or a swarm dot) to focus that member.</p></div>
 <div class="flex flex-wrap items-center gap-2"><label class="text-xs font-semibold text-slate-700">Sort <select data-act="sort" class="ssn-sel-in">${[['total_desc', 'Total Snowfall (High → Low)'], ['total_asc', 'Total Snowfall (Low → High)'], ['source', 'Ensemble / Member #'], ['peak', 'Earliest Peak Day']].map(([v, l]) => `<option value="${v}"${SSN.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${seg('filter', SSN.filter, [['all', 'All Members'], ['snow', 'Snowing (>0.1)']])}${seg('dense', SSN.dense, [['c', 'Compact'], ['e', 'Expanded']])}</div></div>
 <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5"><div class="flex flex-wrap items-center gap-1.5 text-[11px]"><span class="font-semibold text-slate-600 mr-1">Depth [in]:</span>${SSN_BINS.map(b => `<span class="ssn-lg" style="background:${b[1]};color:${b[2]}">${b[0]}</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${M.dets.length} deterministic pinned on top</span></div>${fb}
-<div class="ssn-scroll"><table class="ssn-ht ssn-d${SSN.dense}"><thead><tr><th class="text-left">Member</th>${M.dates.map(d => `<th>${ssnMd(d).toUpperCase()}<br><span>${ssnWd(d)}</span></th>`).join('')}<th class="ssn-htot">Total</th></tr></thead><tbody>${M.dets.map((d, di) => `<tr class="ssn-detrow${di === M.dets.length - 1 ? ' ssn-detrow-last' : ''}"><td class="ssn-ml2"><i style="background:${d.col}"></i>${d.nm} Det</td>${d.daily.map(v => cell(v)).join('')}${cell(d.total, 1)}</tr>`).join('')}${rows.map(m => `<tr class="${SSN.focus === m.id ? 'ssn-foc' : ''}" data-act="focus" data-mid="${m.id}"><td class="ssn-ml2"><i style="background:${m.col}"></i>${m.label}</td>${m.daily.map(v => cell(v)).join('')}${cell(m.total, 1)}</tr>`).join('')}</tbody></table></div>`;
-  const nw = root.querySelector('.ssn-scroll'); if (nw) nw.scrollTop = st;
+<div class="ssn-scroll"><table class="ssn-ht ssn-d${SSN.dense}"><thead><tr><th class="text-left">Member</th>${M.dates.map(d => `<th>${ssnMd(d).toUpperCase()}<br><span>${ssnWd(d)}</span></th>`).join('')}<th class="ssn-htot">Total</th></tr></thead><tbody>${M.dets.map((d, di) => `<tr class="ssn-detrow${di === M.dets.length - 1 ? ' ssn-detrow-last' : ''}"><td class="ssn-ml2"><i style="background:${d.col}"></i>${d.nm} Det${ssnRunTag(d.nm, true)}</td>${d.daily.map(v => cell(v)).join('')}${cell(d.total, 1)}</tr>`).join('')}${rows.map(m => `<tr class="${SSN.focus === m.id ? 'ssn-foc' : ''}" data-act="focus" data-mid="${m.id}"><td class="ssn-ml2"><i style="background:${m.col}"></i>${m.label}${ssnRunTag(m.src, true)}</td>${m.daily.map(v => cell(v)).join('')}${cell(m.total, 1)}</tr>`).join('')}</tbody></table></div>`;
+  const nw = root.querySelector('.ssn-scroll'); if (nw) { const tbl = nw.querySelector('table'), thead = tbl && tbl.querySelector('thead'); const detRows = tbl ? Array.from(tbl.querySelectorAll('tbody tr.ssn-detrow')) : []; const ensRows = tbl ? Array.from(tbl.querySelectorAll('tbody tr[data-mid]')).slice(0, 10) : []; if (thead && ensRows.length) { const h = thead.getBoundingClientRect().height + detRows.reduce((s, r) => s + r.getBoundingClientRect().height, 0) + ensRows.reduce((s, r) => s + r.getBoundingClientRect().height, 0); nw.style.maxHeight = Math.ceil(h) + 2 + 'px'; } nw.scrollTop = st; }
 }
 
 function ssnAct(a, el) {
