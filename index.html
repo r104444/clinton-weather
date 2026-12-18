@@ -2539,7 +2539,7 @@ function renderRunShiftCard() {
   const metricLabel = metric === 'snow' ? 'Snow' : (metric === 'rain' ? 'Rain' : 'Liquid Eq.');
   const dec = metric === 'snow' ? 1 : 2;
   const thrHit = metric === 'snow' ? 1.0 : 0.25;
-  const wd = Math.min(STATE.horizon, (E.blended?.days?.length || STATE.horizon), ensCommonSpan());
+  const wd = Math.min(STATE.horizon, (E.blended?.days?.length || STATE.horizon));
   const num = v => v != null && Number.isFinite(Number(v));
   const sysColors = { EPS: '#0284c7', AIFS: '#6366f1', GEFS: '#d97706', GOOGLE: '#0d9488' };
   const spreadRef = metric === 'snow' ? 3.5 : 0.9;
@@ -2740,7 +2740,7 @@ function renderRunShiftCard() {
     <text x="9" y="${(rT + rpH / 2).toFixed(1)}" text-anchor="middle" font-size="8" fill="#475569" font-family="JetBrains Mono, monospace" transform="rotate(-90 9 ${(rT + rpH / 2).toFixed(1)})">P90 / Med →</text>
   </svg>`;
 
-  const sysCards = sysStats.map(s => {
+  const sysCards = (fullSys.length ? fullSys : sysStats).map(s => {
     const p10P = Math.min(100, Math.max(0, (s.p10 / scaleMax) * 100));
     const p25P = Math.min(100, Math.max(p10P, (s.p25 / scaleMax) * 100));
     const p75P = Math.min(100, Math.max(p25P, (s.p75 / scaleMax) * 100));
@@ -2826,8 +2826,8 @@ function renderRunShiftCard() {
   `;
 
   if (hTag) {
-    const bLen = E.blended?.days?.length || wd;
-    hTag.textContent = `${wd}d · ${totalMembers}m · all pooled${bLen > wd ? ` (days ${wd + 1}+: daily charts only)` : ''}`;
+    const excl = shortSys.map(s => `${s.lbl} (${s.dn}d)`).join(', ');
+    hTag.textContent = `${wd}d · ${totalMembers}m · ${excl ? `${excl} excluded` : 'all pooled'}`;
   }
   if (chip) {
     if (skewedDays[0]) { chip.textContent = `Tail skew: ${formatWeekdayShort(skewedDays[0].date)} up to ${skewedDays[0].max.toFixed(dec)}"`; chip.classList.remove('hidden'); }
