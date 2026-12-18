@@ -2195,6 +2195,10 @@ STATE.ensembleSavedAt = { ecmwf_eps: null, aifs_ens: null, gefs: null };
 STATE.feedUpdatedAt = {};
 STATE.ensembleLocationKey = null;
 STATE.runShiftComparison = null;
+STATE._nwsReqSeq = (STATE._nwsReqSeq || 0) + 1;
+STATE.nwsAvailable = false;
+STATE.nwsOffice = null;
+STATE.nwsData = null;
 STATE.kfitObs = null;
 STATE.activeAlerts = [];
 STATE.dismissedAlertIds = new Set();
@@ -3263,8 +3267,9 @@ function nwsToIn(val, uom) {
 async function fetchNwsForecastForLocation() {
   const lat = Number(STATE.lat), lon = Number(STATE.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || !STATE.rawData?.daily?.time) return;
-  const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
   const dTimes = STATE.rawData.daily.time;
+  const key = `${lat.toFixed(4)},${lon.toFixed(4)}|${dTimes[0] || ''}`;
+  const reqId = (STATE._nwsReqSeq = (STATE._nwsReqSeq || 0) + 1);
   const hTimes = STATE.rawData.hourly?.time || [];
   const dLen = dTimes.length, hLen = hTimes.length;
   if (STATE.nwsCache && STATE.nwsCache[key] && (Date.now() - STATE.nwsCache[key].savedAt) < 15 * 60 * 1000) {
@@ -3275,11 +3280,14 @@ async function fetchNwsForecastForLocation() {
       STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
     }
     if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
+    if (typeof renderEnsembleMeteogram === 'function') renderEnsembleMeteogram();
     return;
   }
+  STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
+  if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
   try {
     const hdr = { Accept: 'application/geo+json' };
-    const ptRes = await fetch(`https://api.weather.gov/points/${key}`, { headers: hdr });
+    const ptRes = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: hdr });
     if (!ptRes.ok) throw new Error('NWS points ' + ptRes.status);
     const pt = await ptRes.json();
     const gridUrl = pt?.properties?.forecastGridData;
@@ -3358,9 +3366,9 @@ async function fetchNwsForecastForLocation() {
     }
     const any = max.some(v => v != null) || min.some(v => v != null) || rain.some(v => v != null) || snow.some(v => v != null) || hTemp.some(v => v != null);
     if (!any) throw new Error('NWS grid empty');
-    const data = { daily: { max, min, rain, snow }, hourly: { temp: hTemp, precip: hPrecip } };
+    const data = { daily: { dates: dTimes.slice(), max, min, rain, snow }, hourly: { temp: hTemp, precip: hPrecip } };
     STATE.nwsCache[key] = { ok: true, office, data, savedAt: Date.now() };
-    if (`${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}` === key) {
+    if (STATE._nwsReqSeq === reqId && `${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}|${STATE.rawData?.daily?.time?.[0] || ''}` === key) {
       STATE.nwsAvailable = true; STATE.nwsOffice = office; STATE.nwsData = data;
       if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
       if (typeof renderEnsembleMeteogram === 'function') renderEnsembleMeteogram();
@@ -3370,7 +3378,7 @@ async function fetchNwsForecastForLocation() {
     }
   } catch (e) {
     STATE.nwsCache[key] = { ok: false, savedAt: Date.now() };
-    if (`${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}` === key) {
+    if (STATE._nwsReqSeq === reqId && `${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}|${STATE.rawData?.daily?.time?.[0] || ''}` === key) {
       STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
       if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
     }
@@ -5899,11 +5907,21 @@ document.getElementById('ens-meteogram-title').textContent = `${mName} | ${modeL
 document.getElementById('ens-member-badge').textContent = `${ens.memberCount}-Member Plume Active`;
 document.getElementById('ens-meteogram-subtitle').innerHTML = `${count}-day Ensemble Probability Meteogram<br>${escapeHtml(buildEnsembleRunStamp())} · ${escapeHtml(STATE.locationName)}`;
 const daily = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs;
+const nwsDates = STATE.nwsData?.daily?.dates || daily.time || [];
+const nwsDateIdx = new Map(nwsDates.map((t, i) => [t, i]));
+const nwsMaxAligned = days.map((d, i) => {
+  const idx = nwsDateIdx.has(d.date) ? nwsDateIdx.get(d.date) : i;
+  return STATE.nwsData?.daily?.max?.[idx] ?? null;
+});
+const nwsMinAligned = days.map((d, i) => {
+  const idx = nwsDateIdx.has(d.date) ? nwsDateIdx.get(d.date) : i;
+  return STATE.nwsData?.daily?.min?.[idx] ?? null;
+});
 const dets = {
 ecmwfMax: daily.temperature_2m_max_ecmwf_ifs025 || [], ecmwfMin: daily.temperature_2m_min_ecmwf_ifs025 || [],
 gfsMax: daily.temperature_2m_max_gfs_seamless || [], gfsMin: daily.temperature_2m_min_gfs_seamless || [],
 rrfsMax: cleanRrfs.max || [], rrfsMin: cleanRrfs.min || [],
-nwsMax: STATE.nwsData?.daily?.max || [], nwsMin: STATE.nwsData?.daily?.min || []
+nwsMax: nwsMaxAligned, nwsMin: nwsMinAligned
 };
 const vals = [32];
 days.forEach((d, i) => {
