@@ -763,7 +763,7 @@ section{max-width:100%!important}
 <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Model Forecast Precip Comparison (inches liquid equivalent)</h2>
 <span id="bufr-station-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">BUFR-Style Stacked View</span>
 </div>
-<p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Hourly precipitation rate, totals and phase type across 00z, 06z, 12z, and 18z cycles for ECMWF, GFS, and RRFS.</p>
+<p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Hourly precipitation rate, totals and phase type across 00z, 06z, 12z, and 18z cycles plus one older run for ECMWF and GFS.</p>
 </div></div>
 
 </div>
@@ -7122,7 +7122,25 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
       bars: timesH.map(() => null)
     };
   });
-  return [...lead, ...cycleRows];
+  // Extra row: the same cycle hour as the newest run, one day earlier (e.g. 00z, 18z, 12z, 06z, then "00z old")
+  const oldHr = newestHr !== null ? newestHr : targets[0];
+  const oldCand = cands
+    .filter(c => c.entry && c.hr === oldHr && c.ts > 0 && (bestTs - c.ts) >= 20 * 3600 && (bestTs - c.ts) <= 28 * 3600)
+    .sort((a, b) => b.ts - a.ts)[0];
+  let oldRow;
+  if (oldCand) {
+    const r = buildCachedRow(oldCand.entry);
+    oldRow = { ...r, title: r.title.replace(/^(\S+)\s/, '$1 old ') };
+  } else {
+    oldRow = {
+      title: `${String(oldHr).padStart(2, '0')}z old ${label}`,
+      sub: 'No cached run',
+      total: 0, rain: 0, snow: 0, mix: 0,
+      isDaily: false, isCached: true,
+      bars: timesH.map(() => null)
+    };
+  }
+  return [...lead, ...cycleRows, oldRow];
 }
 
 async function _bufrAutoBackfill() {
@@ -7132,9 +7150,6 @@ async function _bufrAutoBackfill() {
     { id: 'ecmwf_ifs025', metaKey: 'ECMWF', days: BUFR_STATE.days },
     { id: 'gfs_seamless', metaKey: 'GFS', days: BUFR_STATE.days }
   ];
-  if (STATE.rrfsAvailable) {
-    models.push({ id: 'ncep_rrfs_conus', metaKey: 'RRFS', days: Math.min(4, BUFR_STATE.days) });
-  }
   const hist = _bufrLoadHist();
   const locPrefix = WxCache.buildLocationCachePrefix();
   const tzEnc = encodeURIComponent(STATE.tz);
@@ -7312,9 +7327,6 @@ function renderBufrComparison() {
   const rows = [];
   pushDetWithCycles('ECMWF', 'ECMWF', 'ecmwf_ifs025', STATE.snowUnits.ecmwf);
   pushDetWithCycles('GFS', 'GFS', 'gfs_seamless', STATE.snowUnits.gfs);
-  if (STATE.rrfsAvailable) {
-    pushDetWithCycles('RRFS', 'RRFS', 'ncep_rrfs_conus', STATE.snowUnits.rrfs);
-  }
 
   if (!rows.length) {
     clearCanvasById('bufrComparisonCanvas');
