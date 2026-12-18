@@ -4612,7 +4612,7 @@ ${SSN.pack ? `<div class="ssn-traj"><div class="flex flex-wrap items-center just
 
 function ssnDaily() {
   const root = document.getElementById('ssn-daily'); if (!root) return; const M = SSN.M, active = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.day;
-  if (!M) { root.innerHTML = '<h2 class="ssn-h2">Blended Equal EPS+AIFS+GEFS — Daily New Snowfall [in]</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
+  if (!M) { root.innerHTML = '<h2 class="ssn-h2">Daily New Snowfall [in]</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
   const days = M.dates.map((d, i) => { const v = M.members.map(m => m.daily[i]).filter(x => x != null).sort((a, b) => a - b); return { d, v, p10: ssnQ(v, .10), q25: ssnQ(v, .25), med: ssnQ(v, .5), q75: ssnQ(v, .75), p90: ssnQ(v, .9), mean: ssnMean(v), max: v[v.length - 1] || 0, p1: v.length ? ssnGE(v, 1) / v.length : 0, p01: v.length ? ssnGE(v, .1) / v.length : 0, p3: v.length ? ssnGE(v, 3) / v.length : 0, det: M.dets.map(x => ({ nm: x.nm, col: x.col, v: x.daily[i] })) }; });
   const hi = Math.max(1.2, Math.max(...days.map(x => Math.max(x.p90, x.q75, x.mean, ...x.det.map(z => z.v || 0)))) * 1.12), steps = [.25, .5, 1, 2, 5, 10, 20], st = steps.find(s => hi / s <= 6) || 20, yMax = Math.ceil(hi / st) * st, Y = v => Math.min(100, v / yMax * 100);
   let ticks = ''; for (let t = 0; t <= yMax + 1e-9; t += st) ticks += `<div class="ssn-ytick" style="bottom:${Y(t)}%"><span>${t % 1 ? t.toFixed(2).replace(/0$/, '') : t}"</span></div>`;
@@ -4633,7 +4633,7 @@ function ssnDaily() {
   const mScale = Math.max(1, ...days.map(x => x.mean)), qScale = Math.max(1, ...days.map(x => x.q75));
   const L = SSN.lock != null && days[SSN.lock];
   const lockBox = L ? `<div class="ssn-lockbox"><div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-blue-200/70"><b class="text-slate-900">${ssnLong(L.d)}</b><div class="flex flex-wrap gap-1.5 ssn-mono text-[11px]"><span class="ssn-chip ssn-chip-blue">Mean ${ssnF(L.mean)}"</span><span class="ssn-chip ssn-chip-slate">Med ${ssnF(L.med)}"</span><span class="ssn-chip ssn-chip-slate">IQR ${ssnF(L.q25)}–${ssnF(L.q75)}"</span><span class="ssn-chip ssn-chip-sky">P90 ${ssnF(L.p90)}" · Max ${ssnF(L.max)}"</span></div></div><div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-700"><span class="ssn-mono">≥0.1" <b>${Math.round(L.p01 * 100)}%</b> · ≥1" <b>${Math.round(L.p1 * 100)}%</b> · ≥3" <b>${Math.round(L.p3 * 100)}%</b></span><span class="text-slate-300">|</span><span>${M.srcs.map(s => { const v = M.members.filter(m => m.src === s.s).map(m => m.daily[SSN.lock]).filter(z => z != null); return `<span class="inline-flex items-center gap-1 mr-2"><i class="w-2 h-2 rounded-full" style="background:${s.col}"></i><b>${s.s}</b> ${ssnF(ssnMean(v))}" <span class="text-slate-500">(${v.length ? Math.round(ssnGE(v, 1) / v.length * 100) : 0}% ≥1")</span></span>`; }).join('')}</span><span class="ssn-mono text-slate-600">Det: ${L.det.map(z => `<b style="color:${z.col}">${z.nm} ${ssnF(z.v)}"</b>`).join(' · ')}</span></div></div>` : '';
-  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Blended Equal EPS+AIFS+GEFS — Daily New Snowfall [in]</h2><span class="ssn-chip ssn-chip-blue">${M.members.length} members</span></div><p class="ssn-sub">${M.n} days of new snowfall: 25–75% IQR boxes, 10–90% whiskers, median line, mean diamond, and deterministic runs overlaid.</p></div>
+  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Daily New Snowfall [in]</h2><span class="ssn-chip ssn-chip-blue">Equal-weight blend · ${M.members.length} members</span></div><p class="ssn-sub">${M.n} days of new snowfall: 25–75% IQR boxes, 10–90% whiskers, median line, mean diamond, and deterministic runs overlaid.</p></div>
 <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700"><span><i class="ssn-sw"></i>25–75%</span><span><i class="ssn-wh"><b></b><i></i><b></b></i>10–90%</span><span><i class="ssn-ml"></i>Median</span><span><i class="ssn-dia" style="background:#fff;border:1.5px solid #0f172a"></i>Mean</span>${M.dets.map(d => `<span><i class="ssn-dotk" style="background:${d.col}"></i>${d.nm}</span>`).join('')}</div></div>
 <div class="ssn-plotwrap"><div class="ssn-plot" style="margin-left:64px">${ticks}<div class="ssn-thr" style="bottom:${Y(1)}%"><span>P≥1 in</span></div><div class="ssn-days" style="grid-template-columns:repeat(${M.n},minmax(0,1fr))">${cols}</div></div>
 <div class="ssn-tr ssn-th" style="${g}"><div class="ssn-tl"></div>${days.map((x, i) => cell(i, `<b>${ssnMd(x.d).toUpperCase()}</b><br><span>${ssnWd(x.d)}</span>`, 'ssn-hd')).join('')}</div>
@@ -6565,20 +6565,63 @@ function _bufrExtractCycleHour(runTag, initTs) {
   return m ? Number(m[1]) : null;
 }
 
+const BUFR_SNAP_KEYS = { ecmwf_ifs025: 'ecmwf', gfs_seamless: 'gfs', ncep_rrfs_conus: 'rrfs' };
+const BUFR_SNAP_DEFAULT_LOC = { lat: 42.4168, lon: -71.6828 }; // used when bufr-history.json has no "location" field
+
+// The archived snapshot is for one fixed point, so only use it when the viewed location matches.
+function _bufrSnapshotApplies(snap) {
+  if (!snap || !snap.models) return false;
+  const loc = snap.location || BUFR_SNAP_DEFAULT_LOC;
+  const lat = Number(STATE.lat), lon = Number(STATE.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+  if (Math.abs(lat - loc.lat) > 0.1 || Math.abs(lon - loc.lon) > 0.1) return false;
+  if (snap.timezone && STATE.tz && snap.timezone !== STATE.tz) return false;
+  return true;
+}
+
+// Convert archived cycles into the same compact entry shape used by the localStorage history.
+function _bufrSnapshotEntries(modelId) {
+  const snap = window.BUFR_SNAPSHOT;
+  if (!_bufrSnapshotApplies(snap)) return [];
+  const list = snap.models[BUFR_SNAP_KEYS[modelId]];
+  if (!Array.isArray(list)) return [];
+  const snowDiv = String(snap.units?.snowfall || 'inch').toLowerCase().startsWith('c') ? 2.54 : 1;
+  const out = [];
+  for (const c of list) {
+    const h = c && c.hourly;
+    if (!h || !Array.isArray(h.time)) continue;
+    const byHour = {};
+    for (let i = 0; i < h.time.length; i++) {
+      const qRaw = h.precipitation?.[i];
+      if (qRaw === null || qRaw === undefined || !Number.isFinite(Number(qRaw))) continue;
+      const q = Number(qRaw);
+      const r = Math.max(0, Number(h.rain?.[i]) || 0);
+      const sLiq = Math.max(0, (Number(h.snowfall?.[i]) || 0) / snowDiv) / 10;
+      let code = 'n';
+      if (q >= 0.004) {
+        const den = r + sLiq;
+        const snowFrac = den > 0 ? sLiq / den : 0;
+        code = snowFrac > 0.8 ? 's' : (snowFrac < 0.2 ? 'r' : 'm');
+      }
+      byHour[h.time[i]] = [Math.round(q * 1000) / 1000, code];
+    }
+    out.push({
+      runTag: c.cycleLabel || '',
+      initTs: Number(c.initUnix) || 0,
+      savedAt: Date.parse(c.fetchedAt) || 0,
+      fromSnapshot: true,
+      byHour
+    });
+  }
+  return out;
+}
+
 function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTag) {
   const hist = _bufrLoadHist();
-  const list = Array.isArray(hist[modelId]) ? hist[modelId] : [];
+  const list = (Array.isArray(hist[modelId]) ? hist[modelId] : []).concat(_bufrSnapshotEntries(modelId));
   const codeToPhase = { r: ['rain', '#22c55e'], s: ['snow', '#3b82f6'], m: ['mix', '#ec4899'], n: [null, '#e2e8f0'] };
-  const byCycle = new Map();
-  const curHr = _bufrExtractCycleHour(curRunTag, curInitTs);
-  if (curHr !== null) byCycle.set(curHr, { row: curRow, ts: curInitTs || Date.now() / 1000 });
-  for (const e of list) {
-    if (!e) continue;
-    const hr = _bufrExtractCycleHour(e.runTag, e.initTs);
-    if (hr === null) continue;
-    const existing = byCycle.get(hr);
-    const eTs = e.initTs || (e.savedAt ? e.savedAt / 1000 : 0);
-    if (existing && existing.ts >= eTs) continue;
+
+  const buildCachedRow = e => {
     let total = 0, rainT = 0, snowT = 0, mixT = 0;
     const bars = timesH.map(t => {
       const pair = e.byHour?.[t];
@@ -6591,28 +6634,55 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
       else if (phase === 'mix') mixT += val;
       return { val, phase, color };
     });
-    byCycle.set(hr, {
-      ts: eTs,
-      row: {
-        title: `${e.runTag} ${label}`,
-        sub: 'Cached run',
-        total, rain: rainT, snow: snowT, mix: mixT,
-        isDaily: false,
-        isCached: true,
-        bars
-      }
-    });
+    const stamp = e.initTs ? formatRunInitStamp({ init: e.initTs }) : e.runTag;
+    return {
+      title: `${stamp || 'Run'} ${label}`,
+      sub: e.fromSnapshot ? 'Archived run' : 'Cached run',
+      total, rain: rainT, snow: snowT, mix: mixT,
+      isDaily: false, isCached: true, bars
+    };
+  };
+
+  // Gather every candidate run: the live run, localStorage history, and the archived snapshot
+  const cands = [];
+  const curHr = _bufrExtractCycleHour(curRunTag, curInitTs);
+  if (curHr !== null) cands.push({ hr: curHr, ts: curInitTs || Date.now() / 1000, row: curRow });
+  for (const e of list) {
+    if (!e) continue;
+    const hr = _bufrExtractCycleHour(e.runTag, e.initTs);
+    if (hr === null) continue;
+    cands.push({ hr, ts: e.initTs || (e.savedAt ? e.savedAt / 1000 : 0), entry: e });
   }
-  let newestHr = null, newestTs = -Infinity;
-  for (const [hr, entry] of byCycle.entries()) {
-    if (entry.ts >= newestTs) {
-      newestTs = entry.ts;
-      newestHr = hr;
-    }
+
+  // Ignore runs far older than the newest one so a 2-day-old "06Z" is never shown as the 06Z row
+  const newestTs = cands.length ? Math.max(...cands.map(c => c.ts)) : 0;
+  const MAX_AGE_S = 20 * 3600;
+  const byCycle = new Map();
+  for (const c of cands) {
+    if (newestTs - c.ts > MAX_AGE_S) continue;
+    const ex = byCycle.get(c.hr);
+    if (ex && ex.ts >= c.ts) continue;
+    byCycle.set(c.hr, { ts: c.ts, row: c.row || buildCachedRow(c.entry) });
   }
-  const baseHr = newestHr !== null ? Math.floor(newestHr / 6) * 6 : 18;
-  const targetCycles = [0, 6, 12, 18].map(off => (baseHr - off + 24) % 24);
-  return targetCycles.map(hr => {
+
+  let newestHr = null, bestTs = -Infinity;
+  for (const [hr, v] of byCycle.entries()) {
+    if (v.ts >= bestTs) { bestTs = v.ts; newestHr = hr; }
+  }
+
+  // If the live run has no readable init hour, always show it first
+  const lead = curHr === null ? [curRow] : [];
+  let targets = [];
+  if (newestHr !== null) {
+    const baseHr = Math.floor(newestHr / 6) * 6;
+    // Newest run first (works for hourly-cycling models such as RRFS), then the 6-hourly cycles
+    targets = [newestHr, ...[0, 6, 12, 18].map(off => (baseHr - off + 24) % 24)];
+  } else {
+    targets = [18, 12, 6, 0];
+  }
+  targets = [...new Set(targets)].slice(0, 4 - lead.length);
+
+  const cycleRows = targets.map(hr => {
     const found = byCycle.get(hr);
     if (found) return found.row;
     const zLbl = String(hr).padStart(2, '0') + 'Z';
@@ -6620,11 +6690,11 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
       title: `${zLbl} ${label}`,
       sub: 'No cached run',
       total: 0, rain: 0, snow: 0, mix: 0,
-      isDaily: false,
-      isCached: true,
+      isDaily: false, isCached: true,
       bars: timesH.map(() => null)
     };
   });
+  return [...lead, ...cycleRows];
 }
 
 function renderBufrComparison() {
@@ -6753,6 +6823,13 @@ function renderBufrComparison() {
         : `Hourly rows: 0–${yMaxHourly.toFixed(1)} in/h · Ensemble rows: 0–${yMaxDaily.toFixed(1)} in/day L.E.`;
   }
 
+  if (scaleNote && _bufrSnapshotApplies(window.BUFR_SNAPSHOT) && window.BUFR_SNAPSHOT.updatedAt) {
+    const upd = new Date(window.BUFR_SNAPSHOT.updatedAt);
+    if (!isNaN(upd)) {
+      scaleNote.textContent += ` · archive ${upd.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' })}`;
+    }
+  }
+
   const rowH = 74;
   const padTop = 26;
   const padBot = 26;
@@ -6773,14 +6850,22 @@ function renderBufrComparison() {
   ctx.fillRect(0, 0, W, H);
 
   // Build shared day ticks across top & bottom
-  const dayStartIso = timesH[0]?.slice(0, 10) || daysList[0];
+  // Day ticks aligned to the real hourly columns (the chart starts at the current hour, not midnight)
   const dayTicks = [];
-  for (let i = 0; i < daysList.length; i++) {
-    const iso = daysList[i];
-    const [y, m, d] = iso.split('-').map(Number);
-    const lbl = `${d}${new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short' }).toUpperCase()}`;
-    const frac = i / Math.max(1, daysList.length);
-    dayTicks.push({ x: leftColW + frac * plotW, w: plotW / Math.max(1, daysList.length), lbl });
+  {
+    const nCols = Math.max(1, hoursCount);
+    const colWTick = plotW / nCols;
+    const pushSeg = (s, e) => {
+      const iso = timesH[s].slice(0, 10);
+      const [y, m, d] = iso.split('-').map(Number);
+      const mon = new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short' }).toUpperCase();
+      dayTicks.push({ x: leftColW + s * colWTick, w: (e - s) * colWTick, lbl: (e - s) >= 5 ? `${d}${mon}` : '' });
+    };
+    let segStart = 0;
+    for (let i = 1; i < timesH.length; i++) {
+      if (timesH[i].slice(11, 13) === '00') { pushSeg(segStart, i); segStart = i; }
+    }
+    if (timesH.length) pushSeg(segStart, timesH.length);
   }
 
   ctx.font = '700 10.5px "JetBrains Mono", monospace';
@@ -6987,20 +7072,21 @@ async function loadBufrHistorySnapshot() {
   }
 }
 
-// Call this during your app's initialization (e.g., inside DOMContentLoaded / init()):
+// Stores the archived cycles where renderBufrComparison() reads them, then redraws if data is already loaded.
+// If the weather data arrives later, renderDashboard() -> renderBufrComparison() picks the snapshot up itself.
 async function hydrateBufrFromSnapshot() {
   const snapshot = await loadBufrHistorySnapshot();
   if (!snapshot || !snapshot.models) return;
-
-  // Attach to window / seed existing cache or state before calling renderBufrComparison()
-  window.BUFR_HISTORY = snapshot.models;
-
-  if (typeof renderBufrComparison === 'function') {
-    renderBufrComparison(snapshot.models);
-  }
+  window.BUFR_SNAPSHOT = snapshot;
+  window.BUFR_HISTORY = snapshot.models; // kept for backwards compatibility
+  if (STATE.rawData) renderBufrComparison();
 }
 
-document.addEventListener('DOMContentLoaded', hydrateBufrFromSnapshot);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', hydrateBufrFromSnapshot);
+} else {
+  hydrateBufrFromSnapshot();
+}
 
 </script>
 </body>
