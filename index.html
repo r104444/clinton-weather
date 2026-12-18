@@ -471,10 +471,6 @@ section{max-width:100%!important}
 <button id="btn-model-rrfs" type="button" onclick="toggleModel('rrfs')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>RRFS</button>
 <button id="btn-model-nbm" type="button" onclick="toggleModel('nbm')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-violet-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-violet-600"></span>NBM</button>
 </div>
-<div class="inline-flex rounded-lg bg-slate-100 p-0.5 sm:p-1 border border-slate-200" role="group" aria-label="Forecast Horizon">
-<button id="btn-horizon-10" type="button" onclick="setHorizon(10)" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">10d</button>
-<button id="btn-horizon-15" type="button" onclick="setHorizon(15)" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">15d</button>
-</div>
 <button id="btn-refresh" type="button" onclick="fetchWeatherData(true)" title="Check model metadata and download only newly available cycles" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 transition-colors">
 <svg id="refresh-icon" class="w-3.5 h-3.5 text-blue-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
 <span class="hidden sm:inline">Refresh</span>
@@ -1911,7 +1907,7 @@ const pr = PRESET_LOCATIONS[loc];
 STATE.locationKey = pr.key; STATE.locationName = pr.name; STATE.lat = pr.lat; STATE.lon = pr.lon; STATE.tz = pr.tz;
 STATE.countryCode = pr.countryCode; STATE.stationId = pr.station; STATE.stationName = pr.stationName;
 }
-const h = Number(p.get('h')); if (h === 10 || h === 15) STATE.horizon = h;
+// Horizon is fixed at 15d now (no 10d/15d toggle); any old ?h= link param is ignored.
 const ens = p.get('ens'); if (ens === 'ecmwf_eps' || ens === 'aifs_ens' || ens === 'gefs' || ens === 'weathernext2' || ens === 'blended') STATE.ensembleModel = ens;
 const em = p.get('emode'); if (em === 'high' || em === 'low' || em === 'both') STATE.ensembleTempMode = em;
 const pm = p.get('pmode'); if (pm === 'both' || pm === 'liquid' || pm === 'rain' || pm === 'snow') STATE.precipMode = pm;
@@ -2161,6 +2157,26 @@ mergeMat('rainM'),
 mergeMat('snowM'),
 'inch'
 );
+}
+// ---- GEFS-aware depth helpers ------------------------------------------------------------------------------
+// GEFS only reaches 10 days while EPS/AIFS/GOOGLE reach 15. Rule used everywhere:
+//  * per-day views (meteogram, daily bars, per-day odds) pool every member that has data that day (197 -> ~166 after d10)
+//  * anything that SUMS across days (window totals, running totals, "any day" odds) is built over the "full span":
+//    the leading days on which every member exists, so all members are pooled and none is silently dropped.
+function ensFullSpan(ens) {
+  if (!ens || !ens.dates || !ens.dates.length) return 0;
+  const K = ens.memberCount || 0, ok = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+  let i = 0;
+  for (; i < ens.dates.length; i++) {
+    const row = (ens.maxM && ens.maxM[i]) || (ens.minM && ens.minM[i]) || [];
+    if (!K || row.filter(ok).length < K * 0.9) break;
+  }
+  return Math.max(1, i);
+}
+function ensCommonSpan() {
+  const E = STATE.ensembleData || {}, cap = STATE.horizon || 15;
+  const lens = ['ecmwf_eps', 'aifs_ens', 'gefs', 'weathernext2'].map(k => (E[k] && E[k].dates ? E[k].dates.length : 0)).filter(n => n > 0);
+  return lens.length ? Math.min(cap, ...lens) : cap;
 }
 function buildCleanRrfsDaily(data) {
 const dailyTimes = data.daily.time || [], hourlyTimes = data.hourly.time || [];
@@ -2523,7 +2539,7 @@ function renderRunShiftCard() {
   const metricLabel = metric === 'snow' ? 'Snow' : (metric === 'rain' ? 'Rain' : 'Liquid Eq.');
   const dec = metric === 'snow' ? 1 : 2;
   const thrHit = metric === 'snow' ? 1.0 : 0.25;
-  const wd = Math.min(STATE.horizon, (E.blended?.days?.length || STATE.horizon));
+  const wd = Math.min(STATE.horizon, (E.blended?.days?.length || STATE.horizon), ensCommonSpan());
   const num = v => v != null && Number.isFinite(Number(v));
   const sysColors = { EPS: '#0284c7', AIFS: '#6366f1', GEFS: '#d97706', GOOGLE: '#0d9488' };
   const spreadRef = metric === 'snow' ? 3.5 : 0.9;
@@ -2810,8 +2826,8 @@ function renderRunShiftCard() {
   `;
 
   if (hTag) {
-    const partial = sysStats.some(s => s.dn < wd);
-    hTag.textContent = (partial && fullSys.length) ? `${wd}d · ${totalMembers}m (${shortSys.map(s => s.lbl).join('/')} ends at ${Math.min(...shortSys.map(s => s.dn))}d, not pooled)` : partial ? `${wd}d · ${totalMembers}m (mixed depth)` : `${wd}d · ${totalMembers}m`;
+    const bLen = E.blended?.days?.length || wd;
+    hTag.textContent = `${wd}d · ${totalMembers}m · all pooled${bLen > wd ? ` (days ${wd + 1}+: daily charts only)` : ''}`;
   }
   if (chip) {
     if (skewedDays[0]) { chip.textContent = `Tail skew: ${formatWeekdayShort(skewedDays[0].date)} up to ${skewedDays[0].max.toFixed(dec)}"`; chip.classList.remove('hidden'); }
@@ -3931,9 +3947,8 @@ const buildHorizonBubbles = (horizonSpan) => {
 };
 
 const renderFace = (targetHorizon) => {
-  const span = Math.max(1, Math.min(targetHorizon, ens.days.length));
-  // Every member of every system is pooled (197 while GEFS is active). Past GEFS's 10-day reach its members are
-  // incomplete for the window, so they drop out of the count and the remaining members carry the longer window.
+  // Window = leading days where EVERY member has data (10d while GEFS is active), so all 197 members are pooled.
+  const span = Math.max(1, Math.min(targetHorizon, ens.days.length, ensFullSpan(ens) || ens.days.length));
   const bubbles = buildHorizonBubbles(span), shownSpan = span;
   const tilesHtml = bubbles.map(b => {
     const scale = 0.78 + (b.obj.pct / 100) * 0.42;
@@ -3957,7 +3972,7 @@ const renderFace = (targetHorizon) => {
           <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Bubbles | ${shownSpan}-Day Window</h2>
           <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${memberCount}-Member Plume Active</span>
         </div>
-        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members (bubble scale = % share)</p>
+        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members · first ${shownSpan} days, every member pooled (bubble scale = % share)</p>
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3">
@@ -4308,6 +4323,7 @@ function renderEnsembleModelComparison(n) {
   const badge = document.getElementById('ens-comp-badge');
   const sub = document.getElementById('ens-comp-subtitle');
   if (!sysStrip || !body) return;
+  n = Math.min(n, ensCommonSpan()); // compare every system over the same days
   const defs = [
     { key: 'ecmwf_eps', name: 'EPS', dot: '#38bdf8', border: 'border-sky-200' },
     { key: 'aifs_ens', name: 'AIFS', dot: '#6366f1', border: 'border-indigo-200' },
@@ -4381,7 +4397,14 @@ const cv = document.getElementById('precipEnsCanvas'), ens = STATE.ensembleData[
 if (cv && !ens && STATE.rawData) { showEnsembleUnavailable(); return; }
 if (!cv || !ens || !STATE.rawData) return;
 
-const mode = STATE.precipMode, cum = STATE.precipCum, n = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, n);
+const mode = STATE.precipMode, cum = STATE.precipCum;
+const nFull = Math.min(ensFullSpan(ens) || ens.days.length, ens.days.length);
+// Daily bars use the full depth (members with data that day); running totals are capped where every member exists.
+const n = Math.min(STATE.horizon, ens.days.length, cum ? nFull : 99), nTot = Math.min(n, nFull), days = ens.days.slice(0, n);
+const _vOk = v => v != null && Number.isFinite(Number(v));
+const tailMembers = (ens.maxM?.[n - 1] || []).filter(_vOk).length;
+const memberNote = (!cum && tailMembers && tailMembers < ens.memberCount) ? `${ens.memberCount} members (${tailMembers} after day ${nFull})`
+  : (cum && ens.days.length > n ? `${ens.memberCount} members · running total capped at ${n}d so every member is pooled` : `${ens.memberCount} members`);
 const seg = (k, o, cur) => `<div class="pens-seg">${o.map(([v, l]) => `<button type="button" onclick="setPrecip('${k}',${typeof v === 'string' ? `'${v}'` : v})" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 
 document.getElementById('pens-controls').innerHTML =
@@ -4411,10 +4434,10 @@ rain: 'Rain',
 snow: 'Snowfall'
 }[mode];
 document.getElementById('pens-title').textContent = `${mName} | ${cum ? 'Running Total' : 'Daily'} ${modeTitle} [in]`;
-document.getElementById('pens-sub').textContent = `${n}-day · ${ens.memberCount} members · ${buildEnsembleRunStamp()} · ${STATE.locationName}${isBoth ? ' · independent Rain (top) & Snow (bottom) scales' : ''}`;
+document.getElementById('pens-sub').textContent = `${n}-day · ${memberNote} · ${buildEnsembleRunStamp()} · ${STATE.locationName}${isBoth ? ' · independent Rain (top) & Snow (bottom) scales' : ''}`;
 
-renderPensSummary(ens, n, days);
-renderEnsembleModelComparison(n);
+renderPensSummary(ens, nTot, days);
+renderEnsembleModelComparison(nTot);
 
 const rect = cv.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
 const W = Math.max(320, rect.width), H = Math.max(220, rect.height);
@@ -5047,17 +5070,21 @@ function ssnBuild(nDays = 15) {
     }
   });
   if (!members.length) return null;
+  // Span = leading days where (nearly) every member has data. Period totals are built over it so every member is pooled.
+  let span = n;
+  for (let i = 0; i < n; i++) { if (members.filter(m => m.daily[i] != null).length < members.length * .9) { span = Math.max(1, i); break; } }
+  members.forEach(m => { let t = 0, c = 0; for (let i = 0; i < span; i++) if (m.daily[i] != null) { t += m.daily[i]; c++; } m.complete = c === span; m.total = m.complete ? t : null; });
   const D = STATE.rawData.daily || {}, SU = STATE.snowUnits || {}, cl = STATE.rawData._cleanRrfs || {}, clN = STATE.rawData._cleanNbm || {}, di = new Map((D.time || []).map((d, i) => [d, i]));
   const dets = [['ECMWF', D.snowfall_sum_ecmwf_ifs025, SU.ecmwf], ['GFS', D.snowfall_sum_gfs_seamless, SU.gfs], ['RRFS', cl.snow, SU.rrfs], ['NBM', clN.snow, SU.nbm]].map(([nm, arr, u]) => {
     const daily = dates.map(d => { const i = di.get(d), v = (i == null || !arr) ? null : arr[i]; return v == null ? null : snowValueToInches(v, u); });
     return { nm, col: SSN_DCOL[nm], daily, total: daily.reduce((a, v) => a + (v || 0), 0), has: daily.some(v => v != null) };
   }).filter(d => d.has);
   // Snowpack: start 0, + new snow, - melt (0.06 in/°F above 32 + 3x rain), 3%/day settling
-  members.forEach(m => { let p = 0; m.pack = dates.map((_, i) => { p += m.daily[i] || 0; const t = m.tmax[i]; p = Math.max(0, p - ((t != null && t > 32) ? (t - 32) * .06 : 0) - (m.rain[i] || 0) * 3) * .97; return p; }); });
-  const pack = dates.map((_, i) => ssnMean(members.map(m => m.pack[i])));
+  members.forEach(m => { let p = 0; m.pack = dates.map((_, i) => { p += m.daily[i] || 0; const t = m.tmax[i]; p = Math.max(0, p - ((t != null && t > 32) ? (t - 32) * .06 : 0) - (m.rain[i] || 0) * 3) * .97; return m.daily[i] == null ? null : p; }); });
+  const pack = dates.map((_, i) => ssnMean(members.map(m => m.pack[i]).filter(v => v != null)));
   const day0 = members.map(m => m.pack[0]).sort((a, b) => a - b);
   const counts = {}; members.forEach(m => counts[m.src] = (counts[m.src] || 0) + 1);
-  return { dates, n, members, dets, srcs, counts, pack, day0, byId: new Map(members.map(m => [m.id, m])) };
+  return { dates, n, span, members, dets, srcs, counts, pack, day0, byId: new Map(members.map(m => [m.id, m])) };
 }
 
 function ssnWin(M, a, b) {
@@ -5209,7 +5236,7 @@ function stmSwarmCard() {
   if (!M) { root.innerHTML = '<h2 class="ssn-h2">Member Snowfall Spread</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
   const wins = SSN.wins || [], sc = wins.find(w => w.a + '-' + w.b === SSN.scope);
   if (SSN.scope !== 'all' && !sc) SSN.scope = 'all';
-  const a = sc ? sc.a : 0, b = sc ? sc.b : M.n - 1, rows = stmRows(M, a, b), N = rows.length;
+  const a = sc ? sc.a : 0, b = sc ? sc.b : M.span - 1, rows = stmRows(M, a, b), N = rows.length;
   const dets = M.dets.map(d => { let s = 0; for (let i = a; i <= b; i++) s += d.daily[i] || 0; return { nm: d.nm, col: d.col, total: s }; });
   // Systems that can't give a full-window total (e.g. GEFS ends at day 10): left out of every stat, shown as ghosts + badge
   const inIds = new Set(rows.map(x => x.m.id)), T = M.members.length;
@@ -5223,8 +5250,8 @@ function stmSwarmCard() {
   const exNote = exSrc.length ? ` ${escapeHtml(exWhy)}, so ${exSrc.length > 1 ? 'those members are' : 'its members are'} left out of the stats${ghosts.length ? '; dashed rings in the bottom strip show what they have so far' : ''}.` : '';
   const sw = ssnSwarm(M, rows, dets, ghosts);
   const rng = x => x.a === x.b ? ssnLong(M.dates[x.a]) : ssnLong(M.dates[x.a]) + ' – ' + ssnLong(M.dates[x.b]);
-  const scopeLbl = sc ? rng(sc) : `All ${M.n} days`;
-  const chips = [['all', `All ${M.n}d`]].concat(wins.map(w => [w.a + '-' + w.b, w.a === w.b ? ssnMd(M.dates[w.a]) : ssnMd(M.dates[w.a]) + '–' + ssnMd(M.dates[w.b])]))
+  const scopeLbl = sc ? rng(sc) : `All ${M.span} days`;
+  const chips = [['all', `All ${M.span}d`]].concat(wins.map(w => [w.a + '-' + w.b, w.a === w.b ? ssnMd(M.dates[w.a]) : ssnMd(M.dates[w.a]) + '–' + ssnMd(M.dates[w.b])]))
     .map(([v, l]) => `<button type="button" data-act="scope" data-v="${v}" class="stm-chip ${SSN.scope === v ? 'on' : ''}" aria-pressed="${SSN.scope === v}">${escapeHtml(l)}</button>`).join('');
   const kpi = (t, v, sub, cls, cardCls) => `<div class="ssn-kpi ${cardCls || ''}"><div class="ssn-cap">${t}</div><div class="ssn-kv ${cls || ''}">${v}</div><div class="ssn-ks">${sub}</div></div>`;
   const cur = M.pack[0], end = M.pack[M.n - 1], net = end - cur, pkI = M.pack.indexOf(Math.max(...M.pack)), pkV = M.pack[pkI];
@@ -5315,11 +5342,11 @@ function ssnDaily() {
   const mScale = Math.max(.5, ...days.map(x => x.mean)), qScale = Math.max(.5, ...days.map(x => x.p90));
   const head = days.map((x, i) => cell(i, `<b>${ssnWd(x.d)}</b><span>${ssnMd(x.d)}</span>`, 'ssn-hd')).join('');
   const chance = days.map((x, i) => { const p = x.p05; return `<div class="ssn-ch${i === pk && x.mean >= .004 ? ' pk' : ''}${lk(i)}" data-act="lock" data-day="${i}" style="background:rgba(37,99,235,${(.04 + p * .66).toFixed(3)});color:${p > .5 ? '#fff' : '#0f172a'}"><b>${ssnPct(p)}</b><em><i style="width:${Math.round(p * 100)}%"></i></em></div>`; }).join('');
-  const w = ssnWin(M, 0, M.n - 1), anyN = t => M.members.filter(m => Math.max(0, ...m.daily.map(v => v || 0)) >= t).length / N, P = days[pk];
+  const w = ssnWin(M, 0, M.span - 1), anyN = t => M.members.filter(m => Math.max(0, ...m.daily.slice(0, M.span).map(v => v || 0)) >= t).length / N, P = days[pk];
   const tiles = `<div class="ssn-d-tiles">
-<div class="ssn-tile"><span>Expected ${M.n}-day total</span><b>${ssnF2(w.mean)}"</b><small>Middle 80% of members: ${ssnF2(ssnQ(w.tots, .1))}–${ssnF2(w.p90)}"</small></div>
+<div class="ssn-tile"><span>Expected ${M.span}-day total</span><b>${ssnF2(w.mean)}"</b><small>Middle 80% of members: ${ssnF2(ssnQ(w.tots, .1))}–${ssnF2(w.p90)}"</small></div>
 <div class="ssn-tile"><span>Snowiest day</span><b>${P.mean >= .004 ? ssnMd(P.d) : 'None'}</b><small>${P.mean >= .004 ? `${ssnPct(P.p05)} chance of ≥0.5" · mean ${ssnF2(P.mean)}"` : 'No meaningful snow signal'}</small></div>
-<div class="ssn-tile"><span>Any day ≥1"</span><b>${ssnPct(anyN(1))}</b><small>${ssnPct(anyN(3))} for ≥3" · ${N} members</small></div>
+<div class="ssn-tile"><span>Any day ≥1"</span><b>${ssnPct(anyN(1))}</b><small>${ssnPct(anyN(3))} for ≥3" · ${N} members${M.span < M.n ? ` · first ${M.span}d` : ''}</small></div>
 <div class="ssn-tile"><span>Model agreement</span><b><i class="ssn-cons ssn-cons-${String(w.cons).replace('/', '')}"></i>${w.cons}</b><small>${w.per.filter(p => p.n).map(p => `${p.s} ${ssnF2(p.mean)}"`).concat(w.dets.filter(d => d.v != null).map(d => `${d.nm} ${ssnF2(d.v)}"`)).join(' · ')}</small></div></div>`;
   const legend = `<div class="ssn-key"><span><i class="ssn-key-iqr"></i>Middle 50%</span><span><i class="ssn-key-band"></i>10–90% range</span><span><i class="ssn-key-med"></i>Median</span><span><i class="ssn-dia" style="background:#fff;border:1.75px solid #0b1b3a"></i>Mean</span><span class="ssn-key-sep"></span><span class="ssn-key-grp">Members</span>${M.srcs.map(s => `<span><i class="ssn-dotk sm" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="ssn-key-sep"></span><span class="ssn-key-grp">Models</span>${M.dets.map(d => `<span><i class="ssn-dotk ring" style="background:${d.col}"></i>${d.nm}</span>`).join('')}</div>`;
   const base = SSN.lock != null ? SSN.lock : pk;
@@ -5343,7 +5370,7 @@ function ssnTable(rows, M, interactive) {
     const v = rows.map(picker).filter(x => x != null);
     return v.length ? ssnGE(v, t) / v.length : 0;
   };
-  return `<div class="ssn-mx-wrap"><table class="ssn-mx"><thead><tr><th class="text-left">Threshold</th>${M.dates.map(d => `<th>${ssnMd(d).toUpperCase()}<br><span>${ssnWd(d)}</span></th>`).join('')}<th class="ssn-tot">${M.n}D Total</th></tr></thead><tbody>${THR.map(t => {
+  return `<div class="ssn-mx-wrap"><table class="ssn-mx"><thead><tr><th class="text-left">Threshold</th>${M.dates.map(d => `<th>${ssnMd(d).toUpperCase()}<br><span>${ssnWd(d)}</span></th>`).join('')}<th class="ssn-tot">${M.span}D Total</th></tr></thead><tbody>${THR.map(t => {
     const c = (di) => {
       const isTot = di === 'total';
       const picker = isTot ? (m => (m.complete !== false ? m.total : null)) : (m => m.daily[di]);
@@ -5365,12 +5392,12 @@ function ssnMatrix() {
     const p = N ? k / N : 0;
     return `<div class="ssn-cum ${SSN.thr === t ? 'ssn-cum-on' : ''}" data-act="thr" data-v="${t}"><div class="flex justify-between items-baseline font-bold text-xs"><span>Total ≥ ${t} in</span><span class="ssn-mono text-sm text-slate-900">${Math.round(p * 100)}%</span></div><div class="ssn-prog"><i style="width:${Math.max(p * 100, p > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] text-slate-500">${k}/${N} complete · pooled</div></div>`;
   }).join('');
-  const c = SSN.cell, isT = c.day === 'total', ttl = isT ? `${M.n}-day total · ≥ ${c.thr} in` : `${ssnLong(M.dates[c.day])} · ≥ ${c.thr} in`;
+  const c = SSN.cell, isT = c.day === 'total', ttl = isT ? `${M.span}-day total · ≥ ${c.thr} in` : `${ssnLong(M.dates[c.day])} · ≥ ${c.thr} in`;
   const pick = m => isT ? (m.complete !== false ? m.total : null) : m.daily[c.day], all = M.members.map(pick).filter(x => x != null), k = ssnGE(all, c.thr);
   const per = M.srcs.map(s => { const v = M.members.filter(m => m.src === s.s).map(pick).filter(x => x != null); return { name: s.name, col: s.col, n: v.length, k: ssnGE(v, c.thr) }; }).filter(p => p.n);
   const wtd = all.length ? k / all.length : 0, sv = all.slice().sort((a, b) => a - b);
   root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Daily Exceedance Matrix &amp; Cumulative Odds</h2><span class="ssn-chip ssn-chip-blue">Blended · ${N} members (pooled)</span></div><p class="ssn-sub">Pooled-member probability of reaching each depth threshold per day (systems that end early drop out of later days). Click any card or cell to inspect member counts &amp; EPS / AIFS / GEFS split.</p></div></div>
-<div class="ssn-cap mb-2">Cumulative period total odds (${M.n}-day member sum)</div><div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">${cum}</div>${ssnTable(M.members, M, true)}
+<div class="ssn-cap mb-2">Cumulative period total odds (${M.span}-day member sum · every member pooled)</div><div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">${cum}</div>${ssnTable(M.members, M, true)}
 <div class="ssn-detail"><b class="text-slate-900">${ttl}</b><span class="ssn-chip ssn-chip-blue">Pooled: ${Math.round(wtd * 100)}% (${k}/${all.length} members)</span>${per.map(p => `<span class="ssn-chip" style="border-color:${p.col};color:${p.col};background:#fff"><i class="w-1.5 h-1.5 rounded-full" style="background:${p.col}"></i>${p.name}: ${Math.round(p.k / p.n * 100)}% (${p.k}/${p.n})</span>`).join('')}<span class="ssn-mono text-[11px] text-slate-600 ml-auto">Mean <b>${ssnF(ssnMean(all))}"</b> · P90 <b>${ssnF(ssnQ(sv, .9))}"</b></span></div>`;
 }
 
@@ -6123,6 +6150,8 @@ const _bh10 = document.getElementById('btn-horizon-10'); if (_bh10) _bh10.classN
 const _bh15 = document.getElementById('btn-horizon-15'); if (_bh15) _bh15.className = h === 15 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
 }
 function setHorizon(days) {
+  // Toggle removed: every panel is built at full depth and decides its own window (see ensFullSpan).
+  days = 15;
   if (STATE.horizon === days) return;
   STATE.horizon = days;
   STATE.hoverDayIdx = null;
