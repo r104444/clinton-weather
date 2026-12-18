@@ -343,30 +343,29 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ol-card:hover{transform:translateY(-1px);box-shadow:0 6px 18px -10px rgba(15,23,42,.16)}
 .ol-card-top{box-shadow:0 0 0 1px rgba(37,99,235,.18),0 4px 14px -8px rgba(37,99,235,.18)}
 .bufr-card{background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px -12px rgba(15,23,42,.09)}
-/* Gust & Wind Tracker (>25 mph threshold radar) */
-.wg-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 26px -18px rgba(15,23,42,.14)}
-.wg-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0ea5e9 0%,#f59e0b 52%,#e11d48 100%);opacity:.92}
-.wg-seg{display:inline-flex;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:9px;padding:2px}
-.wg-seg button{padding:3px 10px;font-size:11px;font-weight:600;border-radius:7px;color:#475569;transition:background .12s,color .12s}
+/* Gust & Wind Tracker (>25 mph threshold radar) — matched to Blended EPS+AIFS+GEFS */
+.wg-card{background:#ffffff;border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.wg-seg{display:inline-flex;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:3px}
+.wg-seg button{padding:4px 10px;font-size:12px;font-weight:600;border-radius:6px;color:#475569;transition:background .12s,color .12s}
 .wg-seg button:hover{color:#0f172a}
-.wg-seg button.on{background:#0f172a;color:#fff;box-shadow:0 1px 3px rgba(15,23,42,.2)}
-.wg-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.wg-seg button.on{background:#0f172a;color:#fff}
+.wg-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
 @media(max-width:768px){.wg-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.wg-kpi{border:1px solid #e2e8f0;border-radius:11px;padding:8px 10px;background:#fff;display:flex;flex-direction:column;gap:1px;min-width:0}
-.wg-kpi-alert{border-color:#fed7aa;background:linear-gradient(180deg,#fff7ed 0%,#ffffff 100%)}
-.wg-kpi-k{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
-.wg-kpi-v{font:800 16px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums}
-.wg-kpi-s{font:500 10px/1.25 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wg-wrap{position:relative;width:100%;height:215px;border:1px solid #e2e8f0;border-radius:12px;background:#0b1220;overflow:hidden}
+.wg-kpi{border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wg-kpi-alert{border-color:#cbd5e1;background:#f1f5f9}
+.wg-kpi-k{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#475569}
+.wg-kpi-v{font:700 16px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums}
+.wg-kpi-s{font:500 10.5px/1.25 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg-wrap{position:relative;width:100%;height:235px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;overflow:hidden}
 #wg-canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
-.wg-tip{position:absolute;top:8px;pointer-events:none;z-index:10;background:rgba(2,6,23,.94);color:#f8fafc;border:1px solid rgba(148,163,184,.28);border-radius:9px;padding:7px 10px;font:500 11px/1.38 'JetBrains Mono',ui-monospace,monospace;box-shadow:0 10px 24px rgba(2,6,23,.45);white-space:nowrap}
-.wg-rail{display:flex;gap:4px;overflow-x:auto;padding-top:8px;scrollbar-width:thin}
-.wg-pill{flex:1 0 28px;min-width:28px;border-radius:6px;padding:4px 2px;text-align:center;font:600 9.5px/1 'JetBrains Mono',ui-monospace,monospace;border:1px solid #e2e8f0;background:#f8fafc;color:#64748b;cursor:pointer;transition:transform .1s,border-color .1s}
-.wg-pill:hover{transform:translateY(-1px);border-color:#94a3b8}
+.wg-tip{position:absolute;top:8px;pointer-events:none;z-index:10;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:8px 11px;font:500 11.5px/1.4 'JetBrains Mono',ui-monospace,monospace;box-shadow:0 10px 15px -3px rgba(15,23,42,.1),0 4px 6px -4px rgba(15,23,42,.1);white-space:nowrap}
+.wg-rail{display:flex;gap:3px;overflow-x:auto;padding-top:8px;scrollbar-width:thin}
+.wg-pill{flex:1 0 28px;min-width:28px;border-radius:4px;padding:4px 2px;text-align:center;font:600 9.5px/1 'JetBrains Mono',ui-monospace,monospace;border:1px solid #e2e8f0;background:#f8fafc;color:#475569;cursor:pointer;transition:background-color .1s,border-color .1s}
+.wg-pill:hover{border-color:#94a3b8;background:#f1f5f9}
 .wg-pill.g25{background:#fef3c7;border-color:#f59e0b;color:#92400e}
 .wg-pill.g40{background:#ffedd5;border-color:#ea580c;color:#9a3412}
 .wg-pill.g58{background:#ffe4e6;border-color:#e11d48;color:#9f1239}
-.wg-pill.active{outline:2px solid #0f172a;outline-offset:1px}
+.wg-pill.active{outline:2px solid #0f172a;outline-offset:-1px;background:#e2e8f0;color:#0f172a}
 /* ===== Ensemble Precipitation Card (Polished) ===== */
 .pens-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);border:1px solid #dbe4f0;box-shadow:0 1px 3px rgba(15,23,42,.04),0 10px 28px -16px rgba(15,23,42,.12)}
 .pens-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#10b981 0%,#0ea5e9 52%,#4f46e5 100%);opacity:.9}
@@ -790,11 +789,14 @@ section{max-width:100%!important}
 </section>
 
 <!-- Gust & Wind Tracker (>25 mph threshold radar) -->
-<section id="wind-gust-section" class="wg-card rounded-2xl p-3.5 sm:p-4">
-<div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-<div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-<h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>Wind &amp; Gust Radar (&gt;25 mph)</h2>
-<span id="wg-summary-note" class="text-[11px] font-mono text-slate-500"></span>
+<section id="wind-gust-section" class="wg-card rounded-2xl p-4 sm:p-5">
+<div class="flex flex-wrap items-start justify-between gap-3 pb-3 mb-3 border-b border-slate-200">
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2">
+<h2 class="text-base sm:text-lg font-bold text-slate-900">Wind &amp; Gust Radar (&gt;25 mph)</h2>
+<span id="wg-summary-note" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Threshold Radar</span>
+</div>
+<p class="text-xs text-slate-600 mt-0.5">Hourly sustained wind &amp; gust exceedance meteogram · 25 mph alert reference</p>
 </div>
 <div class="wg-seg" role="group" aria-label="Wind window">
 <button id="btn-wg-zoom-84" type="button" onclick="setWindZoom(84)">84h</button>
@@ -813,16 +815,16 @@ section{max-width:100%!important}
 <div id="wg-tip" class="wg-tip hidden"></div>
 </div>
 <div id="wg-rail" class="wg-rail" aria-label="Hourly gust threshold strip"></div>
-<div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[10.5px] text-slate-500">
-<div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-<span class="inline-flex items-center gap-1"><i class="inline-block w-3 h-0.5 bg-sky-400"></i>Sustained wind</span>
-<span class="inline-flex items-center gap-1"><i class="inline-block w-3 h-0.5 bg-amber-400"></i>Gusts</span>
-<span class="inline-flex items-center gap-1"><i class="inline-block w-3 border-t border-dashed border-rose-500"></i>25 mph threshold</span>
-<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-amber-400"></i>25–39</span>
-<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-orange-500"></i>40–57</span>
-<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-rose-600"></i>58+ mph</span>
+<div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 mt-2.5 border-t border-slate-100 text-xs text-slate-700">
+<div class="flex flex-wrap items-center gap-4">
+<span class="inline-flex items-center gap-1.5 font-medium"><span class="w-4 h-[2px] bg-sky-600 inline-block"></span>Sustained wind</span>
+<span class="inline-flex items-center gap-1.5 font-medium"><span class="w-4 h-[2px] bg-amber-500 inline-block"></span>Gusts</span>
+<span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-4 border-t border-dashed border-slate-800 inline-block"></span>25 mph threshold</span>
+<span class="inline-flex items-center gap-1 text-[11px] font-mono"><span class="w-2.5 h-2.5 bg-amber-400 border border-slate-700 inline-block"></span>25–39</span>
+<span class="inline-flex items-center gap-1 text-[11px] font-mono"><span class="w-2.5 h-2.5 bg-orange-500 border border-slate-700 inline-block"></span>40–57</span>
+<span class="inline-flex items-center gap-1 text-[11px] font-mono"><span class="w-2.5 h-2.5 bg-rose-600 border border-slate-700 inline-block"></span>58+ mph</span>
 </div>
-<span class="text-slate-400">Hover chart or click hour pill</span>
+<span class="text-[11px] font-mono text-slate-500">Hover chart or click hour pill</span>
 </div>
 </section>
 
@@ -6289,12 +6291,12 @@ function wgUpdateTip() {
   const ws = tr.winds[idx], wg = tr.gusts[idx], dir = tr.dirs?.[idx];
   const over25 = wg != null && wg > 25;
   const sev = wg >= 58 ? 'SEVERE (58+)' : wg >= 40 ? 'GALE (40+)' : over25 ? 'ALERT (>25)' : 'BELOW 25';
-  const sevColor = wg >= 58 ? '#fb7185' : wg >= 40 ? '#fb923c' : over25 ? '#fbbf24' : '#94a3b8';
+  const sevColor = wg >= 58 ? '#be123c' : wg >= 40 ? '#c2410c' : over25 ? '#b45309' : '#475569';
   const dirTxt = dir != null && Number.isFinite(dir) ? ` · ${degreesToCardinal(dir)} (${Math.round(dir)}°)` : '';
   tip.innerHTML = [
-    `<div style="font-weight:700;color:#f8fafc">${formatHourlyLabel(tr.times[idx])}${dirTxt}</div>`,
+    `<div style="font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin-bottom:3px">${formatHourlyLabel(tr.times[idx])}${dirTxt}</div>`,
     `<div>Gust: <b style="color:${sevColor}">${wg != null ? Math.round(wg) + ' mph' : '--'}</b> · <span style="color:${sevColor}">${sev}</span></div>`,
-    `<div style="color:#7dd3fc">Sustained: ${ws != null ? Math.round(ws) + ' mph' : '--'}</div>`
+    `<div style="color:#0369a1">Sustained: ${ws != null ? Math.round(ws) + ' mph' : '--'}</div>`
   ].join('');
   tip.classList.remove('hidden');
   const cx = g.L + (idx + 0.5) * g.cw;
@@ -6314,9 +6316,10 @@ function drawWg() {
   }
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
 
-  const L = 40, R = 14, T = 14, B = 24;
+  const L = 44, R = 14, T = 16, B = 26;
   const pw = W - L - R, ph = H - T - B, n = tr.len, cw = pw / n;
   WG.g = { W, H, L, R, T, B, pw, ph, cw, n };
 
@@ -6324,29 +6327,39 @@ function drawWg() {
   const vMax = Math.max(40, Math.ceil((vals.length ? Math.max(...vals) : 35) / 10) * 10);
   const yVal = v => T + ph - (Math.max(0, v) / vMax) * ph;
 
-  // Background threat zones above 25 mph
+  // Alternating day column shading (flat meteogram parity)
+  for (let i = 0; i < n; i++) {
+    const hr = Number(tr.times[i].slice(11, 13));
+    const dayIdx = Math.floor(i / 24);
+    if (dayIdx % 2 === 1) {
+      ctx.fillStyle = 'rgba(241,245,249,0.55)';
+      ctx.fillRect(L + i * cw, T, cw, ph);
+    }
+    if (hr === 0 && i > 0) {
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(L + i * cw, T); ctx.lineTo(L + i * cw, T + ph); ctx.stroke();
+    }
+  }
+
+  // Subtle threat wash above 25 mph
   const y25 = yVal(25);
   if (y25 > T) {
-    const grad = ctx.createLinearGradient(0, T, 0, y25);
-    grad.addColorStop(0, 'rgba(225,29,72,0.16)');
-    grad.addColorStop(0.55, 'rgba(245,158,11,0.14)');
-    grad.addColorStop(1, 'rgba(245,158,11,0.04)');
-    ctx.fillStyle = grad;
+    ctx.fillStyle = 'rgba(245,158,11,0.08)';
     ctx.fillRect(L, T, pw, y25 - T);
   }
 
   // Horizontal grid lines
-  ctx.font = '500 10px "JetBrains Mono", monospace';
+  ctx.font = '600 10.5px "JetBrains Mono", monospace';
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (let v = 0; v <= vMax; v += 10) {
     const y = yVal(v);
-    ctx.strokeStyle = v === 25 ? 'rgba(244,63,94,0.75)' : 'rgba(148,163,184,0.16)';
-    ctx.lineWidth = v === 25 ? 1.4 : 1;
+    ctx.strokeStyle = v === 25 ? '#1e293b' : (v === 0 ? '#94a3b8' : '#e2e8f0');
+    ctx.lineWidth = v === 25 ? 1.25 : 1;
     ctx.setLineDash(v === 25 ? [5, 4] : []);
     ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = v === 25 ? '#fda4af' : '#94a3b8';
-    ctx.fillText(`${v}`, L - 6, y);
+    ctx.fillStyle = v === 25 ? '#0f172a' : '#475569';
+    ctx.fillText(`${v}`, L - 7, y);
   }
 
   // Gust bars colored by severity
@@ -6356,12 +6369,12 @@ function drawWg() {
     const bh = Math.max(2, (wg / vMax) * ph);
     const bw = Math.max(2, cw * 0.72);
     const x = L + i * cw + (cw - bw) / 2;
-    ctx.fillStyle = wg >= 58 ? 'rgba(225,29,72,0.85)' : wg >= 40 ? 'rgba(234,88,12,0.82)' : wg > 25 ? 'rgba(245,158,11,0.78)' : 'rgba(100,116,139,0.34)';
+    ctx.fillStyle = wg >= 58 ? 'rgba(225,29,72,0.82)' : wg >= 40 ? 'rgba(234,88,12,0.78)' : wg > 25 ? 'rgba(245,158,11,0.72)' : 'rgba(203,213,225,0.75)';
     ctx.fillRect(x, T + ph - bh, bw, bh);
   }
 
   // Sustained wind line
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
   ctx.beginPath();
   let started = false;
   for (let i = 0; i < n; i++) {
@@ -6372,8 +6385,8 @@ function drawWg() {
   }
   ctx.stroke();
 
-  // Gust crest line + vector ticks on >25 mph hours
-  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+  // Gust crest line + markers on >25 mph hours
+  ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.6;
   ctx.beginPath();
   started = false;
   for (let i = 0; i < n; i++) {
@@ -6388,23 +6401,24 @@ function drawWg() {
     const wg = tr.gusts[i];
     if (wg == null || wg <= 25) continue;
     const x = L + (i + 0.5) * cw, y = yVal(wg);
-    ctx.fillStyle = wg >= 58 ? '#fb7185' : wg >= 40 ? '#fb923c' : '#fde047';
-    ctx.beginPath(); ctx.arc(x, y, n <= 24 ? 3.5 : 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = wg >= 58 ? '#e11d48' : wg >= 40 ? '#ea580c' : '#f59e0b';
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.25;
+    ctx.beginPath(); ctx.arc(x, y, n <= 24 ? 3.8 : 2.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
-  // Day dividers & X-axis labels
-  ctx.font = '500 10px "JetBrains Mono", monospace';
+  // Plot frame border
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+  ctx.strokeRect(L, T, pw, ph);
+
+  // X-axis labels
+  ctx.font = '600 10px "JetBrains Mono", monospace';
   ctx.textBaseline = 'top';
   const step = n <= 24 ? 3 : (n <= 48 ? 6 : 12);
   for (let i = 0; i < n; i++) {
     const hr = Number(tr.times[i].slice(11, 13));
     const x = L + i * cw;
-    if (hr === 0 && i > 0) {
-      ctx.strokeStyle = 'rgba(203,213,225,0.28)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
-    }
     if (i === 0 || hr === 0 || (hr % step === 0 && x - L > 18)) {
-      ctx.fillStyle = hr === 0 ? '#f8fafc' : '#94a3b8';
+      ctx.fillStyle = hr === 0 ? '#0f172a' : '#64748b';
       ctx.textAlign = i === 0 ? 'left' : 'center';
       const lbl = hr === 0 ? formatWeekdayShort(tr.times[i].slice(0, 10)) : `${hr % 12 || 12}${hr >= 12 ? 'p' : 'a'}`;
       ctx.fillText(lbl, x + cw * 0.5, T + ph + 6);
@@ -6415,8 +6429,12 @@ function drawWg() {
   const hov = STATE.hourlyHoverIdx;
   if (hov != null && hov >= 0 && hov < n) {
     const hx = L + (hov + 0.5) * cw;
-    ctx.strokeStyle = 'rgba(248,250,252,0.55)'; ctx.lineWidth = 1;
+    ctx.fillStyle = 'rgba(2,132,199,0.08)';
+    ctx.fillRect(L + hov * cw, T, cw, ph);
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, T + ph); ctx.stroke();
+    ctx.setLineDash([]);
   }
   wgUpdateTip();
 }
