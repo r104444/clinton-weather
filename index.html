@@ -421,7 +421,7 @@ section{max-width:100%!important}
 </button>
 </div>
 </div>
-<div id="location-search-dropdown" class="hidden absolute left-0 mt-1.5 w-72 sm:w-80 rounded-xl bg-white border border-slate-200 shadow-xl z-50 overflow-hidden text-xs"></div>
+<div id="location-search-dropdown" class="hidden absolute left-0 mt-1.5 w-72 sm:w-80 max-h-[70vh] overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-xl z-50 text-xs"></div>
 </div>
 
 <div id="cache-popover-wrap" class="relative">
@@ -1463,6 +1463,13 @@ async function queryOpenMeteoGeocode(rawQuery) {
     if (zip5) {
       formatted.sort((a, b) => ((b.postcodes || []).includes(zip5) ? 1 : 0) - ((a.postcodes || []).includes(zip5) ? 1 : 0));
     }
+    const seen = new Set();
+    formatted = formatted.filter(r => {
+      const k = `${r.name.toLowerCase()}|${r.lat.toFixed(2)}|${r.lon.toFixed(2)}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
     const finalRes = formatted.slice(0, 8);
     WxCache.lsSet(normKey, { savedAt: Date.now(), results: finalRes });
     _geoLastQuery = q.toLowerCase();
