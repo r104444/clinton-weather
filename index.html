@@ -7395,10 +7395,10 @@ const BUFR_MAX_RUNS = 6;
 const _bufrBackfillTried = new Set();
 let _bufrBackfillInFlight = false;
 
-function _bufrStripDate(s) { return s ? String(s).replace(/^.*?(\d{1,2}Z)\s*$/i, '$1') : s; } // drop "Dec 17" prefix, keep "18Z"
+function _bufrStripDate(s) { return s ? String(s).replace(/^.*?(\d{1,2})z\s*$/i, '$1Z') : s; } // drop "Dec 17" prefix, keep "18Z"
 function _bufrRunTag(metaKey) {
   const s = _bufrStripDate(formatRunInitStamp(STATE.modelRunsMeta?.[metaKey]));
-  return s ? s : '00z';
+  return s ? s : '00Z';
 }
 
 // BUFR cycle history is sourced from ./bufr-history.json (updated by .github/workflows/update-bufr.yml), not localStorage.
@@ -7474,7 +7474,7 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
       if (!pair) return null;
       const [val, code] = pair;
       const [phase, color] = codeToPhase[code] || [null, '#e2e8f0'];
-      total += val;
+      if (phase) total += val;
       if (phase === 'rain') rainT += val;
       else if (phase === 'snow') snowT += val;
       else if (phase === 'mix') mixT += val;
@@ -7549,7 +7549,7 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
     const match = newestHr !== null && rowsSameData(curRow, byCycle.get(newestHr)?.row)
       ? byCycle.get(newestHr)
       : null;
-    if (match) byCycle.set(newestHr, { ts: match.ts, row: { ...curRow, title: match.row.title, sub: `${String(newestHr).padStart(2, '0')}z run` } });
+    if (match) byCycle.set(newestHr, { ts: match.ts, row: { ...curRow, title: match.row.title, sub: `${String(newestHr).padStart(2, '0')}Z run` } });
     else lead = [curRow];
   }
   let targets = [];
@@ -7567,7 +7567,7 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
     // Only accept a run that is genuinely within ~20h of the newest run; an older same-hour run (e.g. yesterday's 12z)
     // would otherwise sit in a "newer" slot and break the newest -> oldest order. The 24h-earlier run is shown as the "old" row.
     if (found && (bestTs - found.ts) < 20 * 3600) return { ...found.row, sortTs: found.ts };
-    const zLbl = String(hr).padStart(2, '0') + 'z';
+    const zLbl = String(hr).padStart(2, '0') + 'Z';
     const diffH = newestHr !== null ? (newestHr - hr + 24) % 24 : 0;
     return {
       title: `${zLbl} ${label}`,
@@ -7589,7 +7589,7 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
     oldRow = { ...r, title: r.title.replace(/^(\S+)\s/, '$1 old '), sortTs: oldCand.ts || r.sortTs || 0 };
   } else {
     oldRow = {
-      title: `${String(oldHr).padStart(2, '0')}z old ${label}`,
+      title: `${String(oldHr).padStart(2, '0')}Z old ${label}`,
       sub: 'No cached run',
       total: 0, rain: 0, snow: 0, mix: 0,
       isDaily: false, isCached: true,
@@ -7634,7 +7634,7 @@ function renderBufrComparison() {
       const qNum = Number(q);
       const snIn = snRaw != null && Number.isFinite(Number(snRaw)) ? snowValueToInches(snRaw, snowUnit) : 0;
       const cls = classifyHourlyPrecipPhase(qNum, rRaw, shRaw, snIn, tF, tdF);
-      total += qNum;
+      if (cls.phase) total += qNum;
       if (cls.phase === 'rain') rainT += qNum;
       else if (cls.phase === 'snow') snowT += qNum;
       else if (cls.phase === 'mix') mixT += qNum;
