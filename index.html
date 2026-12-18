@@ -388,8 +388,9 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 
 /* Page & Heatmap Scrollbars */
 html,body{overflow-y:auto;overflow-x:hidden;height:auto!important;min-height:100vh;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
-.overflow-x-auto,.wx-scroll,.ssn-mx-wrap,.hx-winrow{overflow-x:auto!important}
-.overflow-y-auto,.overflow-auto{overflow:visible!important;max-height:none!important}
+.overflow-x-auto,.wx-scroll,.ssn-mx-wrap,.hx-winrow{overflow-x:auto!important;min-width:0}
+.overflow-y-auto,.overflow-auto{overflow-y:auto!important;overflow-x:auto!important}
+table.ssn-mx,table.ssn-ht{min-width:640px}
 .ssn-scroll{overflow:auto!important;max-height:390px;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
 .ssn-scroll::-webkit-scrollbar{width:8px;height:8px}
 .ssn-scroll::-webkit-scrollbar-track{background:#e2e8f0;border-radius:9999px}
@@ -1046,7 +1047,7 @@ const WxCache = (() => {
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
-          if (k && (k.startsWith('wx_geo_v') || k.startsWith('wx_ens_cache_v1_') || k.startsWith('wx_rep_'))) {
+          if (k && (k.startsWith('wx_geo_') || k.startsWith('wx_ens_cache_v1_') || k.startsWith('wx_rep_'))) {
             localStorage.removeItem(k);
           }
         }
@@ -2088,7 +2089,7 @@ const valid = {};
 hourlyTimes.forEach((ts, i) => { const dk = ts.slice(0, 10); if (hT[i] !== null && hT[i] !== undefined) valid[dk] = (valid[dk] || 0) + 1; });
 const clean = { max: [], min: [], rain: [], snow: [], validHours: [], hasAnyData: hT.some(v => v !== null && v !== undefined) };
 dailyTimes.forEach((ds, i) => { const hrs = valid[ds] || 0; clean.validHours.push(hrs);
-if (hrs >= 6 && dMax[i] !== null && dMax[i] !== undefined) { clean.max.push(dMax[i]); clean.min.push(dMin[i]); clean.rain.push(dRain[i] ?? 0); clean.snow.push(dSnow[i] ?? 0); }
+if (hrs >= 6 && dMax[i] !== null && dMax[i] !== undefined) { clean.max.push(dMax[i]); clean.min.push(dMin[i]); clean.rain.push(dRain[i] ?? null); clean.snow.push(dSnow[i] ?? null); }
 else { clean.max.push(null); clean.min.push(null); clean.rain.push(null); clean.snow.push(null); } });
 return clean;
 }
@@ -3387,31 +3388,33 @@ const buildHorizonBubbles = (horizonSpan) => {
     const K = mat?.[0]?.length || 0;
     let hits = 0, validM = 0;
     for (let j = 0; j < K; j++) {
-      let sum = 0, hasAny = false;
+      let sum = 0, complete = true;
       for (let i = 0; i < span; i++) {
         const v = mat?.[i]?.[j];
-        if (validNum(v)) { sum += Number(v); hasAny = true; }
+        if (!validNum(v)) { complete = false; break; }
+        sum += Number(v);
       }
-      if (hasAny) { validM++; if (cmp === '<=' ? sum <= thr : sum >= thr) hits++; }
+      if (complete) { validM++; if (cmp === '<=' ? sum <= thr : sum >= thr) hits++; }
     }
     return validM
-      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d sum ${cmp}${thr}` }
-      : { pct: 0, hits: 0, total: memberCount, detail: 'No signal' };
+      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d complete (${validM}/${K})` }
+      : { pct: 0, hits: 0, total: 0, detail: `No ${span}d members` };
   };
   const minTempAtMost = (mat, thr) => {
     const K = mat?.[0]?.length || 0;
     let hits = 0, validM = 0;
     for (let j = 0; j < K; j++) {
-      let lo = Infinity, hasAny = false;
+      let lo = Infinity, complete = true;
       for (let i = 0; i < span; i++) {
         const v = mat?.[i]?.[j];
-        if (validNum(v)) { const num = Number(v); if (num < lo) lo = num; hasAny = true; }
+        if (!validNum(v)) { complete = false; break; }
+        const num = Number(v); if (num < lo) lo = num;
       }
-      if (hasAny) { validM++; if (lo <= thr) hits++; }
+      if (complete) { validM++; if (lo <= thr) hits++; }
     }
     return validM
-      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d min ≤${thr}°F` }
-      : { pct: 0, hits: 0, total: memberCount, detail: 'No signal' };
+      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d complete (${validM}/${K})` }
+      : { pct: 0, hits: 0, total: 0, detail: `No ${span}d members` };
   };
 
   return [
@@ -3426,7 +3429,55 @@ const buildHorizonBubbles = (horizonSpan) => {
 
 const renderFace = (targetHorizon) => {
   const span = Math.max(1, Math.min(targetHorizon, ens.days.length));
-  const bubbles = buildHorizonBubbles(span);
+  const isBlended = STATE.ensembleModel === 'blended';
+  const sysKeys = ['ecmwf_eps', 'aifs_ens', 'gefs'];
+  const activeSys = isBlended ? sysKeys.map(k => STATE.ensembleData?.[k]).filter(s => s && s.days?.length) : [];
+  let bubbles;
+  if (isBlended && activeSys.length > 1) {
+    const labels = ['Rain ≥0.25"', 'Rain ≥0.75"', 'Snow ≥1.0"', 'Snow ≥3.0"', 'Snow ≥6.0"', 'Low ≤20°F'];
+    const styles = [
+      { orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800' },
+      { orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800' },
+      { orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800' },
+      { orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800' },
+      { orb: 'rgba(124,58,237,.22)', txt: 'text-violet-800' },
+      { orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800' }
+    ];
+    const perSys = activeSys.map(s => {
+      const sp = Math.max(1, Math.min(span, s.days.length));
+      const cp = (mat, thr) => {
+        const K = mat?.[0]?.length || 0;
+        let hits = 0, validM = 0;
+        for (let j = 0; j < K; j++) {
+          let sum = 0, ok = true;
+          for (let i = 0; i < sp; i++) { const v = mat?.[i]?.[j]; if (!validNum(v)) { ok = false; break; } sum += Number(v); }
+          if (ok) { validM++; if (sum >= thr) hits++; }
+        }
+        return validM ? { p: hits / validM, hits, total: validM, complete: sp === span } : null;
+      };
+      const mt = (mat, thr) => {
+        const K = mat?.[0]?.length || 0;
+        let hits = 0, validM = 0;
+        for (let j = 0; j < K; j++) {
+          let lo = Infinity, ok = true;
+          for (let i = 0; i < sp; i++) { const v = mat?.[i]?.[j]; if (!validNum(v)) { ok = false; break; } const n = Number(v); if (n < lo) lo = n; }
+          if (ok) { validM++; if (lo <= thr) hits++; }
+        }
+        return validM ? { p: hits / validM, hits, total: validM, complete: sp === span } : null;
+      };
+      return [cp(s.rainM, 0.25), cp(s.rainM, 0.75), cp(s.snowM, 1.0), cp(s.snowM, 3.0), cp(s.snowM, 6.0), mt(s.minM, 20.0)];
+    });
+    bubbles = labels.map((lbl, bi) => {
+      const vals = perSys.map(ps => ps[bi]).filter(Boolean);
+      const eqPct = vals.length ? Math.round((vals.reduce((a, x) => a + x.p, 0) / vals.length) * 100) : 0;
+      const totHits = vals.reduce((a, x) => a + x.hits, 0);
+      const totM = vals.reduce((a, x) => a + x.total, 0);
+      const hasPartial = vals.some(x => !x.complete);
+      return { lbl, obj: { pct: eqPct, hits: totHits, total: totM, detail: `eq-sys (${vals.length} mdl)${hasPartial ? ' · <' + span + 'd' : ''}` }, ...styles[bi] };
+    });
+  } else {
+    bubbles = buildHorizonBubbles(span);
+  }
   const tilesHtml = bubbles.map(b => {
     const scale = 0.78 + (b.obj.pct / 100) * 0.42;
     const orbSize = Math.round(38 + (b.obj.pct / 100) * 34);
