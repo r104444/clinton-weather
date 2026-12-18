@@ -3796,6 +3796,8 @@ x.fillRect(0, 0, W, H);
 
 const m = { t: 14, r: 14, b: 8, l: W < 520 ? 44 : 56 };
 const pw = W - m.l - m.r, ph = H - m.t - m.b, cw = pw / n;
+const fixedAxisMax = (peak, def) => { if (peak * 1.08 <= def) return def; const step = peak > 6 ? 2 : 1; return Math.ceil(peak * 1.12 / step) * step; };
+const axisTickStep = mx => mx > 6 ? 2 : 1;
 const nice = v => { const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
 
 const drawPeakCallout = (arr, yFn, topY, labelColor, dec, minThreshold) => {
@@ -3835,8 +3837,8 @@ const detSnow = buildDetPrecipSeries(n, 'snow', cum);
 
 const allR = stRain.map(s => s.p90).concat(stRain.map(s => s.mean), ...detRain.map(d => d.v.filter(v => v != null)));
 const allS = stSnow.map(s => s.p90).concat(stSnow.map(s => s.mean), ...detSnow.map(d => d.v.filter(v => v != null)));
-const yMaxR = nice(Math.max(Math.max(...allR, 0.01) * 1.24, 0.25));
-const yMaxS = nice(Math.max(Math.max(...allS, 0.01) * 1.24, 1.0));
+const yMaxR = fixedAxisMax(Math.max(...allR, 0.01), 3);
+const yMaxS = fixedAxisMax(Math.max(...allS, 0.01), 4);
 
 const trackGap = 20;
 const trackH = (ph - trackGap) / 2;
@@ -3894,24 +3896,25 @@ x.font = '600 10.5px "JetBrains Mono", monospace';
 x.textBaseline = 'middle';
 x.textAlign = 'right';
 
-for (let k = 0; k <= 3; k++) {
-const frac = k / 3;
-const yrPos = topY + trackH - frac * trackH;
-x.strokeStyle = k === 0 ? '#94a3b8' : '#e2e8f0';
-x.setLineDash(k === 0 ? [] : [2, 3]);
+for (let v = 0; v <= yMaxR + 1e-9; v += axisTickStep(yMaxR)) {
+const yrPos = topY + trackH - (v / yMaxR) * trackH;
+x.strokeStyle = v === 0 ? '#94a3b8' : '#e2e8f0';
+x.setLineDash(v === 0 ? [] : [2, 3]);
 x.lineWidth = 1;
 x.beginPath(); x.moveTo(m.l, yrPos); x.lineTo(m.l + pw, yrPos); x.stroke();
 x.setLineDash([]);
 x.fillStyle = '#047857';
-x.fillText((yMaxR * frac).toFixed(yMaxR < 1.5 ? 2 : 1) + '"', m.l - 7, yrPos);
-
-const ysPos = botY + trackH - frac * trackH;
-x.strokeStyle = k === 0 ? '#94a3b8' : '#e2e8f0';
-x.setLineDash(k === 0 ? [] : [2, 3]);
+x.fillText(v.toFixed(1) + '"', m.l - 7, yrPos);
+}
+for (let v = 0; v <= yMaxS + 1e-9; v += axisTickStep(yMaxS)) {
+const ysPos = botY + trackH - (v / yMaxS) * trackH;
+x.strokeStyle = v === 0 ? '#94a3b8' : '#e2e8f0';
+x.setLineDash(v === 0 ? [] : [2, 3]);
+x.lineWidth = 1;
 x.beginPath(); x.moveTo(m.l, ysPos); x.lineTo(m.l + pw, ysPos); x.stroke();
 x.setLineDash([]);
 x.fillStyle = '#1d4ed8';
-x.fillText((yMaxS * frac).toFixed(1) + '"', m.l - 7, ysPos);
+x.fillText(v.toFixed(1) + '"', m.l - 7, ysPos);
 }
 
 const drawTrackBadge = (bx, by, text, dotCol, bg, fg, bd) => {
@@ -3980,7 +3983,7 @@ const dec = mode === 'snow' ? 1 : 2;
 const st = buildDistSeries(ens, n, mode, cum);
 const dets = buildDetPrecipSeries(n, mode, cum);
 const all = st.map(s => s.p90).concat(st.map(s => s.mean), ...dets.map(d => d.v.filter(v => v != null)));
-const yMax = nice(Math.max(Math.max(...all, 0.01) * 1.22, mode === 'snow' ? 1 : 0.25));
+const yMax = fixedAxisMax(Math.max(...all, 0.01), mode === 'snow' ? 4 : 3);
 const y = v => m.t + ph - Math.min(v, yMax) / yMax * ph;
 
 STATE.precipGeometry = { margin: m, colW: cw, count: n, days, mode, cum, stSingle: st, detSingle: dets };
@@ -4013,14 +4016,13 @@ x.restore();
 x.font = '600 10.5px "JetBrains Mono", monospace';
 x.textAlign = 'right';
 x.textBaseline = 'middle';
-for (let k = 0; k <= 4; k++) {
-const v = yMax * k / 4;
-x.strokeStyle = k === 0 ? '#94a3b8' : '#e2e8f0';
-x.setLineDash(k === 0 ? [] : [2, 3]);
+for (let v = 0; v <= yMax + 1e-9; v += axisTickStep(yMax)) {
+x.strokeStyle = v === 0 ? '#94a3b8' : '#e2e8f0';
+x.setLineDash(v === 0 ? [] : [2, 3]);
 x.beginPath(); x.moveTo(m.l, y(v)); x.lineTo(m.l + pw, y(v)); x.stroke();
 x.setLineDash([]);
 x.fillStyle = '#334155';
-x.fillText(v.toFixed(yMax < 2 ? 2 : 1) + '"', m.l - 7, y(v));
+x.fillText(v.toFixed(1) + '"', m.l - 7, y(v));
 }
 
 const bw = Math.min(24, Math.max(8, cw * 0.44));
