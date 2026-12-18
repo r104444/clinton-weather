@@ -7142,7 +7142,7 @@ function renderBufrComparison() {
   });
 
   // Save geometry for hover tooltip
-  BUFR_STATE.geom = { leftColW, plotW, padTop, rowH, rows, timesH, daysList, hoursCount };
+  BUFR_STATE.geom = { W, H, leftColW, plotW, padTop, rowH, rows, timesH, daysList, hoursCount };
   if (!canvas.dataset.bound) {
     canvas.dataset.bound = '1';
     canvas.addEventListener('mousemove', e => {
@@ -7150,8 +7150,10 @@ function renderBufrComparison() {
       const tip = document.getElementById('bufr-tooltip');
       if (!g || !tip) return;
       const r = canvas.getBoundingClientRect();
-      const mx = e.clientX - r.left;
-      const my = e.clientY - r.top;
+      const cssX = e.clientX - r.left;
+      const cssY = e.clientY - r.top;
+      const mx = r.width > 0 ? cssX * (g.W / r.width) : cssX;
+      const my = r.height > 0 ? cssY * (g.H / r.height) : cssY;
       const rowIdx = Math.floor((my - g.padTop) / g.rowH);
       if (mx < g.leftColW || mx > g.leftColW + g.plotW || rowIdx < 0 || rowIdx >= g.rows.length) {
         tip.classList.add('hidden');
@@ -7172,10 +7174,10 @@ function renderBufrComparison() {
             : `<div>Total L.E.: <b>${b.val.toFixed(2)}"/h</b></div>
                <div class="text-slate-600">Phase: <b style="color:${b.phase ? b.color : '#64748b'}">${b.phase ? b.phase.toUpperCase() : 'DRY'}</b></div>`)}`;
       tip.classList.remove('hidden');
-      let left = mx + 14;
-      if (left + 260 > r.width) left = Math.max(8, mx - 266);
+      let left = cssX + 14;
+      if (left + 260 > r.width) left = Math.max(8, cssX - 266);
       tip.style.left = `${left}px`;
-      tip.style.top = `${Math.max(8, my - 24)}px`;
+      tip.style.top = `${Math.max(8, cssY - 24)}px`;
     });
     canvas.addEventListener('mouseleave', () => {
       const tip = document.getElementById('bufr-tooltip');
