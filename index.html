@@ -672,7 +672,6 @@ section{max-width:100%!important}
 <div class="flex flex-wrap items-center gap-1">
 <span id="kpi-window-pill" class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10.5px] font-bold tracking-tight">15-Day Window</span>
 <span id="kpi-ens-pill" class="inline-flex items-center px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[10.5px] font-mono font-semibold">Ensemble active</span>
-<span id="kpi-rrfs-pill" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-mono">RRFS 3km: 84h</span>
 <span class="text-[10.5px] font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full cursor-help" title="Day triggers when balanced ensemble share hits: snow ≥1 in (35%), ≥3 in (25%), or ≥6 in (15%); rain ≥0.25 in (45%); or wintry mix ≥0.20 in liquid (40%, ≥20% snow share). Edge days: ≥0.10 in (30%). Each ensemble weighted equally.">Snow 1/3/6″ · 35/25/15% · Rain ≥0.25″ · 45%</span>
 </div>
 </div>
@@ -4533,10 +4532,6 @@ function renderOutlook() {
       </div>
       ${shiftRow(w)}
       ${stmNotes(w)}
-      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
-        <div class="ssn-mono text-[10.5px] flex flex-wrap gap-x-2 gap-y-0.5">${dets ? `<span class="text-slate-400">Det</span>${dets}` : '<span class="text-slate-400">Ensemble view</span>'}</div>
-        <button type="button" data-act="scope" data-v="${w.a}-${w.b}" class="stm-link !text-[11px]">Member spread ↓</button>
-      </div>
     </article>`;
   };
 
