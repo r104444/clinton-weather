@@ -2925,7 +2925,9 @@ async function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}
     writes.push(WxCache.idbSet(`${locPrefix}_ens_gefs`, existing.gefs));
   }
   if (wn2Parsed) {
-    existing.wn2 = { savedAt: now, runSig: runSigs.wn2 || existing.wn2?.runSig || null, hash: hashes.wn2 || hashEnsembleParsed(wn2Parsed), init: inits.wn2 || existing.wn2?.init || null, parsed: compact(wn2Parsed) };
+    const wn2Init = inits.wn2 || existing.wn2?.init || null;
+    const wn2Sig = runSigs.wn2 || existing.wn2?.runSig || (wn2Init ? `${wn2Init}_0` : null);
+    existing.wn2 = { savedAt: now, runSig: wn2Sig, hash: hashes.wn2 || hashEnsembleParsed(wn2Parsed), init: wn2Init, parsed: compact(wn2Parsed) };
     writes.push(WxCache.idbSet(`${locPrefix}_ens_wn2`, existing.wn2));
   }
   _memEnsembleCache.set(key, existing);
@@ -5857,7 +5859,7 @@ const CacheHub = (() => {
       { key: 'eps', group: 'ens', label: 'EPS', sub: '51 mbr', dot: 'bg-cyan-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps || snap.epsEntry?.savedAt },
       { key: 'aifs', group: 'ens', label: 'AIFS', sub: '51 mbr', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs || snap.aifsEntry?.savedAt },
       { key: 'gefs', group: 'ens', label: 'GEFS', sub: '31 mbr · 10d', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs || snap.gefsEntry?.savedAt },
-      { key: 'wn2', group: 'ens', label: 'GOOGLE', sub: '64 mbr · 15d', dot: 'bg-rose-500', meta: meta.WN2, cachedSig: snap.wn2Entry?.runSig, cachedInit: snap.wn2Entry?.init || parseSigInit(snap.wn2Entry?.runSig), updatedAt: fu.wn2 || snap.wn2Entry?.savedAt }
+      { key: 'wn2', group: 'ens', label: 'GOOGLE', sub: '64 mbr · 15d', dot: 'bg-rose-500', meta: meta.WN2, cachedSig: snap.wn2Entry?.runSig || (snap.wn2Entry?.parsed ? (snap.wn2Entry?.init ? `${snap.wn2Entry.init}_0` : 'cached') : null), cachedInit: snap.wn2Entry?.init || parseSigInit(snap.wn2Entry?.runSig) || (meta.WN2?.init && STATE.ensembleData?.weathernext2 ? meta.WN2.init : null), updatedAt: fu.wn2 || snap.wn2Entry?.savedAt || STATE.ensembleSavedAt?.weathernext2 },
     ];
   }
 
@@ -5879,7 +5881,8 @@ const CacheHub = (() => {
       const chk = isModelUpdateReady(f.meta, f.cachedSig, false, f.key);
       const isBusy = refreshing.has(f.key);
       let kind = 'current';
-      if (!f.cachedSig) { kind = 'missing'; missingCount++; }
+      const hasRuntimeData = f.key === 'wn2' && !!STATE.ensembleData?.weathernext2;
+      if (!f.cachedSig && !hasRuntimeData) { kind = 'missing'; missingCount++; }
       else if (chk.shouldFetch) { kind = 'ready'; readyCount++; }
       else if (chk.isPendingPropagation || chk.reason === 'replica_retry_wait') { kind = 'pending'; pendingCount++; }
       else { currentCount++; }
