@@ -607,11 +607,11 @@ section{max-width:100%!important}
 <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
 <div>
 <h2 class="text-base sm:text-lg font-bold text-slate-900">ECMWF + GFS Mean | Daily High &amp; Low Forecast Trends [°F]</h2>
-<p class="text-xs text-slate-600 mt-0.5">Each row is a forecast issued up to 7 days ago (row 1) through today (last row); columns are target dates from 7 days back to 10 days ahead, with today outlined. Shows how the forecast for a day has drifted.</p>
+<p class="text-xs text-slate-600 mt-0.5">Each row is a forecast issued up to 7 days ago (top) through the current run (bottom); columns are target dates from 7 days back to 10 days ahead, with today marked on the date axis. Shows how the forecast for a day has drifted.</p>
 </div>
 <span id="ens-trend-badge" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200">0 runs</span>
 </div>
-<div id="ens-trend-grid" class="flex flex-wrap items-start gap-x-6 gap-y-5"></div>
+<div id="ens-trend-grid" class="flex flex-wrap items-stretch gap-3"></div>
 <p class="text-[11px] text-slate-500 mt-3">Average of the ECMWF IFS and GFS deterministic runs from Open-Meteo&#8217;s Previous Runs API (up to 7 days of lead time). Loads automatically; no saved history needed.</p>
 </section>
 
@@ -5087,23 +5087,21 @@ function renderEnsTrendGrid() {
     return `background:rgb(${rgb.join(',')});color:${(0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 < 0.52 ? '#ffffff' : '#0f172a'}`;
   };
   const coords = `${Math.abs(STATE.lat).toFixed(2)}°${STATE.lat >= 0 ? 'N' : 'S'}, ${Math.abs(STATE.lon).toFixed(2)}°${STATE.lon >= 0 ? 'E' : 'W'}`;
+  const nR = runs.length;
   const build = (field, title) => {
     const rows = runs.map((r, ri) => {
-      const m = new Map(r.dates.map((d, i) => [d, r[field][i]]));
+      const now = ri === nR - 1, m = new Map(r.dates.map((d, i) => [d, r[field][i]]));
       const cells = dates.map(d => {
-        const v = m.get(d); if (!num(v)) return '<td class="w-6 min-w-[24px] h-[22px]"></td>';
-        const lead = Math.round((Date.parse(d + 'T00:00:00Z') - r.id) / DAY);
-        return `<td class="w-6 min-w-[24px] h-[22px] text-center text-[11px] font-bold font-mono tabular-nums border border-white/70" style="${col(Number(v))}${d === todayStr ? ';outline:2px solid #0f172a;outline-offset:-2px' : ''}" title="${escapeHtml(`${d} · issued ${new Date(r.id).toISOString().slice(0, 10)} (${lead}d lead): ${v}°F`)}">${Math.round(v)}</td>`;
+        const v = m.get(d); if (!num(v)) return '<td class="w-[22px] min-w-[22px] h-[17px]"></td>';
+        const lead = Math.round((Date.parse(d + 'T00:00:00Z') - r.id) / DAY), st = col(Number(v));
+        return `<td class="w-[22px] min-w-[22px] h-[17px] p-0 text-center font-mono text-[10px] font-bold tabular-nums border border-black/70" style="${st}" title="${escapeHtml(`${d} · issued ${new Date(r.id).toISOString().slice(0, 10)} (${lead}d lead): ${v}°F`)}">${Math.round(v)}</td>`;
       }).join('');
-      const n = `<td class="px-1.5 text-[10px] font-mono text-slate-600 ${ri === runs.length - 1 ? 'font-bold text-slate-900' : ''}">${ri + 1}</td>`;
-      return `<tr>${n}${cells}${n}</tr>`;
+      return `<tr><td class="pl-1.5 pr-1.5 text-right whitespace-nowrap font-mono text-[9px] ${now ? 'font-bold text-slate-900' : 'text-slate-400'}">${now ? 'Now' : '−' + (nR - 1 - ri) + 'd'}</td>${cells}</tr>`;
     }).join('');
-    const axis = (fn) => `<tr><td></td>${dates.map(fn).join('')}<td></td></tr>`;
-    const dayRow = axis(d => `<td class="text-center text-[10px] font-mono pt-1 ${d === todayStr ? 'font-bold text-white bg-slate-900 rounded-t' : 'text-slate-700'}">${d.slice(8)}</td>`);
-    const wdRow = axis(d => `<td class="text-center text-[9px] pb-0.5 ${d === todayStr ? 'font-bold text-white bg-slate-900 rounded-b' : 'text-slate-500'}">${wd[new Date(d + 'T12:00:00Z').getUTCDay()]}</td>`);
-    return `<div class="min-w-0 max-w-full"><div class="flex items-baseline justify-between gap-3 mb-1"><h3 class="text-xs font-bold text-slate-800">Daily ${title} Temperature [°F] Forecast Trends</h3><span class="text-[10px] font-mono text-slate-500">${coords}</span></div><div class="flex items-stretch gap-1 overflow-x-auto"><div class="text-[10px] font-semibold text-slate-600 whitespace-nowrap text-center" style="writing-mode:vertical-rl;transform:rotate(180deg)">${runs.length - 1}-Previous Forecasts →</div><table class="border-collapse"><tbody>${rows}${dayRow}${wdRow}</tbody></table></div><p class="text-[10px] text-slate-500 mt-1">Current Forecast ${todayStr.replace(/-/g, '')}00Z → bottom row · today outlined</p></div>`;
+    const head = `<tr><td></td>${dates.map(d => `<td class="text-center leading-none py-1 ${d === todayStr ? 'bg-slate-900 text-white' : 'text-slate-700'}"><div class="font-mono text-[10px] font-semibold">${d.slice(8)}</div><div class="text-[8px] ${d === todayStr ? 'text-slate-200' : 'text-slate-400'}">${wd[new Date(d + 'T12:00:00Z').getUTCDay()]}</div></td>`).join('')}</tr>`;
+    return `<div class="min-w-0 flex-1 basis-[400px] rounded-xl border border-slate-200 bg-slate-50/70 p-3"><div class="flex items-baseline justify-between gap-2 mb-2"><div><h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">${title}</h3><p class="text-[11px] text-slate-500">Run-to-run trend · ${nR - 1} previous runs</p></div><span class="text-[10px] font-mono text-slate-400">${coords}</span></div><div class="rounded-lg border border-slate-300 bg-white overflow-x-auto"><table class="border-collapse mx-auto"><tbody>${rows}${head}</tbody></table></div></div>`;
   };
-  host.innerHTML = build('hi', 'High') + build('lo', 'Low');
+  host.innerHTML = build('hi', 'Daily High [°F]') + build('lo', 'Daily Low [°F]') + `<p class="basis-full text-[11px] text-slate-500">Current run: ${todayStr.replace(/-/g, '')}00Z (bottom row) · today marked below</p>`;
 }
 function renderDashboard() { if (!STATE.rawData) return; updateHorizonLabels(); renderHero(); renderEnsembleMeteogram(); renderEnsTrendGrid(); renderPrecipEns(); renderOutlook(); renderBufrComparison(); renderKpis(); renderHourlySection(); renderComparisonTable(); renderSnowSuite(); }
 const CacheHub = (() => {
