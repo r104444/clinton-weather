@@ -205,30 +205,33 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .hx-win:hover{filter:brightness(.97)}
 .hx-win.sel{box-shadow:0 0 0 2px #0f172a}
 .hx-stat{border:1px solid #e2e8f0;border-radius:12px;padding:8px 12px;background:#f8fafc;min-width:0}
-/* ===== Ensemble Precipitation Card (Refreshed) ===== */
-.pens-card{position:relative;background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px -12px rgba(15,23,42,.10)}
-.pens-icon-pill{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#ecfdf5 0%,#eff6ff 100%);border:1px solid #bfdbfe;font-size:14px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
-.pens-seg{display:inline-flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:3px}
+/* ===== Ensemble Precipitation Card (Polished) ===== */
+.pens-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);border:1px solid #dbe4f0;box-shadow:0 1px 3px rgba(15,23,42,.04),0 10px 28px -16px rgba(15,23,42,.12)}
+.pens-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#10b981 0%,#0ea5e9 52%,#4f46e5 100%);opacity:.9}
+.pens-icon-pill{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#ecfdf5 0%,#e0f2fe 100%);border:1px solid #bae6fd;font-size:15px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 6px -3px rgba(2,132,199,.25)}
+.pens-seg{display:inline-flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid #dbe4f0;border-radius:10px;padding:3px}
 .pens-seg button{padding:5px 10px;font-size:12px;font-weight:600;border-radius:7px;color:#475569;transition:background .15s,color .15s,box-shadow .15s;white-space:nowrap}
-.pens-seg button:hover{color:#0f172a}
-.pens-seg button.on{background:#0f172a;color:#fff;box-shadow:0 1px 2px rgba(15,23,42,.22)}
-.pens-chip-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#475569;transition:all .15s;white-space:nowrap}
-.pens-chip-toggle i{width:7px;height:7px;border-radius:9999px;background:#94a3b8;transition:background .15s}
-.pens-chip-toggle.on{background:#f0f9ff;border-color:#7dd3fc;color:#075985}
-.pens-chip-toggle.on i{background:#0284c7}
+.pens-seg button:hover{color:#0f172a;background:rgba(255,255,255,.6)}
+.pens-seg button.on{background:#0f172a;color:#fff;box-shadow:0 2px 5px -1px rgba(15,23,42,.28)}
+.pens-chip-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#475569;transition:all .15s;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.pens-chip-toggle:hover{border-color:#94a3b8;color:#0f172a}
+.pens-chip-toggle i{width:7px;height:7px;border-radius:9999px;background:#94a3b8;transition:background .15s,box-shadow .15s}
+.pens-chip-toggle.on{background:linear-gradient(180deg,#f0f9ff 0%,#e0f2fe 100%);border-color:#7dd3fc;color:#075985}
+.pens-chip-toggle.on i{background:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,.22)}
 .pens-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 4px}
 @media(max-width:900px){.pens-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pens-stat{border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0;transition:border-color .15s,box-shadow .15s}
-.pens-stat:hover{border-color:#cbd5e1;box-shadow:0 2px 8px -4px rgba(15,23,42,.08)}
-.pens-stat-rain{background:linear-gradient(135deg,#f0fdf4 0%,#ffffff 65%);border-color:#bbf7d0}
-.pens-stat-snow{background:linear-gradient(135deg,#eff6ff 0%,#ffffff 65%);border-color:#bfdbfe}
-.pens-stat-liq{background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 65%);border-color:#99f6e4}
+.pens-stat{border:1px solid #e2e8f0;border-left:3px solid #94a3b8;border-radius:12px;padding:10px 12px;background:linear-gradient(180deg,#fff 0%,#f8fafc 100%);display:flex;flex-direction:column;gap:2px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
+.pens-stat:hover{border-color:#cbd5e1;box-shadow:0 6px 14px -8px rgba(15,23,42,.14);transform:translateY(-1px)}
+.pens-stat-rain{background:linear-gradient(135deg,#ecfdf5 0%,#ffffff 68%);border-color:#bbf7d0;border-left-color:#16a34a}
+.pens-stat-snow{background:linear-gradient(135deg,#eff6ff 0%,#ffffff 68%);border-color:#bfdbfe;border-left-color:#2563eb}
+.pens-stat-liq{background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 68%);border-color:#99f6e4;border-left-color:#0d9488}
 .pens-stat-k{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:6px}
-.pens-stat-v{font:700 18px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pens-stat-v{font:800 18.5px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
 .pens-stat-s{font:500 10.5px/1.3 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pens-frame{position:relative;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
-.pens-strip-col{transition:background-color .12s,box-shadow .12s}
-.pens-pbar{height:4px;border-radius:9999px;background:#e2e8f0;overflow:hidden}
+.pens-frame{position:relative;border-radius:14px;overflow:hidden;border:1px solid #dbe4f0;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.03),inset 0 1px 0 rgba(255,255,255,.8)}
+.pens-strip-col{transition:background-color .12s,box-shadow .12s,filter .12s}
+.pens-strip-col:hover{filter:brightness(.97)}
+.pens-pbar{height:5px;border-radius:9999px;background:#e2e8f0;overflow:hidden}
 .pens-pbar > i{display:block;height:100%;border-radius:9999px}
 
 /* ===== Rebuilt Cache & Cycle Telemetry Hub ===== */
@@ -494,7 +497,7 @@ section{max-width:100%!important}
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
 <h2 id="pens-title" class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Blended EPS+AIFS+GEFS | Daily Rain &amp; Snowfall [in]</h2>
-<span id="pens-layout-badge" class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">Split Rain / Snow</span>
+<span id="pens-layout-badge" class="font-mono text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-sky-50 to-indigo-50 text-sky-800 border border-sky-200/90 shadow-sm">Split Rain / Snow</span>
 </div>
 <p id="pens-sub" class="text-xs text-slate-600 mt-0.5"></p>
 </div>
@@ -823,8 +826,7 @@ key: 'clinton', name: 'Clinton, MA', lat: 42.4168, lon: -71.6828, tz: 'America/N
 countryCode: 'US', station: 'KFIT', stationName: 'Fitchburg Municipal Airport'
 };
 const PRESET_LOCATIONS = {
-clinton: DEFAULT_LOCATION,
-apex: { key: 'apex', name: 'Apex, NC', lat: 35.7327, lon: -78.8503, tz: 'America/New_York', countryCode: 'US', station: 'KRDU', stationName: 'Raleigh-Durham International Airport' }
+clinton: DEFAULT_LOCATION
 };
 const US_STATE_NAMES = {
 AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',
@@ -1276,7 +1278,7 @@ return Array.isArray(parsed) ? parsed : [];
 } catch (e) { return []; }
 }
 function saveRecentLocation(loc) {
-if (!loc || loc.key === 'clinton' || loc.key === 'apex') return;
+if (!loc || loc.key === 'clinton' || matchPresetLocation(loc.lat, loc.lon)) return;
 try {
 const list = getSavedLocations().filter(item => Math.abs(item.lat - loc.lat) > 0.02 || Math.abs(item.lon - loc.lon) > 0.02);
 list.unshift({ key: loc.key, name: loc.name, lat: loc.lat, lon: loc.lon, tz: loc.tz, countryCode: loc.countryCode || '' });
@@ -1296,13 +1298,23 @@ function formatGeocodeResult(item) {
 const name = item.name || 'Unknown';
 const admin1 = item.admin1 || '';
 const cc = (item.country_code || '').toUpperCase();
+const lat = Number(item.latitude), lon = Number(item.longitude);
+const preset = matchPresetLocation(lat, lon);
+if (preset) {
+return {
+...preset,
+admin1,
+population: item.population || 0,
+postcodes: item.postcodes || []
+};
+}
 const stateAbbr = cc === 'US' ? (US_STATE_ABBR[admin1.toLowerCase()] || admin1) : admin1;
 const label = stateAbbr ? `${name}, ${stateAbbr}${cc && cc !== 'US' ? ' · ' + cc : ''}` : (cc ? `${name}, ${cc}` : name);
 return {
-key: `custom_${Number(item.latitude).toFixed(4)}_${Number(item.longitude).toFixed(4)}`,
+key: `custom_${lat.toFixed(4)}_${lon.toFixed(4)}`,
 name: label,
-lat: Number(item.latitude),
-lon: Number(item.longitude),
+lat,
+lon,
 tz: item.timezone || 'America/New_York',
 countryCode: cc,
 admin1,
@@ -1446,7 +1458,7 @@ ${r.postcodes?.[0] ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded b
     }).join('');
   }
   html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Pinned &amp; Recent CONUS Towns</div>`;
-  const presets = [PRESET_LOCATIONS.clinton, PRESET_LOCATIONS.apex];
+  const presets = [PRESET_LOCATIONS.clinton];
   html += presets.map(p => {
     const active = Math.abs(STATE.lat - p.lat) < 0.01 && Math.abs(STATE.lon - p.lon) < 0.01;
     return `<button type="button" onclick="applyLocationObject(PRESET_LOCATIONS['${p.key}'])" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active ? 'bg-sky-50/70' : ''}">
@@ -1489,8 +1501,9 @@ function applySavedLocation(idx) {
 function selectSearchResult(idx) {
   const item = _geoLastResults[idx];
   if (!item || !isConusLocation(item)) return;
-  saveRecentLocation(item);
-  applyLocationObject(item);
+  const target = matchPresetLocation(item.lat, item.lon) || item;
+  saveRecentLocation(target);
+  applyLocationObject(target);
 }
 function clearLocationSearch() {
   const inp = document.getElementById('location-search-input');
@@ -1710,8 +1723,7 @@ function syncSharedLocationAndLinks() {
 function syncUrlState() {
 try {
 const p = new URLSearchParams();
-if (STATE.locationKey === 'clinton' || STATE.locationKey === 'apex') {
-if (STATE.locationKey !== 'clinton') p.set('loc', STATE.locationKey);
+if (STATE.locationKey === 'clinton') {
 } else {
 p.set('name', STATE.locationName);
 p.set('lat', STATE.lat.toFixed(4));
@@ -2115,8 +2127,7 @@ fetchWeatherData(false);
 
 const OBS_MAX_AGE_MIN = 60;
 const OBS_AIRPORTS = {
-clinton: [['KFIT', 'Fitchburg Municipal Airport', 42.5541, -71.7590], ['KAYE', 'Moore Army Airfield (Devens)', 42.5700, -71.6056], ['KORH', 'Worcester Regional Airport', 42.2673, -71.8757], ['KBED', 'Hanscom Field (Bedford)', 42.4700, -71.2890], ['KORE', 'Orange Municipal Airport', 42.5703, -72.2885], ['KBOS', 'Boston Logan International', 42.3643, -71.0052]],
-apex: [['KRDU', 'Raleigh-Durham International', 35.8776, -78.7875], ['KTTA', 'Sanford-Lee County Regional', 35.5826, -79.1011], ['KIGX', 'Horace Williams Airport (Chapel Hill)', 35.9303, -79.0628], ['KJNX', 'Johnston Regional (Smithfield)', 35.5403, -78.3903], ['KHRJ', 'Harnett Regional (Erwin)', 35.3794, -78.7367]]
+clinton: [['KFIT', 'Fitchburg Municipal Airport', 42.5541, -71.7590], ['KAYE', 'Moore Army Airfield (Devens)', 42.5700, -71.6056], ['KORH', 'Worcester Regional Airport', 42.2673, -71.8757], ['KBED', 'Hanscom Field (Bedford)', 42.4700, -71.2890], ['KORE', 'Orange Municipal Airport', 42.5703, -72.2885], ['KBOS', 'Boston Logan International', 42.3643, -71.0052]]
 };
 const _nwsStationCache = new Map();
 function milesBetween(a, b, c, d) { const r = x => x * Math.PI / 180, h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 2 * 3958.8 * Math.asin(Math.sqrt(h)); }
@@ -3787,31 +3798,31 @@ const m = { t: 14, r: 14, b: 8, l: W < 520 ? 44 : 56 };
 const pw = W - m.l - m.r, ph = H - m.t - m.b, cw = pw / n;
 const nice = v => { const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
 
-const drawPeakCallout = (arr, yFn, topY, labelColor, dec) => {
+const drawPeakCallout = (arr, yFn, topY, labelColor, dec, minThreshold) => {
   if (cum) return;
-  let bi = -1, bv = 0;
-  arr.forEach((s, i) => { if (s.mean > bv) { bv = s.mean; bi = i; } });
-  const minShow = dec === 1 ? 0.3 : 0.08;
-  if (bi < 0 || bv < minShow) return;
-  const cx = m.l + (bi + 0.5) * cw;
-  const py = Math.max(topY + 12, Math.min(yFn(arr[bi].p90), yFn(arr[bi].mean)) - 10);
-  const txt = `${bv.toFixed(dec)}"`;
+  const thr = minThreshold !== undefined ? minThreshold : (dec === 1 ? 0.5 : 0.25);
   x.save();
   x.font = '700 9.5px "JetBrains Mono", monospace';
-  const tw = x.measureText(txt).width + 8;
-  const bx = Math.max(m.l + 2, Math.min(m.l + pw - tw - 2, cx - tw / 2));
-  const by = Math.max(topY + 2, py - 8);
-  x.fillStyle = 'rgba(255,255,255,0.92)';
-  x.strokeStyle = labelColor;
-  x.lineWidth = 1;
-  x.beginPath();
-  x.roundRect(bx, by, tw, 14, 4);
-  x.fill();
-  x.stroke();
-  x.fillStyle = labelColor;
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.fillText(txt, bx + tw / 2, by + 7.5);
+  arr.forEach((s, i) => {
+    if (!s || s.mean <= thr) return;
+    const cx = m.l + (i + 0.5) * cw;
+    const py = Math.max(topY + 12, Math.min(yFn(s.p90), yFn(s.mean)) - 10);
+    const txt = `${s.mean.toFixed(dec)}"`;
+    const tw = x.measureText(txt).width + 8;
+    const bx = Math.max(m.l + 2, Math.min(m.l + pw - tw - 2, cx - tw / 2));
+    const by = Math.max(topY + 2, py - 8);
+    x.fillStyle = 'rgba(255,255,255,0.92)';
+    x.strokeStyle = labelColor;
+    x.lineWidth = 1;
+    x.beginPath();
+    x.roundRect(bx, by, tw, 14, 4);
+    x.fill();
+    x.stroke();
+    x.fillStyle = labelColor;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(txt, bx + tw / 2, by + 7.5);
+  });
   x.restore();
 };
 
@@ -3837,11 +3848,17 @@ const yS = v => botY + trackH - Math.min(v, yMaxS) / yMaxS * trackH;
 
 STATE.precipGeometry = { margin: m, colW: cw, count: n, days, mode, cum, stRain, stSnow, stLiq, detRain, detSnow };
 
+// Subtle domain-tinted track washes (Rain top, Snow bottom)
+x.fillStyle = 'rgba(236, 253, 245, 0.24)';
+x.fillRect(m.l, topY, pw, trackH);
+x.fillStyle = 'rgba(239, 246, 255, 0.28)';
+x.fillRect(m.l, botY, pw, trackH);
+
 // Alternating day column shading & subtle separators
 for (let i = 0; i < n; i++) {
 const colX = m.l + i * cw;
 if (i % 2 === 1) {
-x.fillStyle = 'rgba(241, 245, 249, 0.55)';
+x.fillStyle = 'rgba(241, 245, 249, 0.45)';
 x.fillRect(colX, topY, cw, trackH);
 x.fillRect(colX, botY, cw, trackH);
 }
@@ -3930,11 +3947,11 @@ drawDetMarkers(x, detRain, i, cx, bw, yR);
 drawDetMarkers(x, detSnow, i, cx, bw, yS);
 }
 
-drawPeakCallout(stRain, yR, topY, '#047857', 2);
-drawPeakCallout(stSnow, yS, botY, '#1d4ed8', 1);
+drawPeakCallout(stRain, yR, topY, '#047857', 2, 0.25);
+drawPeakCallout(stSnow, yS, botY, '#1d4ed8', 1, 0.5);
 
-x.strokeStyle = '#334155';
-x.lineWidth = 1.25;
+x.strokeStyle = '#cbd5e1';
+x.lineWidth = 1.1;
 x.strokeRect(m.l, topY, pw, trackH);
 x.strokeRect(m.l, botY, pw, trackH);
 
@@ -4012,9 +4029,9 @@ const cx = m.l + (i + 0.5) * cw;
 drawWhiskerColumn(x, cx, bw, rgb, s, y, STATE.precipMembers);
 drawDetMarkers(x, dets, i, cx, bw, y);
 });
-drawPeakCallout(st, y, m.t, accent, dec);
+drawPeakCallout(st, y, m.t, accent, dec, mode === 'snow' ? 0.5 : 0.25);
 
-x.strokeStyle = '#334155'; x.lineWidth = 1.25; x.strokeRect(m.l, m.t, pw, ph);
+x.strokeStyle = '#cbd5e1'; x.lineWidth = 1.1; x.strokeRect(m.l, m.t, pw, ph);
 
 if (rebuildStrip) {
 const th = mode === 'snow' ? (cum ? [1, 3] : [0.1, 1]) : (cum ? [0.5, 1] : [0.1, 0.5]);
