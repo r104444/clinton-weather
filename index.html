@@ -7217,16 +7217,44 @@ initPrecipEnsInteractions();
 initHourlyInteractions();
 fetchWeatherData(false, false);
 
+const BUFR_SNAP_LS_KEY = 'bufr_history_snapshot_v1';
+
 async function loadBufrHistorySnapshot() {
-  if (typeof location !== 'undefined' && location.protocol === 'file:') return null;
+  // 1. Prefer inline embedded snapshot (works offline & on file:// without CORS)
   try {
-    // Cache-bust query string ensures GitHub Pages serves the newest commit
-    const res = await fetch(`./bufr-history.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
+    const inlineEl = document.getElementById('bufr-history-data');
+    if (inlineEl && inlineEl.textContent.trim()) {
+      const parsed = JSON.parse(inlineEl.textContent);
+      if (parsed && parsed.models) return parsed;
+    }
+  } catch (err) {}
+
+  // 2. Skip network fetch on file://, fall back to cached snapshot in localStorage
+  if (typeof location !== 'undefined' && location.protocol === 'file:') {
+    try {
+      const cached = localStorage.getItem(BUFR_SNAP_LS_KEY);
+      if (cached) return JSON.parse(cached);
+    } catch (err) {}
+    return window.BUFR_SNAPSHOT || null;
   }
+
+  // 3. Fetch ./bufr-history.json on HTTP(S), caching on success and falling back on 404/error
+  try {
+    const res = await fetch(`./bufr-history.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (res.ok) {
+      const snap = await res.json();
+      if (snap && snap.models) {
+        try { localStorage.setItem(BUFR_SNAP_LS_KEY, JSON.stringify(snap)); } catch (err) {}
+        return snap;
+      }
+    }
+  } catch (err) {}
+
+  try {
+    const cached = localStorage.getItem(BUFR_SNAP_LS_KEY);
+    if (cached) return JSON.parse(cached);
+  } catch (err) {}
+  return window.BUFR_SNAPSHOT || null;
 }
 
 // Stores the archived cycles where renderBufrComparison() reads them, then redraws if data is already loaded.
