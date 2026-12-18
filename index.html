@@ -744,6 +744,7 @@ section{max-width:100%!important}
 <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-emerald-600"></i>Rain</span>
 <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-pink-500"></i>Mix</span>
 <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-blue-500"></i>Snow</span>
+<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block bg-amber-500 ring-1 ring-white"></i>Gust &gt;25 mph</span>
 </div>
 <span class="text-slate-400">Hover or drag to inspect</span>
 </div>
@@ -6279,6 +6280,26 @@ function drawHt() {
     const x1 = L + (i + 0.5) * cw, y1 = yTemp(t1);
     ctx.strokeStyle = (t0 + t1) / 2 <= 32 ? '#2563eb' : '#ea580c';
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+
+  // Wind gusts >25 mph visual overlay over the temperature trend line
+  for (let i = 0; i < n; i++) {
+    const wg = tr.gusts[i];
+    if (wg == null || wg <= 25) continue;
+    const gx = L + i * cw;
+    ctx.fillStyle = 'rgba(245,158,11,0.12)';
+    ctx.fillRect(gx, T, cw + 0.4, ph);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(gx, T, Math.max(1.5, cw), 2.5);
+  }
+  ctx.lineWidth = 1.25;
+  for (let i = 0; i < n; i++) {
+    const wg = tr.gusts[i], tv = tr.temps[i];
+    if (wg == null || wg <= 25 || tv == null) continue;
+    const gx = L + (i + 0.5) * cw, gy = yTemp(tv);
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(gx, gy, n <= 24 ? 3.2 : 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
   // Hover crosshair + marker
