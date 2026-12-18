@@ -705,7 +705,7 @@ section{max-width:100%!important}
 <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Model Forecast Precip Comparison (inches liquid equivalent)</h2>
 <span id="bufr-station-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">BUFR-Style Stacked View</span>
 </div>
-<p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Hourly precipitation rate, totals and phase type across 0Z, 6Z, 12Z, and 18Z cycles for ECMWF, GFS, and RRFS.</p>
+<p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Hourly precipitation rate, totals and phase type across 00z, 06z, 12z, and 18z cycles for ECMWF, GFS, and RRFS.</p>
 </div></div>
 
 </div>
@@ -5271,7 +5271,7 @@ const CacheHub = (() => {
     return [
       { key: 'ecmwf', group: 'det', label: 'ECMWF', sub: '0.25° Global', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: parseSigInit(snap.detRec?.ecmwfRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
       { key: 'gfs', group: 'det', label: 'GFS', sub: 'Seamless', dot: 'bg-amber-500', meta: meta.GFS, cachedSig: snap.detRec?.gfsRunSig, cachedInit: parseSigInit(snap.detRec?.gfsRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
-      { key: 'rrfs', group: 'det', label: 'RRFS', sub: 'CONUS · 84h (0/6/12/18Z)', dot: 'bg-emerald-600', meta: getRrfsSynopticMeta(meta.RRFS), cachedSig: normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), cachedInit: parseSigInit(normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig)), updatedAt: fu.rrfs || snap.rrfs84Rec?.savedAt || snap.rrfsSlRec?.savedAt },
+      { key: 'rrfs', group: 'det', label: 'RRFS', sub: 'CONUS · 84h (00z/06z/12z/18z)', dot: 'bg-emerald-600', meta: getRrfsSynopticMeta(meta.RRFS), cachedSig: normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), cachedInit: parseSigInit(normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig)), updatedAt: fu.rrfs || snap.rrfs84Rec?.savedAt || snap.rrfsSlRec?.savedAt },
       { key: 'eps', group: 'ens', label: 'EPS', sub: '51 mbr', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps || snap.epsEntry?.savedAt },
       { key: 'aifs', group: 'ens', label: 'AIFS', sub: '51 mbr', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs || snap.aifsEntry?.savedAt },
       { key: 'gefs', group: 'ens', label: 'GEFS', sub: '31 mbr · 10d', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs || snap.gefsEntry?.savedAt }
@@ -6732,7 +6732,7 @@ let _bufrBackfillInFlight = false;
 
 function _bufrRunTag(metaKey) {
   const s = formatRunInitStamp(STATE.modelRunsMeta?.[metaKey]);
-  return s ? s : 'LATEST';
+  return s ? s : '00z';
 }
 
 // BUFR cycle history is sourced from ./bufr-history.json (updated by .github/workflows/update-bufr.yml), not localStorage.
@@ -6886,7 +6886,7 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
     const match = newestHr !== null && rowsSameData(curRow, byCycle.get(newestHr)?.row)
       ? byCycle.get(newestHr)
       : null;
-    if (match) byCycle.set(newestHr, { ts: match.ts, row: { ...curRow, title: match.row.title, sub: 'Latest run' } });
+    if (match) byCycle.set(newestHr, { ts: match.ts, row: { ...curRow, title: match.row.title, sub: `${String(newestHr).padStart(2, '0')}z run` } });
     else lead = [curRow];
   }
   let targets = [];
@@ -6902,7 +6902,7 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
   const cycleRows = targets.map(hr => {
     const found = byCycle.get(hr);
     if (found) return found.row;
-    const zLbl = String(hr).padStart(2, '0') + 'Z';
+    const zLbl = String(hr).padStart(2, '0') + 'z';
     return {
       title: `${zLbl} ${label}`,
       sub: 'No cached run',
