@@ -2815,6 +2815,7 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
     (runsMeta.ECMWF && getRunSignature(runsMeta.ECMWF) !== cacheSnapshot.detRec?.ecmwfRunSig) ||
     (runsMeta.GFS && getRunSignature(runsMeta.GFS) !== cacheSnapshot.detRec?.gfsRunSig) ||
     (rrfsSynopticMeta && getRunSignature(rrfsSynopticMeta) !== cachedRrfsSig) ||
+    (runsMeta.NBM && getRunSignature(runsMeta.NBM) !== cacheSnapshot.nbmRec?.runSig) ||
     (runsMeta.EPS && getRunSignature(runsMeta.EPS) !== cacheSnapshot.epsEntry?.runSig) ||
     (runsMeta.AIFS && getRunSignature(runsMeta.AIFS) !== cacheSnapshot.aifsEntry?.runSig) ||
     (runsMeta.GEFS && getRunSignature(runsMeta.GEFS) !== cacheSnapshot.gefsEntry?.runSig)
@@ -5182,26 +5183,28 @@ const CacheHub = (() => {
   });
 
   async function readStatus(locPrefix) {
-    let [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
+    let [detRec, rrfs84Rec, rrfsSlRec, nbmRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
       WxCache.idbGet(`${locPrefix}_det`),
       WxCache.idbGet(`${locPrefix}_rrfs84`),
       WxCache.idbGet(`${locPrefix}_rrfs_seamless`),
+      WxCache.idbGet(`${locPrefix}_nbm`),
       WxCache.idbGet(`${locPrefix}_ens_eps`),
       WxCache.idbGet(`${locPrefix}_ens_aifs`),
       WxCache.idbGet(`${locPrefix}_ens_gefs`)
     ]);
-    if (!detRec && !rrfs84Rec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
+    if (!detRec && !rrfs84Rec && !nbmRec && !epsIdbRec && !aifsIdbRec && !gefsIdbRec) {
       const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
-      [detRec, rrfs84Rec, rrfsSlRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
+      [detRec, rrfs84Rec, rrfsSlRec, nbmRec, epsIdbRec, aifsIdbRec, gefsIdbRec] = await Promise.all([
         WxCache.idbGet(`${v3Prefix}_det`),
         WxCache.idbGet(`${v3Prefix}_rrfs84`),
         WxCache.idbGet(`${v3Prefix}_rrfs_seamless`),
+        WxCache.idbGet(`${v3Prefix}_nbm`),
         WxCache.idbGet(`${v3Prefix}_ens_eps`),
         WxCache.idbGet(`${v3Prefix}_ens_aifs`),
         WxCache.idbGet(`${v3Prefix}_ens_gefs`)
       ]);
     }
-    return { detRec, rrfs84Rec, rrfsSlRec, epsEntry: epsIdbRec, aifsEntry: aifsIdbRec, gefsEntry: gefsIdbRec };
+    return { detRec, rrfs84Rec, rrfsSlRec, nbmRec, epsEntry: epsIdbRec, aifsEntry: aifsIdbRec, gefsEntry: gefsIdbRec };
   }
 
   function getLastMetaCheckAt() {
@@ -5214,7 +5217,7 @@ const CacheHub = (() => {
   async function clearStorage() {
     const locPrefix = WxCache.buildLocationCachePrefix();
     const v3Prefix = WxCache.buildLocationCachePrefix(STATE.lat, STATE.lon, STATE.tz, CONFIG.LEGACY_SCHEMA_VERSION);
-    const suffixes = ['_det', '_rrfs84', '_rrfs_seamless', '_ens_eps', '_ens_aifs', '_ens_gefs'];
+    const suffixes = ['_det', '_rrfs84', '_rrfs_seamless', '_nbm', '_ens_eps', '_ens_aifs', '_ens_gefs'];
     await Promise.all([
       ...suffixes.map(s => WxCache.idbDelete(locPrefix + s)),
       ...suffixes.map(s => WxCache.idbDelete(v3Prefix + s))
@@ -5363,6 +5366,17 @@ const CacheHub = (() => {
         }
         const hydrated = await hydrateLocationFromCache(locPrefix);
         if (hydrated.hasDet) renderDashboard();
+      } else if (feedKey === 'nbm') {
+        const prevSnap = await readStatus(locPrefix);
+        const j = await dedupedFetchJson(urls.nbm);
+        if (j?.daily?.time?.length) {
+          const nbmSig = getRunSignature(runsMeta?.NBM);
+          updated = !sameForecastContent(prevSnap.nbmRec?.payload, j);
+          await WxCache.idbSet(`${locPrefix}_nbm`, { payload: j, runSig: nbmSig });
+          if (updated) { markFeedUpdated(locPrefix, 'nbm'); if (nbmSig) clearReplicaRetry('nbm', nbmSig); }
+          const hydrated = await hydrateLocationFromCache(locPrefix);
+          if (hydrated.hasDet) renderDashboard();
+        }
       } else if (feedKey === 'eps' || feedKey === 'aifs' || feedKey === 'gefs') {
         const urlMap = { eps: urls.eps, aifs: urls.aifs, gefs: urls.gefs };
         const metaMap = { eps: runsMeta?.EPS, aifs: runsMeta?.AIFS, gefs: runsMeta?.GEFS };
