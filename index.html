@@ -868,21 +868,33 @@ section{max-width:100%!important}
 <div class="px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
 <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
 <h2 class="text-sm font-bold text-slate-900">Day-by-Day Summary</h2>
-<p class="text-[11px] text-slate-500 truncate">Hi/Lo (°F) &amp; daily rain / snow (in) · E/G/R/N</p>
+<p class="text-[11px] text-slate-500 truncate">Hi/Lo (°F) &amp; daily rain / snow (in) · E/G/R/N (per-model dates)</p>
 </div>
+<div class="flex flex-wrap items-center gap-2 text-[10px] font-mono text-slate-500">
+<span class="hidden sm:inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-blue-600"></i>E <i class="w-1.5 h-1.5 rounded-full bg-orange-500"></i>G <i class="w-1.5 h-1.5 rounded-full bg-emerald-600"></i>R <i class="w-1.5 h-1.5 rounded-full bg-fuchsia-600"></i>N</span>
 <span id="table-horizon-tag" class="text-[10.5px] font-mono px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">Showing 15 Days</span>
 </div>
-<div class="overflow-x-auto max-h-[380px] overflow-y-auto wx-scroll">
-<table class="w-full text-left border-collapse">
+</div>
+<div class="overflow-x-auto max-h-[420px] overflow-y-auto wx-scroll">
+<table class="w-full min-w-[780px] text-left border-collapse table-fixed">
+<colgroup>
+<col class="w-[148px]">
+<col class="w-[96px]">
+<col class="w-[96px]">
+<col class="w-[96px]">
+<col class="w-[96px]">
+<col class="w-[124px]">
+<col class="w-[124px]">
+</colgroup>
 <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
 <tr class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-<th class="py-1.5 px-2.5 sticky left-0 bg-slate-50 z-20 whitespace-nowrap">Day</th>
-<th class="py-1.5 px-2 text-blue-700 text-right whitespace-nowrap">ECMWF</th>
-<th class="py-1.5 px-2 text-orange-600 text-right whitespace-nowrap">GFS</th>
-<th class="py-1.5 px-2 text-emerald-600 text-right whitespace-nowrap">RRFS</th>
-<th class="py-1.5 px-2 text-fuchsia-600 text-right whitespace-nowrap">NBM</th>
-<th class="py-1.5 px-2.5 text-emerald-700 whitespace-nowrap border-l border-slate-200">Rain <span class="font-normal text-slate-400">E/G/R/N</span></th>
-<th class="py-1.5 px-2.5 text-blue-700 whitespace-nowrap border-l border-slate-200">Snow <span class="font-normal text-slate-400">E/G/R/N</span></th>
+<th class="py-2 px-2.5 sticky left-0 bg-slate-50 z-20 whitespace-nowrap">Date</th>
+<th class="py-2 px-2 text-blue-700 text-center whitespace-nowrap">ECMWF <span class="font-normal text-slate-400">Hi/Lo</span></th>
+<th class="py-2 px-2 text-orange-600 text-center whitespace-nowrap">GFS <span class="font-normal text-slate-400">Hi/Lo</span></th>
+<th class="py-2 px-2 text-emerald-600 text-center whitespace-nowrap">RRFS <span class="font-normal text-slate-400">Hi/Lo</span></th>
+<th class="py-2 px-2 text-fuchsia-600 text-center whitespace-nowrap">NBM <span class="font-normal text-slate-400">Hi/Lo</span></th>
+<th class="py-2 px-2 text-emerald-700 text-center whitespace-nowrap border-l border-slate-200">Rain <span class="font-normal text-slate-400">E/G/R/N</span></th>
+<th class="py-2 px-2 text-blue-700 text-center whitespace-nowrap border-l border-slate-200">Snow <span class="font-normal text-slate-400">E/G/R/N</span></th>
 </tr>
 </thead>
 <tbody id="comparison-table-body" class="divide-y divide-slate-100 text-[11px] font-mono tabular-nums text-slate-800"></tbody>
@@ -7198,36 +7210,99 @@ function initHourlyInteractions() {
 
 function renderComparisonTable() {
 const tbody = document.getElementById('comparison-table-body');
-if (!tbody) return;
-const d = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs, cleanNbm = STATE.rawData._cleanNbm || { max: [], min: [], rain: [], snow: [] }, h = Math.min(STATE.horizon, d.time.length);
-const fmtTempPair = (hi, lo) => (hi == null || lo == null) ? '<span class="text-slate-300">—</span>' : `<span class="text-slate-900 font-semibold">${Math.round(hi)}</span><span class="text-slate-300">/</span><span class="${lo <= 32 ? 'text-blue-700 font-medium' : 'text-slate-500'}">${Math.round(lo)}</span>`;
-const fmtRainTri = (e, g, r, n) => {
-  const f = v => v == null ? '<span class="text-slate-300">—</span>' : (v < 0.01 ? '<span class="text-slate-300">0</span>' : `<span class="${v >= 0.25 ? 'text-emerald-700 font-semibold' : 'text-slate-700'}">${v.toFixed(2)}</span>`);
-  return `<span class="inline-flex items-center gap-1">${f(e)}<span class="text-slate-200">/</span>${f(g)}<span class="text-slate-200">/</span>${f(r)}<span class="text-slate-200">/</span>${f(n)}</span>`;
+if (!tbody || !STATE.rawData?.daily?.time) return;
+const raw = STATE.rawData, d = raw.daily, hTimes = raw.hourly?.time || [];
+const cleanRrfs = raw._cleanRrfs || { max: [], min: [], rain: [], snow: [] };
+const cleanNbm = raw._cleanNbm || { max: [], min: [], rain: [], snow: [] };
+const h = Math.min(STATE.horizon, d.time.length);
+const num = v => (v !== null && v !== undefined && Number.isFinite(Number(v))) ? Number(v) : null;
+const buildModelDayMap = (maxArr, minArr, rainArr, snowArr, snowUnit, hourlyPrefix = null) => {
+  const map = new Map();
+  d.time.forEach((ds, idx) => {
+    const hi = num(maxArr?.[idx]), lo = num(minArr?.[idx]);
+    const rn = num(rainArr?.[idx]), snRaw = num(snowArr?.[idx]);
+    const sn = snRaw == null ? null : formatSnowIn(snRaw, snowUnit);
+    if (hi != null || lo != null || rn != null || sn != null) {
+      map.set(ds, { date: ds, hi, lo, rain: rn, snow: sn });
+    }
+  });
+  if (hourlyPrefix && hTimes.length) {
+    const hT = raw.hourly[`temperature_2m_${hourlyPrefix}`] || [];
+    const hR = raw.hourly[`rain_${hourlyPrefix}`] || [];
+    const hS = raw.hourly[`snowfall_${hourlyPrefix}`] || [];
+    const hBuckets = new Map();
+    hTimes.forEach((ts, idx) => {
+      const ds = ts.slice(0, 10);
+      let b = hBuckets.get(ds);
+      if (!b) { b = { t: [], r: 0, hasR: false, s: 0, hasS: false }; hBuckets.set(ds, b); }
+      const tv = num(hT[idx]); if (tv != null) b.t.push(tv);
+      const rv = num(hR[idx]); if (rv != null) { b.r += rv; b.hasR = true; }
+      const sv = num(hS[idx]); if (sv != null) { b.s += sv; b.hasS = true; }
+    });
+    hBuckets.forEach((b, ds) => {
+      const cur = map.get(ds);
+      const hHi = b.t.length ? Math.max(...b.t) : null;
+      const hLo = b.t.length ? Math.min(...b.t) : null;
+      const hRn = b.hasR ? b.r : null;
+      const hSn = b.hasS ? formatSnowIn(b.s, snowUnit) : null;
+      if (!cur) {
+        if (hHi != null || hLo != null || hRn != null || hSn != null) map.set(ds, { date: ds, hi: hHi, lo: hLo, rain: hRn, snow: hSn });
+      } else {
+        if (cur.hi == null && hHi != null) cur.hi = hHi;
+        if (cur.lo == null && hLo != null) cur.lo = hLo;
+        if (cur.rain == null && hRn != null) cur.rain = hRn;
+        if (cur.snow == null && hSn != null) cur.snow = hSn;
+      }
+    });
+  }
+  return map;
 };
-const fmtSnowTri = (e, g, r, n) => {
-  const ei = formatSnowIn(e, STATE.snowUnits.ecmwf), gi = formatSnowIn(g, STATE.snowUnits.gfs), ri = formatSnowIn(r, STATE.snowUnits.rrfs), ni = formatSnowIn(n, STATE.snowUnits.nbm);
-  const f = (v, c) => v == null ? '<span class="text-slate-300">—</span>' : (v < 0.05 ? '<span class="text-slate-300">0</span>' : `<span class="${v >= 0.5 ? c + ' font-bold' : 'text-slate-700'}">${v.toFixed(1)}</span>`);
-  return `<span class="inline-flex items-center gap-1">${f(ei, 'text-blue-700')}<span class="text-slate-200">/</span>${f(gi, 'text-blue-700')}<span class="text-slate-200">/</span>${f(ri, 'text-emerald-700')}<span class="text-slate-200">/</span>${f(ni, 'text-violet-700')}</span>`;
+const eMap = buildModelDayMap(d.temperature_2m_max_ecmwf_ifs025, d.temperature_2m_min_ecmwf_ifs025, d.rain_sum_ecmwf_ifs025, d.snowfall_sum_ecmwf_ifs025, STATE.snowUnits.ecmwf, 'ecmwf_ifs025');
+const gMap = buildModelDayMap(d.temperature_2m_max_gfs_seamless, d.temperature_2m_min_gfs_seamless, d.rain_sum_gfs_seamless, d.snowfall_sum_gfs_seamless, STATE.snowUnits.gfs, 'gfs_seamless');
+const rMap = buildModelDayMap(cleanRrfs.max, cleanRrfs.min, cleanRrfs.rain, cleanRrfs.snow, STATE.snowUnits.rrfs, 'ncep_rrfs_conus');
+const nMap = buildModelDayMap(cleanNbm.max, cleanNbm.min, cleanNbm.rain, cleanNbm.snow, STATE.snowUnits.nbm, 'ncep_nbm_conus');
+const allDates = Array.from(new Set([...d.time.slice(0, h), ...eMap.keys(), ...gMap.keys(), ...rMap.keys(), ...nMap.keys()])).sort().slice(0, h);
+const fmtTempCell = (rec, accent) => {
+  if (!rec || rec.hi == null || rec.lo == null) return '<span class="text-slate-300">—</span>';
+  const loCls = rec.lo <= 32 ? 'text-blue-700 font-semibold' : 'text-slate-500';
+  return `<div class="leading-tight"><span class="text-slate-900 font-semibold">${Math.round(rec.hi)}</span><span class="text-slate-300">/</span><span class="${loCls}">${Math.round(rec.lo)}</span></div><div class="text-[9px] leading-none text-slate-400 mt-0.5" title="${accent} date ${rec.date}">${rec.date.slice(5)}</div>`;
+};
+const fmtPart = (val, kind, cls) => {
+  if (val == null || !Number.isFinite(val)) return '<span class="text-slate-300">—</span>';
+  if (kind === 'rain') {
+    if (val < 0.01) return '<span class="text-slate-300">0</span>';
+    return `<span class="${val >= 0.25 ? cls + ' font-bold' : 'text-slate-700'}">${val.toFixed(2)}</span>`;
+  }
+  if (val < 0.05) return '<span class="text-slate-300">0</span>';
+  return `<span class="${val >= 0.5 ? cls + ' font-bold' : 'text-slate-700'}">${val.toFixed(1)}</span>`;
+};
+const fmtQuad = (recs, kind) => {
+  const cols = [['text-blue-700', 'E'], ['text-orange-600', 'G'], ['text-emerald-700', 'R'], ['text-fuchsia-700', 'N']];
+  const parts = recs.map((rec, idx) => {
+    const v = rec ? rec[kind] : null;
+    const lbl = rec ? `${cols[idx][1]} (${rec.date}): ${v == null ? '—' : v.toFixed(kind === 'rain' ? 2 : 1)}` : `${cols[idx][1]}: —`;
+    return `<span class="inline-block w-[26px] text-center" title="${escapeHtml(lbl)}">${fmtPart(v, kind, cols[idx][0])}</span>`;
+  });
+  return `<div class="inline-flex items-center justify-center whitespace-nowrap">${parts.join('<span class="text-slate-300 px-[1px]">/</span>')}</div>`;
 };
 let rows = '';
-for (let i = 0; i < h; i++) {
-const dateStr = d.time[i], eHi = d.temperature_2m_max_ecmwf_ifs025?.[i], eLo = d.temperature_2m_min_ecmwf_ifs025?.[i], gHi = d.temperature_2m_max_gfs_seamless?.[i], gLo = d.temperature_2m_min_gfs_seamless?.[i], rHi = cleanRrfs.max[i], rLo = cleanRrfs.min[i], nHi = cleanNbm.max[i], nLo = cleanNbm.min[i];
-const eRain = d.rain_sum_ecmwf_ifs025?.[i], gRain = d.rain_sum_gfs_seamless?.[i], rRain = cleanRrfs.rain[i], nRain = cleanNbm.rain[i];
-const eSnow = d.snowfall_sum_ecmwf_ifs025?.[i], gSnow = d.snowfall_sum_gfs_seamless?.[i], rSnow = cleanRrfs.snow[i], nSnow = cleanNbm.snow[i];
-const maxSnowIn = Math.max(formatSnowIn(eSnow, STATE.snowUnits.ecmwf) || 0, formatSnowIn(gSnow, STATE.snowUnits.gfs) || 0, formatSnowIn(rSnow, STATE.snowUnits.rrfs) || 0, formatSnowIn(nSnow, STATE.snowUnits.nbm) || 0);
-const maxRainIn = Math.max(eRain || 0, gRain || 0, rRain || 0, nRain || 0);
-const hiVals = [eHi, gHi, rHi, nHi].filter(v => v != null), spread = hiVals.length >= 2 ? Math.max(...hiVals) - Math.min(...hiVals) : 0;
-let badge = '';
-if (maxSnowIn >= 1.0 && maxRainIn >= 0.15) badge = '<span class="ml-1.5 px-1.5 py-px text-[9.5px] font-sans font-semibold rounded-full bg-pink-100 text-pink-800">Mix</span>';
-else if (maxSnowIn >= 3.0) badge = '<span class="ml-1.5 px-1.5 py-px text-[9.5px] font-sans font-semibold rounded-full bg-blue-100 text-blue-800">Snow</span>';
-else if (maxSnowIn >= 0.5) badge = '<span class="ml-1.5 px-1.5 py-px text-[9.5px] font-sans font-semibold rounded-full bg-sky-100 text-sky-800">Flurries</span>';
-else if (maxRainIn >= 0.5) badge = '<span class="ml-1.5 px-1.5 py-px text-[9.5px] font-sans font-semibold rounded-full bg-emerald-100 text-emerald-800">Rain</span>';
-else if (spread >= 7) badge = `<span class="ml-1.5 px-1.5 py-px text-[9.5px] font-sans font-semibold rounded-full bg-amber-100 text-amber-800">±${Math.round(spread)}°</span>`;
-const rowBg = maxSnowIn >= 1.0 ? 'bg-blue-50/40' : (i % 2 === 1 ? 'bg-slate-50/50' : 'bg-white');
-const stickyBg = maxSnowIn >= 1.0 ? 'bg-blue-50/90' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white');
-rows += `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors"><td class="py-1.5 px-2.5 font-sans font-semibold text-slate-800 whitespace-nowrap sticky left-0 ${stickyBg}">${formatWeekdayShort(dateStr)} <span class="font-mono font-normal text-slate-500">${formatShortMonthDay(dateStr)}</span>${badge}</td><td class="py-1.5 px-2 text-right whitespace-nowrap">${fmtTempPair(eHi, eLo)}</td><td class="py-1.5 px-2 text-right whitespace-nowrap">${fmtTempPair(gHi, gLo)}</td><td class="py-1.5 px-2 text-right whitespace-nowrap">${fmtTempPair(rHi, rLo)}</td><td class="py-1.5 px-2 text-right whitespace-nowrap">${fmtTempPair(nHi, nLo)}</td><td class="py-1.5 px-2.5 whitespace-nowrap border-l border-slate-100">${fmtRainTri(eRain, gRain, rRain, nRain)}</td><td class="py-1.5 px-2.5 whitespace-nowrap border-l border-slate-100">${fmtSnowTri(eSnow, gSnow, rSnow, nSnow)}</td></tr>`;
-}
+allDates.forEach((dateStr, i) => {
+  const eRec = eMap.get(dateStr) || null, gRec = gMap.get(dateStr) || null, rRec = rMap.get(dateStr) || null, nRec = nMap.get(dateStr) || null;
+  const recs = [eRec, gRec, rRec, nRec];
+  const maxSnowIn = Math.max(...recs.map(r => r?.snow || 0));
+  const maxRainIn = Math.max(...recs.map(r => r?.rain || 0));
+  const hiVals = recs.map(r => r?.hi).filter(v => v != null);
+  const spread = hiVals.length >= 2 ? Math.max(...hiVals) - Math.min(...hiVals) : 0;
+  let badge = '';
+  if (maxSnowIn >= 1.0 && maxRainIn >= 0.15) badge = '<span class="ml-1 px-1.5 py-px text-[9px] font-sans font-semibold rounded-full bg-pink-100 text-pink-800">Mix</span>';
+  else if (maxSnowIn >= 3.0) badge = '<span class="ml-1 px-1.5 py-px text-[9px] font-sans font-semibold rounded-full bg-blue-100 text-blue-800">Snow</span>';
+  else if (maxSnowIn >= 0.5) badge = '<span class="ml-1 px-1.5 py-px text-[9px] font-sans font-semibold rounded-full bg-sky-100 text-sky-800">Flurries</span>';
+  else if (maxRainIn >= 0.5) badge = '<span class="ml-1 px-1.5 py-px text-[9px] font-sans font-semibold rounded-full bg-emerald-100 text-emerald-800">Rain</span>';
+  else if (spread >= 7) badge = `<span class="ml-1 px-1.5 py-px text-[9px] font-sans font-semibold rounded-full bg-amber-100 text-amber-800">±${Math.round(spread)}°</span>`;
+  const rowBg = maxSnowIn >= 1.0 ? 'bg-blue-50/40' : (i % 2 === 1 ? 'bg-slate-50/50' : 'bg-white');
+  const stickyBg = maxSnowIn >= 1.0 ? 'bg-blue-50/95' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white');
+  rows += `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors align-middle"><td class="py-1.5 px-2.5 font-sans font-semibold text-slate-800 whitespace-nowrap sticky left-0 ${stickyBg}">${escapeHtml(formatWeekdayShort(dateStr))} <span class="font-mono font-normal text-slate-500">${escapeHtml(formatShortMonthDay(dateStr))}</span>${badge}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(eRec, 'ECMWF')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(gRec, 'GFS')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(rRec, 'RRFS')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap">${fmtTempCell(nRec, 'NBM')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap border-l border-slate-200">${fmtQuad(recs, 'rain')}</td><td class="py-1.5 px-2 text-center whitespace-nowrap border-l border-slate-200">${fmtQuad(recs, 'snow')}</td></tr>`;
+});
 tbody.innerHTML = rows;
 }
 
