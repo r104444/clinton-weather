@@ -486,7 +486,7 @@ section{max-width:100%!important}
 <div id="cache-popover" role="dialog" aria-label="Cache and Model Updates" class="hidden fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 mt-2 w-auto sm:w-[432px] max-w-[calc(100vw-1rem)] rounded-2xl bg-white border border-slate-200 z-50 overflow-visible text-xs"></div>
 </div>
 </div>
-<p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">EPS (51) + AIFS (51) + GEFS (31) · GFS / RRFS (84h) / NBM · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
+<p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate"><span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
 </div>
 
 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
@@ -762,8 +762,6 @@ section{max-width:100%!important}
 <section id="ssn-daily" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Blended daily new snowfall"></section>
 
 <section id="ssn-matrix" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Daily exceedance matrix and cumulative odds"></section>
-
-<section id="ssn-heat" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Ensemble member by day snowfall heatmap"></section>
 
 <!-- BUFR-Style Model Forecast Precip Comparison (coolwx.com/modelts style) -->
 <section id="bufr-comparison-section" class="bufr-card rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
@@ -4872,7 +4870,7 @@ function stmSwarmCard() {
   const foc = SSN.focus && M.byId.get(SSN.focus), fr = foc && rows.find(r => r.m.id === foc.id);
   const fm = foc
     ? `<b>${foc.label}</b>${ssnRunTag(foc.src, true)} · total <b>${ssnF(fr ? fr.S : null)} in</b> · peak ${foc.peak < 99 ? ssnWd(M.dates[foc.peak]) + ' (' + ssnF(foc.daily[foc.peak]) + ' in)' : 'none'} · <a href="#" data-act="clearfocus" class="text-sky-700 font-semibold underline">clear focus</a>`
-    : 'Hover or click any member dot to inspect its total and peak day (syncs with the heatmap below).';
+    : 'Hover or click any member dot to inspect its total and peak day.';
   const ladder = `<div class="ssn-pct-row">${[['Min', sw.min, ''], ['P10', sw.q10, ''], ['Q25', sw.q25, ''], ['Med', sw.med, 'hi'], ['Mean', sw.mean, 'hi'], ['Q75', sw.q75, ''], ['P90', sw.q90, '']].map(([l, v, c]) => `<div class="ssn-pct-cell ${c}"><span>${l}</span><b>${ssnF(v)}"</b></div>`).join('')}</div>`;
   const strip = `<div class="ssn-strip"><div class="flex flex-wrap items-center justify-between gap-2 mb-2.5"><span class="ssn-cap">Odds of reaching each total · ${escapeHtml(scopeLbl)}</span><span class="ssn-mono text-[11px] text-slate-600">≥1 in: ${M.srcs.map(s => { const r = rows.filter(x => x.m.src === s.s), c = r.filter(x => x.S >= 1 - 1e-9).length; return `${s.s} ${c}/${r.length} (${r.length ? Math.round(c / r.length * 100) : 0}%)`; }).join(' · ')}</span></div>
 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${[.1, 1, 3, 6, 10].map(t => { const c = rows.filter(r => r.S >= t - 1e-9).length, p = stmBal(rows, 'S', t, M.srcs), pct = Math.round(p * 100); return `<div class="ssn-ex ${t === .1 ? 'ssn-ex-on' : t === 1 ? 'ssn-ex-key' : ''}"><div class="flex justify-between font-bold text-xs"><span>≥ ${t} in</span><span class="ssn-mono">${pct}%</span></div><div class="ssn-ex-bar"><i style="width:${Math.max(pct, pct > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] opacity-80">${c}/${N} mbrs</div></div>`; }).join('')}</div></div>`;
@@ -5019,33 +5017,14 @@ function ssnMatrix() {
 <div class="ssn-detail"><b class="text-slate-900">${ttl}</b><span class="ssn-chip ssn-chip-blue">Equal-wt: ${Math.round(wtd * 100)}% (${k}/${all.length} pooled)</span>${per.map(p => `<span class="ssn-chip" style="border-color:${p.col};color:${p.col};background:#fff"><i class="w-1.5 h-1.5 rounded-full" style="background:${p.col}"></i>${p.name}: ${Math.round(p.k / p.n * 100)}% (${p.k}/${p.n})</span>`).join('')}<span class="ssn-mono text-[11px] text-slate-600 ml-auto">Mean <b>${ssnF(ssnMean(all))}"</b> · P90 <b>${ssnF(ssnQ(sv, .9))}"</b></span></div>`;
 }
 
-function ssnHeat() {
-  const root = document.getElementById('ssn-heat'); if (!root) return; const M = SSN.M;
-  if (!M) { root.innerHTML = '<h2 class="ssn-h2">Ensemble Member-by-Day Snowfall Heatmap</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
-  const old = root.querySelector('.ssn-scroll'), st = old ? old.scrollTop : 0, so = { EPS: 0, AIFS: 1, GEFS: 2 };
-  const S = { total_desc: (a, b) => b.total - a.total, total_asc: (a, b) => a.total - b.total, source: (a, b) => so[a.src] - so[b.src] || b.total - a.total, peak: (a, b) => a.peak - b.peak || b.total - a.total };
-  const rows = M.members.filter(m => SSN.filter === 'all' || m.total > .1).sort(S[SSN.sort] || S.total_desc);
-  const rankMap = new Map([...M.members].sort((a, b) => b.total - a.total).map((m, i) => [m.id, i + 1]));
-  const cell = (v, t) => { if (v == null) return `<td class="ssn-hc text-slate-300${t ? ' ssn-htot' : ''}">—</td>`; const b = ssnBin(v); return `<td class="ssn-hc${t ? ' ssn-htot' : ''}" style="background:${b[1]};color:${b[2]}${t ? ';font-weight:700' : ''}" title="${ssnF(v)} in">${v <= 0 ? '0' : ssnF(v)}</td>`; };
-  const seg = (act, cur, o) => `<div class="ssn-seg">${o.map(([v, l]) => `<button type="button" data-act="${act}" data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  const foc = SSN.focus && M.byId.get(SSN.focus);
-  const fb = foc ? `<div class="ssn-lockbox mb-2.5 flex flex-wrap items-center justify-between gap-2"><div><b>${foc.label}</b>${ssnRunTag(foc.src, true)} <span class="ssn-chip ssn-chip-blue ml-1">Rank #${rankMap.get(foc.id)} / ${M.members.length}</span> · total <b>${ssnF(foc.total)} in</b> · track: ${M.dates.map((d, i) => foc.daily[i] > 0 ? `${ssnWd(d)} <b>${ssnF(foc.daily[i])}"</b>` : '').filter(Boolean).join(' · ') || 'no snow'}</div><a href="#" data-act="clearfocus" class="text-sky-700 font-semibold text-xs underline shrink-0">clear focus</a></div>` : '';
-  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Ensemble Member-by-Day Snowfall Heatmap</h2><span class="ssn-chip ssn-chip-slate">${rows.length} / ${M.members.length} shown</span></div><p class="ssn-sub">Every individual EPS, AIFS &amp; GEFS member by day with pinned deterministic runs and period totals. Click a row (or a swarm dot) to focus that member.</p></div>
-<div class="flex flex-wrap items-center gap-2"><label class="text-xs font-semibold text-slate-700">Sort <select data-act="sort" class="ssn-sel-in">${[['total_desc', 'Total Snowfall (High → Low)'], ['total_asc', 'Total Snowfall (Low → High)'], ['source', 'Ensemble / Member #'], ['peak', 'Earliest Peak Day']].map(([v, l]) => `<option value="${v}"${SSN.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${seg('filter', SSN.filter, [['all', 'All Members'], ['snow', 'Snowing (>0.1)']])}${seg('dense', SSN.dense, [['c', 'Compact'], ['e', 'Expanded']])}</div></div>
-<div class="flex flex-wrap items-center justify-between gap-2 mb-2.5"><div class="flex flex-wrap items-center gap-1.5 text-[11px]"><span class="font-semibold text-slate-600 mr-1">Depth [in]:</span>${SSN_BINS.map(b => `<span class="ssn-lg" style="background:${b[1]};color:${b[2]}">${b[0]}</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${M.dets.length} deterministic pinned on top</span></div>${fb}
-<div class="ssn-scroll"><table class="ssn-ht ssn-d${SSN.dense}"><thead><tr><th class="text-left">Member</th>${M.dates.map(d => `<th>${ssnMd(d).toUpperCase()}<br><span>${ssnWd(d)}</span></th>`).join('')}<th class="ssn-htot">Total</th></tr></thead><tbody>${M.dets.map((d, di) => `<tr class="ssn-detrow${di === M.dets.length - 1 ? ' ssn-detrow-last' : ''}"><td class="ssn-ml2"><i style="background:${d.col}"></i>${d.nm} Det${ssnRunTag(d.nm, true)}</td>${d.daily.map(v => cell(v)).join('')}${cell(d.total, 1)}</tr>`).join('')}${rows.map(m => `<tr class="${SSN.focus === m.id ? 'ssn-foc' : ''}" data-act="focus" data-mid="${m.id}"><td class="ssn-ml2"><i style="background:${m.col}"></i>${m.label}${ssnRunTag(m.src, true)}</td>${m.daily.map(v => cell(v)).join('')}${cell(m.total, 1)}</tr>`).join('')}</tbody></table></div>`;
-  const nw = root.querySelector('.ssn-scroll'); if (nw) { const tbl = nw.querySelector('table'), thead = tbl && tbl.querySelector('thead'); const detRows = tbl ? Array.from(tbl.querySelectorAll('tbody tr.ssn-detrow')) : []; const ensRows = tbl ? Array.from(tbl.querySelectorAll('tbody tr[data-mid]')).slice(0, 10) : []; if (thead && ensRows.length) { const h = thead.getBoundingClientRect().height + detRows.reduce((s, r) => s + r.getBoundingClientRect().height, 0) + ensRows.reduce((s, r) => s + r.getBoundingClientRect().height, 0); nw.style.maxHeight = Math.ceil(h) + 2 + 'px'; } nw.scrollTop = st; }
-}
-
 function ssnAct(a, el) {
   const d = el.dataset;
   if (a === 'pack') { SSN.pack = !SSN.pack; stmSwarmCard(); }
   else if (a === 'scope') { SSN.scope = d.v; stmSwarmCard(); if (el.closest('#outlook-card')) { const t = document.getElementById('ssn-swarm'); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } }
   else if (a === 'thr') { SSN.thr = +d.v; SSN.cell = { thr: SSN.thr, day: 'total' }; ssnMatrix(); }
   else if (a === 'cell') { SSN.thr = +d.thr; SSN.cell = { thr: SSN.thr, day: d.day === 'total' ? 'total' : +d.day }; ssnMatrix(); }
-  else if (a === 'filter' || a === 'dense' || a === 'sort') { SSN[a] = el.value || d.v; ssnHeat(); }
-  else if (a === 'focus') { SSN.focus = SSN.focus === d.mid ? null : d.mid; ssnHeat(); stmSwarmCard(); }
-  else if (a === 'clearfocus') { SSN.focus = null; ssnHeat(); stmSwarmCard(); }
+  else if (a === 'focus') { SSN.focus = SSN.focus === d.mid ? null : d.mid; stmSwarmCard(); }
+  else if (a === 'clearfocus') { SSN.focus = null; stmSwarmCard(); }
   else if (a === 'lock') { const i = +d.day; SSN.lock = SSN.lock === i ? null : i; ssnDaily(); }
 }
 function ssnBind() {
@@ -5066,7 +5045,7 @@ function renderSnowSuite() {
   ssnBind();
   try { SSN.M = ssnBuild(); } catch (e) { console.error('Snow suite build failed', e); SSN.M = null; }
   if (SSN.M && SSN.focus && !SSN.M.byId.has(SSN.focus)) SSN.focus = null;
-  [ssnDaily, ssnMatrix, ssnHeat].forEach(f => { try { f(); } catch (e) { console.error('Snow suite render failed:', f.name, e); } });
+  [ssnDaily, ssnMatrix].forEach(f => { try { f(); } catch (e) { console.error('Snow suite render failed:', f.name, e); } });
 }
 
 function ensTrendLoadBackfill() {
