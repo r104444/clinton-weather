@@ -58,7 +58,14 @@
     'ensemble-api.open-meteo.com',
     'single-runs-api.open-meteo.com',
     'geocoding-api.open-meteo.com',
-    'archive-api.open-meteo.com'
+    'archive-api.open-meteo.com',
+    'historical-forecast-api.open-meteo.com',
+    'air-quality-api.open-meteo.com',
+    'marine-api.open-meteo.com',
+    'flood-api.open-meteo.com',
+    'seasonal-api.open-meteo.com',
+    'climate-api.open-meteo.com',
+    'satellite-api.open-meteo.com'
   ]);
   const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
   const SORTED_LIST_PARAMS = new Set(['daily', 'hourly', 'current', 'minutely_15', 'models']);
@@ -746,7 +753,7 @@
     if (!u) return API.RESPONSE_TTL_MS;
     const host = u.hostname.toLowerCase();
     if (host === 'geocoding-api.open-meteo.com') return API.GEOCODE_TTL_MS;
-    if (host === 'archive-api.open-meteo.com') return API.ARCHIVE_TTL_MS;
+    if (host === 'archive-api.open-meteo.com' || host === 'climate-api.open-meteo.com') return API.ARCHIVE_TTL_MS;
     if (host === 'single-runs-api.open-meteo.com' && u.searchParams.get('run')) return API.SINGLE_RUN_TTL_MS;
     return API.RESPONSE_TTL_MS;
   }
