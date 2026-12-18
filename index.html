@@ -517,10 +517,13 @@ section{max-width:100%!important}
     </div>
   </div>
 
-  <!-- Footer: obs time + NWS alert chip -->
+  <!-- Footer: obs time + NWS alert & AFD chips -->
   <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
     <div id="hero-obs-time" class="text-[11px] text-slate-500 truncate min-w-0">Waiting for station report…</div>
-    <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 max-w-[175px] truncate">Checking NWS alerts…</button>
+    <div class="flex items-center gap-1.5 shrink-0 min-w-0">
+      <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 max-w-[155px] truncate">Checking NWS alerts…</button>
+      <button id="nws-afd-chip" type="button" onclick="openNwsAfdModal()" title="Read latest local NWS Area Forecast Discussion" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 transition-colors shrink-0 whitespace-nowrap">AFD</button>
+    </div>
   </div>
 </div>
 
@@ -850,6 +853,31 @@ Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener 
 <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
 <button id="nws-modal-dismiss-btn" type="button" onclick="dismissCurrentModalAlert()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium border border-slate-300 transition-colors">Dismiss Banner</button>
 <button type="button" onclick="closeAlertModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">Close</button>
+</div>
+</div>
+</div>
+
+<!-- Clickable NWS Area Forecast Discussion (AFD) Modal -->
+<div id="nws-afd-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="nws-afd-modal-title">
+<div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+<div class="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-sky-50/70">
+<div class="min-w-0">
+<h3 id="nws-afd-modal-title" class="text-base sm:text-lg font-bold text-slate-900 leading-snug">NWS Area Forecast Discussion</h3>
+<p id="nws-afd-modal-meta" class="text-xs text-slate-600 mt-0.5">Loading latest discussion…</p>
+</div>
+<button type="button" onclick="closeNwsAfdModal()" aria-label="Close AFD dialog" class="shrink-0 p-1.5 rounded-lg bg-white/80 hover:bg-white text-slate-600 hover:text-slate-900 border border-slate-200 transition-colors">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+</button>
+</div>
+<div id="nws-afd-modal-body" class="p-5 overflow-y-auto bg-slate-50/60">
+<pre class="whitespace-pre-wrap font-mono text-[11px] sm:text-xs text-slate-800 leading-relaxed">Loading…</pre>
+</div>
+<div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+<a id="nws-afd-ext-link" href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-sky-700 hover:underline">Open on weather.gov ↗</a>
+<div class="flex items-center gap-2">
+<button type="button" onclick="openNwsAfdModal(true)" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium border border-slate-300 transition-colors">Refresh</button>
+<button type="button" onclick="closeNwsAfdModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">Close</button>
+</div>
 </div>
 </div>
 </div>
@@ -6728,7 +6756,7 @@ openAlertModal(0);
 }
 }
 function renderAlertsUI() {
-const container = document.getElementById('nws-alerts'), chip = document.getElementById('nws-chip');
+const container = document.getElementById('nws-alerts'), chip = document.getElementById('nws-chip'); if (typeof updateNwsAfdChip === 'function') updateNwsAfdChip();
 const alerts = STATE.activeAlerts || [];
 const visibleAlerts = alerts.filter(a => !STATE.dismissedAlertIds.has(a.id));
 
@@ -6829,14 +6857,99 @@ if (chip && !STATE.activeAlerts.length) { chip.textContent = 'NWS alerts unavail
 }
 }
 
+const _nwsAfdCache = {};
+function updateNwsAfdChip(office) {
+  const chip = document.getElementById('nws-afd-chip');
+  if (!chip) return;
+  const isNonUs = STATE.countryCode && !['US', 'PR', 'GU', 'VI', 'AS', 'MP'].includes(STATE.countryCode);
+  chip.classList.toggle('hidden', !!isNonUs);
+  if (isNonUs) return;
+  const code = office || STATE.nwsOffice || '';
+  chip.textContent = code ? `AFD · ${code}` : 'AFD';
+  chip.title = code ? `Read latest NWS ${code} Area Forecast Discussion` : 'Read latest local NWS Area Forecast Discussion';
+}
+function closeNwsAfdModal() {
+  document.getElementById('nws-afd-modal')?.classList.add('hidden');
+}
+async function openNwsAfdModal(forceRefresh = false) {
+  const modal = document.getElementById('nws-afd-modal');
+  const titleEl = document.getElementById('nws-afd-modal-title');
+  const metaEl = document.getElementById('nws-afd-modal-meta');
+  const bodyEl = document.getElementById('nws-afd-modal-body');
+  const linkEl = document.getElementById('nws-afd-ext-link');
+  if (!modal || !bodyEl) return;
+  modal.classList.remove('hidden');
+  const isNonUs = STATE.countryCode && !['US', 'PR', 'GU', 'VI', 'AS', 'MP'].includes(STATE.countryCode);
+  if (isNonUs) {
+    if (titleEl) titleEl.textContent = 'NWS Area Forecast Discussion';
+    if (metaEl) metaEl.textContent = 'US locations only';
+    bodyEl.innerHTML = '<p class="text-xs text-slate-600">Area Forecast Discussions are only published by the U.S. National Weather Service.</p>';
+    return;
+  }
+  const lat = Number(STATE.lat), lon = Number(STATE.lon);
+  let office = STATE.nwsOffice || null;
+  if (!office && Number.isFinite(lat) && Number.isFinite(lon)) {
+    if (metaEl) metaEl.textContent = 'Resolving local NWS office…';
+    try {
+      const pt = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: { Accept: 'application/geo+json' } });
+      if (pt.ok) {
+        const ptj = await pt.json();
+        office = ptj?.properties?.cwa || ptj?.properties?.gridId || null;
+        if (office) STATE.nwsOffice = office;
+      }
+    } catch (_) {}
+  }
+  if (!office) {
+    if (titleEl) titleEl.textContent = 'NWS Area Forecast Discussion';
+    if (metaEl) metaEl.textContent = 'Office unavailable';
+    bodyEl.innerHTML = '<p class="text-xs text-rose-700">Could not determine the local NWS Forecast Office for this location.</p>';
+    return;
+  }
+  updateNwsAfdChip(office);
+  if (titleEl) titleEl.textContent = `NWS ${office} Area Forecast Discussion`;
+  if (linkEl) linkEl.href = `https://forecast.weather.gov/product.php?site=${encodeURIComponent(office)}&issuedby=${encodeURIComponent(office)}&product=AFD&format=CI&version=1&glossary=0`;
+  const cached = _nwsAfdCache[office];
+  if (!forceRefresh && cached && (Date.now() - cached.savedAt) < 15 * 60 * 1000) {
+    if (metaEl) metaEl.textContent = cached.issuedText;
+    bodyEl.innerHTML = `<pre class="whitespace-pre-wrap font-mono text-[11px] sm:text-xs text-slate-800 leading-relaxed">${escapeHtml(cached.text)}</pre>`;
+    return;
+  }
+  if (metaEl) metaEl.textContent = `Fetching latest ${office} AFD…`;
+  bodyEl.innerHTML = '<pre class="whitespace-pre-wrap font-mono text-[11px] sm:text-xs text-slate-500 leading-relaxed">Loading latest Area Forecast Discussion…</pre>';
+  try {
+    const listRes = await fetch(`https://api.weather.gov/products/types/AFD/locations/${encodeURIComponent(office)}`, { headers: { Accept: 'application/ld+json' } });
+    if (!listRes.ok) throw new Error(`NWS AFD list HTTP ${listRes.status}`);
+    const listJson = await listRes.json();
+    const latest = listJson?.['@graph']?.[0];
+    if (!latest?.['@id']) throw new Error('No AFD products found for ' + office);
+    const prodRes = await fetch(latest['@id'], { headers: { Accept: 'application/ld+json' } });
+    if (!prodRes.ok) throw new Error(`NWS AFD product HTTP ${prodRes.status}`);
+    const prodJson = await prodRes.json();
+    const text = prodJson?.productText || 'No discussion text returned.';
+    const issued = prodJson?.issuanceTime ? new Date(prodJson.issuanceTime).toLocaleString('en-US', { timeZone: STATE.tz || 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : 'Unknown issuance time';
+    const issuedText = `Issued ${issued} · ${office}`;
+    _nwsAfdCache[office] = { text, issuedText, savedAt: Date.now() };
+    if (metaEl) metaEl.textContent = issuedText;
+    bodyEl.innerHTML = `<pre class="whitespace-pre-wrap font-mono text-[11px] sm:text-xs text-slate-800 leading-relaxed">${escapeHtml(text)}</pre>`;
+  } catch (err) {
+    if (metaEl) metaEl.textContent = 'Fetch failed';
+    bodyEl.innerHTML = `<p class="text-xs text-rose-700">Unable to load NWS ${escapeHtml(office)} AFD (${escapeHtml(err.message || 'network error')}). Try opening on weather.gov below.</p>`;
+  }
+}
+
 document.addEventListener('keydown', e => {
 if (e.key === 'Escape') {
 const modal = document.getElementById('nws-alert-modal');
 if (modal && !modal.classList.contains('hidden')) closeAlertModal();
+const afdModal = document.getElementById('nws-afd-modal');
+if (afdModal && !afdModal.classList.contains('hidden')) closeNwsAfdModal();
 }
 });
 document.getElementById('nws-alert-modal')?.addEventListener('click', e => {
 if (e.target.id === 'nws-alert-modal') closeAlertModal();
+});
+document.getElementById('nws-afd-modal')?.addEventListener('click', e => {
+if (e.target.id === 'nws-afd-modal') closeNwsAfdModal();
 });
 
 let _resizeT = null;
