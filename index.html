@@ -279,16 +279,16 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-foc td{filter:saturate(1.22);outline:1px solid rgba(37,99,235,.22)}
 /* Storm Outlook & BUFR polish */
 /* ===== Merged storm outlook + swarm card ===== */
-.stm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
-.stm-days{display:flex;align-items:flex-end;gap:4px;min-height:58px;padding-top:2px}
-.stm-day{flex:1 1 0;max-width:64px;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:flex-end}
-.stm-day i{display:block;width:100%;border-radius:3px 3px 0 0;background:#bae6fd}
+.stm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.stm-days{display:flex;align-items:flex-end;gap:3px;min-height:40px;padding-top:1px}
+.stm-day{flex:1 1 0;max-width:56px;display:flex;flex-direction:column;align-items:center;gap:1px;justify-content:flex-end}
+.stm-day i{display:block;width:100%;border-radius:2px 2px 0 0;background:#bae6fd}
 .stm-day.core i{background:#38bdf8}
 .stm-day.peak i{background:#0369a1}
-.stm-dv{font:700 10px 'JetBrains Mono',ui-monospace,monospace;color:#334155}
-.stm-dl{font-size:10px;color:#64748b}
+.stm-dv{font:700 9.5px 'JetBrains Mono',ui-monospace,monospace;color:#334155;line-height:1}
+.stm-dl{font-size:9.5px;color:#64748b;line-height:1}
 .stm-day.peak .stm-dl{font-weight:700;color:#075985}
-.stm-shift{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-top:1px solid #f1f5f9;padding-top:8px}
+.stm-shift{display:flex;flex-wrap:wrap;align-items:center;gap:5px;border-top:1px solid #f1f5f9;padding-top:6px}
 .stm-link{font-size:11.5px;font-weight:600;color:#0369a1;background:none;border:0;padding:2px 0;cursor:pointer}
 .stm-link:hover{text-decoration:underline}
 .stm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -659,28 +659,28 @@ section{max-width:100%!important}
 </div>
 </section>
 
-<section id="outlook-card" aria-label="Storm Outlook, Storm Windows and Run-to-Run Shift" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" style="background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%)">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200/80">
-<div class="flex items-start gap-2.5 min-w-0">
-<span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-200 text-sm shrink-0 mt-0.5" aria-hidden="true">🎯</span>
-<div><h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Storm Outlook &amp; Run Shift</h2><p class="text-xs text-slate-500 mt-0.5">Storm windows built from every ensemble member: what's coming, how much, how confident, and how it changed since the last model run.</p></div>
+<section id="outlook-card" aria-label="Storm Outlook, Storm Windows and Run-to-Run Shift" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-3 sm:p-4" style="background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%)">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-200/80">
+<div class="flex items-center gap-2 min-w-0">
+<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-200 text-xs shrink-0" aria-hidden="true">🎯</span>
+<div class="min-w-0"><h2 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Storm Outlook &amp; Run Shift</h2><p class="text-[11px] text-slate-500 truncate">Ensemble-weighted storm windows, confidence, and run-to-run shifts.</p></div>
 </div>
-<div class="flex flex-wrap items-center gap-1.5">
-<span id="kpi-window-pill" class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-bold tracking-tight">15-Day Window</span>
-<span id="kpi-ens-pill" class="inline-flex items-center px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-mono font-semibold">Ensemble active</span>
-<span id="kpi-rrfs-pill" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-mono">RRFS 3km: first 84h only</span>
-<span class="text-[11px] font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full cursor-help" title="Snow ≥1 in for 60% of members, ≥3 in for 30%, ≥6 in for 15%. Rain ≥0.5 in for 70%. Each ensemble weighted equally.">Snow 1/3/6″ · 60/30/15%</span>
+<div class="flex flex-wrap items-center gap-1">
+<span id="kpi-window-pill" class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10.5px] font-bold tracking-tight">15-Day Window</span>
+<span id="kpi-ens-pill" class="inline-flex items-center px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[10.5px] font-mono font-semibold">Ensemble active</span>
+<span id="kpi-rrfs-pill" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-mono">RRFS 3km: 84h</span>
+<span class="text-[10.5px] font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full cursor-help" title="Small snow needs very high agreement: ≥1 in for 80% of members, ≥3 in for 45%, ≥6 in for 20%. Rain-only needs ≥0.75 in for 80%. Mix needs ≥0.35 in liquid for 70%. Each ensemble weighted equally.">Snow 1/3/6″ · 80/45/20% · Rain ≥0.75″ · 80%</span>
 </div>
 </div>
-<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 mb-3.5">
-<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-<span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">vs. previous run</span>
-<div class="flex items-center gap-1.5"><span id="kpi-shift-window" class="text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-semibold">15d</span><span id="kpi-shift-cycle" class="text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-white text-slate-700 border border-slate-200">Baseline Saved</span></div>
+<div class="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 mb-2.5">
+<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+<span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">vs. previous run</span>
+<div class="flex items-center gap-1"><span id="kpi-shift-window" class="text-[10px] font-mono px-1.5 py-0 rounded bg-sky-50 text-sky-800 border border-sky-200 font-semibold">15d</span><span id="kpi-shift-cycle" class="text-[10px] font-mono px-1.5 py-0 rounded bg-white text-slate-700 border border-slate-200">Baseline Saved</span></div>
 </div>
-<div id="kpi-shift-body" class="mt-1.5"><p class="text-sm text-slate-500">Loading model runs…</p></div>
-<p id="kpi-shift-note" class="mt-1.5 text-[10px] text-slate-400"></p>
+<div id="kpi-shift-body" class="mt-1"><p class="text-xs text-slate-500">Loading model runs…</p></div>
+<p id="kpi-shift-note" class="mt-1 text-[9.5px] text-slate-400 leading-tight"></p>
 </div>
-<div id="outlook-body" class="space-y-3.5"></div>
+<div id="outlook-body" class="space-y-2.5"></div>
 </section>
 
 <!-- Beeswarm: member snowfall spread (its own element) -->
@@ -708,7 +708,7 @@ section{max-width:100%!important}
 </div>
 <div class="relative mt-3 overflow-x-auto wx-scroll">
 <div class="w-full">
-<canvas id="bufrComparisonCanvas" class="w-full block cursor-crosshair" role="img" aria-label="Stacked BUFR-style model precipitation comparison chart"></canvas>
+<canvas id="bufrComparisonCanvas" class="w-full block cursor-crosshair" role="img" aria-label="BUFR-style model precipitation comparison"></canvas>
 </div>
 <div id="bufr-tooltip" class="hidden pointer-events-none absolute z-20 w-64 rounded-lg bg-white/95 backdrop-blur-sm text-slate-900 border border-slate-300 p-2.5 shadow-xl text-xs font-mono"></div>
 </div>
@@ -4267,11 +4267,11 @@ el.classList.toggle('bg-slate-50', i % 2 === 1);
 /* ===== STORM OUTLOOK ENGINE: windows, confidence, run shift (shares the snowfall-suite member model) ===== */
 // Thresholds come from the old Storm Windows logic. A day is "active" when enough of each ensemble agrees (every ensemble counts equally).
 const STM = {
-  SNOW: [{ amt: 1, pct: .6 }, { amt: 3, pct: .3 }, { amt: 6, pct: .15 }], // daily snow >= amt in >= pct of members
-  RAIN: { amt: .5, pct: .7 },                                            // rain-only days need strong consensus
-  MIX: { liq: .25, pct: .6, share: .3 },                                 // wintry mix: wet day with a real snow share
-  EDGE: { liq: .1, pct: .5 },                                            // light precip that may extend a window by one day
-  SWR: 10                                                                // snow-to-liquid ratio used for liquid equivalent
+  SNOW: [{ amt: 1, pct: .80 }, { amt: 3, pct: .45 }, { amt: 6, pct: .20 }], // small snow needs very high member agreement
+  RAIN: { amt: .75, pct: .80 },                                             // rain-only days require a higher threshold & consensus
+  MIX: { liq: .35, pct: .70, share: .30 },                                  // wintry mix: meaningful liquid with real snow share
+  EDGE: { liq: .15, pct: .55 },                                             // light precip that may extend a window by one day
+  SWR: 10                                                                   // snow-to-liquid ratio used for liquid equivalent
 };
 const stmSum = a => a.reduce((x, y) => x + y, 0);
 const stmAvg = a => a.length ? stmSum(a) / a.length : 0;
@@ -4329,7 +4329,7 @@ function stmWindow(M, ds, a, b) {
   if (lc > fc && ds[fc].share < .3 && ds[lc].share > .7) type = 'Rain → snow';
   else if (lc > fc && ds[fc].share > .7 && ds[lc].share < .3) type = 'Snow → rain';
   const snowy = ratio >= .25, pk = snowy ? 'S' : 'R', dec = snowy ? 1 : 2;
-  const keyDef = type === 'Snow' ? ['S', 1, 'snow ≥1 in'] : type === 'Rain' ? ['R', .5, 'rain ≥0.5 in'] : ['L', .25, 'liquid ≥0.25 in'];
+  const keyDef = type === 'Snow' ? ['S', 1, 'snow ≥1 in'] : type === 'Rain' ? ['R', .75, 'rain ≥0.75 in'] : ['L', .35, 'liquid ≥0.35 in'];
   const chance = stmBal(rows, keyDef[0], keyDef[1], srcs);
   const per = srcs.map(s => { const r = rows.filter(x => x.m.src === s.s); return r.length ? { nm: s.s, col: s.col, n: r.length, v: r.filter(x => x[keyDef[0]] >= keyDef[1] - 1e-9).length / r.length, amt: stmWQ(r, pk, .5), mean: stmAvg(r.map(x => x[pk])) } : null; }).filter(Boolean);
   const q = { p10: stmWQ(rows, pk, .1), p25: stmWQ(rows, pk, .25), med: stmWQ(rows, pk, .5), p75: stmWQ(rows, pk, .75), p90: stmWQ(rows, pk, .9) };
@@ -4346,7 +4346,7 @@ function stmWindow(M, ds, a, b) {
   let peak = a, pv = -1; for (let i = a; i <= b; i++) { const v = snowy ? ds[i].mS : ds[i].mR; if (v > pv) { pv = v; peak = i; } }
   const tv = rows.map(r => r.tmax).filter(v => v != null), nv = rows.map(r => r.tmin).filter(v => v != null);
   const cls = snowy ? (q.med < 1 ? 'Trace' : q.med < 3 ? 'Light' : q.med < 6 ? 'Moderate' : q.med < 10 ? 'Heavy' : 'Major') : (q.med < .25 ? 'Light rain' : q.med < .75 ? 'Rain' : q.med < 1.5 ? 'Heavy rain' : 'Soaker');
-  const th = snowy ? [1, 3, 6] : [.5, 1, 2], ok = snowy ? 'S' : 'R';
+  const th = snowy ? [1, 3, 6] : [.5, .75, 1.5], ok = snowy ? 'S' : 'R';
   const odds = th.map(t => ({ t, p: stmBal(rows, ok, t, srcs), c: rows.filter(r => r[ok] >= t - 1e-9).length }));
   const tones = {
     Snow: { bd: 'border-l-blue-500', bar: 'bg-gradient-to-r from-blue-500 to-indigo-500', chip: 'bg-blue-50 text-blue-800 border-blue-200', icon: '❄️' },
@@ -4427,32 +4427,36 @@ function renderOutlook() {
   const card = (w, i) => {
     const pct = Math.round(w.chance * 100), isTop = wins.length > 1 && w === top;
     const vmax = Math.max(.01, ...ds.slice(w.a, w.b + 1).map(d => w.snowy ? d.mS : d.mR));
-    const strip = ds.slice(w.a, w.b + 1).map((d, k) => { const j = w.a + k, v = w.snowy ? d.mS : d.mR; return `<div class="stm-day ${d.core ? 'core' : ''} ${j === w.peak ? 'peak' : ''}" title="${escapeHtml(ssnLong(M.dates[j]))}: avg ${v.toFixed(w.dec)} in${d.core ? '' : ' (light edge day)'}"><span class="stm-dv">${v.toFixed(w.dec)}</span><i style="height:${Math.max(3, v / vmax * 28)}px"></i><span class="stm-dl">${ssnWd(M.dates[j])}</span></div>`; }).join('');
+    const strip = ds.slice(w.a, w.b + 1).map((d, k) => { const j = w.a + k, v = w.snowy ? d.mS : d.mR; return `<div class="stm-day ${d.core ? 'core' : ''} ${j === w.peak ? 'peak' : ''}" title="${escapeHtml(ssnLong(M.dates[j]))}: avg ${v.toFixed(w.dec)} in${d.core ? '' : ' (light edge day)'}"><span class="stm-dv">${v.toFixed(w.dec)}</span><i style="height:${Math.max(3, v / vmax * 20)}px"></i><span class="stm-dl">${ssnWd(M.dates[j])}</span></div>`; }).join('');
     const pills = w.per.map(x => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-700 font-mono text-[10.5px]"><i class="w-1.5 h-1.5 rounded-full" style="background:${x.col}"></i>${x.nm} <b class="font-semibold text-slate-900">${Math.round(x.v * 100)}%</b> · ${x.amt.toFixed(w.dec)}″</span>`).join('');
     const sec = w.snowy ? (w.mR >= .05 ? `<span class="ssn-mono">🌧 ${w.mR.toFixed(2)}″ rain avg</span>` : '') : (w.mS >= .5 ? `<span class="ssn-mono">❄ ${w.mS.toFixed(1)}″ snow avg</span>` : '');
     const dets = w.snowy ? w.dets.filter(d => d.v != null).map(d => `<span style="color:${SSN_DCOL[d.nm]};font-weight:700">${d.nm} ${ssnF(d.v)}″</span>`).join('') : '';
-    return `<article class="ol-card ${isTop ? 'ol-card-top' : ''} rounded-xl border border-slate-200 border-l-4 ${w.tone.bd} bg-white p-3.5 flex flex-col gap-3">
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div class="min-w-0"><div class="flex items-center gap-1.5"><span class="text-base leading-none">${w.icon}</span><span class="font-bold text-sm text-slate-900">${escapeHtml(when(w))}</span></div>
-        <div class="text-[10.5px] font-mono text-slate-500 mt-1">${w.dur}d · peak ${escapeHtml(ssnWd(M.dates[w.peak]))} · ~${w.liq.toFixed(2)}″ liquid${sec ? ' · ' + sec : ''}</div></div>
-        <div class="flex flex-wrap items-center gap-1 justify-end"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10.5px] font-semibold ${w.tone.chip}">${escapeHtml(w.type)}</span>${w.cls.toLowerCase() !== w.type.toLowerCase() ? `<span class="ssn-chip ssn-chip-sky">${escapeHtml(w.cls)}</span>` : ''}</div>
-      </div>
-      <div class="flex items-end justify-between gap-3">
-        <div><div class="ssn-cap">Likely ${w.snowy ? 'snow' : 'rain'}</div><div class="ssn-big">${w.q.med.toFixed(w.dec)}<span class="text-sm font-semibold text-slate-500"> in</span></div></div>
-        <div class="text-right ssn-mono text-[11px] text-slate-600 leading-snug"><div>Range <b>${w.q.p10.toFixed(w.dec)}–${w.q.p90.toFixed(w.dec)}″</b></div><div>Core <b>${w.q.p25.toFixed(w.dec)}–${w.q.p75.toFixed(w.dec)}″</b></div></div>
+    return `<article class="ol-card ${isTop ? 'ol-card-top' : ''} rounded-xl border border-slate-200 border-l-4 ${w.tone.bd} bg-white p-2.5 flex flex-col gap-2">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1"><span class="text-sm leading-none">${w.icon}</span><span class="font-bold text-xs sm:text-sm text-slate-900">${escapeHtml(when(w))}</span><span class="inline-flex items-center px-1.5 py-0 rounded-full border text-[10px] font-semibold ${w.tone.chip}">${escapeHtml(w.type)}</span>${w.cls.toLowerCase() !== w.type.toLowerCase() ? `<span class="ssn-chip ssn-chip-sky !text-[10px] !px-1.5 !py-0">${escapeHtml(w.cls)}</span>` : ''}</div>
+          <div class="text-[10px] font-mono text-slate-500 mt-0.5">${w.dur}d · peak ${escapeHtml(ssnWd(M.dates[w.peak]))} · ~${w.liq.toFixed(2)}″ liq${sec ? ' · ' + sec : ''}</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="ssn-mono font-extrabold text-lg leading-none text-slate-900">${w.q.med.toFixed(w.dec)}<span class="text-[11px] font-semibold text-slate-500">″ ${w.snowy ? 'sn' : 'rn'}</span></div>
+          <div class="ssn-mono text-[9.5px] text-slate-500 mt-0.5">P10–90 <b>${w.q.p10.toFixed(w.dec)}–${w.q.p90.toFixed(w.dec)}″</b> · IQR ${w.q.p25.toFixed(w.dec)}–${w.q.p75.toFixed(w.dec)}″</div>
+        </div>
       </div>
       <div>
-        <div class="flex items-baseline justify-between gap-2 mb-1"><span class="text-[11px] font-medium text-slate-500">Confidence · <b class="font-semibold ${w.conf[1]}">${w.conf[0]}</b> <span class="text-slate-400">(${escapeHtml(w.keyLbl)})</span></span><span class="font-mono tabular-nums text-base font-extrabold text-slate-900 leading-none">${pct}%</span></div>
-        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${w.tone.bar}" style="width:${pct}%"></div></div>
-        <div class="flex flex-wrap items-center gap-1 mt-1.5">${pills}</div>
-        ${w.per.length > 1 ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]"><span class="font-bold px-1.5 py-0.5 rounded-full border ${w.agree[1]}">Odds: ${escapeHtml(w.agree[0])}</span><span class="font-bold px-1.5 py-0.5 rounded-full border ${w.amtAgree[1]}">Amount: ${escapeHtml(w.amtAgree[0])}</span></div>` : ''}
+        <div class="flex items-baseline justify-between gap-2 mb-0.5"><span class="text-[10.5px] font-medium text-slate-500">Confidence · <b class="font-semibold ${w.conf[1]}">${w.conf[0]}</b> <span class="text-slate-400">(${escapeHtml(w.keyLbl)})</span></span><span class="font-mono tabular-nums text-xs font-extrabold text-slate-900 leading-none">${pct}%</span></div>
+        <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${w.tone.bar}" style="width:${pct}%"></div></div>
+        <div class="flex flex-wrap items-center gap-1 mt-1">${pills}${w.per.length > 1 ? `<span class="text-[9.5px] font-bold px-1.5 py-0 rounded-full border ${w.agree[1]}">Odds: ${escapeHtml(w.agree[0])}</span><span class="text-[9.5px] font-bold px-1.5 py-0 rounded-full border ${w.amtAgree[1]}">Amt: ${escapeHtml(w.amtAgree[0])}</span>` : ''}</div>
       </div>
-      <div class="grid grid-cols-3 gap-1.5">${w.odds.map(o => `<div class="ssn-mini ${o.p >= .5 ? 'ssn-mini-hi' : ''}"><div>≥${o.t} in${w.snowy ? '' : ' rain'}</div><b>${ssnPct(o.p)}</b><div>${o.c}/${w.N}</div></div>`).join('')}</div>
-      <div class="stm-days" aria-label="Daily average ${w.snowy ? 'snow' : 'rain'}">${strip}</div>
+      <div class="grid grid-cols-12 gap-2 items-end">
+        <div class="col-span-6 grid grid-cols-3 gap-1">${w.odds.map(o => `<div class="ssn-mini !py-1 !px-0.5 ${o.p >= .5 ? 'ssn-mini-hi' : ''}"><div>≥${o.t}″</div><b class="!text-[11px]">${ssnPct(o.p)}</b><div class="text-[9px]">${o.c}/${w.N}</div></div>`).join('')}</div>
+        <div class="col-span-6 stm-days" aria-label="Daily average ${w.snowy ? 'snow' : 'rain'}">${strip}</div>
+      </div>
       ${shiftRow(w)}
-      ${dets ? `<div class="ssn-mono text-[11px] flex flex-wrap gap-x-2.5 gap-y-0.5 border-t border-slate-100 pt-2"><span class="text-slate-400">Det runs</span>${dets}</div>` : ''}
       ${stmNotes(w)}
-      <button type="button" data-act="scope" data-v="${w.a}-${w.b}" class="stm-link self-start">See member spread ↓</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+        <div class="ssn-mono text-[10.5px] flex flex-wrap gap-x-2 gap-y-0.5">${dets ? `<span class="text-slate-400">Det</span>${dets}` : '<span class="text-slate-400">Ensemble view</span>'}</div>
+        <button type="button" data-act="scope" data-v="${w.a}-${w.b}" class="stm-link !text-[11px]">Member spread ↓</button>
+      </div>
     </article>`;
   };
 
@@ -4464,7 +4468,7 @@ function renderOutlook() {
     ${wins.length ? `<div class="stm-grid">${wins.map(card).join('')}</div>` : ''}
     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-0.5">
       <span>${wins.length} storm window${wins.length === 1 ? '' : 's'} · <b class="font-semibold text-slate-700">${dryDays}</b> of ${M.n} days outside any window</span>
-      <span class="text-[10.5px] text-slate-400 max-w-[60ch]">A day counts when enough of each ensemble agrees: snow ≥1 in for 60%, ≥3 in for 30% or ≥6 in for 15% of members; rain ≥0.5 in for 70%; wet mix ≥0.25 in liquid for 60%. Light edge days can extend a window. Each ensemble is weighted equally. Range = 10th–90th percentile, ${M.members.length} members.</span>
+      <span class="text-[10px] text-slate-400 max-w-[68ch]">Thresholds: snow ≥1″ (80%), ≥3″ (45%), ≥6″ (20%); rain-only ≥0.75″ (80%); mix ≥0.35″ liq (70%). Edge days (≥0.15″, 55%) can extend windows. Ensembles weighted equally · ${M.members.length} members.</span>
     </div>`;
   stmSwarmCard();
 }
