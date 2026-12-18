@@ -7255,7 +7255,9 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
 
   const cycleRows = targets.map(hr => {
     const found = byCycle.get(hr);
-    if (found) return found.row;
+    // Only accept a run that is genuinely within ~20h of the newest run; an older same-hour run (e.g. yesterday's 12z)
+    // would otherwise sit in a "newer" slot and break the newest -> oldest order. The 24h-earlier run is shown as the "old" row.
+    if (found && (bestTs - found.ts) < 20 * 3600) return found.row;
     const zLbl = String(hr).padStart(2, '0') + 'z';
     return {
       title: `${zLbl} ${label}`,
