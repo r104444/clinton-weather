@@ -607,11 +607,11 @@ section{max-width:100%!important}
 <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
 <div>
 <h2 class="text-base sm:text-lg font-bold text-slate-900">ECMWF + GFS Mean | Daily High &amp; Low Forecast Trends [°F]</h2>
-<p class="text-xs text-slate-600 mt-0.5">Each row is a forecast issued 7 days ago up to today (oldest at top, Current at bottom); columns are target dates. Shows how the forecast for a day has drifted.</p>
+<p class="text-xs text-slate-600 mt-0.5">Each row is a forecast issued up to 7 days ago (row 1) through today (last row); columns are target dates from 7 days back to 10 days ahead, with today outlined. Shows how the forecast for a day has drifted.</p>
 </div>
 <span id="ens-trend-badge" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200">0 runs</span>
 </div>
-<div id="ens-trend-grid" class="space-y-4"></div>
+<div id="ens-trend-grid" class="flex flex-wrap items-start gap-x-6 gap-y-5"></div>
 <p class="text-[11px] text-slate-500 mt-3">Average of the ECMWF IFS and GFS deterministic runs from Open-Meteo&#8217;s Previous Runs API (up to 7 days of lead time). Loads automatically; no saved history needed.</p>
 </section>
 
@@ -5040,7 +5040,7 @@ function renderSnowSuite() {
 }
 
 function ensTrendLoadBackfill() {
-  const key = `wx_ens_trend_v2_${getLocationSlug()}`, bk = key + '_bf';
+  const key = `wx_ens_trend_v3_${getLocationSlug()}`, bk = key + '_bf';
   if (STATE._etbf?.key === key || STATE._etbfBusy === key) return;
   try { const c = JSON.parse(localStorage.getItem(bk) || 'null'); if (c && Date.now() - c.t < 2 * 3600000 && Array.isArray(c.runs)) { STATE._etbf = { key, runs: c.runs }; return; } } catch (e) {}
   STATE._etbfBusy = key;
@@ -5056,8 +5056,11 @@ function ensTrendLoadBackfill() {
       Object.keys(g).forEach(d => { if (g[d].length < 20) return; ((by[n] = by[n] || {})[d] = by[n][d] || { hi: [], lo: [] }); by[n][d].hi.push(Math.max(...g[d])); by[n][d].lo.push(Math.min(...g[d])); });
     }));
     const avg = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10, runs = {};
+    const tdy = new Date().toLocaleDateString('en-CA', { timeZone: STATE.tz });
     N.forEach(n => Object.keys(by[n] || {}).forEach(d => {
-      const iss = new Date(Date.parse(d + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10), r = (runs[iss] = runs[iss] || { id: Date.parse(iss + 'T00:00:00Z'), bf: true, dm: {} });
+      const iss = n ? new Date(Date.parse(d + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10) : tdy;
+      if (n ? iss >= tdy : d < tdy) return; // no runs issued in the future; the current run (day 0) covers today onward
+      const r = (runs[iss] = runs[iss] || { id: Date.parse(iss + 'T00:00:00Z'), bf: true, dm: {} });
       r.dm[d] = [avg(by[n][d].hi), avg(by[n][d].lo)];
     }));
     const out = Object.values(runs).map(r => { const dates = Object.keys(r.dm).sort(); return { id: r.id, bf: true, dates, hi: dates.map(d => r.dm[d][0]), lo: dates.map(d => r.dm[d][1]) }; }).sort((a, b) => a.id - b.id);
@@ -5068,31 +5071,39 @@ function ensTrendLoadBackfill() {
 }
 function renderEnsTrendGrid() {
   const host = document.getElementById('ens-trend-grid'); if (!host) return;
-  const key = `wx_ens_trend_v2_${getLocationSlug()}`, num = v => v != null && Number.isFinite(Number(v));
+  const key = `wx_ens_trend_v3_${getLocationSlug()}`, num = v => v != null && Number.isFinite(Number(v));
   ensTrendLoadBackfill();
   const runs = STATE._etbf?.key === key ? STATE._etbf.runs : [], badge = document.getElementById('ens-trend-badge');
   if (badge) badge.textContent = `${runs.length} run${runs.length === 1 ? '' : 's'}`;
   if (!runs.length) { host.innerHTML = '<p class="text-xs text-slate-500">Loading deterministic run history…</p>'; return; }
-  const dates = runs[runs.length - 1].dates.slice(0, 15);
+  const DAY = 86400000, todayStr = new Date(runs[runs.length - 1].id).toISOString().slice(0, 10), T0 = Date.parse(todayStr + 'T00:00:00Z');
+  const dates = []; for (let k = -7; k <= 10; k++) dates.push(new Date(T0 + k * DAY).toISOString().slice(0, 10));
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const col = v => { const t = Math.max(0, Math.min(1, (v + 5) / 90)); return `hsl(${Math.round(215 - 215 * t)},70%,${Math.round(82 - 8 * Math.abs(t - 0.5))}%)`; };
-  const cell = (v, tip) => num(v) ? `<td class="px-1.5 py-1 text-center font-mono tabular-nums text-slate-900 border border-white" style="background:${col(Number(v))}" title="${escapeHtml(tip)}">${Math.round(v)}</td>` : '<td class="px-1.5 py-1 border border-white"></td>';
-  const stamp = r => { const d = new Date(r.id); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getUTCHours()).padStart(2, '0')}Z`; };
-  const head = `<tr><th class="sticky left-0 bg-white px-2 py-1 text-left text-[10px] text-slate-500 font-semibold">Run</th>${dates.map(d => { const dt = new Date(d + 'T12:00:00'); return `<th class="px-1.5 py-1 text-[10px] text-slate-600 font-semibold leading-tight">${wd[dt.getDay()]}<br>${dt.getMonth() + 1}/${dt.getDate()}</th>`; }).join('')}</tr>`;
+  const stops = [[0, 245, 179, 245], [10, 209, 108, 215], [20, 135, 50, 185], [30, 55, 36, 152], [40, 9, 168, 219], [50, 1, 215, 134], [60, 120, 208, 4], [70, 251, 245, 1], [80, 251, 139, 0], [90, 212, 38, 2], [100, 168, 11, 3]]; // same stops as the Blended ensemble strip
+  const col = v => {
+    const c = Math.max(0, Math.min(100, v)); let s0 = stops[0], s1 = stops[stops.length - 1];
+    for (let k = 0; k < stops.length - 1; k++) if (c >= stops[k][0] && c <= stops[k + 1][0]) { s0 = stops[k]; s1 = stops[k + 1]; break; }
+    const f = s1[0] === s0[0] ? 0 : (c - s0[0]) / (s1[0] - s0[0]), rgb = [1, 2, 3].map(i => Math.round(s0[i] + (s1[i] - s0[i]) * f));
+    return `background:rgb(${rgb.join(',')});color:${(0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 < 0.52 ? '#ffffff' : '#0f172a'}`;
+  };
+  const coords = `${Math.abs(STATE.lat).toFixed(2)}°${STATE.lat >= 0 ? 'N' : 'S'}, ${Math.abs(STATE.lon).toFixed(2)}°${STATE.lon >= 0 ? 'E' : 'W'}`;
   const build = (field, title) => {
     const rows = runs.map((r, ri) => {
-      const last = ri === runs.length - 1, m = new Map(r.dates.map((d, i) => [d, r[field][i]]));
-      return `<tr><td class="sticky left-0 bg-white px-2 py-1 text-[10px] font-mono whitespace-nowrap ${last ? 'font-bold text-slate-900' : 'text-slate-500'}">${last ? 'Current' : stamp(r)}</td>${dates.map(d => cell(m.get(d), `${d} · run ${stamp(r)}: ${m.get(d)}°F`)).join('')}</tr>`;
+      const m = new Map(r.dates.map((d, i) => [d, r[field][i]]));
+      const cells = dates.map(d => {
+        const v = m.get(d); if (!num(v)) return '<td class="w-6 min-w-[24px] h-[22px]"></td>';
+        const lead = Math.round((Date.parse(d + 'T00:00:00Z') - r.id) / DAY);
+        return `<td class="w-6 min-w-[24px] h-[22px] text-center text-[11px] font-bold font-mono tabular-nums border border-white/70" style="${col(Number(v))}${d === todayStr ? ';outline:2px solid #0f172a;outline-offset:-2px' : ''}" title="${escapeHtml(`${d} · issued ${new Date(r.id).toISOString().slice(0, 10)} (${lead}d lead): ${v}°F`)}">${Math.round(v)}</td>`;
+      }).join('');
+      const n = `<td class="px-1.5 text-[10px] font-mono text-slate-600 ${ri === runs.length - 1 ? 'font-bold text-slate-900' : ''}">${ri + 1}</td>`;
+      return `<tr>${n}${cells}${n}</tr>`;
     }).join('');
-    const shift = `<tr><td class="sticky left-0 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 whitespace-nowrap">Shift</td>${dates.map(d => {
-      const vals = runs.map(r => { const i = r.dates.indexOf(d); return i < 0 ? null : r[field][i]; }).filter(num).map(Number);
-      if (vals.length < 2) return '<td class="px-1.5 py-1 text-center text-[10px] text-slate-400">—</td>';
-      const dv = Math.round((vals[vals.length - 1] - vals[0]) * 10) / 10;
-      return `<td class="px-1.5 py-1 text-center text-[10px] font-mono font-semibold ${dv > 0 ? 'text-rose-600' : dv < 0 ? 'text-sky-700' : 'text-slate-500'}" title="Current vs. oldest saved run">${dv > 0 ? '+' : ''}${dv}</td>`;
-    }).join('')}</tr>`;
-    return `<div><h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">${title}</h3><div class="overflow-x-auto"><table class="border-collapse text-[11px]"><thead>${head}</thead><tbody>${rows}${shift}</tbody></table></div></div>`;
+    const axis = (fn) => `<tr><td></td>${dates.map(fn).join('')}<td></td></tr>`;
+    const dayRow = axis(d => `<td class="text-center text-[10px] font-mono pt-1 ${d === todayStr ? 'font-bold text-white bg-slate-900 rounded-t' : 'text-slate-700'}">${d.slice(8)}</td>`);
+    const wdRow = axis(d => `<td class="text-center text-[9px] pb-0.5 ${d === todayStr ? 'font-bold text-white bg-slate-900 rounded-b' : 'text-slate-500'}">${wd[new Date(d + 'T12:00:00Z').getUTCDay()]}</td>`);
+    return `<div class="min-w-0 max-w-full"><div class="flex items-baseline justify-between gap-3 mb-1"><h3 class="text-xs font-bold text-slate-800">Daily ${title} Temperature [°F] Forecast Trends</h3><span class="text-[10px] font-mono text-slate-500">${coords}</span></div><div class="flex items-stretch gap-1 overflow-x-auto"><div class="text-[10px] font-semibold text-slate-600 whitespace-nowrap text-center" style="writing-mode:vertical-rl;transform:rotate(180deg)">${runs.length - 1}-Previous Forecasts →</div><table class="border-collapse"><tbody>${rows}${dayRow}${wdRow}</tbody></table></div><p class="text-[10px] text-slate-500 mt-1">Current Forecast ${todayStr.replace(/-/g, '')}00Z → bottom row · today outlined</p></div>`;
   };
-  host.innerHTML = build('hi', 'Daily High (ensemble mean)') + build('lo', 'Daily Low (ensemble mean)');
+  host.innerHTML = build('hi', 'High') + build('lo', 'Low');
 }
 function renderDashboard() { if (!STATE.rawData) return; updateHorizonLabels(); renderHero(); renderEnsembleMeteogram(); renderEnsTrendGrid(); renderPrecipEns(); renderOutlook(); renderBufrComparison(); renderKpis(); renderHourlySection(); renderComparisonTable(); renderSnowSuite(); }
 const CacheHub = (() => {
