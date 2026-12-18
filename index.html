@@ -6865,8 +6865,9 @@ const BUFR_MAX_RUNS = 6;
 const _bufrBackfillTried = new Set();
 let _bufrBackfillInFlight = false;
 
+function _bufrStripDate(s) { return s ? String(s).replace(/^.*?(\d{1,2}Z)\s*$/i, '$1') : s; } // drop "Dec 17" prefix, keep "18Z"
 function _bufrRunTag(metaKey) {
-  const s = formatRunInitStamp(STATE.modelRunsMeta?.[metaKey]);
+  const s = _bufrStripDate(formatRunInitStamp(STATE.modelRunsMeta?.[metaKey]));
   return s ? s : '00z';
 }
 
@@ -6953,7 +6954,7 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
       else if (phase === 'mix') mixT += val;
       return { val, phase, color };
     });
-    const stamp = e.initTs ? formatRunInitStamp({ init: e.initTs }) : e.runTag;
+    const stamp = _bufrStripDate(e.initTs ? formatRunInitStamp({ init: e.initTs }) : e.runTag);
     return {
       title: `${stamp || 'Run'} ${label}`,
       sub: e.fromSnapshot ? 'Archived run' : 'Cached run',
