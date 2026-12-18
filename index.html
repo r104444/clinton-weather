@@ -602,6 +602,19 @@ section{max-width:100%!important}
 </div>
 </section>
 
+<!-- Ensemble Mean Forecast Trends (run-to-run high/low grid) -->
+<section id="ens-trend-section" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+<div>
+<h2 class="text-base sm:text-lg font-bold text-slate-900">ECMWF + GFS Mean | Daily High &amp; Low Forecast Trends [°F]</h2>
+<p class="text-xs text-slate-600 mt-0.5">Each row is a forecast issued 7 days ago up to today (oldest at top, Current at bottom); columns are target dates. Shows how the forecast for a day has drifted.</p>
+</div>
+<span id="ens-trend-badge" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200">0 runs</span>
+</div>
+<div id="ens-trend-grid" class="space-y-4"></div>
+<p class="text-[11px] text-slate-500 mt-3">Average of the ECMWF IFS and GFS deterministic runs from Open-Meteo&#8217;s Previous Runs API (up to 7 days of lead time). Loads automatically; no saved history needed.</p>
+</section>
+
 <!-- Improved Ensemble Precipitation Section (Refreshed & Upgraded) -->
 <section class="pens-card rounded-2xl p-4 sm:p-5">
 <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200/80">
@@ -1156,7 +1169,7 @@ function isQuotaCountedOpenMeteoUrl(url) {
            host === 'ensemble-api.open-meteo.com' ||
            host === 'single-runs-api.open-meteo.com' ||
            host === 'geocoding-api.open-meteo.com' ||
-           host === 'archive-api.open-meteo.com';
+           host === 'archive-api.open-meteo.com' || host === 'previous-runs-api.open-meteo.com';
   } catch (e) {
     return false;
   }
@@ -5026,7 +5039,62 @@ function renderSnowSuite() {
   try { ssnFetchNws(); } catch (e) { console.error('NWS fetch failed', e); }
 }
 
-function renderDashboard() { if (!STATE.rawData) return; updateHorizonLabels(); renderHero(); renderEnsembleMeteogram(); renderPrecipEns(); renderOutlook(); renderBufrComparison(); renderKpis(); renderHourlySection(); renderComparisonTable(); renderSnowSuite(); }
+function ensTrendLoadBackfill() {
+  const key = `wx_ens_trend_v2_${getLocationSlug()}`, bk = key + '_bf';
+  if (STATE._etbf?.key === key || STATE._etbfBusy === key) return;
+  try { const c = JSON.parse(localStorage.getItem(bk) || 'null'); if (c && Date.now() - c.t < 2 * 3600000 && Array.isArray(c.runs)) { STATE._etbf = { key, runs: c.runs }; return; } } catch (e) {}
+  STATE._etbfBusy = key;
+  const models = ['ecmwf_ifs025', 'gfs_seamless'], N = [0, 1, 2, 3, 4, 5, 6, 7], vn = n => n ? 'temperature_2m_previous_day' + n : 'temperature_2m';
+  const url = `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&hourly=${N.map(vn).join(',')}&models=${models.join(',')}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(STATE.tz)}&past_days=7&forecast_days=15`;
+  dedupedFetchJson(url, {}).then(j => {
+    const h = j && j.hourly; if (!h || !h.time) throw new Error('no data');
+    const by = {}; // by[n][date] = {hi:[], lo:[]} one entry per model
+    N.forEach(n => models.forEach(m => {
+      const arr = h[`${vn(n)}_${m}`] || h[vn(n)]; if (!arr) return;
+      const g = {};
+      h.time.forEach((t, i) => { const v = arr[i]; if (v == null || !Number.isFinite(Number(v))) return; (g[t.slice(0, 10)] = g[t.slice(0, 10)] || []).push(Number(v)); });
+      Object.keys(g).forEach(d => { if (g[d].length < 20) return; ((by[n] = by[n] || {})[d] = by[n][d] || { hi: [], lo: [] }); by[n][d].hi.push(Math.max(...g[d])); by[n][d].lo.push(Math.min(...g[d])); });
+    }));
+    const avg = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10, runs = {};
+    N.forEach(n => Object.keys(by[n] || {}).forEach(d => {
+      const iss = new Date(Date.parse(d + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10), r = (runs[iss] = runs[iss] || { id: Date.parse(iss + 'T00:00:00Z'), bf: true, dm: {} });
+      r.dm[d] = [avg(by[n][d].hi), avg(by[n][d].lo)];
+    }));
+    const out = Object.values(runs).map(r => { const dates = Object.keys(r.dm).sort(); return { id: r.id, bf: true, dates, hi: dates.map(d => r.dm[d][0]), lo: dates.map(d => r.dm[d][1]) }; }).sort((a, b) => a.id - b.id);
+    STATE._etbf = { key, runs: out }; STATE._etbfBusy = null;
+    try { localStorage.setItem(bk, JSON.stringify({ t: Date.now(), runs: out })); } catch (e) {}
+    renderEnsTrendGrid();
+  }).catch(() => { STATE._etbfBusy = null; STATE._etbf = { key, runs: [] }; });
+}
+function renderEnsTrendGrid() {
+  const host = document.getElementById('ens-trend-grid'); if (!host) return;
+  const key = `wx_ens_trend_v2_${getLocationSlug()}`, num = v => v != null && Number.isFinite(Number(v));
+  ensTrendLoadBackfill();
+  const runs = STATE._etbf?.key === key ? STATE._etbf.runs : [], badge = document.getElementById('ens-trend-badge');
+  if (badge) badge.textContent = `${runs.length} run${runs.length === 1 ? '' : 's'}`;
+  if (!runs.length) { host.innerHTML = '<p class="text-xs text-slate-500">Loading deterministic run history…</p>'; return; }
+  const dates = runs[runs.length - 1].dates.slice(0, 15);
+  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const col = v => { const t = Math.max(0, Math.min(1, (v + 5) / 90)); return `hsl(${Math.round(215 - 215 * t)},70%,${Math.round(82 - 8 * Math.abs(t - 0.5))}%)`; };
+  const cell = (v, tip) => num(v) ? `<td class="px-1.5 py-1 text-center font-mono tabular-nums text-slate-900 border border-white" style="background:${col(Number(v))}" title="${escapeHtml(tip)}">${Math.round(v)}</td>` : '<td class="px-1.5 py-1 border border-white"></td>';
+  const stamp = r => { const d = new Date(r.id); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getUTCHours()).padStart(2, '0')}Z`; };
+  const head = `<tr><th class="sticky left-0 bg-white px-2 py-1 text-left text-[10px] text-slate-500 font-semibold">Run</th>${dates.map(d => { const dt = new Date(d + 'T12:00:00'); return `<th class="px-1.5 py-1 text-[10px] text-slate-600 font-semibold leading-tight">${wd[dt.getDay()]}<br>${dt.getMonth() + 1}/${dt.getDate()}</th>`; }).join('')}</tr>`;
+  const build = (field, title) => {
+    const rows = runs.map((r, ri) => {
+      const last = ri === runs.length - 1, m = new Map(r.dates.map((d, i) => [d, r[field][i]]));
+      return `<tr><td class="sticky left-0 bg-white px-2 py-1 text-[10px] font-mono whitespace-nowrap ${last ? 'font-bold text-slate-900' : 'text-slate-500'}">${last ? 'Current' : stamp(r)}</td>${dates.map(d => cell(m.get(d), `${d} · run ${stamp(r)}: ${m.get(d)}°F`)).join('')}</tr>`;
+    }).join('');
+    const shift = `<tr><td class="sticky left-0 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 whitespace-nowrap">Shift</td>${dates.map(d => {
+      const vals = runs.map(r => { const i = r.dates.indexOf(d); return i < 0 ? null : r[field][i]; }).filter(num).map(Number);
+      if (vals.length < 2) return '<td class="px-1.5 py-1 text-center text-[10px] text-slate-400">—</td>';
+      const dv = Math.round((vals[vals.length - 1] - vals[0]) * 10) / 10;
+      return `<td class="px-1.5 py-1 text-center text-[10px] font-mono font-semibold ${dv > 0 ? 'text-rose-600' : dv < 0 ? 'text-sky-700' : 'text-slate-500'}" title="Current vs. oldest saved run">${dv > 0 ? '+' : ''}${dv}</td>`;
+    }).join('')}</tr>`;
+    return `<div><h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">${title}</h3><div class="overflow-x-auto"><table class="border-collapse text-[11px]"><thead>${head}</thead><tbody>${rows}${shift}</tbody></table></div></div>`;
+  };
+  host.innerHTML = build('hi', 'Daily High (ensemble mean)') + build('lo', 'Daily Low (ensemble mean)');
+}
+function renderDashboard() { if (!STATE.rawData) return; updateHorizonLabels(); renderHero(); renderEnsembleMeteogram(); renderEnsTrendGrid(); renderPrecipEns(); renderOutlook(); renderBufrComparison(); renderKpis(); renderHourlySection(); renderComparisonTable(); renderSnowSuite(); }
 const CacheHub = (() => {
   let forceArmed = false, forceTimer = null;
   let clearArmed = false, clearTimer = null;
