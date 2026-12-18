@@ -2178,7 +2178,7 @@ if (act) {
 clearTimeout(window._bannerT);
 if (!actionLabel) window._bannerT = setTimeout(hideBanner, type === 'warn' ? 8000 : 5000);
 }
-function hideBanner() { document.getElementById('status-banner').classList.add('hidden'); }
+function hideBanner() { document.getElementById('status-banner')?.classList.add('hidden'); }
 
 function applyLocationObject(loc) {
 if (!loc) return;
@@ -3300,28 +3300,18 @@ try {
 }
 }
 
-function mergeRrfsPayload(target, rrfsData) {
-if (!rrfsData || !rrfsData.daily || !rrfsData.hourly) return;
-if (rrfsData.daily_units) { target.daily_units = target.daily_units || {}; const su = rrfsData.daily_units.snowfall_sum_ncep_rrfs_conus || rrfsData.daily_units.snowfall_sum; if (su) target.daily_units.snowfall_sum_ncep_rrfs_conus = su; }
+function mergeModelPayload(target, srcData, id) {
+if (!srcData || !srcData.daily || !srcData.hourly) return;
+if (srcData.daily_units) { target.daily_units = target.daily_units || {}; const su = srcData.daily_units[`snowfall_sum_${id}`] || srcData.daily_units.snowfall_sum; if (su) target.daily_units[`snowfall_sum_${id}`] = su; }
 const dLen = target.daily.time.length, hLen = target.hourly.time.length;
-const mapD = src => { const out = new Array(dLen).fill(null); if (!src) return out; rrfsData.daily.time.forEach((t, i) => { const ti = target.daily.time.indexOf(t); if (ti !== -1) out[ti] = src[i]; }); return out; };
+const dMap = new Map(target.daily.time.map((t, i) => [t, i]));
 const hMap = new Map(target.hourly.time.map((t, i) => [t, i]));
-const mapH = src => { const out = new Array(hLen).fill(null); if (!src) return out; rrfsData.hourly.time.forEach((t, i) => { const ti = hMap.get(t); if (ti !== undefined) out[ti] = src[i]; }); return out; };
-const id = 'ncep_rrfs_conus';
-['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'].forEach(v => { target.daily[`${v}_${id}`] = mapD(rrfsData.daily[`${v}_${id}`] || rrfsData.daily[v]); });
-['temperature_2m', 'dewpoint_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'wind_speed_10m', 'wind_gusts_10m'].forEach(v => { target.hourly[`${v}_${id}`] = mapH(rrfsData.hourly[`${v}_${id}`] || rrfsData.hourly[v]); });
+const mapArr = (times, map, len, src) => { const out = new Array(len).fill(null); if (!src) return out; times.forEach((t, i) => { const ti = map.get(t); if (ti !== undefined) out[ti] = src[i]; }); return out; };
+['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'].forEach(v => { target.daily[`${v}_${id}`] = mapArr(srcData.daily.time, dMap, dLen, srcData.daily[`${v}_${id}`] || srcData.daily[v]); });
+['temperature_2m', 'dewpoint_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'wind_speed_10m', 'wind_gusts_10m'].forEach(v => { target.hourly[`${v}_${id}`] = mapArr(srcData.hourly.time, hMap, hLen, srcData.hourly[`${v}_${id}`] || srcData.hourly[v]); });
 }
-function mergeNbmPayload(target, nbmData) {
-if (!nbmData || !nbmData.daily || !nbmData.hourly) return;
-if (nbmData.daily_units) { target.daily_units = target.daily_units || {}; const su = nbmData.daily_units.snowfall_sum_ncep_nbm_conus || nbmData.daily_units.snowfall_sum; if (su) target.daily_units.snowfall_sum_ncep_nbm_conus = su; }
-const dLen = target.daily.time.length, hLen = target.hourly.time.length;
-const mapD = src => { const out = new Array(dLen).fill(null); if (!src) return out; nbmData.daily.time.forEach((t, i) => { const ti = target.daily.time.indexOf(t); if (ti !== -1) out[ti] = src[i]; }); return out; };
-const hMap = new Map(target.hourly.time.map((t, i) => [t, i]));
-const mapH = src => { const out = new Array(hLen).fill(null); if (!src) return out; nbmData.hourly.time.forEach((t, i) => { const ti = hMap.get(t); if (ti !== undefined) out[ti] = src[i]; }); return out; };
-const id = 'ncep_nbm_conus';
-['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'].forEach(v => { target.daily[`${v}_${id}`] = mapD(nbmData.daily[`${v}_${id}`] || nbmData.daily[v]); });
-['temperature_2m', 'dewpoint_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'wind_speed_10m', 'wind_gusts_10m'].forEach(v => { target.hourly[`${v}_${id}`] = mapH(nbmData.hourly[`${v}_${id}`] || nbmData.hourly[v]); });
-}
+function mergeRrfsPayload(target, rrfsData) { mergeModelPayload(target, rrfsData, 'ncep_rrfs_conus'); }
+function mergeNbmPayload(target, nbmData) { mergeModelPayload(target, nbmData, 'ncep_nbm_conus'); }
 function buildCleanNbmDaily(data) {
 const dailyTimes = data.daily.time || [], hourlyTimes = data.hourly.time || [];
 const hT = data.hourly.temperature_2m_ncep_nbm_conus || [];
@@ -3487,7 +3477,8 @@ const MODEL_RUNS = [
 function renderModelRunsBar(results) {
 const box = document.getElementById('model-runs');
 if (!box) return;
-const fmtC = ts => { const d = new Date(ts * 1000), same = d.toLocaleDateString('en-US', { timeZone: STATE.tz }) === new Date().toLocaleDateString('en-US', { timeZone: STATE.tz }); const t = d.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' }).replace(' AM', 'a').replace(' PM', 'p'); return same ? t : `${d.toLocaleDateString('en-US', { timeZone: STATE.tz, month: 'numeric', day: 'numeric' })} ${t}`; };
+const todayStr = new Date().toLocaleDateString('en-US', { timeZone: STATE.tz });
+const fmtC = ts => { const d = new Date(ts * 1000), same = d.toLocaleDateString('en-US', { timeZone: STATE.tz }) === todayStr; const t = d.toLocaleTimeString('en-US', { timeZone: STATE.tz, hour: 'numeric', minute: '2-digit' }).replace(' AM', 'a').replace(' PM', 'p'); return same ? t : `${d.toLocaleDateString('en-US', { timeZone: STATE.tz, month: 'numeric', day: 'numeric' })} ${t}`; };
 const stamp = r => r.j ? (r.j.last_run_availability_time || r.j.last_run_modification_time || r.j.last_run_initialisation_time) : -1;
 const sorted = [...results].sort((x, y) => stamp(y) - stamp(x));
 box.innerHTML = '<span class="text-slate-400 font-sans font-semibold">Runs</span>' + sorted.map(({ m, j }) => {
