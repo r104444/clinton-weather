@@ -2476,6 +2476,27 @@ function getRrfsSynopticInitSec(rrfsMetaEntry) {
   }
   return null;
 }
+function getRrfsSynopticMeta(rrfsMetaEntry) {
+  const synInit = getRrfsSynopticInitSec(rrfsMetaEntry);
+  if (!synInit) return null;
+  return {
+    init: synInit,
+    avail: rrfsMetaEntry.avail || rrfsMetaEntry.mod || synInit,
+    mod: rrfsMetaEntry.mod || rrfsMetaEntry.avail || synInit,
+    interval: 21600,
+    synopticOnly: true
+  };
+}
+function normalizeRrfsCachedSig(sig) {
+  if (!sig) return null;
+  if (String(sig).startsWith('syn_')) return sig;
+  const m = String(sig).match(/^(?:init_)?(\d+)/);
+  if (!m) return sig;
+  const initSec = Number(m[1]);
+  if (!Number.isFinite(initSec) || initSec <= 0) return sig;
+  const synInit = getRrfsSynopticInitSec({ init: initSec });
+  return synInit ? `syn_${synInit}` : sig;
+}
 
 async function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}, hashes = {}, inits = {}) {
   const locPrefix = WxCache.buildLocationCachePrefix();
@@ -2636,6 +2657,7 @@ async function hydrateLocationFromCache(locPrefix) {
 /* Determine whether a metadata entry has a ready, newer run than what is currently cached */
 function getRunSignature(metaEntry) {
   if (!metaEntry || !metaEntry.init) return null;
+  if (metaEntry.synopticOnly) return `syn_${metaEntry.init}`;
   return `${metaEntry.init}_${metaEntry.mod || metaEntry.avail || 0}`;
 }
 
@@ -2712,15 +2734,10 @@ function isModelUpdateReady(metaEntry, cachedRunSig, isManualRefresh = false, fe
 function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
   const ecmwfCheck = isModelUpdateReady(runsMeta.ECMWF, cacheSnapshot.detRec?.ecmwfRunSig, isManualRefresh, 'ecmwf');
   const gfsCheck = isModelUpdateReady(runsMeta.GFS, cacheSnapshot.detRec?.gfsRunSig, isManualRefresh, 'gfs');
-  const rrfsSynopticInit = getRrfsSynopticInitSec(runsMeta.RRFS);
-  const cachedRrfsSig = cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig || null;
-  const cachedRrfsHours = cacheSnapshot.rrfs84Rec?.payload?.hourly?.temperature_2m_ncep_rrfs_conus?.filter(v => v != null).length
-                       || cacheSnapshot.rrfs84Rec?.payload?.hourly?.temperature_2m?.filter(v => v != null).length || 0;
-  const rrfsNeedsSynoptic = !cacheSnapshot.rrfs84Rec || cachedRrfsHours < 72 || (rrfsSynopticInit && !cachedRrfsSig);
-  const rrfsMetaForCheck = rrfsNeedsSynoptic ? runsMeta.RRFS : null;
-  const rrfsCheck = rrfsNeedsSynoptic
-    ? isModelUpdateReady(rrfsMetaForCheck, cachedRrfsSig, isManualRefresh, 'rrfs')
-    : { shouldFetch: false, reason: 'up_to_date', isPendingPropagation: false, readyInSec: 0 };
+  const rrfsSynopticMeta = getRrfsSynopticMeta(runsMeta.RRFS);
+  const rawCachedRrfsSig = cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig || null;
+  const cachedRrfsSig = normalizeRrfsCachedSig(rawCachedRrfsSig);
+  const rrfsCheck = isModelUpdateReady(rrfsSynopticMeta, cachedRrfsSig, isManualRefresh, 'rrfs');
   const epsCheck = isModelUpdateReady(runsMeta.EPS, cacheSnapshot.epsEntry?.runSig, isManualRefresh, 'eps');
   const aifsCheck = isModelUpdateReady(runsMeta.AIFS, cacheSnapshot.aifsEntry?.runSig, isManualRefresh, 'aifs');
   const gefsCheck = isModelUpdateReady(runsMeta.GEFS, cacheSnapshot.gefsEntry?.runSig, isManualRefresh, 'gefs');
@@ -2740,7 +2757,7 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
   const anyNewerAvailableButUnfetched = (
     (runsMeta.ECMWF && getRunSignature(runsMeta.ECMWF) !== cacheSnapshot.detRec?.ecmwfRunSig) ||
     (runsMeta.GFS && getRunSignature(runsMeta.GFS) !== cacheSnapshot.detRec?.gfsRunSig) ||
-    (rrfsNeedsSynoptic && runsMeta.RRFS && getRunSignature(runsMeta.RRFS) !== (cacheSnapshot.rrfs84Rec?.runSig || cacheSnapshot.rrfsSlRec?.runSig)) ||
+    (rrfsSynopticMeta && getRunSignature(rrfsSynopticMeta) !== cachedRrfsSig) ||
     (runsMeta.EPS && getRunSignature(runsMeta.EPS) !== cacheSnapshot.epsEntry?.runSig) ||
     (runsMeta.AIFS && getRunSignature(runsMeta.AIFS) !== cacheSnapshot.aifsEntry?.runSig) ||
     (runsMeta.GEFS && getRunSignature(runsMeta.GEFS) !== cacheSnapshot.gefsEntry?.runSig)
@@ -3042,7 +3059,7 @@ try {
         try {
           const rr84 = await fetchRrfs84h(ctrl.signal, runsMeta?.RRFS);
           if (rr84?.payload) {
-            const rrSig = getRunSignature(runsMeta?.RRFS) || `init_${rr84.initSec}`;
+            const rrSig = getRunSignature(getRrfsSynopticMeta(runsMeta?.RRFS)) || `syn_${rr84.initSec}`;
             if (!sameForecastContent(rrfs84Payload, rr84.payload)) {
               changedFeeds.push('RRFS');
               markFeedUpdated(locPrefix, 'rrfs');
@@ -3063,7 +3080,7 @@ try {
               rrfsSlPayload = rrSl;
               await WxCache.idbSet(`${locPrefix}_rrfs_seamless`, {
                 payload: rrSl,
-                runSig: getRunSignature(runsMeta?.RRFS)
+                runSig: getRunSignature(getRrfsSynopticMeta(runsMeta?.RRFS))
               });
             }
           }
@@ -4853,7 +4870,8 @@ const CacheHub = (() => {
 
   function parseSigInit(sig) {
     if (!sig) return null;
-    const n = Number(String(sig).split('_')[0]);
+    const cleaned = String(sig).replace(/^(?:syn_|init_)/, '');
+    const n = Number(cleaned.split('_')[0]);
     return Number.isFinite(n) && n > 0 ? n : null;
   }
 
@@ -5105,7 +5123,7 @@ const CacheHub = (() => {
         const rr84 = await fetchRrfs84h(undefined, runsMeta?.RRFS);
         const prevSnap = await readStatus(locPrefix);
         if (rr84?.payload) {
-          const rrSig = getRunSignature(runsMeta?.RRFS) || `init_${rr84.initSec}`;
+          const rrSig = getRunSignature(getRrfsSynopticMeta(runsMeta?.RRFS)) || `syn_${rr84.initSec}`;
           updated = !sameForecastContent(prevSnap.rrfs84Rec?.payload, rr84.payload);
           await WxCache.idbSet(`${locPrefix}_rrfs84`, { payload: rr84.payload, runSig: rrSig });
           if (updated) { markFeedUpdated(locPrefix, 'rrfs'); clearReplicaRetry('rrfs', rrSig); }
@@ -5113,7 +5131,7 @@ const CacheHub = (() => {
           const rrSl = await dedupedFetchJson(urls.rrfsSeamless);
           if (rrSl?.daily?.time?.length) {
             updated = !sameForecastContent(prevSnap.rrfsSlRec?.payload, rrSl);
-            await WxCache.idbSet(`${locPrefix}_rrfs_seamless`, { payload: rrSl, runSig: getRunSignature(runsMeta?.RRFS) });
+            await WxCache.idbSet(`${locPrefix}_rrfs_seamless`, { payload: rrSl, runSig: getRunSignature(getRrfsSynopticMeta(runsMeta?.RRFS)) });
             if (updated) markFeedUpdated(locPrefix, 'rrfs');
           }
         }
@@ -5170,7 +5188,7 @@ const CacheHub = (() => {
     return [
       { key: 'ecmwf', group: 'det', label: 'ECMWF IFS', sub: '0.25° Global', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: parseSigInit(snap.detRec?.ecmwfRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
       { key: 'gfs', group: 'det', label: 'GFS', sub: 'Seamless', dot: 'bg-amber-500', meta: meta.GFS, cachedSig: snap.detRec?.gfsRunSig, cachedInit: parseSigInit(snap.detRec?.gfsRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
-      { key: 'rrfs', group: 'det', label: 'RRFS 3km', sub: 'CONUS · 84h', dot: 'bg-emerald-600', meta: meta.RRFS, cachedSig: snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig, cachedInit: parseSigInit(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), updatedAt: fu.rrfs || snap.rrfs84Rec?.savedAt || snap.rrfsSlRec?.savedAt },
+      { key: 'rrfs', group: 'det', label: 'RRFS 3km', sub: 'CONUS · 84h (0/6/12/18Z)', dot: 'bg-emerald-600', meta: getRrfsSynopticMeta(meta.RRFS), cachedSig: normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), cachedInit: parseSigInit(normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig)), updatedAt: fu.rrfs || snap.rrfs84Rec?.savedAt || snap.rrfsSlRec?.savedAt },
       { key: 'eps', group: 'ens', label: 'ECMWF EPS', sub: '51 mbr', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps || snap.epsEntry?.savedAt },
       { key: 'aifs', group: 'ens', label: 'AIFS ENS', sub: '51 mbr', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs || snap.aifsEntry?.savedAt },
       { key: 'gefs', group: 'ens', label: 'NOAA GEFS', sub: '31 mbr · 10d', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs || snap.gefsEntry?.savedAt }
