@@ -432,7 +432,7 @@ section{max-width:100%!important}
 <span id="fresh-badge-count" class="hidden px-1.5 py-px rounded-full bg-amber-500 text-white text-[9.5px] font-bold leading-none"></span>
 <span id="fresh-badge-caret" class="text-[9px] text-slate-400 leading-none">▾</span>
 </button>
-<div id="cache-popover" role="dialog" aria-label="Cache and Model Updates" class="hidden fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 mt-2 w-auto sm:w-[432px] max-w-[calc(100vw-1rem)] rounded-2xl bg-white border border-slate-200 z-50 overflow-hidden text-xs"></div>
+<div id="cache-popover" role="dialog" aria-label="Cache and Model Updates" class="hidden fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 mt-2 w-auto sm:w-[432px] max-w-[calc(100vw-1rem)] rounded-2xl bg-white border border-slate-200 z-50 overflow-visible text-xs"></div>
 </div>
 </div>
 <p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + AIFS ENS (51) + NOAA GEFS (31) · Deterministic IFS / GFS / RRFS 3km (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
@@ -5433,7 +5433,7 @@ const CacheHub = (() => {
         </div>
         <span class="text-[10px] font-mono text-slate-400 shrink-0">${currentCount}/6 ok</span>
       </div>
-      <div class="max-h-[330px] overflow-y-auto wx-scroll">
+      <div class="wx-scroll">
         ${listHtml}
       </div>
       <div class="px-3.5 py-1.5 bg-slate-50/70 border-t border-slate-100 text-[10px] font-mono text-slate-500 flex items-center justify-between gap-2">
