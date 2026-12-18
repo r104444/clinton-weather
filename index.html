@@ -388,8 +388,8 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 
 /* Page & Heatmap Scrollbars */
 html,body{overflow-y:auto;overflow-x:hidden;height:auto!important;min-height:100vh;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
-.overflow-x-auto,.overflow-y-auto,.overflow-auto,.wx-scroll,.ssn-mx-wrap,.hx-winrow{overflow:visible!important;max-height:none!important}
-.ssn-mx,.ssn-ht,#bufr-comparison-section .min-w-\[680px\]{min-width:0!important;width:100%!important}
+.overflow-x-auto,.wx-scroll,.ssn-mx-wrap,.hx-winrow{overflow-x:auto!important}
+.overflow-y-auto,.overflow-auto{overflow:visible!important;max-height:none!important}
 .ssn-scroll{overflow:auto!important;max-height:390px;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
 .ssn-scroll::-webkit-scrollbar{width:8px;height:8px}
 .ssn-scroll::-webkit-scrollbar-track{background:#e2e8f0;border-radius:9999px}
@@ -1235,7 +1235,8 @@ async function fetchJson(url, options = {}, timeoutMs = 18000) {
           parsedReason = bodyText;
         }
         const isDaily = /daily api request limit exceeded/i.test(parsedReason) || /try again tomorrow/i.test(parsedReason);
-        const lockDuration = raMs || CONFIG.DEFAULT_RATE_LIMIT_MS;
+        const transientLockMs = 5 * 60 * 1000;
+        const lockDuration = raMs || (isDaily ? CONFIG.DEFAULT_RATE_LIMIT_MS : transientLockMs);
         RateLimitGuard.setLockout(
           lockDuration,
           isDaily ? 'Daily API request limit exceeded. Please try again tomorrow.' : (parsedReason || 'Open-Meteo rate limit exceeded.'),
@@ -3118,7 +3119,7 @@ try {
     throw rateErr || fetchErrors[0] || new Error('Incomplete deterministic forecast payload.');
   }
 
-  const assembledData = detPayload ? structuredClone(detPayload) : detPayload;
+  const assembledData = detPayload ? (typeof structuredClone === 'function' ? structuredClone(detPayload) : JSON.parse(JSON.stringify(detPayload))) : detPayload;
   ensureModelArrays(assembledData);
   STATE.rrfs84hUsed = false;
   if (rrfs84Payload) {
@@ -4528,8 +4529,9 @@ function ssnBuild(nDays = 10) {
       const daily = [], tmax = [], tmin = [], rain = []; let have = 0, tot = 0;
       dates.forEach(d => { const i = im.get(d); const v = i == null ? null : num(s.ens.snowM[i] && s.ens.snowM[i][j]); daily.push(v); tmax.push(i == null ? null : num(s.ens.maxM && s.ens.maxM[i] && s.ens.maxM[i][j])); rain.push(i == null ? null : num(s.ens.rainM && s.ens.rainM[i] && s.ens.rainM[i][j])); tmin.push(i == null ? null : num(s.ens.minM && s.ens.minM[i] && s.ens.minM[i][j])); if (v != null) { have++; tot += v; } });
       if (!have) continue;
+      const complete = have === n;
       let pk = 0; daily.forEach((v, i) => { if ((v || 0) > (daily[pk] || 0)) pk = i; });
-      members.push({ id: s.s + '-' + j, src: s.s, col: s.col, label: `${s.s} #${String(j + 1).padStart(2, '0')}`, daily, tmax, tmin, rain, total: tot, peak: tot > 0 ? pk : 99 });
+      members.push({ id: s.s + '-' + j, src: s.s, col: s.col, label: `${s.s} #${String(j + 1).padStart(2, '0')}`, daily, tmax, tmin, rain, total: complete ? tot : null, complete, validDays: have, peak: tot > 0 ? pk : 99 });
     }
   });
   if (!members.length) return null;
@@ -4802,14 +4804,14 @@ function ssnTable(rows, M, interactive) {
   const cc = (p, tot) => { if (Math.round(p * 100) === 0) return 'background:#ffffff;color:#94a3b8'; const a = .06 + .88 * p; return tot ? `background:rgba(79,70,229,${a});color:${a > .52 ? '#fff' : '#1e1b4b'}` : `background:rgba(37,99,235,${a});color:${a > .52 ? '#fff' : '#1e3a8a'}`; };
   const THR = [.1, 1, 3, 6, 10, 12], sel = SSN.cell;
   return `<div class="ssn-mx-wrap"><table class="ssn-mx"><thead><tr><th class="text-left">Threshold</th>${M.dates.map(d => `<th>${ssnMd(d).toUpperCase()}<br><span>${ssnWd(d)}</span></th>`).join('')}<th class="ssn-tot">${M.n}D Total</th></tr></thead><tbody>${THR.map(t => {
-    const c = (di) => { const v = di === 'total' ? rows.map(m => m.total) : rows.map(m => m.daily[di]).filter(x => x != null), k = ssnGE(v, t), p = v.length ? k / v.length : 0, on = sel.thr === t && sel.day === di;
+    const c = (di) => { const v = di === 'total' ? rows.filter(m => m.complete !== false && m.total != null).map(m => m.total) : rows.map(m => m.daily[di]).filter(x => x != null), k = ssnGE(v, t), p = v.length ? k / v.length : 0, on = sel.thr === t && sel.day === di;
       return `<td data-act="cell" data-thr="${t}" data-day="${di}" class="${on ? 'ssn-sel' : ''}" style="${cc(p, di === 'total')}" title="${escapeHtml(`${k}/${v.length} members`)}">${Math.round(p * 100)}%</td>`; };
     return `<tr class="${SSN.thr === t ? 'ssn-act' : ''}"><td class="ssn-rl">≥ ${t} in${SSN.thr === t ? ' <em>ACTIVE</em>' : ''}</td>${M.dates.map((_, i) => c(i)).join('')}${c('total')}</tr>`; }).join('')}</tbody></table></div>`;
 }
 function ssnMatrix() {
   const root = document.getElementById('ssn-matrix'); if (!root) return; const M = SSN.M;
   if (!M) { root.innerHTML = '<h2 class="ssn-h2">Daily Exceedance Matrix &amp; Cumulative Odds</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
-  const N = M.members.length, cum = [1, 3, 6, 12, 18].map(t => { const k = ssnGE(M.members.map(m => m.total), t), p = k / N; return `<div class="ssn-cum ${SSN.thr === t ? 'ssn-cum-on' : ''}" data-act="thr" data-v="${t}"><div class="flex justify-between items-baseline font-bold text-xs"><span>Total ≥ ${t} in</span><span class="ssn-mono text-sm text-slate-900">${Math.round(p * 100)}%</span></div><div class="ssn-prog"><i style="width:${Math.max(p * 100, p > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] text-slate-500">${k}/${N} members</div></div>`; }).join('');
+  const completeTotals = M.members.filter(m => m.complete !== false && m.total != null).map(m => m.total), N = completeTotals.length || M.members.length, cum = [1, 3, 6, 12, 18].map(t => { const k = ssnGE(completeTotals, t), p = N ? k / N : 0; return `<div class="ssn-cum ${SSN.thr === t ? 'ssn-cum-on' : ''}" data-act="thr" data-v="${t}"><div class="flex justify-between items-baseline font-bold text-xs"><span>Total ≥ ${t} in</span><span class="ssn-mono text-sm text-slate-900">${Math.round(p * 100)}%</span></div><div class="ssn-prog"><i style="width:${Math.max(p * 100, p > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] text-slate-500">${k}/${N} complete</div></div>`; }).join('');
   const c = SSN.cell, isT = c.day === 'total', ttl = isT ? `${M.n}-day total · ≥ ${c.thr} in` : `${ssnLong(M.dates[c.day])} · ≥ ${c.thr} in`;
   const pick = m => isT ? m.total : m.daily[c.day], all = M.members.map(pick).filter(x => x != null), k = ssnGE(all, c.thr);
   const per = M.srcs.map(s => { const v = M.members.filter(m => m.src === s.s).map(pick).filter(x => x != null); return { name: s.name, col: s.col, n: v.length, k: ssnGE(v, c.thr) }; }).filter(p => p.n);
