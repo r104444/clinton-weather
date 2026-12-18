@@ -444,6 +444,7 @@ section{max-width:100%!important}
 <button id="btn-model-ecmwf" type="button" onclick="toggleModel('ecmwf')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-sky-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-sky-600"></span>ECMWF</button>
 <button id="btn-model-gfs" type="button" onclick="toggleModel('gfs')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-amber-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-amber-500"></span>GFS</button>
 <button id="btn-model-rrfs" type="button" onclick="toggleModel('rrfs')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-emerald-700 border border-slate-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>RRFS</button>
+<button id="btn-model-nws" type="button" onclick="toggleModel('nws')" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-violet-700 border border-slate-300 shadow-sm" title="National Weather Service grid forecast (US locations only)"><span class="w-2 h-2 rounded-full bg-violet-600"></span>NWS</button>
 </div>
 <div class="inline-flex rounded-lg bg-slate-100 p-0.5 sm:p-1 border border-slate-200" role="group" aria-label="Forecast Horizon">
 <button id="btn-horizon-10" type="button" onclick="setHorizon(10)" class="px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">10d</button>
@@ -602,6 +603,7 @@ section{max-width:100%!important}
 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow"></span> ECMWF</span>
 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white shadow"></span> GFS</span>
 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow"></span> RRFS</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-violet-600 ring-2 ring-white shadow"></span> NWS</span>
 </div>
 </div>
 <div class="relative rounded-lg overflow-hidden border border-slate-300 bg-white text-slate-900">
@@ -644,6 +646,7 @@ section{max-width:100%!important}
 <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow-sm inline-block"></i>ECMWF</span>
 <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white shadow-sm inline-block"></i>GFS</span>
 <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow-sm inline-block"></i>RRFS</span>
+<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-violet-600 ring-2 ring-white shadow-sm inline-block"></i>NWS</span>
 </div>
 </div>
 <div class="pens-frame">
@@ -813,8 +816,9 @@ section{max-width:100%!important}
 <th class="py-3 px-4 text-sky-700">ECMWF Hi/Lo</th>
 <th class="py-3 px-4 text-amber-700">GFS Hi/Lo</th>
 <th class="py-3 px-4 text-emerald-700">RRFS Hi/Lo</th>
-<th class="py-3 px-4 text-emerald-700">Rain (ECMWF / GFS / RRFS)</th>
-<th class="py-3 px-4 text-blue-700">Snow (ECMWF / GFS / RRFS)</th>
+<th class="py-3 px-4 text-violet-700">NWS Hi/Lo</th>
+<th class="py-3 px-4 text-emerald-700">Rain (ECMWF / GFS / RRFS / NWS)</th>
+<th class="py-3 px-4 text-blue-700">Snow (ECMWF / GFS / RRFS / NWS)</th>
 </tr>
 </thead>
 <tbody id="comparison-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm font-mono tabular-nums text-slate-800"></tbody>
@@ -903,9 +907,9 @@ snowUnit: 'cm', snowUnits: { ecmwf: 'cm', gfs: 'cm', rrfs: 'cm' },
 activeFetch: false, fetchGeneration: 0, fetchController: null, obsController: null,
 horizon: 15, hourlyCollapsed: false, showWindLayer: true, showHourlyModels: true,
 hourlyZoomHours: 84, hourlyCumMode: 'liquid', hourlyFocusRange: null,
-visibleModels: { ecmwf: true, gfs: true, rrfs: true },
+visibleModels: { ecmwf: true, gfs: true, rrfs: true, nws: true },
 ensembleModel: 'blended', ensembleTempMode: 'high', showDetOverlay: true, precipMode: 'both', precipCum: false, precipMembers: true,
-hoverDayIdx: null, precipHoverIdx: null, hourlyHoverIdx: null, hourlyTraceCache: null, meteogramGeometry: null, precipGeometry: null, rrfsAvailable: false, rrfs84hUsed: false,
+hoverDayIdx: null, precipHoverIdx: null, hourlyHoverIdx: null, hourlyTraceCache: null, meteogramGeometry: null, precipGeometry: null, rrfsAvailable: false, rrfs84hUsed: false, nwsAvailable: false, nwsOffice: null, nwsData: null, nwsCache: {},
 rawData: null, kfitObs: null, modelRunsMeta: {}, runShiftComparison: null,
 activeAlerts: [], dismissedAlertIds: new Set(), _alertAutoTimers: {}, _alertReappearTimers: {}, _alertHoveredIds: new Set(), activeAlertModalIdx: 0,
 ensembleData: { ecmwf_eps: null, aifs_ens: null, gefs: null, blended: null },
@@ -1804,7 +1808,7 @@ if (!STATE.showWindLayer) p.set('wind', '0');
 if (!STATE.showHourlyModels) p.set('hmod', '0');
 if (STATE.hourlyZoomHours !== 84) p.set('hz', String(STATE.hourlyZoomHours));
 const activeM = Object.entries(STATE.visibleModels).filter(([, v]) => v).map(([k]) => k).join(',');
-if (activeM !== 'ecmwf,gfs,rrfs') p.set('m', activeM);
+if (activeM !== 'ecmwf,gfs,rrfs,nws') p.set('m', activeM);
 const qs = p.toString();
 window.history.replaceState(null, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
 } catch (e) {}
@@ -1838,7 +1842,7 @@ if (p.get('wind') === '0') STATE.showWindLayer = false;
 if (p.get('hmod') === '0') STATE.showHourlyModels = false;
 const hz = Number(p.get('hz')); if (hz === 24 || hz === 48 || hz === 84) STATE.hourlyZoomHours = hz;
 const m = p.get('m');
-if (m) { const list = m.split(',').filter(k => ['ecmwf', 'gfs', 'rrfs'].includes(k)); if (list.length) STATE.visibleModels = { ecmwf: list.includes('ecmwf'), gfs: list.includes('gfs'), rrfs: list.includes('rrfs') }; }
+if (m) { const list = m.split(',').filter(k => ['ecmwf', 'gfs', 'rrfs', 'nws'].includes(k)); if (list.length) STATE.visibleModels = { ecmwf: list.includes('ecmwf'), gfs: list.includes('gfs'), rrfs: list.includes('rrfs'), nws: list.includes('nws') }; }
 if (!latParam && !lonParam && !loc) {
   const savedLoc = WxCache.lsGet(SHARED_LOC_KEY);
   if (savedLoc && Number.isFinite(Number(savedLoc.lat)) && Number.isFinite(Number(savedLoc.lon)) && savedLoc.name) {
@@ -3131,6 +3135,7 @@ try {
   assembledData._cleanRrfs = buildCleanRrfsDaily(assembledData);
   STATE.rrfsAvailable = assembledData._cleanRrfs.hasAnyData;
   STATE.rawData = assembledData;
+  if (typeof fetchNwsForecastForLocation === 'function') fetchNwsForecastForLocation();
 
   const sKey = Object.keys(assembledData.daily_units || {}).find(k => k.startsWith('snowfall_sum'));
   STATE.snowUnit = String(assembledData.daily_units?.[sKey] || 'cm');
@@ -3221,6 +3226,137 @@ const mapH = src => { const out = new Array(hLen).fill(null); if (!src) return o
 const id = 'ncep_rrfs_conus';
 ['temperature_2m_max', 'temperature_2m_min', 'rain_sum', 'snowfall_sum'].forEach(v => { target.daily[`${v}_${id}`] = mapD(rrfsData.daily[`${v}_${id}`] || rrfsData.daily[v]); });
 ['temperature_2m', 'dewpoint_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'wind_speed_10m', 'wind_gusts_10m'].forEach(v => { target.hourly[`${v}_${id}`] = mapH(rrfsData.hourly[`${v}_${id}`] || rrfsData.hourly[v]); });
+}
+/* NWS Grid Forecast fetcher (US locations only; fails silently outside NWS coverage) */
+function nwsParseIsoDurHrs(d) {
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(d || '');
+  return m ? (+m[1] || 0) * 24 + (+m[2] || 0) + (+m[3] || 0) / 60 : 1;
+}
+function nwsToF(val, uom) {
+  if (val == null || !Number.isFinite(val)) return null;
+  return /degC/i.test(uom || '') ? (val * 9 / 5) + 32 : val;
+}
+function nwsToIn(val, uom) {
+  if (val == null || !Number.isFinite(val)) return null;
+  if (/cm/i.test(uom || '')) return val / 2.54;
+  if (/mm/i.test(uom || '')) return val / 25.4;
+  return val;
+}
+async function fetchNwsForecastForLocation() {
+  const lat = Number(STATE.lat), lon = Number(STATE.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !STATE.rawData?.daily?.time) return;
+  const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+  const dTimes = STATE.rawData.daily.time;
+  const hTimes = STATE.rawData.hourly?.time || [];
+  const dLen = dTimes.length, hLen = hTimes.length;
+  if (STATE.nwsCache && STATE.nwsCache[key] && (Date.now() - STATE.nwsCache[key].savedAt) < 15 * 60 * 1000) {
+    const cached = STATE.nwsCache[key];
+    if (cached.ok) {
+      STATE.nwsAvailable = true; STATE.nwsOffice = cached.office; STATE.nwsData = cached.data;
+    } else {
+      STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
+    }
+    if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
+    return;
+  }
+  try {
+    const hdr = { Accept: 'application/geo+json' };
+    const ptRes = await fetch(`https://api.weather.gov/points/${key}`, { headers: hdr });
+    if (!ptRes.ok) throw new Error('NWS points ' + ptRes.status);
+    const pt = await ptRes.json();
+    const gridUrl = pt?.properties?.forecastGridData;
+    const office = pt?.properties?.gridId || null;
+    if (!gridUrl) throw new Error('No NWS grid URL');
+    const gRes = await fetch(gridUrl, { headers: hdr });
+    if (!gRes.ok) throw new Error('NWS grid ' + gRes.status);
+    const g = await gRes.json();
+    const props = g?.properties || {};
+    const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: STATE.tz || 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const fmtHr = new Intl.DateTimeFormat('en-CA', { timeZone: STATE.tz || 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false });
+    const dIdx = new Map(dTimes.map((t, i) => [t, i]));
+    const hIdx = new Map(hTimes.map((t, i) => [t, i]));
+    const max = new Array(dLen).fill(null), min = new Array(dLen).fill(null);
+    const rain = new Array(dLen).fill(null), snow = new Array(dLen).fill(null);
+    const hTemp = new Array(hLen).fill(null), hPrecip = new Array(hLen).fill(null);
+    const fillDailyTemp = (src, out, isMax) => {
+      if (!src || !Array.isArray(src.values)) return;
+      src.values.forEach(({ validTime, value }) => {
+        if (value == null || !validTime) return;
+        const [st, du] = validTime.split('/'), t0 = Date.parse(st);
+        if (!Number.isFinite(t0)) return;
+        const hrs = Math.max(1, Math.round(nwsParseIsoDurHrs(du)));
+        const mid = new Date(t0 + (hrs * 0.5) * 36e5);
+        const ti = dIdx.get(fmt.format(mid));
+        const v = nwsToF(value, src.uom);
+        if (ti !== undefined && v != null) {
+          out[ti] = out[ti] == null ? v : (isMax ? Math.max(out[ti], v) : Math.min(out[ti], v));
+        }
+      });
+    };
+    fillDailyTemp(props.maxTemperature, max, true);
+    fillDailyTemp(props.minTemperature, min, false);
+    const fillAccum = (src, outD, outH) => {
+      if (!src || !Array.isArray(src.values)) return;
+      src.values.forEach(({ validTime, value }) => {
+        if (value == null || !validTime) return;
+        const [st, du] = validTime.split('/'), t0 = Date.parse(st);
+        if (!Number.isFinite(t0)) return;
+        const hrs = Math.max(1, Math.round(nwsParseIsoDurHrs(du)));
+        const perHr = nwsToIn(value, src.uom) / hrs;
+        if (!Number.isFinite(perHr)) return;
+        for (let k = 0; k < hrs; k++) {
+          const dt = new Date(t0 + k * 36e5);
+          const di = dIdx.get(fmt.format(dt));
+          if (di !== undefined) outD[di] = (outD[di] || 0) + perHr;
+          if (outH) {
+            const p = fmtHr.formatToParts(dt);
+            const gP = ty => p.find(x => x.type === ty)?.value || '00';
+            const hk = `${gP('year')}-${gP('month')}-${gP('day')}T${gP('hour') === '24' ? '00' : gP('hour')}:00`;
+            const hi = hIdx.get(hk);
+            if (hi !== undefined) outH[hi] = (outH[hi] || 0) + perHr;
+          }
+        }
+      });
+    };
+    fillAccum(props.quantitativePrecipitation, rain, hPrecip);
+    fillAccum(props.snowfallAmount, snow, null);
+    if (props.temperature && Array.isArray(props.temperature.values)) {
+      props.temperature.values.forEach(({ validTime, value }) => {
+        if (value == null || !validTime) return;
+        const [st, du] = validTime.split('/'), t0 = Date.parse(st);
+        if (!Number.isFinite(t0)) return;
+        const hrs = Math.max(1, Math.round(nwsParseIsoDurHrs(du)));
+        const v = nwsToF(value, props.temperature.uom);
+        if (v == null) return;
+        for (let k = 0; k < hrs; k++) {
+          const dt = new Date(t0 + k * 36e5);
+          const p = fmtHr.formatToParts(dt);
+          const gP = ty => p.find(x => x.type === ty)?.value || '00';
+          const hk = `${gP('year')}-${gP('month')}-${gP('day')}T${gP('hour') === '24' ? '00' : gP('hour')}:00`;
+          const hi = hIdx.get(hk);
+          if (hi !== undefined) hTemp[hi] = v;
+        }
+      });
+    }
+    const any = max.some(v => v != null) || min.some(v => v != null) || rain.some(v => v != null) || snow.some(v => v != null) || hTemp.some(v => v != null);
+    if (!any) throw new Error('NWS grid empty');
+    const data = { daily: { max, min, rain, snow }, hourly: { temp: hTemp, precip: hPrecip } };
+    STATE.nwsCache[key] = { ok: true, office, data, savedAt: Date.now() };
+    if (`${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}` === key) {
+      STATE.nwsAvailable = true; STATE.nwsOffice = office; STATE.nwsData = data;
+      if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
+      if (typeof renderEnsembleMeteogram === 'function') renderEnsembleMeteogram();
+      if (typeof renderPrecipEns === 'function') renderPrecipEns();
+      if (typeof renderHourlySection === 'function') renderHourlySection();
+      if (typeof renderComparisonTable === 'function') renderComparisonTable();
+    }
+  } catch (e) {
+    STATE.nwsCache[key] = { ok: false, savedAt: Date.now() };
+    if (`${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}` === key) {
+      STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
+      if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
+    }
+  }
 }
 function ensureModelArrays(data) {
 const dLen = data.daily.time.length, hLen = data.hourly.time.length;
@@ -3417,12 +3553,12 @@ const buildHorizonBubbles = (horizonSpan) => {
   };
 
   return [
-    { lbl: 'Rain ≥0.5"', obj: cumProb(ens.rainM, 0.5, '>='), bg: 'linear-gradient(145deg,#ecfdf5 0%,#d1fae5 100%)', orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800', ring: 'border-emerald-300/80' },
-    { lbl: 'Rain ≥1.0"', obj: cumProb(ens.rainM, 1.0, '>='), bg: 'linear-gradient(145deg,#f0fdfa 0%,#ccfbf1 100%)', orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800', ring: 'border-teal-300/80' },
+    { lbl: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bg: 'linear-gradient(145deg,#ecfdf5 0%,#d1fae5 100%)', orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800', ring: 'border-emerald-300/80' },
+    { lbl: 'Rain ≥0.75"', obj: cumProb(ens.rainM, 0.75, '>='), bg: 'linear-gradient(145deg,#f0fdfa 0%,#ccfbf1 100%)', orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800', ring: 'border-teal-300/80' },
     { lbl: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bg: 'linear-gradient(145deg,#eff6ff 0%,#dbeafe 100%)', orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800', ring: 'border-blue-300/80' },
     { lbl: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bg: 'linear-gradient(145deg,#eef2ff 0%,#e0e7ff 100%)', orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800', ring: 'border-indigo-300/80' },
     { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bg: 'linear-gradient(145deg,#f5f3ff 0%,#ede9fe 100%)', orb: 'rgba(124,58,237,.22)', txt: 'text-violet-800', ring: 'border-violet-300/80' },
-    { lbl: 'Snow ≥12.0"', obj: cumProb(ens.snowM, 12.0, '>='), bg: 'linear-gradient(145deg,#fdf4ff 0%,#fae8ff 100%)', orb: 'rgba(192,38,211,.22)', txt: 'text-fuchsia-800', ring: 'border-fuchsia-300/80' }
+    { lbl: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20.0), bg: 'linear-gradient(145deg,#ecfeff 0%,#cffafe 100%)', orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800', ring: 'border-cyan-300/80' }
   ];
 };
 
@@ -3433,14 +3569,14 @@ const renderFace = (targetHorizon) => {
   const activeSys = isBlended ? sysKeys.map(k => STATE.ensembleData?.[k]).filter(s => s && s.days?.length) : [];
   let bubbles;
   if (isBlended && activeSys.length > 1) {
-    const labels = ['Rain ≥0.5"', 'Rain ≥1.0"', 'Snow ≥1.0"', 'Snow ≥3.0"', 'Snow ≥6.0"', 'Snow ≥12.0"'];
+    const labels = ['Rain ≥0.25"', 'Rain ≥0.75"', 'Snow ≥1.0"', 'Snow ≥3.0"', 'Snow ≥6.0"', 'Low ≤20°F'];
     const styles = [
       { orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800' },
       { orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800' },
       { orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800' },
       { orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800' },
       { orb: 'rgba(124,58,237,.22)', txt: 'text-violet-800' },
-      { orb: 'rgba(192,38,211,.22)', txt: 'text-fuchsia-800' }
+      { orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800' }
     ];
     const perSys = activeSys.map(s => {
       const sp = Math.max(1, Math.min(span, s.days.length));
@@ -3464,7 +3600,7 @@ const renderFace = (targetHorizon) => {
         }
         return validM ? { p: hits / validM, hits, total: validM, complete: sp === span } : null;
       };
-      return [cp(s.rainM, 0.5), cp(s.rainM, 1.0), cp(s.snowM, 1.0), cp(s.snowM, 3.0), cp(s.snowM, 6.0), cp(s.snowM, 12.0)];
+      return [cp(s.rainM, 0.25), cp(s.rainM, 0.75), cp(s.snowM, 1.0), cp(s.snowM, 3.0), cp(s.snowM, 6.0), mt(s.minM, 20.0)];
     });
     bubbles = labels.map((lbl, bi) => {
       const vals = perSys.map(ps => ps[bi]).filter(Boolean);
@@ -3499,7 +3635,7 @@ const renderFace = (targetHorizon) => {
           <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Bubbles | ${span}-Day Window</h2>
           <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${memberCount}-Member Plume Active</span>
         </div>
-        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain &amp; snow member share across ${memberCount} members (bubble scale = % share)</p>
+        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members (bubble scale = % share)</p>
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3">
@@ -3658,8 +3794,9 @@ const D = STATE.rawData.daily, cl = STATE.rawData._cleanRrfs, SU = STATE.snowUni
 return [
 ['ECMWF', '#0284c7', D.rain_sum_ecmwf_ifs025, D.snowfall_sum_ecmwf_ifs025, SU.ecmwf, 'ecmwf'],
 ['GFS', '#f59e0b', D.rain_sum_gfs_seamless, D.snowfall_sum_gfs_seamless, SU.gfs, 'gfs'],
-['RRFS', '#059669', cl.rain, cl.snow, SU.rrfs, 'rrfs']
-].filter(m => STATE.visibleModels[m[5]]).map(([nm, col, Rr, Ss, u]) => {
+['RRFS', '#059669', cl.rain, cl.snow, SU.rrfs, 'rrfs'],
+['NWS', '#7c3aed', STATE.nwsData?.daily?.rain || [], STATE.nwsData?.daily?.snow || [], 'in', 'nws']
+].filter(m => STATE.visibleModels[m[5]] && (m[5] !== 'nws' || STATE.nwsAvailable)).map(([nm, col, Rr, Ss, u]) => {
 let rn = 0, dead = false;
 return {
 nm, col,
@@ -4271,8 +4408,8 @@ const fr = (s, t) => s?.v?.length ? `${pctNum(s, t)}%` : '—';
 const fmtDets = (detArr, dec) => {
 if (!detArr?.length) return '';
 const items = detArr.filter(d => d.v[idx] != null).map(d => {
-const dot = d.nm === 'ECMWF' ? '#0284c7' : (d.nm === 'GFS' ? '#f59e0b' : '#059669');
-const cls = d.nm === 'ECMWF' ? 'text-sky-700' : (d.nm === 'GFS' ? 'text-amber-700' : 'text-emerald-700');
+const dot = d.nm === 'ECMWF' ? '#0284c7' : (d.nm === 'GFS' ? '#f59e0b' : (d.nm === 'NWS' ? '#7c3aed' : '#059669'));
+const cls = d.nm === 'ECMWF' ? 'text-sky-700' : (d.nm === 'GFS' ? 'text-amber-700' : (d.nm === 'NWS' ? 'text-violet-700' : 'text-emerald-700'));
 return `<span class="inline-flex items-center gap-1 ${cls} font-semibold"><i class="w-1.5 h-1.5 rounded-full inline-block" style="background:${dot}"></i>${d.nm} ${d.v[idx].toFixed(dec)}"</span>`;
 });
 return items.length ? `<div class="text-[10px] text-slate-600 flex flex-wrap gap-x-2.5 gap-y-0.5 pt-1 border-t border-slate-200/70">${items.join('')}</div>` : '';
@@ -5567,11 +5704,11 @@ function setHorizon(days) {
 }
 function toggleModel(key) {
 const next = { ...STATE.visibleModels, [key]: !STATE.visibleModels[key] };
-if (!next.ecmwf && !next.gfs && !next.rrfs) { showBanner('At least one deterministic model must remain active.', 'info'); return; }
+if (!next.ecmwf && !next.gfs && !next.rrfs && !next.nws) { showBanner('At least one deterministic model must remain active.', 'info'); return; }
 STATE.visibleModels = next; updateModelToggleButtons(); syncUrlState(); renderEnsembleMeteogram(); renderPrecipEns(); renderHourlySection();
 }
 function updateModelToggleButtons() {
-const cfg = [{ k: 'ecmwf', id: 'btn-model-ecmwf', cls: 'bg-white text-sky-700 border border-slate-300 shadow-sm' }, { k: 'gfs', id: 'btn-model-gfs', cls: 'bg-white text-amber-700 border border-slate-300 shadow-sm' }, { k: 'rrfs', id: 'btn-model-rrfs', cls: 'bg-white text-emerald-700 border border-slate-300 shadow-sm' }];
+const cfg = [{ k: 'ecmwf', id: 'btn-model-ecmwf', cls: 'bg-white text-sky-700 border border-slate-300 shadow-sm' }, { k: 'gfs', id: 'btn-model-gfs', cls: 'bg-white text-amber-700 border border-slate-300 shadow-sm' }, { k: 'rrfs', id: 'btn-model-rrfs', cls: 'bg-white text-emerald-700 border border-slate-300 shadow-sm' }, { k: 'nws', id: 'btn-model-nws', cls: 'bg-white text-violet-700 border border-slate-300 shadow-sm' }];
 cfg.forEach(c => { const b = document.getElementById(c.id), on = STATE.visibleModels[c.k]; b.className = `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${on ? c.cls : 'text-slate-400 hover:text-slate-600 opacity-60'}`; });
 }
 function setEnsembleModel(m) {
@@ -5703,12 +5840,13 @@ const daily = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs;
 const dets = {
 ecmwfMax: daily.temperature_2m_max_ecmwf_ifs025 || [], ecmwfMin: daily.temperature_2m_min_ecmwf_ifs025 || [],
 gfsMax: daily.temperature_2m_max_gfs_seamless || [], gfsMin: daily.temperature_2m_min_gfs_seamless || [],
-rrfsMax: cleanRrfs.max || [], rrfsMin: cleanRrfs.min || []
+rrfsMax: cleanRrfs.max || [], rrfsMin: cleanRrfs.min || [],
+nwsMax: STATE.nwsData?.daily?.max || [], nwsMin: STATE.nwsData?.daily?.min || []
 };
 const vals = [32];
 days.forEach((d, i) => {
-if (mode !== 'low' && d.max) { vals.push(mode === 'both' ? d.max.p25 : d.max.p10, mode === 'both' ? d.max.p75 : d.max.p90); if (STATE.showDetOverlay) { [dets.ecmwfMax[i], dets.gfsMax[i], dets.rrfsMax[i]].forEach(v => { if (v != null) vals.push(v); }); } }
-if (mode !== 'high' && d.min) { vals.push(mode === 'both' ? d.min.p25 : d.min.p10, mode === 'both' ? d.min.p75 : d.min.p90); if (STATE.showDetOverlay) { [dets.ecmwfMin[i], dets.gfsMin[i], dets.rrfsMin[i]].forEach(v => { if (v != null) vals.push(v); }); } }
+if (mode !== 'low' && d.max) { vals.push(mode === 'both' ? d.max.p25 : d.max.p10, mode === 'both' ? d.max.p75 : d.max.p90); if (STATE.showDetOverlay) { [dets.ecmwfMax[i], dets.gfsMax[i], dets.rrfsMax[i], dets.nwsMax[i]].forEach(v => { if (v != null) vals.push(v); }); } }
+if (mode !== 'high' && d.min) { vals.push(mode === 'both' ? d.min.p25 : d.min.p10, mode === 'both' ? d.min.p75 : d.min.p90); if (STATE.showDetOverlay) { [dets.ecmwfMin[i], dets.gfsMin[i], dets.rrfsMin[i], dets.nwsMin[i]].forEach(v => { if (v != null) vals.push(v); }); } }
 });
 const climo = getClimoForDays(days);
 if (!climo) ensureClimatology();
@@ -5807,11 +5945,13 @@ if (mode !== 'low') {
 if (STATE.visibleModels.ecmwf) drawDots(dets.ecmwfMax, '#0284c7', -5);
 if (STATE.visibleModels.gfs) drawDots(dets.gfsMax, '#f59e0b', 5);
 if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) drawDots(dets.rrfsMax, '#16a34a', 0);
+if (STATE.visibleModels.nws && STATE.nwsAvailable) drawDots(dets.nwsMax, '#7c3aed', 9);
 }
 if (mode !== 'high') {
 if (STATE.visibleModels.ecmwf) drawDots(dets.ecmwfMin, '#0284c7', -5);
 if (STATE.visibleModels.gfs) drawDots(dets.gfsMin, '#f59e0b', 5);
 if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) drawDots(dets.rrfsMin, '#16a34a', 0);
+if (STATE.visibleModels.nws && STATE.nwsAvailable) drawDots(dets.nwsMin, '#7c3aed', 9);
 }
 }
 ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.strokeRect(margin.left, margin.top, plotW, plotH);
@@ -5903,13 +6043,13 @@ if (STATE.hoverDayIdx !== idx) {
 }
 const tip = document.getElementById('ens-tooltip'), day = g.days[idx], dets = g.dets;
 const fmtR = st => st ? `${Math.round(st.mean)}°F (IQR ${Math.round(st.p25)}–${Math.round(st.p75)}° · 10–90% ${Math.round(st.p10)}–${Math.round(st.p90)}°)` : '--';
-const eHi = dets.ecmwfMax[idx] != null ? `${Math.round(dets.ecmwfMax[idx])}°` : '--', gHi = dets.gfsMax[idx] != null ? `${Math.round(dets.gfsMax[idx])}°` : '--', rHi = dets.rrfsMax[idx] != null ? `${Math.round(dets.rrfsMax[idx])}°` : '--';
-const eLo = dets.ecmwfMin[idx] != null ? `${Math.round(dets.ecmwfMin[idx])}°` : '--', gLo = dets.gfsMin[idx] != null ? `${Math.round(dets.gfsMin[idx])}°` : '--', rLo = dets.rrfsMin[idx] != null ? `${Math.round(dets.rrfsMin[idx])}°` : '--';
+const eHi = dets.ecmwfMax[idx] != null ? `${Math.round(dets.ecmwfMax[idx])}°` : '--', gHi = dets.gfsMax[idx] != null ? `${Math.round(dets.gfsMax[idx])}°` : '--', rHi = dets.rrfsMax[idx] != null ? `${Math.round(dets.rrfsMax[idx])}°` : '--', nHi = dets.nwsMax?.[idx] != null ? `${Math.round(dets.nwsMax[idx])}°` : '--';
+const eLo = dets.ecmwfMin[idx] != null ? `${Math.round(dets.ecmwfMin[idx])}°` : '--', gLo = dets.gfsMin[idx] != null ? `${Math.round(dets.gfsMin[idx])}°` : '--', rLo = dets.rrfsMin[idx] != null ? `${Math.round(dets.rrfsMin[idx])}°` : '--', nLo = dets.nwsMin?.[idx] != null ? `${Math.round(dets.nwsMin[idx])}°` : '--';
 tip.innerHTML = `<div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2"><span class="font-bold text-slate-900">${formatDayLabel(day.date)}</span><span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">n=${day.max?.count || day.min?.count || 0}</span></div>
 <div class="space-y-1.5 font-mono text-[11px]">
 <div><span class="text-slate-500 block text-[10px] font-sans uppercase">Ensemble High</span><span class="font-bold text-slate-900">${fmtR(day.max)}</span></div>
 <div><span class="text-slate-500 block text-[10px] font-sans uppercase">Ensemble Low</span><span class="font-bold text-sky-700">${fmtR(day.min)}</span></div>
-<div class="pt-1 border-t border-slate-200 text-[10px] text-slate-600 flex flex-wrap gap-x-2"><span>Det Hi: <b class="text-sky-700">E ${eHi}</b> / <b class="text-amber-600">G ${gHi}</b>${rHi !== '--' ? ` / <b class="text-emerald-700">R ${rHi}</b>` : ''}</span><span>Lo: <b class="text-sky-700">${eLo}</b> / <b class="text-amber-600">${gLo}</b>${rLo !== '--' ? ` / <b class="text-emerald-700">${rLo}</b>` : ''}</span></div>
+<div class="pt-1 border-t border-slate-200 text-[10px] text-slate-600 flex flex-wrap gap-x-2"><span>Det Hi: <b class="text-sky-700">E ${eHi}</b> / <b class="text-amber-600">G ${gHi}</b>${rHi !== '--' ? ` / <b class="text-emerald-700">R ${rHi}</b>` : ''}${nHi !== '--' ? ` / <b class="text-violet-700">NWS ${nHi}</b>` : ''}</span><span>Lo: <b class="text-sky-700">${eLo}</b> / <b class="text-amber-600">${gLo}</b>${rLo !== '--' ? ` / <b class="text-emerald-700">${rLo}</b>` : ''}${nLo !== '--' ? ` / <b class="text-violet-700">${nLo}</b>` : ''}</span></div>
 </div>`;
 tip.classList.remove('hidden');
 const cardRect = tip.parentElement.getBoundingClientRect(), cx = g.margin.left + (idx + 0.5) * g.colW;
@@ -6092,8 +6232,8 @@ function hxReadout() {
     cell('Feels like', ap != null ? `${Math.round(ap)}°` : '--', ap != null && t != null ? (Math.abs(ap - t) >= 2 ? `${ap < t ? 'Wind chill' : 'Heat index'} ${Math.round(ap - t)}°` : 'Near actual temp') : '', '#4f46e5');
   const m = $('hx-ro-models'), parts = [];
   if (STATE.showHourlyModels) {
-    [['ecmwf', 'ECMWF', '#0369a1'], ['gfs', 'GFS', '#b45309'], ['rrfs', 'RRFS', '#15803d']].forEach(([k, nm, col]) => {
-      if (!STATE.visibleModels[k] || (k === 'rrfs' && !STATE.rrfsAvailable)) return;
+    [['ecmwf', 'ECMWF', '#0369a1'], ['gfs', 'GFS', '#b45309'], ['rrfs', 'RRFS', '#15803d'], ['nws', 'NWS', '#6d28d9']].forEach(([k, nm, col]) => {
+      if (!STATE.visibleModels[k] || (k === 'rrfs' && !STATE.rrfsAvailable) || (k === 'nws' && !STATE.nwsAvailable)) return;
       const mt = tr.modelTemps[k][i]; if (mt == null) return;
       const mq = tr.modelPrecips[k][i];
       parts.push(`<span style="color:${col}"><b>${nm}</b> ${mt.toFixed(1)}°${mq != null && mq >= 0.004 ? ` · ${mq.toFixed(2)}"/h` : ''}</span>`);
@@ -6157,7 +6297,7 @@ function drawHx() {
   lanes.forEach(frame);
   const tv = []; const pushAll = a => a.forEach(v => { if (v != null) tv.push(v); });
   pushAll(tr.temps); pushAll(tr.wetBulbs); pushAll(tr.dews); if (wind) pushAll(tr.apparents);
-  if (STATE.showHourlyModels) ['ecmwf', 'gfs', 'rrfs'].forEach(k => pushAll(tr.modelTemps[k]));
+  if (STATE.showHourlyModels) ['ecmwf', 'gfs', 'rrfs', 'nws'].forEach(k => pushAll(tr.modelTemps[k]));
   let tmin = tv.length ? Math.min(...tv) : 20, tmax = tv.length ? Math.max(...tv) : 40;
   if (tmin - 8 <= 32 && tmax + 8 >= 32) { tmin = Math.min(tmin, 32); tmax = Math.max(tmax, 32); }
   tmin -= 2; tmax += 2;
@@ -6174,6 +6314,7 @@ function drawHx() {
     if (STATE.visibleModels.ecmwf) line(tr.modelTemps.ecmwf, ty, 'rgba(2,132,199,.75)', 1.2);
     if (STATE.visibleModels.gfs) line(tr.modelTemps.gfs, ty, 'rgba(245,158,11,.85)', 1.2);
     if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) line(tr.modelTemps.rrfs, ty, 'rgba(22,163,74,.9)', 1.3);
+    if (STATE.visibleModels.nws && STATE.nwsAvailable) line(tr.modelTemps.nws, ty, 'rgba(124,58,237,.9)', 1.3);
   }
   if (32 >= tmin && 32 <= tmax) {
     c.strokeStyle = '#64748b'; c.lineWidth = 1; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, ty(32)); c.lineTo(L + pw, ty(32)); c.stroke(); c.setLineDash([]);
@@ -6312,7 +6453,7 @@ function renderHourlySection() {
   if (zb) zb.textContent = STATE.hourlyFocusRange ? `Zoomed · ${s1 - s0}h` : `${s1 - s0}h`;
 
   const times = [], labels = [], hours = [], temps = [], wetBulbs = [], dews = [], apparents = [], precips = [], snows = [], winds = [], gusts = [], classes = [], cumLiquid = [], cumSnow = [];
-  const modelTemps = { ecmwf: [], gfs: [], rrfs: [] }, modelPrecips = { ecmwf: [], gfs: [], rrfs: [] }, spreadMin = [], spreadMax = [];
+  const modelTemps = { ecmwf: [], gfs: [], rrfs: [], nws: [] }, modelPrecips = { ecmwf: [], gfs: [], rrfs: [], nws: [] }, spreadMin = [], spreadMax = [];
   let runLiq = 0, runSn = 0;
   for (let i = viewStartIdx; i < endIdx; i++) {
     const pt = blendAll[i - startIdx];
@@ -6324,11 +6465,13 @@ function renderHourlySection() {
     runLiq += pt.q; runSn += pt.snIn; cumLiquid.push(Math.round(runLiq * 100) / 100); cumSnow.push(Math.round(runSn * 10) / 10);
     const eT = formatTempF(h.temperature_2m_ecmwf_ifs025?.[i]), gT = formatTempF(h.temperature_2m_gfs_seamless?.[i]);
     const rT = STATE.rrfsAvailable ? formatTempF(h.temperature_2m_ncep_rrfs_conus?.[i]) : null;
-    modelTemps.ecmwf.push(eT); modelTemps.gfs.push(gT); modelTemps.rrfs.push(rT);
+    const nT = STATE.nwsAvailable ? (STATE.nwsData?.hourly?.temp?.[i] ?? null) : null;
+    modelTemps.ecmwf.push(eT); modelTemps.gfs.push(gT); modelTemps.rrfs.push(rT); modelTemps.nws.push(nT);
     modelPrecips.ecmwf.push(formatRainIn(h.precipitation_ecmwf_ifs025?.[i]));
     modelPrecips.gfs.push(formatRainIn(h.precipitation_gfs_seamless?.[i]));
     modelPrecips.rrfs.push(STATE.rrfsAvailable ? formatRainIn(h.precipitation_ncep_rrfs_conus?.[i]) : null);
-    const act = [STATE.visibleModels.ecmwf ? eT : null, STATE.visibleModels.gfs ? gT : null, (STATE.visibleModels.rrfs && STATE.rrfsAvailable) ? rT : null].filter(v => v != null);
+    modelPrecips.nws.push(STATE.nwsAvailable ? (STATE.nwsData?.hourly?.precip?.[i] ?? null) : null);
+    const act = [STATE.visibleModels.ecmwf ? eT : null, STATE.visibleModels.gfs ? gT : null, (STATE.visibleModels.rrfs && STATE.rrfsAvailable) ? rT : null, (STATE.visibleModels.nws && STATE.nwsAvailable) ? nT : null].filter(v => v != null);
     spreadMin.push(act.length >= 2 ? Math.min(...act) : pt.t); spreadMax.push(act.length >= 2 ? Math.max(...act) : pt.t);
   }
   STATE.hourlyTraceCache = { len: times.length, times, labels, hours, temps, wetBulbs, dews, apparents, precips, snows, cumLiquid, cumSnow, winds, gusts, classes, modelTemps, modelPrecips, spreadMin, spreadMax };
@@ -6392,19 +6535,21 @@ function initHourlyInteractions() {
 function renderComparisonTable() {
 const tbody = document.getElementById('comparison-table-body'), d = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs, h = Math.min(STATE.horizon, d.time.length);
 const fmtTempPair = (hi, lo) => (hi == null || lo == null) ? '<span class="text-slate-400">N/A</span>' : `<span class="text-slate-900 font-semibold">${Math.round(hi)}°</span> <span class="text-slate-400">/</span> <span class="${lo <= 32 ? 'text-blue-700 font-semibold' : 'text-slate-600'}">${Math.round(lo)}°</span>`;
-const fmtRainTri = (e, g, r) => `${e != null ? e.toFixed(2) : '--'} / ${g != null ? g.toFixed(2) : '--'} / ${r != null ? r.toFixed(2) : '<span class="text-slate-400">—</span>'}`;
-const fmtSnowTri = (e, g, r) => {
-const ei = formatSnowIn(e, STATE.snowUnits.ecmwf), gi = formatSnowIn(g, STATE.snowUnits.gfs), ri = formatSnowIn(r, STATE.snowUnits.rrfs);
+const fmtRainTri = (e, g, r, n) => `${e != null ? e.toFixed(2) : '--'} / ${g != null ? g.toFixed(2) : '--'} / ${r != null ? r.toFixed(2) : '<span class="text-slate-400">—</span>'} / ${n != null ? `<span class="text-violet-700">${n.toFixed(2)}</span>` : '<span class="text-slate-400">—</span>'}`;
+const fmtSnowTri = (e, g, r, n) => {
+const ei = formatSnowIn(e, STATE.snowUnits.ecmwf), gi = formatSnowIn(g, STATE.snowUnits.gfs), ri = formatSnowIn(r, STATE.snowUnits.rrfs), ni = n;
 const f = (v, c) => v == null ? '<span class="text-slate-400">—</span>' : `<span class="${v >= 0.5 ? c + ' font-bold' : ''}">${v.toFixed(1)}</span>`;
-return `${f(ei, 'text-blue-700')} / ${f(gi, 'text-blue-700')} / ${f(ri, 'text-emerald-700')}`;
+return `${f(ei, 'text-blue-700')} / ${f(gi, 'text-blue-700')} / ${f(ri, 'text-emerald-700')} / ${f(ni, 'text-violet-700')}`;
 };
 let rows = '';
 for (let i = 0; i < h; i++) {
 const dateStr = d.time[i], eHi = d.temperature_2m_max_ecmwf_ifs025?.[i], eLo = d.temperature_2m_min_ecmwf_ifs025?.[i], gHi = d.temperature_2m_max_gfs_seamless?.[i], gLo = d.temperature_2m_min_gfs_seamless?.[i], rHi = cleanRrfs.max[i], rLo = cleanRrfs.min[i];
-const eRain = d.rain_sum_ecmwf_ifs025?.[i], gRain = d.rain_sum_gfs_seamless?.[i], rRain = cleanRrfs.rain[i], eSnow = d.snowfall_sum_ecmwf_ifs025?.[i], gSnow = d.snowfall_sum_gfs_seamless?.[i], rSnow = cleanRrfs.snow[i];
-const maxSnowIn = Math.max(formatSnowIn(eSnow, STATE.snowUnits.ecmwf) || 0, formatSnowIn(gSnow, STATE.snowUnits.gfs) || 0, formatSnowIn(rSnow, STATE.snowUnits.rrfs) || 0);
-const maxRainIn = Math.max(eRain || 0, gRain || 0, rRain || 0);
-const hiVals = [eHi, gHi, rHi].filter(v => v != null), spread = hiVals.length >= 2 ? Math.max(...hiVals) - Math.min(...hiVals) : 0;
+const nHi = STATE.nwsAvailable ? (STATE.nwsData?.daily?.max?.[i] ?? null) : null, nLo = STATE.nwsAvailable ? (STATE.nwsData?.daily?.min?.[i] ?? null) : null;
+const eRain = d.rain_sum_ecmwf_ifs025?.[i], gRain = d.rain_sum_gfs_seamless?.[i], rRain = cleanRrfs.rain[i], nRain = STATE.nwsAvailable ? (STATE.nwsData?.daily?.rain?.[i] ?? null) : null;
+const eSnow = d.snowfall_sum_ecmwf_ifs025?.[i], gSnow = d.snowfall_sum_gfs_seamless?.[i], rSnow = cleanRrfs.snow[i], nSnow = STATE.nwsAvailable ? (STATE.nwsData?.daily?.snow?.[i] ?? null) : null;
+const maxSnowIn = Math.max(formatSnowIn(eSnow, STATE.snowUnits.ecmwf) || 0, formatSnowIn(gSnow, STATE.snowUnits.gfs) || 0, formatSnowIn(rSnow, STATE.snowUnits.rrfs) || 0, nSnow || 0);
+const maxRainIn = Math.max(eRain || 0, gRain || 0, rRain || 0, nRain || 0);
+const hiVals = [eHi, gHi, rHi, nHi].filter(v => v != null), spread = hiVals.length >= 2 ? Math.max(...hiVals) - Math.min(...hiVals) : 0;
 let badge = '';
 if (maxSnowIn >= 1.0 && maxRainIn >= 0.15) badge = '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-sans font-semibold rounded bg-pink-100 text-pink-800 border border-pink-200">Mix / Changeover</span>';
 else if (maxSnowIn >= 3.0) badge = '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-sans font-semibold rounded bg-blue-100 text-blue-800 border border-blue-200">Heavy Snow Signal</span>';
@@ -6413,7 +6558,7 @@ else if (maxRainIn >= 0.5) badge = '<span class="ml-1.5 px-1.5 py-0.5 text-[10px
 else if (spread >= 7) badge = `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-sans font-semibold rounded bg-amber-100 text-amber-800 border border-amber-200">${Math.round(spread)}° Spread</span>`;
 const rowBg = maxSnowIn >= 1.0 ? 'bg-blue-50/40' : (i % 2 === 1 ? 'bg-slate-50/60' : 'bg-white');
 const stickyBg = maxSnowIn >= 1.0 ? 'bg-blue-50' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white');
-rows += `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors"><td class="py-2.5 px-4 font-sans font-semibold text-slate-900 whitespace-nowrap sticky left-0 ${stickyBg}">${formatDayLabel(dateStr)}${badge}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(eHi, eLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(gHi, gLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(rHi, rLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtRainTri(eRain, gRain, rRain)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtSnowTri(eSnow, gSnow, rSnow)}</td></tr>`;
+rows += `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors"><td class="py-2.5 px-4 font-sans font-semibold text-slate-900 whitespace-nowrap sticky left-0 ${stickyBg}">${formatDayLabel(dateStr)}${badge}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(eHi, eLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(gHi, gLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(rHi, rLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtTempPair(nHi, nLo)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtRainTri(eRain, gRain, rRain, nRain)}</td><td class="py-2.5 px-4 whitespace-nowrap">${fmtSnowTri(eSnow, gSnow, rSnow, nSnow)}</td></tr>`;
 }
 tbody.innerHTML = rows;
 }
