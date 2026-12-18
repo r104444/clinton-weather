@@ -396,7 +396,7 @@ html,body{overflow-y:auto;overflow-x:hidden;height:auto!important;min-height:100
 .ssn-scroll::-webkit-scrollbar-thumb:hover{background:#64748b}
 section{max-width:100%!important}
 </style>
-<script src="./wx-shared.js"></script>
+<!-- wx-shared.js omitted for standalone mode; native IndexedDB fallback is active -->
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
 <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
@@ -7218,13 +7218,13 @@ initHourlyInteractions();
 fetchWeatherData(false, false);
 
 async function loadBufrHistorySnapshot() {
+  if (typeof location !== 'undefined' && location.protocol === 'file:') return null;
   try {
     // Cache-bust query string ensures GitHub Pages serves the newest commit
     const res = await fetch(`./bufr-history.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return null;
     return await res.json();
   } catch (err) {
-    console.warn('Could not load bufr-history.json:', err);
     return null;
   }
 }
