@@ -6766,6 +6766,17 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
     cands.push({ hr, ts: e.initTs || (e.savedAt ? e.savedAt / 1000 : 0), entry: e });
   }
 
+  const rowsSameData = (rA, rB) => {
+    if (!rA?.bars || !rB?.bars) return false;
+    let n = 0, diff = 0;
+    for (let i = 0; i < timesH.length; i++) {
+      const a = rA.bars[i], b = rB.bars[i];
+      if (!a || !b) continue;
+      n++; diff += Math.abs(a.val - b.val);
+    }
+    return n >= 24 && diff < 0.02;
+  };
+
   // Ignore runs far older than the newest one so a 2-day-old "06Z" is never shown as the 06Z row
   const newestTs = cands.length ? Math.max(...cands.map(c => c.ts)) : 0;
   const MAX_AGE_S = 20 * 3600;
@@ -6777,6 +6788,19 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
     byCycle.set(c.hr, { ts: c.ts, row: c.row || buildCachedRow(c.entry) });
   }
 
+  // Deduplicate runs that carry identical precipitation data across two different cycle hours
+  // (e.g. when meta.json advances to a new cycle before the forecast endpoint serves it).
+  // Keep the earliest run timestamp that originally produced that data.
+  const orderedEntries = [...byCycle.entries()].sort((a, b) => a[1].ts - b[1].ts);
+  const uniqueRows = [];
+  for (const [hr, v] of orderedEntries) {
+    if (uniqueRows.some(u => rowsSameData(u.row, v.row))) {
+      byCycle.delete(hr);
+    } else {
+      uniqueRows.push(v);
+    }
+  }
+
   let newestHr = null, bestTs = -Infinity;
   for (const [hr, v] of byCycle.entries()) {
     if (v.ts >= bestTs) { bestTs = v.ts; newestHr = hr; }
@@ -6785,19 +6809,11 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
   // If the live run has no readable init hour, always show it first
   let lead = [];
   if (curHr === null) {
-    // Live run has no init time ("LATEST"): if it matches the newest archived run, show them as one row
-    const top = newestHr !== null ? byCycle.get(newestHr) : null;
-    let same = false;
-    if (top) {
-      let n = 0, diff = 0;
-      for (let i = 0; i < timesH.length; i++) {
-        const a = curRow.bars[i], b = top.row.bars[i];
-        if (!a || !b) continue;
-        n++; diff += Math.abs(a.val - b.val);
-      }
-      same = n >= 24 && diff < 0.02;
-    }
-    if (same) byCycle.set(newestHr, { ts: top.ts, row: { ...curRow, title: top.row.title, sub: 'Latest run' } });
+    // Live run has no init time ("LATEST"): if it matches any archived run, merge them into one row
+    const match = newestHr !== null && rowsSameData(curRow, byCycle.get(newestHr)?.row)
+      ? byCycle.get(newestHr)
+      : null;
+    if (match) byCycle.set(newestHr, { ts: match.ts, row: { ...curRow, title: match.row.title, sub: 'Latest run' } });
     else lead = [curRow];
   }
   let targets = [];
