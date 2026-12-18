@@ -146,137 +146,103 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-mx th span{font-weight:500;color:#64748b;font-size:10px}
 .ssn-mx th.text-left{text-align:left;padding-left:12px}
 .ssn-mx th.ssn-tot{border-left:2px solid #94a3b8;background:#eef2ff;color:#312e81}
-/* ===== Daily new snowfall v2 ===== */
+/* ===== Daily new snowfall (consolidated from the old v2–v8 override stack; cascade-equivalent) ===== */
 #ssn-daily .ssn-head{align-items:flex-start}
-#ssn-daily .ssn-key{display:flex;align-items:center;font-weight:500}
+#ssn-daily .ssn-key{display:flex;align-items:center}
 #ssn-daily .ssn-key>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-#ssn-daily .ssn-key-grp{font-weight:700}
 #ssn-daily .ssn-key-sep{width:1px;height:14px;background:#cbd5e1}
-#ssn-daily .ssn-key-band{width:12px;height:14px}
-#ssn-daily .ssn-key-med{width:12px}
 #ssn-daily .ssn-dotk.sm{width:6px;height:6px;margin-right:0;opacity:.8}
 #ssn-daily .ssn-dotk.ring{border:2px solid #fff;box-shadow:0 0 0 1px rgba(15,23,42,.35);width:11px;height:11px;margin-right:0}
 #ssn-daily .ssn-d-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:900px){#ssn-daily .ssn-d-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #ssn-daily .ssn-tile{border:1px solid #e2e8f0}
-#ssn-daily .ssn-tile span{display:block;font-size:11px;font-weight:600}
-#ssn-daily .ssn-tile b{display:flex;align-items:center;gap:7px;font:800 1.4rem 'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
-#ssn-daily .ssn-tile small{display:block;color:#64748b;line-height:1.35}
+#ssn-daily .ssn-tile span{display:block}
+#ssn-daily .ssn-tile b{display:flex;font:800 1.4rem 'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
 #ssn-daily .ssn-cons{width:9px;height:9px;border-radius:50%;background:#94a3b8;display:inline-block}
-#ssn-daily .ssn-cons-High{background:#059669}#ssn-daily .ssn-cons-Medium{background:#d97706}#ssn-daily .ssn-cons-Low{background:#dc2626}
-#ssn-daily .ssn-scroll{overflow-x:auto}
+#ssn-daily .ssn-cons-High{background:#059669}
+#ssn-daily .ssn-cons-Medium{background:#d97706}
+#ssn-daily .ssn-cons-Low{background:#dc2626}
 #ssn-daily .ssn-tr{border-top:1px solid #e2e8f0}
 #ssn-daily .ssn-th0{border-top:none}
 #ssn-daily .ssn-tl{text-transform:none;letter-spacing:0;font-size:11px;font-weight:600;color:#475569}
 #ssn-daily .ssn-tl2{flex-direction:column;align-items:flex-end;justify-content:center;gap:0;line-height:1.2}
 #ssn-daily .ssn-tl2 b{font-family:'JetBrains Mono',monospace;color:#0b1b3a}
-#ssn-daily .ssn-hd{display:flex;flex-direction:column;align-items:center;line-height:1.25}
+#ssn-daily .ssn-hd{display:flex;align-items:center}
 #ssn-daily .ssn-hd b{font-size:12px}
-#ssn-daily .ssn-ch{border-left:1px solid #e2e8f0;text-align:center;cursor:pointer;transition:filter .12s}
-#ssn-daily .ssn-ch b{display:block;font:800 14px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
-#ssn-daily .ssn-ch em{height:3px;border-radius:2px;background:rgba(15,23,42,.14);overflow:hidden}
 #ssn-daily .ssn-ch em i{display:block;height:100%;background:currentColor;opacity:.85}
-#ssn-daily .ssn-ch.ssn-lock,#ssn-daily .ssn-tc.ssn-lock{outline:2px solid #1d4ed8;outline-offset:-2px;position:relative;z-index:1}
 #ssn-daily .ssn-pv.ssn-ch,#ssn-daily .ssn-pv.ssn-tc{filter:brightness(.94)}
-#ssn-daily .ssn-plot{border-left:1px solid #94a3b8;border-bottom:1px solid #94a3b8;border-top:1px solid #e2e8f0}
 #ssn-daily .ssn-ytick.m{border-top-color:#bae6fd}
 #ssn-daily .ssn-thr.m{border-top:1.5px dashed #38bdf8}
 #ssn-daily .ssn-thr span{display:none}
 #ssn-daily .ssn-thr.m span{color:#0369a1;background:#f0f9ff;border-color:#bae6fd}
 #ssn-daily .ssn-day{border-right:1px solid #eef2f7}
-#ssn-daily .ssn-md{position:absolute;width:4px;height:4px;border-radius:50%;pointer-events:none;z-index:1}
 #ssn-daily .ssn-day.dry .ssn-md{opacity:.3}
-#ssn-daily .ssn-band{position:absolute;left:50%;width:26px;transform:translateX(-50%);z-index:2}
-#ssn-daily .ssn-iqr{position:absolute;left:50%;width:14px;transform:translateX(-50%);z-index:3;min-height:5px}
+#ssn-daily .ssn-band{width:26px}
+#ssn-daily .ssn-iqr{width:14px}
 #ssn-daily .ssn-dry{position:absolute;left:50%;bottom:0;width:16px;height:3px;transform:translateX(-50%);border-radius:2px 2px 0 0;background:#cbd5e1;z-index:3}
-#ssn-daily .ssn-medl{position:absolute;left:50%;width:14px;transform:translateX(-50%);z-index:4}
-#ssn-daily .ssn-mean{width:9px;height:9px;margin-left:-4.5px;z-index:5}
-#ssn-daily .ssn-ddot{width:11px;height:11px;z-index:6}
-#ssn-daily .ssn-dd{border:1px solid #e2e8f0;box-shadow:none}
-#ssn-daily .ssn-dd-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #dbeafe}
 #ssn-daily .ssn-dd-title{display:flex;align-items:center;gap:8px;font-size:13px}
 #ssn-daily .ssn-tag{padding:1px 8px}
 #ssn-daily .ssn-dd-chips{display:flex;flex-wrap:wrap;gap:6px}
 #ssn-daily .ssn-dd-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
 @media(max-width:760px){#ssn-daily .ssn-dd-grid{grid-template-columns:minmax(0,1fr)}}
-#ssn-daily .ssn-dd h4{font-size:11px;color:#475569;margin:0 0 5px}
-#ssn-daily .ssn-lad{display:grid;grid-template-columns:38px 1fr 40px;gap:8px;align-items:center;font:600 11.5px 'JetBrains Mono',monospace}
 #ssn-daily .ssn-lad b{text-align:right}
-#ssn-daily .ssn-lad-bar{background:#e2e8f0;overflow:hidden}
-#ssn-daily .ssn-lad-bar i{display:block;height:100%}
-#ssn-daily .ssn-mrow{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:6px;font:500 11.5px 'JetBrains Mono',monospace;border-top:1px solid #e2e8f0;font-variant-numeric:tabular-nums}
 #ssn-daily .ssn-mrow:first-of-type{border-top:none}
 #ssn-daily .ssn-mrow span:first-child{display:inline-flex;align-items:center;gap:6px}
-#ssn-daily .ssn-det{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-top:1px solid #e2e8f0;font:700 11.5px 'JetBrains Mono',monospace}
 #ssn-daily .ssn-det em{font:600 11px Inter,sans-serif;color:#64748b;font-style:normal}
 #ssn-daily .ssn-det span{display:inline-flex;align-items:center;gap:5px}
-/* v3 compact */
-#ssn-daily .ssn-scroll{overflow:visible}
+#ssn-daily .ssn-scroll{overflow-x:auto;overflow:visible}
 #ssn-daily .ssn-inner{min-width:0}
 #ssn-daily .ssn-head{padding-bottom:8px;margin-bottom:10px}
-#ssn-daily .ssn-plot{height:200px;margin:8px 0 6px 64px}
 #ssn-daily .ssn-d-tiles{gap:8px;margin-bottom:10px}
 #ssn-daily .ssn-tile{padding:6px 10px}
-#ssn-daily .ssn-tile b{margin-top:0}
-#ssn-daily .ssn-tile small{font-size:10.5px;margin-top:1px}
-#ssn-daily .ssn-hd{padding:4px 2px}
-#ssn-daily .ssn-ch{padding:4px 6px 5px}
-#ssn-daily .ssn-ch b{font-size:13px}
-#ssn-daily .ssn-ch em{margin-top:3px}
+#ssn-daily .ssn-tile small{display:block;color:#64748b;line-height:1.35;font-size:10.5px;margin-top:1px}
+#ssn-daily .ssn-hd{flex-direction:column;line-height:1.25;padding:4px 2px}
+#ssn-daily .ssn-ch{border-left:1px solid #e2e8f0;text-align:center;cursor:pointer;transition:filter .12s;padding:4px 6px 5px}
+#ssn-daily .ssn-ch b{display:block;font:800 14px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:13px}
 #ssn-daily .ssn-thin .ssn-tc{padding:1px 2px;font-size:10px;line-height:1.35}
 #ssn-daily .ssn-thin .ssn-tc b{font-weight:600}
 #ssn-daily .ssn-thin .ssn-tl{padding:1px 8px 1px 0;font-size:10px}
-#ssn-daily .ssn-dd{margin-top:10px;padding:8px 12px}
-#ssn-daily .ssn-dd-head{padding-bottom:6px;margin-bottom:6px}
-#ssn-daily .ssn-lad{margin:3px 0}
-#ssn-daily .ssn-lad-bar{height:6px}
-#ssn-daily .ssn-mrow{padding:3px 0}
-#ssn-daily .ssn-det{margin-top:3px;padding-top:5px}
+#ssn-daily .ssn-lad{display:grid;grid-template-columns:38px 1fr 40px;gap:8px;align-items:center;font:600 11.5px 'JetBrains Mono',monospace;margin:3px 0}
+#ssn-daily .ssn-mrow{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:6px;font:500 11.5px 'JetBrains Mono',monospace;border-top:1px solid #e2e8f0;font-variant-numeric:tabular-nums;padding:3px 0}
 @media(max-width:640px){#ssn-daily .ssn-md{display:none}#ssn-daily .ssn-band{width:14px}#ssn-daily .ssn-iqr{width:8px}#ssn-daily .ssn-ch b{font-size:10px}#ssn-daily .ssn-tc{font-size:9px}#ssn-daily .ssn-ch em{display:none}}
-/* v6: one-row legend, NWS marker */
-#ssn-daily .ssn-key{flex:1 0 100%;max-width:none;justify-content:flex-start;flex-wrap:nowrap;gap:6px 14px;margin-top:2px}
+#ssn-daily .ssn-key{flex:1 0 100%;flex-wrap:nowrap}
 @media(max-width:1000px){#ssn-daily .ssn-key{flex-wrap:wrap}}
 #ssn-daily .ssn-dotk.sq,#ssn-daily .ssn-ddot.sq{border-radius:3px}
 #ssn-daily .ssn-det small{font-weight:500;color:#64748b}
-/* v7: flat styling to match site cards (e.g. Daily High Temperature) */
 #ssn-daily .ssn-h2{font-size:1rem;letter-spacing:normal;color:#0f172a}
 @media(min-width:640px){#ssn-daily .ssn-h2{font-size:1.125rem}}
 #ssn-daily .ssn-chip{font-size:11px;font-weight:400;padding:2px 8px;border-radius:4px;background:#f1f5f9;color:#334155;border-color:#e2e8f0}
-#ssn-daily .ssn-key{font-size:12px;color:#334155}
-#ssn-daily .ssn-key-grp{color:#0f172a}
+#ssn-daily .ssn-key{font-weight:500;max-width:none;justify-content:flex-start;gap:6px 14px;margin-top:2px;font-size:12px;color:#334155}
+#ssn-daily .ssn-key-grp{font-weight:700;color:#0f172a}
 #ssn-daily .ssn-key-iqr{width:12px;height:14px;border-radius:0;background:#cbd5e1;border:1px solid #0f172a}
-#ssn-daily .ssn-key-band{border-radius:0;background:rgba(59,130,246,.12);border:1px solid #2563eb}
-#ssn-daily .ssn-key-med{height:2px;border-radius:0;background:#0f172a;box-shadow:none}
+#ssn-daily .ssn-key-band{width:12px;height:14px;border-radius:0;background:rgba(59,130,246,.12);border:1px solid #2563eb}
+#ssn-daily .ssn-key-med{width:12px;height:2px;border-radius:0;background:#0f172a;box-shadow:none}
 #ssn-daily .ssn-dia{transform:none;border-radius:0}
-#ssn-daily .ssn-tile span{color:#475569}
-#ssn-daily .ssn-tile b{letter-spacing:normal;color:#0f172a}
+#ssn-daily .ssn-tile span{font-size:11px;font-weight:600;color:#475569}
 #ssn-daily .ssn-plotwrap{border-radius:8px;box-shadow:none}
-#ssn-daily .ssn-plot{background:#fff}
+#ssn-daily .ssn-plot{border-left:1px solid #94a3b8;border-bottom:1px solid #94a3b8;border-top:1px solid #e2e8f0;height:200px;margin:8px 0 6px 64px;background:#fff}
 #ssn-daily .ssn-thr{border-top:1px dashed #1e293b}
-#ssn-daily .ssn-band{border-radius:2px;border:1px solid rgba(37,99,235,.55)}
-#ssn-daily .ssn-iqr{border-radius:0;background:#cbd5e1;border:1px solid #0f172a;box-shadow:none}
-#ssn-daily .ssn-medl{height:2px;border-radius:0;background:#0f172a;box-shadow:none}
-#ssn-daily .ssn-mean{transform:none;border-radius:0;border:2px solid #000;background:#fff}
+#ssn-daily .ssn-iqr{position:absolute;left:50%;transform:translateX(-50%);z-index:3;min-height:5px;border-radius:0;background:#cbd5e1;border:1px solid #0f172a;box-shadow:none}
+#ssn-daily .ssn-medl{position:absolute;left:50%;width:14px;transform:translateX(-50%);z-index:4;height:2px;border-radius:0;background:#0f172a;box-shadow:none}
+#ssn-daily .ssn-mean{width:9px;height:9px;margin-left:-4.5px;z-index:5;transform:none;border-radius:0;border:2px solid #000;background:#fff}
 #ssn-daily .ssn-day:hover,#ssn-daily .ssn-day.ssn-pv,#ssn-daily .ssn-day.ssn-lock{background:rgba(148,163,184,.16)!important}
 #ssn-daily .ssn-day.ssn-lock{box-shadow:inset 0 0 0 2px #0f172a}
 #ssn-daily .ssn-ch.pk{box-shadow:inset 0 3px 0 #0f172a}
-#ssn-daily .ssn-ch.ssn-lock,#ssn-daily .ssn-tc.ssn-lock{outline-color:#0f172a}
-#ssn-daily .ssn-dd{border-color:#e2e8f0;background:#fff;border-radius:8px}
-#ssn-daily .ssn-dd-head{border-bottom-color:#e2e8f0}
+#ssn-daily .ssn-ch.ssn-lock,#ssn-daily .ssn-tc.ssn-lock{outline:2px solid #1d4ed8;outline-offset:-2px;position:relative;z-index:1;outline-color:#0f172a}
+#ssn-daily .ssn-dd-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #dbeafe;padding-bottom:6px;margin-bottom:6px;border-bottom-color:#e2e8f0}
 #ssn-daily .ssn-tag{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;border-radius:4px;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:400;font-size:11px}
-#ssn-daily .ssn-lad-bar{border-radius:2px}
-#ssn-daily .ssn-lad-bar i{border-radius:2px;background:#2563eb}
-/* v8: one more notch down */
+#ssn-daily .ssn-lad-bar{background:#e2e8f0;overflow:hidden;height:6px;border-radius:2px}
+#ssn-daily .ssn-lad-bar i{display:block;height:100%;border-radius:2px;background:#2563eb}
 #ssn-daily .ssn-tile{border-radius:6px;background:#f8fafc}
-#ssn-daily .ssn-tile b{font-size:1rem;font-weight:600}
+#ssn-daily .ssn-tile b{align-items:center;gap:7px;margin-top:0;letter-spacing:normal;color:#0f172a;font-size:1rem;font-weight:600}
 #ssn-daily .ssn-ch b,#ssn-daily .ssn-tl2 b{font-weight:600}
-#ssn-daily .ssn-ch em{display:none}
-#ssn-daily .ssn-md{opacity:.4}
-#ssn-daily .ssn-band{background:rgba(59,130,246,.08);border-color:rgba(37,99,235,.4)}
-#ssn-daily .ssn-ddot{box-shadow:0 1px 2px rgba(15,23,42,.25)}
-#ssn-daily .ssn-dd{min-height:0}
-#ssn-daily .ssn-dd h4{font-weight:600}
-#ssn-daily .ssn-det{font-weight:600}
+#ssn-daily .ssn-ch em{height:3px;border-radius:2px;background:rgba(15,23,42,.14);overflow:hidden;margin-top:3px;display:none}
+#ssn-daily .ssn-md{position:absolute;width:4px;height:4px;border-radius:50%;pointer-events:none;z-index:1;opacity:.4}
+#ssn-daily .ssn-band{position:absolute;left:50%;transform:translateX(-50%);z-index:2;border-radius:2px;border:1px solid rgba(37,99,235,.55);background:rgba(59,130,246,.08);border-color:rgba(37,99,235,.4)}
+#ssn-daily .ssn-ddot{width:11px;height:11px;z-index:6;box-shadow:0 1px 2px rgba(15,23,42,.25)}
+#ssn-daily .ssn-dd{border:1px solid #e2e8f0;box-shadow:none;margin-top:10px;padding:8px 12px;border-color:#e2e8f0;background:#fff;border-radius:8px;min-height:0}
+#ssn-daily .ssn-dd h4{font-size:11px;color:#475569;margin:0 0 5px;font-weight:600}
+#ssn-daily .ssn-det{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-top:1px solid #e2e8f0;font:700 11.5px 'JetBrains Mono',monospace;margin-top:3px;padding-top:5px;font-weight:600}
 #ssn-daily .ssn-lad,#ssn-daily .ssn-mrow{font-weight:500}
 .ssn-mx td{text-align:center;padding:10px 4px;border-bottom:1px solid #e2e8f0;border-right:1px solid rgba(255,255,255,.65);font:600 12px 'JetBrains Mono',monospace;cursor:pointer;transition:filter .1s}
 .ssn-mx td:hover{filter:brightness(.95)}
@@ -749,7 +715,7 @@ section{max-width:100%!important}
 <span class="relative inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-200 text-xs shrink-0" aria-hidden="true">📡<span class="absolute -top-0.5 -right-0.5 flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span></span></span>
 <div class="min-w-0">
 <h2 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Ensemble Member Spread &amp; Tail Radar</h2>
-<p class="text-[11px] text-slate-500 truncate">Member-level disagreement, spread regimes, and tail asymmetry.</p>
+<p class="text-[11px] text-slate-500 truncate" title="Heuristic flags: thresholds are not calibrated against CRPS/PIT or other verification scores.">Member-level disagreement, spread regimes, and tail asymmetry · heuristic flags</p>
 </div>
 </div>
 <div class="flex flex-wrap items-center gap-1.5">
@@ -764,6 +730,15 @@ section{max-width:100%!important}
 <div id="ens-diag-body" class="space-y-3" aria-live="polite">
 <p class="text-xs text-slate-500">Waiting for ensemble member plumes…</p>
 </div>
+</section>
+
+<!-- Storm Outlook: windows, confidence, tail radar (filled by renderOutlook() into #outlook-body) -->
+<section id="storm-outlook-card" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Storm outlook">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200/80">
+<h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Storm Outlook</h2>
+<span class="text-[11px] text-slate-500">Storm windows · equal-weighted ensembles · heuristic thresholds</span>
+</div>
+<div id="outlook-body" class="space-y-2.5" aria-live="polite"><p class="text-xs text-slate-500">Waiting for ensemble member data…</p></div>
 </section>
 
 <!-- Beeswarm: member snowfall spread (its own element) -->
@@ -1992,6 +1967,11 @@ function formatWindMph(v) { if (v === null || v === undefined || Number.isNaN(Nu
 function nwsTempToF(p) { if (!p || p.value === null || p.value === undefined || !Number.isFinite(Number(p.value))) return null; const v = Number(p.value); return String(p.unitCode || '').includes('degF') ? Math.round(v * 10) / 10 : Math.round((v * 9 / 5 + 32) * 10) / 10; }
 function nwsWindToMph(p) { if (!p || p.value === null || p.value === undefined || !Number.isFinite(Number(p.value))) return null; const v = Number(p.value); const u = String(p.unitCode || ''); if (u.includes('mi_h-1') || u.includes('mph')) return Math.round(v); if (u.includes('m_s-1')) return Math.round(v * 2.23694); if (u.includes('kt') || u.includes('kn')) return Math.round(v * 1.15078); return Math.round(v * 0.621371); }
 function degreesToCardinal(deg) { if (deg === null || deg === undefined || !Number.isFinite(Number(deg))) return ''; const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; const normDeg = ((Number(deg) % 360) + 360) % 360; return dirs[Math.round(normDeg / 22.5) % 16]; }
+// Heuristic snow-to-liquid ratio (NOT calibrated): warm/wet snow is denser, cold snow fluffier. Clamped 6–18; 10:1 when temperature is unknown.
+function snowLiquidRatio(tempF) {
+if (tempF == null || !Number.isFinite(Number(tempF))) return 10;
+return Math.max(6, Math.min(18, 10 + (30 - Number(tempF)) * 0.35));
+}
 function computeWetBulbF(tempF, dewF) {
 if (tempF == null || dewF == null) return null;
 const tC = (tempF - 32) * 5 / 9, tdC = (dewF - 32) * 5 / 9;
@@ -2012,6 +1992,8 @@ return -42.379 + 2.04901523 * tempF + 10.14333127 * rh - 0.22475541 * tempF * rh
 }
 return tempF;
 }
+// NOTE: surface wet-bulb heuristic only. It cannot see warm layers aloft, so sleet / freezing rain are not diagnosed;
+// the marginal-Tw band just flags 'mix'. Treat the phase as a guide, not a verified p-type.
 function classifyHourlyPrecipPhase(q, rainRaw, showersRaw, snowIn, tempF, dewF) {
 const twF = computeWetBulbF(tempF, dewF);
 if (q == null || q < 0.004) return { phase: null, label: 'Dry', color: '#e2e8f0', twF };
@@ -2020,7 +2002,7 @@ return { phase: 'rain', label: `Rain${twF != null ? ` (Tw ${Math.round(twF)}°F)
 }
 const hasExplicitRain = rainRaw != null || showersRaw != null;
 const r = (rainRaw || 0) + (showersRaw || 0);
-const sLiq = snowIn != null && snowIn > 0 ? snowIn / 10 : (hasExplicitRain ? Math.max(0, q - r) : 0);
+const sLiq = snowIn != null && snowIn > 0 ? snowIn / snowLiquidRatio(tempF) : (hasExplicitRain ? Math.max(0, q - r) : 0);
 const marginal = twF != null && twF >= 30.5 && twF <= 34.5;
 const mixed = (r > 0.002 && sLiq > 0.002);
 if (mixed || (marginal && (sLiq > 0 || (tempF != null && tempF <= 35.5)))) {
@@ -2506,6 +2488,8 @@ function computeStdDev(vals) {
   const variance = vals.reduce((acc, v) => acc + (v - mean) ** 2, 0) / (vals.length - 1);
   return Math.sqrt(variance);
 }
+// Tail Radar thresholds. UNCALIBRATED heuristics: no CRPS / PIT / out-of-sample verification behind them. Tune here, in one place.
+const TAIL_CFG = { skewRatio: 1.85, tailProb: 0.12, bimodalMinShare: 0.18, bimodalGapRatio: 0.28, peakSpreadFactor: 1.85 };
 function detectBimodality(sortedVals) {
   if (!sortedVals || sortedVals.length < 8) return { bimodal: false, splitRatio: 0, lowCluster: 0, highCluster: 0 };
   const n = sortedVals.length;
@@ -2521,7 +2505,7 @@ function detectBimodality(sortedVals) {
   const lowShare = lowSide.length / n;
   const highShare = highSide.length / n;
   const gapRatio = maxGap / span;
-  const bimodal = lowShare >= 0.18 && highShare >= 0.18 && gapRatio >= 0.28;
+  const bimodal = lowShare >= TAIL_CFG.bimodalMinShare && highShare >= TAIL_CFG.bimodalMinShare && gapRatio >= TAIL_CFG.bimodalGapRatio;
   return { bimodal, splitRatio: gapRatio, lowCluster: lowShare, highCluster: highShare, lowVal: lowSide[lowSide.length - 1], highVal: highSide[0] };
 }
 function renderRunShiftCard() {
@@ -2607,7 +2591,7 @@ function renderRunShiftCard() {
   const tailCount = allTotals.filter(v => v >= Math.max(gP90, gMed * 2.0) && v >= thrHit).length;
   const tailProb = tailCount / totalMembers;
   const skewRatio = gMed > (metric === 'snow' ? 0.2 : 0.05) ? gP90 / gMed : (gMax > (metric === 'snow' ? 1.5 : 0.5) ? 2.5 : 1.0);
-  const activeTail = skewRatio >= 1.85 || tailProb >= 0.12;
+  const activeTail = skewRatio >= TAIL_CFG.skewRatio || tailProb >= TAIL_CFG.tailProb;
   const highSpread = gEnv >= spreadRef || gIqr >= spreadRef * 0.55;
 
   const regimeLabel = !highSpread && activeTail ? 'Low Spread + Active Tail'
@@ -2662,7 +2646,7 @@ function renderRunShiftCard() {
   });
   skewedDays.sort((a, b) => b.ratio - a.ratio);
   const avgDaySpread = daySpreadCnt ? daySpreadSum / daySpreadCnt : 0;
-  const uncertainDim = peakDaySpread > avgDaySpread * 1.85 ? 'Timing / Position' : (gEnv > gMed * 1.1 ? 'Amplitude / Magnitude' : 'Balanced Regime');
+  const uncertainDim = peakDaySpread > avgDaySpread * TAIL_CFG.peakSpreadFactor ? 'Timing / Position' : (gEnv > gMed * 1.1 ? 'Amplitude / Magnitude' : 'Balanced Regime');
 
   // --- SVG 1: Binned Member Distribution Histogram with Mean/Median & P10-P90 Shaded Band ---
   const scaleMax = Math.max(0.01, gMax);
@@ -2710,7 +2694,7 @@ function renderRunShiftCard() {
   const maxSkewPlot = Math.max(3.2, skewRatio * 1.18, ...sysStats.map(s => s.skew * 1.15));
   const rx = env => rL + Math.min(1, Math.max(0, env / maxEnvPlot)) * rpW;
   const ry = sk => rT + rpH - Math.min(1, Math.max(0, (sk - 1.0) / (maxSkewPlot - 1.0))) * rpH;
-  const midX = rx(spreadRef), midY = ry(1.85);
+  const midX = rx(spreadRef), midY = ry(TAIL_CFG.skewRatio);
   const radarPoints = [
     ...sysStats.map(s => ({ lbl: s.lbl, env: s.env, skew: s.skew, col: sysColors[s.lbl] || '#475569', r: 5.5, stroke: '#ffffff', tip: `${s.lbl}: P10–P90 ${s.env.toFixed(dec)}″ · P90/Med ${s.skew.toFixed(2)}×` })),
     { lbl: 'ALL', env: gEnv, skew: skewRatio, col: '#0f172a', r: 6.5, stroke: '#38bdf8', tip: `Blended (${totalMembers}m): P10–P90 ${gEnv.toFixed(dec)}″ · P90/Med ${skewRatio.toFixed(2)}×` }
@@ -2721,7 +2705,7 @@ function renderRunShiftCard() {
     const anchor = cx > rW - 42 ? 'end' : 'start';
     return `<g><title>${escapeHtml(p.tip)}</title><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 4).toFixed(1)}" fill="${p.col}" fill-opacity="0.16" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${p.r}" fill="${p.col}" stroke="${p.stroke}" stroke-width="1.6" /><text x="${lx.toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="${anchor}" font-size="8.5" font-weight="700" fill="${p.col}" font-family="JetBrains Mono, monospace">${p.lbl}</text></g>`;
   }).join('');
-  const radarSvg = `<svg viewBox="0 0 ${rW} ${rH}" class="w-full h-[148px] block rounded-lg border border-slate-200/80 bg-slate-50/70" role="img" aria-label="2D Spread versus Tail Skew Radar">
+  const radarSvg = `<svg viewBox="0 0 ${rW} ${rH}" class="w-full h-[148px] block rounded-lg border border-slate-200/80 bg-slate-50/70" role="img" aria-label="2D Spread versus Tail Skew Radar (heuristic thresholds, uncalibrated)">
     <rect x="${rL}" y="${rT}" width="${Math.max(0, midX - rL).toFixed(1)}" height="${Math.max(0, midY - rT).toFixed(1)}" fill="#fef3c7" fill-opacity="0.32" />
     <rect x="${midX.toFixed(1)}" y="${rT}" width="${Math.max(0, rW - rR - midX).toFixed(1)}" height="${Math.max(0, midY - rT).toFixed(1)}" fill="#ffe4e6" fill-opacity="0.38" />
     <rect x="${rL}" y="${midY.toFixed(1)}" width="${Math.max(0, midX - rL).toFixed(1)}" height="${Math.max(0, rH - rB - midY).toFixed(1)}" fill="#d1fae5" fill-opacity="0.28" />
@@ -3971,7 +3955,7 @@ const renderFace = (targetHorizon) => {
           for (let i = 0; i < sp; i++) { const v = mat?.[i]?.[j]; if (!validNum(v)) { ok = false; break; } sum += Number(v); }
           if (ok) { validM++; if (sum >= thr) hits++; }
         }
-        return validM ? { p: hits / validM, hits, total: validM, complete: sp === span } : null;
+        return validM ? { p: hits / validM, hits, total: validM, complete: sp === span, depth: sp } : null;
       };
       const mt = (mat, thr) => {
         const K = mat?.[0]?.length || 0;
@@ -3981,17 +3965,20 @@ const renderFace = (targetHorizon) => {
           for (let i = 0; i < sp; i++) { const v = mat?.[i]?.[j]; if (!validNum(v)) { ok = false; break; } const n = Number(v); if (n < lo) lo = n; }
           if (ok) { validM++; if (lo <= thr) hits++; }
         }
-        return validM ? { p: hits / validM, hits, total: validM, complete: sp === span } : null;
+        return validM ? { p: hits / validM, hits, total: validM, complete: sp === span, depth: sp } : null;
       };
       return [cp(s.rainM, 0.25), cp(s.rainM, 0.75), cp(s.snowM, 1.0), cp(s.snowM, 3.0), cp(s.snowM, 6.0), mt(s.minM, 20.0)];
     });
     bubbles = labels.map((lbl, bi) => {
-      const vals = perSys.map(ps => ps[bi]).filter(Boolean);
+      const all = perSys.map(ps => ps[bi]).filter(Boolean);
+      // Equal-weight only the systems that cover the full window; a shallower system (e.g. GEFS 10d inside a 15d window) would dilute the longer horizon.
+      const full = all.filter(x => x.complete), partial = !full.length && all.length > 0;
+      const vals = full.length ? full : all;
+      const maxDepth = partial ? Math.max(...all.map(x => x.depth)) : span;
       const eqPct = vals.length ? Math.round((vals.reduce((a, x) => a + x.p, 0) / vals.length) * 100) : 0;
       const totHits = vals.reduce((a, x) => a + x.hits, 0);
       const totM = vals.reduce((a, x) => a + x.total, 0);
-      const hasPartial = vals.some(x => !x.complete);
-      return { lbl, obj: { pct: eqPct, hits: totHits, total: totM, detail: `eq-sys (${vals.length} mdl)${hasPartial ? ' · <' + span + 'd' : ''}` }, ...styles[bi] };
+      return { lbl, obj: { pct: eqPct, hits: totHits, total: totM, detail: `eq-sys ${vals.length}/${activeSys.length} mdl${partial ? ' · only ≤' + maxDepth + 'd' : (full.length < all.length ? ' · ' + span + 'd-capable only' : '')}` }, ...styles[bi] };
     });
   } else {
     bubbles = buildHorizonBubbles(span);
@@ -4872,10 +4859,12 @@ const STM = {
   RAIN: { amt: .25, pct: .45 },                                             // meaningful daily rain across ensembles
   MIX: { liq: .20, pct: .40, share: .20 },                                  // wintry mix: liquid equiv. with notable snow share
   EDGE: { liq: .10, pct: .30 },                                             // light precip that may extend a window by one day
-  SWR: 10                                                                   // snow-to-liquid ratio used for liquid equivalent
+  SWR: 10                                                                   // fallback snow-to-liquid ratio, used only when member temperatures are missing (see stmSwr)
 };
 const stmSum = a => a.reduce((x, y) => x + y, 0);
 const stmAvg = a => a.length ? stmSum(a) / a.length : 0;
+// Temperature-aware snow-to-liquid ratio per member-day (uses mean of tmax/tmin, or whichever exists); falls back to STM.SWR.
+const stmSwr = (m, i) => { const hi = m.tmax[i], lo = m.tmin[i]; const t = (hi != null && lo != null) ? (hi + lo) / 2 : (hi != null ? hi : lo); return t == null ? STM.SWR : snowLiquidRatio(t); };
 const stmSigned = (v, d) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;
 function stmWeights(rows) { const c = {}; rows.forEach(r => c[r.m.src] = (c[r.m.src] || 0) + 1); return c; }
 // fraction of members >= thr, averaged across ensembles so a 51-member EPS cannot swamp a 31-member GEFS
@@ -4894,13 +4883,13 @@ function stmWMean(rows, key) {
 function stmRows(M, a, b) {
   const out = [];
   M.members.forEach(m => {
-    let S = 0, R = 0, ok = 0, ts = 0, tn = 0, ns = 0, nn = 0;
+    let S = 0, R = 0, LS = 0, ok = 0, ts = 0, tn = 0, ns = 0, nn = 0;
     for (let i = a; i <= b; i++) {
-      if (m.daily[i] != null) { S += m.daily[i]; R += m.rain[i] || 0; ok = 1; }
+      if (m.daily[i] != null) { S += m.daily[i]; LS += m.daily[i] / stmSwr(m, i); R += m.rain[i] || 0; ok = 1; }
       if (m.tmax[i] != null) { ts += m.tmax[i]; tn++; }
       if (m.tmin[i] != null) { ns += m.tmin[i]; nn++; }
     }
-    if (ok) out.push({ m, S, R, L: R + S / STM.SWR, tmax: tn ? ts / tn : null, tmin: nn ? ns / nn : null });
+    if (ok) out.push({ m, S, R, LS, L: R + LS, tmax: tn ? ts / tn : null, tmin: nn ? ns / nn : null });
   });
   return out;
 }
@@ -4909,7 +4898,7 @@ function stmDayStats(M) {
     const rows = stmRows(M, i, i);
     if (!rows.length) return { core: false, edge: false, share: 0, mS: 0, mR: 0, mL: 0 };
     const bal = (k, t) => stmBal(rows, k, t, M.srcs);
-    const mS = stmWMean(rows, 'S'), mR = stmWMean(rows, 'R'), mL = stmWMean(rows, 'L'), share = mL > 1e-6 ? mS / STM.SWR / mL : 0;
+    const mS = stmWMean(rows, 'S'), mR = stmWMean(rows, 'R'), mL = stmWMean(rows, 'L'), share = mL > 1e-6 ? stmWMean(rows, 'LS') / mL : 0;
     const snow = STM.SNOW.some(t => bal('S', t.amt) >= t.pct), rain = bal('R', STM.RAIN.amt) >= STM.RAIN.pct;
     const mix = bal('L', STM.MIX.liq) >= STM.MIX.pct && share >= STM.MIX.share;
     return { core: snow || rain || mix, snow, rain, mix, edge: bal('L', STM.EDGE.liq) >= STM.EDGE.pct, share, mS, mR, mL };
@@ -4925,7 +4914,7 @@ function stmWindow(M, ds, a, b) {
   const rows = stmRows(M, a, b), srcs = M.srcs;
   const cored = []; for (let i = a; i <= b; i++) if (ds[i].core) cored.push(i);
   const fc = cored.length ? cored[0] : a, lc = cored.length ? cored[cored.length - 1] : b;
-  const mS = stmWMean(rows, 'S'), mR = stmWMean(rows, 'R'), mL = stmWMean(rows, 'L'), ratio = mL > 1e-6 ? mS / STM.SWR / mL : 0;
+  const mS = stmWMean(rows, 'S'), mR = stmWMean(rows, 'R'), mL = stmWMean(rows, 'L'), ratio = mL > 1e-6 ? stmWMean(rows, 'LS') / mL : 0;
   let type = ratio >= .7 ? 'Snow' : ratio <= .25 ? 'Rain' : 'Mix';
   if (lc > fc && ds[fc].share < .3 && ds[lc].share > .7) type = 'Rain → snow';
   else if (lc > fc && ds[fc].share > .7 && ds[lc].share < .3) type = 'Snow → rain';
@@ -4999,8 +4988,8 @@ function stmSpreadProfile(w, M) {
 
 function renderOutlook() {
   try { renderRunShiftCard(); } catch (e) { console.warn('run shift', e); }
-  const box = document.getElementById('outlook-body');
-  if (!box) return;
+  // Detached fallback keeps SSN.S / SSN.wins and the beeswarm building even if the card markup is ever missing.
+  const box = document.getElementById('outlook-body') || document.createElement('div');
   let M = null;
   try { M = ssnBuild(Math.min(15, Math.max(1, STATE.horizon || 10))); } catch (e) { console.error('Storm model build failed', e); }
   SSN.S = M;
@@ -5027,7 +5016,7 @@ function renderOutlook() {
     if (!sp) return '';
     const u = w.snowy ? 1 : 2;
     const srcTxt = sp.bySrc.map(x => `${x.nm} ${x.v.toFixed(u)}″`).join(' · ');
-    return `<div class="stm-shift"><span class="ssn-cap">tail radar</span><span class="font-bold px-1.5 py-0.5 rounded-full border text-[10.5px] ${sp.cls}">${escapeHtml(sp.label)}</span><span class="ssn-mono text-[11px] text-slate-700">P90 ${sp.p90.toFixed(u)}″ · Max ${sp.mx.toFixed(u)}″</span>${srcTxt ? `<span class="ssn-mono text-[10px] text-slate-500">${escapeHtml(srcTxt)}</span>` : ''}</div>`;
+    return `<div class="stm-shift"><span class="ssn-cap" title="Heuristic flag: thresholds are not calibrated against CRPS/PIT or other verification scores">tail radar</span><span class="font-bold px-1.5 py-0.5 rounded-full border text-[10.5px] ${sp.cls}">${escapeHtml(sp.label)}</span><span class="ssn-mono text-[11px] text-slate-700">P90 ${sp.p90.toFixed(u)}″ · Max ${sp.mx.toFixed(u)}″</span>${srcTxt ? `<span class="ssn-mono text-[10px] text-slate-500">${escapeHtml(srcTxt)}</span>` : ''}</div>`;
   };
 
   const card = (w, i) => {
@@ -5069,7 +5058,7 @@ function renderOutlook() {
     ${wins.length ? `<div class="stm-grid">${wins.map(card).join('')}</div>` : ''}
     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-0.5">
       <span>${wins.length} storm window${wins.length === 1 ? '' : 's'} · <b class="font-semibold text-slate-700">${dryDays}</b> of ${M.n} days outside any window</span>
-      <span class="text-[10px] text-slate-400 max-w-[68ch]">Thresholds: snow ≥1″ (35%), ≥3″ (25%), ≥6″ (15%); rain ≥0.25″ (45%); mix ≥0.20″ liq (40%). Edge days (≥0.10″, 30%) can extend windows. Ensembles weighted equally · ${M.members.length} members.</span>
+      <span class="text-[10px] text-slate-400 max-w-[68ch]">Thresholds: snow ≥1″ (35%), ≥3″ (25%), ≥6″ (15%); rain ≥0.25″ (45%); mix ≥0.20″ liq (40%). Edge days (≥0.10″, 30%) can extend windows. Ensembles weighted equally · snow→liquid ratio temperature-adjusted (≈6–18:1 heuristic; 10:1 if temps missing) · thresholds are uncalibrated heuristics · ${M.members.length} members.</span>
     </div>`;
   stmSwarmCard();
 }
