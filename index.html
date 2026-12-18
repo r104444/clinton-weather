@@ -572,19 +572,21 @@ section{max-width:100%!important}
 </div>
 <p id="ens-meteogram-subtitle" class="text-xs text-slate-600 mt-0.5">15-day Ensemble Probability Meteogram · Clinton, MA</p>
 </div>
-<div class="flex flex-wrap items-center gap-2">
+<div class="flex flex-col items-start xl:items-end gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Model Source">
 <button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Blended (133)</button>
 <button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">ECMWF EPS (51)</button>
 <button id="btn-ens-aifs" type="button" onclick="setEnsembleModel('aifs_ens')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">AIFS ENS (51)</button>
 <button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">NOAA GEFS (31)</button>
 </div>
+<div class="flex flex-wrap items-center gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Meteogram Mode">
 <button id="btn-ens-mode-high" type="button" onclick="setEnsembleTempMode('high')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 border border-slate-300">Daily High</button>
 <button id="btn-ens-mode-low" type="button" onclick="setEnsembleTempMode('low')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">Daily Low</button>
 <button id="btn-ens-mode-both" type="button" onclick="setEnsembleTempMode('both')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">High + Low</button>
 </div>
 <button id="btn-ens-det-overlay" type="button" onclick="toggleEnsembleDetOverlay()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Det. Overlay: ON</span></button>
+</div>
 </div>
 </div>
 <div class="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs text-slate-700">
@@ -5628,7 +5630,7 @@ const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembl
 const modeLabel = mode === 'high' ? 'Daily High Temperature [°F]' : mode === 'low' ? 'Daily Low Temperature [°F]' : 'Daily High & Low Temperature [°F]';
 document.getElementById('ens-meteogram-title').textContent = `${mName} | ${modeLabel}`;
 document.getElementById('ens-member-badge').textContent = `${ens.memberCount}-Member Plume Active`;
-document.getElementById('ens-meteogram-subtitle').textContent = `${count}-day Ensemble Probability Meteogram · ${buildEnsembleRunStamp()} · ${STATE.locationName}`;
+document.getElementById('ens-meteogram-subtitle').innerHTML = `${count}-day Ensemble Probability Meteogram<br>${escapeHtml(buildEnsembleRunStamp())} · ${escapeHtml(STATE.locationName)}`;
 const daily = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs;
 const dets = {
 ecmwfMax: daily.temperature_2m_max_ecmwf_ifs025 || [], ecmwfMin: daily.temperature_2m_min_ecmwf_ifs025 || [],
