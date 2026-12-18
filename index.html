@@ -638,12 +638,12 @@ section{max-width:100%!important}
 <p id="ens-meteogram-subtitle" class="text-xs text-slate-600 mt-0.5">15-day Ensemble Probability Meteogram · Clinton, MA</p>
 </div>
 <div class="flex flex-col items-start xl:items-end gap-2">
-<div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Model Source">
-<button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Blended (197)</button>
-<button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">EPS (51)</button>
-<button id="btn-ens-aifs" type="button" onclick="setEnsembleModel('aifs_ens')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">AIFS (51)</button>
-<button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">GEFS (31)</button>
-<button id="btn-ens-wn2" type="button" onclick="setEnsembleModel('weathernext2')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">GOOGLE (64)</button>
+<div class="inline-flex flex-nowrap shrink-0 rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Model Source">
+<button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-slate-900 text-white">Blended (197)</button>
+<button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">EPS (51)</button>
+<button id="btn-ens-aifs" type="button" onclick="setEnsembleModel('aifs_ens')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">AIFS (51)</button>
+<button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">GEFS (31)</button>
+<button id="btn-ens-wn2" type="button" onclick="setEnsembleModel('weathernext2')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">GOOGLE (64)</button>
 </div>
 <div class="flex flex-wrap items-center gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Meteogram Mode">
@@ -6176,7 +6176,7 @@ if (wEl) wEl.textContent = `GOOGLE (${wc})`;
 const map = { blended: 'btn-ens-blended', ecmwf_eps: 'btn-ens-ecmwf', aifs_ens: 'btn-ens-aifs', gefs: 'btn-ens-gefs', weathernext2: 'btn-ens-wn2' };
 Object.entries(map).forEach(([k, id]) => {
 const b = document.getElementById(id), on = STATE.ensembleModel === k, avail = !!STATE.ensembleData[k];
-if (b) b.className = `px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${on ? 'bg-slate-900 text-white' : (avail ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 opacity-50 cursor-not-allowed')}`;
+if (b) b.className = `px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${on ? 'bg-slate-900 text-white' : (avail ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 opacity-50 cursor-not-allowed')}`;
 });
 }
 function setEnsembleTempMode(mode) {
