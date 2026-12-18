@@ -733,11 +733,11 @@ section{max-width:100%!important}
 </div>
 </section>
 
-<section id="outlook-card" aria-label="Storm Outlook, Storm Windows and Run-to-Run Shift" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-3 sm:p-4" style="background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%)">
+<section id="outlook-card" aria-label="Storm Outlook and Ensemble Spread Index" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-3 sm:p-4" style="background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%)">
 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-200/80">
 <div class="flex items-center gap-2 min-w-0">
 <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-200 text-xs shrink-0" aria-hidden="true">🎯</span>
-<div class="min-w-0"><h2 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Storm Outlook &amp; Run Shift</h2><p class="text-[11px] text-slate-500 truncate">Ensemble-weighted storm windows, confidence, and run-to-run shifts.</p></div>
+<div class="min-w-0"><h2 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Storm Outlook &amp; Spread Radar</h2><p class="text-[11px] text-slate-500 truncate">Ensemble-weighted storm windows, tail-risk skew, and system spread.</p></div>
 </div>
 <div class="flex flex-wrap items-center gap-1">
 <span id="kpi-window-pill" class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10.5px] font-bold tracking-tight">15-Day Window</span>
@@ -745,13 +745,23 @@ section{max-width:100%!important}
 <span class="text-[10.5px] font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full cursor-help" title="Day triggers when balanced ensemble share hits: snow ≥1 in (35%), ≥3 in (25%), or ≥6 in (15%); rain ≥0.25 in (45%); or wintry mix ≥0.20 in liquid (40%, ≥20% snow share). Edge days: ≥0.10 in (30%). Each ensemble weighted equally.">Snow 1/3/6″ · 35/25/15% · Rain ≥0.25″ · 45%</span>
 </div>
 </div>
-<div class="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 mb-2.5">
-<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-<span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">vs. previous run</span>
-<div class="flex items-center gap-1"><span id="kpi-shift-window" class="text-[10px] font-mono px-1.5 py-0 rounded bg-sky-50 text-sky-800 border border-sky-200 font-semibold">15d</span><span id="kpi-shift-cycle" class="text-[10px] font-mono px-1.5 py-0 rounded bg-white text-slate-700 border border-slate-200">Baseline Saved</span></div>
+<div class="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 mb-2.5">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Ensemble Spread &amp; Tail Radar</span>
+<span id="kpi-shift-horizon-tag" class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-white text-slate-600 border border-slate-200">All members</span>
 </div>
-<div id="kpi-shift-body" class="mt-1"><p class="text-xs text-slate-500">Loading model runs…</p></div>
-<p id="kpi-shift-note" class="mt-1 text-[9.5px] text-slate-400 leading-tight"></p>
+<div class="flex items-center gap-1.5">
+<div id="kpi-shift-metric-seg" class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-[10px] font-semibold" role="group" aria-label="Spread radar metric">
+<button type="button" data-radar-metric="liq" onclick="setSpreadRadarMetric('liq')" class="px-1.5 py-0.5 rounded bg-slate-900 text-white">Liquid</button>
+<button type="button" data-radar-metric="snow" onclick="setSpreadRadarMetric('snow')" class="px-1.5 py-0.5 rounded text-slate-600 hover:text-slate-900">Snow</button>
+<button type="button" data-radar-metric="rain" onclick="setSpreadRadarMetric('rain')" class="px-1.5 py-0.5 rounded text-slate-600 hover:text-slate-900">Rain</button>
+</div>
+<span id="kpi-shift-window" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-semibold">15d</span>
+</div>
+</div>
+<div id="kpi-shift-body" class="mt-1.5"><p class="text-xs text-slate-500">Loading ensemble spread…</p></div>
+<p id="kpi-shift-note" class="mt-1.5 text-[9.5px] text-slate-400 leading-tight"></p>
 </div>
 <div id="outlook-body" class="space-y-2.5"></div>
 </section>
@@ -2440,64 +2450,169 @@ function ensSnapshotUpdate() {
   if (dirty) { try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) {} }
   return store;
 }
+STATE.spreadRadarMetric = STATE.spreadRadarMetric || 'liq';
+function setSpreadRadarMetric(metric) {
+  if (!['liq', 'snow', 'rain'].includes(metric)) return;
+  STATE.spreadRadarMetric = metric;
+  const seg = document.getElementById('kpi-shift-metric-seg');
+  if (seg) {
+    seg.querySelectorAll('button[data-radar-metric]').forEach(btn => {
+      const on = btn.getAttribute('data-radar-metric') === metric;
+      btn.className = on
+        ? 'px-1.5 py-0.5 rounded bg-slate-900 text-white'
+        : 'px-1.5 py-0.5 rounded text-slate-600 hover:text-slate-900';
+    });
+  }
+  renderRunShiftCard();
+}
 function renderRunShiftCard() {
-const body = document.getElementById('kpi-shift-body'), cyc = document.getElementById('kpi-shift-cycle'), note = document.getElementById('kpi-shift-note'), chip = document.getElementById('run-trend-chip'), swEl = document.getElementById('kpi-shift-window');
+const body = document.getElementById('kpi-shift-body'), note = document.getElementById('kpi-shift-note'), chip = document.getElementById('run-trend-chip'), swEl = document.getElementById('kpi-shift-window'), hTag = document.getElementById('kpi-shift-horizon-tag');
 if (!body) return;
-STATE.runShiftEvents = [];
 const E = STATE.ensembleData;
-if (!E || !ENS_SHIFT_SRC.some(([, k]) => E[k]?.rainM)) { body.innerHTML = '<p class="text-xs text-slate-500">Loading ensemble runs…</p>'; if (chip) chip.classList.add('hidden'); return; }
-const store = ensSnapshotUpdate(), fz = ts => ts ? `${String(new Date(ts * 1000).getUTCHours()).padStart(2, '0')}Z` : '—';
-const srcs = ENS_SHIFT_SRC.map(([lbl, k]) => ({ lbl, cur: store[lbl]?.cur, prev: store[lbl]?.prev })).filter(x => x.cur);
-const dates0 = (srcs[0]?.cur.dates) || [], wd = Math.min(STATE.horizon, dates0.length || STATE.horizon);
-const cmp = srcs.filter(x => x.prev);
-const TY = { snow: { th: [0.1, 1, 3, 6], names: ['', 'Light snow', 'Snow', 'Heavy snow', 'Major snowstorm'], min: 0.5, ic: '❄️', key: 'snow' }, rain: { th: [0.05, 0.25, 0.75, 1.5], names: ['', 'Light rain', 'Rain', 'Heavy rain', 'Soaker'], min: 0.1, ic: '🌧️', key: 'rain' } };
-const tier = (v, t) => TY[t].th.filter(x => v >= x).length, avg = a => a.reduce((x, y) => x + y, 0) / a.length, N = e => TY[e.t].names;
-const phrase = e => e.pt === 0 ? ['New', `${N(e)[e.ct]} showing up`] : e.ct === 0 ? ['Gone', `${N(e)[e.pt]} dropped out`] : e.ct > e.pt ? ['▲ Stronger', `${N(e)[e.pt]} → ${N(e)[e.ct]}`] : ['▼ Weaker', `${N(e)[e.pt]} → ${N(e)[e.ct]}`];
-const fmtD = (v, dec, u = '') => v == null || !Number.isFinite(v) ? '—' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(dec)}${u}`;
-// per-source window deltas (common dates only)
-const win = cur => cur.dates.slice(0, wd);
-const deltas = cmp.map(x => {
-  const pi = new Map(x.prev.dates.map((d, i) => [d, i])); let dr = 0, ds = 0, n = 0;
-  win(x.cur).forEach((d, ci) => { const p = pi.get(d); if (p == null) return; const cr = x.cur.rain[ci], pr = x.prev.rain[p], cs = x.cur.snow[ci], ps = x.prev.snow[p]; if ([cr, pr, cs, ps].some(v => v == null)) return; dr += cr - pr; ds += cs - ps; n++; });
-  return { lbl: x.lbl, dr, ds, n, dl: dr + ds / 10 };
+if (!E || !ENS_SHIFT_SRC.some(([, k]) => E[k]?.rainM || E[k]?.snowM)) { body.innerHTML = '<p class="text-xs text-slate-500">Loading ensemble spread…</p>'; if (chip) chip.classList.add('hidden'); return; }
+const metric = ['liq', 'snow', 'rain'].includes(STATE.spreadRadarMetric) ? STATE.spreadRadarMetric : 'liq';
+const dec = metric === 'snow' ? 1 : 2;
+const wd = Math.min(STATE.horizon, (E.blended?.days?.length || STATE.horizon));
+const num = v => v != null && Number.isFinite(Number(v));
+const sysColors = { EPS: '#0284c7', AIFS: '#6366f1', GEFS: '#d97706' };
+
+const sysMetrics = ENS_SHIFT_SRC.map(([lbl, k]) => {
+  const e = E[k];
+  if (!e?.dates?.length) return null;
+  const dn = Math.min(wd, e.dates.length);
+  const rm = e.rainM || [], sm = e.snowM || [];
+  const K = Math.max(rm[0]?.length || 0, sm[0]?.length || 0);
+  const totals = [], dayMeans = [];
+  for (let i = 0; i < dn; i++) {
+    let ds = 0, dc = 0;
+    for (let j = 0; j < K; j++) {
+      const rv = rm[i]?.[j], sv = sm[i]?.[j];
+      const val = metric === 'rain' ? (num(rv) ? Number(rv) : null)
+        : metric === 'snow' ? (num(sv) ? Number(sv) : null)
+        : ((num(rv) || num(sv)) ? (num(rv) ? Number(rv) : 0) + (num(sv) ? Number(sv) : 0) / 10 : null);
+      if (val != null) { ds += val; dc++; }
+    }
+    dayMeans.push(dc ? ds / dc : 0);
+  }
+  for (let j = 0; j < K; j++) {
+    let s = 0, ok = false;
+    for (let i = 0; i < dn; i++) {
+      const rv = rm[i]?.[j], sv = sm[i]?.[j];
+      const val = metric === 'rain' ? (num(rv) ? Number(rv) : null)
+        : metric === 'snow' ? (num(sv) ? Number(sv) : null)
+        : ((num(rv) || num(sv)) ? (num(rv) ? Number(rv) : 0) + (num(sv) ? Number(sv) : 0) / 10 : null);
+      if (val != null) { s += val; ok = true; }
+    }
+    if (ok) totals.push(s);
+  }
+  totals.sort((a, b) => a - b);
+  if (!totals.length) return null;
+  const mean = totals.reduce((a, b) => a + b, 0) / totals.length;
+  const p10 = computeQuantile(totals, 0.10) || 0, p25 = computeQuantile(totals, 0.25) || 0, p50 = computeQuantile(totals, 0.50) || 0, p75 = computeQuantile(totals, 0.75) || 0, p90 = computeQuantile(totals, 0.90) || 0;
+  const skew = p50 > (metric === 'snow' ? 0.4 : 0.15) ? p90 / p50 : (totals[totals.length - 1] > (metric === 'snow' ? 2 : 0.6) ? 2.5 : 1);
+  const hit1 = metric === 'snow' ? totals.filter(v => v >= 1).length / totals.length : totals.filter(v => v >= 0.25).length / totals.length;
+  return { lbl, k, count: totals.length, mean, p10, p25, p50, p75, p90, max: totals[totals.length - 1], spread: p90 - p10, iqr: p75 - p25, skew, hit1, dn, dayMeans };
+}).filter(Boolean);
+
+if (!sysMetrics.length) { body.innerHTML = '<p class="text-xs text-slate-500">Ensemble spread unavailable.</p>'; return; }
+
+const maxSpread = Math.max(...sysMetrics.map(m => m.spread));
+const meanVals = sysMetrics.map(m => m.mean);
+const meanRange = Math.max(...meanVals) - Math.min(...meanVals);
+const meanAvg = meanVals.reduce((a, b) => a + b, 0) / meanVals.length;
+const relDisp = meanAvg > 0.08 ? meanRange / meanAvg : 0;
+const thrSpread = metric === 'snow' ? 2.5 : 0.65;
+const thrMod = metric === 'snow' ? 6.0 : 1.5;
+
+const regime = (maxSpread < thrSpread * 0.45 && meanRange < thrMod * 0.35)
+  ? ['Tightly Locked', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'All systems & member plumes tightly clustered']
+  : ((maxSpread < thrSpread && meanRange < thrMod)
+    ? ['Moderate Spread', 'bg-sky-50 text-sky-800 border-sky-200', 'Workable consensus with manageable tail uncertainty']
+    : ['High Tail Risk', 'bg-amber-50 text-amber-800 border-amber-200', 'Wide P10–90 or cross-system divergence — check tails']);
+
+const blended = E.blended;
+const bDays = (blended?.days || []).slice(0, wd);
+const skewedDays = [];
+bDays.forEach(d => {
+  const dist = metric === 'rain' ? d.rain : (metric === 'liq' ? d.snow : d.snow);
+  if (!d.snow || d.snow.max == null || d.snow.median == null) return;
+  const s = d.snow;
+  const ratio = s.median > 0.25 ? s.max / s.median : 0;
+  if (ratio >= 2.0 && s.max >= 1.0) skewedDays.push({ date: d.date, ratio, med: s.median, p90: s.p90 || s.max, max: s.max });
 });
-// per-day events from ensemble member means, with per-source agreement
-const events = [];
-if (cmp.length) {
-  const dset = Array.from(new Set(cmp.flatMap(x => win(x.cur)))).sort();
-  dset.forEach(date => ['snow', 'rain'].forEach(t => {
-    const rows = cmp.map(x => { const ci = x.cur.dates.indexOf(date), pi = x.prev.dates.indexOf(date); if (ci < 0 || pi < 0) return null; const cv = x.cur[t][ci], pv = x.prev[t][pi]; return cv == null || pv == null ? null : { nm: x.lbl, cv, pv, v: cv - pv }; }).filter(Boolean);
-    if (!rows.length) return;
-    const cv = avg(rows.map(r => r.cv)), pv = avg(rows.map(r => r.pv)), pt = tier(pv, t), ct = tier(cv, t);
-    if (pt === ct || Math.abs(cv - pv) < TY[t].min || (Math.max(pt, ct) < 2 && Math.abs(ct - pt) < 2)) return;
-    events.push({ date, t, pv, cv, pt, ct, agree: ensAgree(rows, TY[t].min, ['bigger drop', 'bigger rise']) });
-  }));
-  events.sort((a, b) => (Math.abs(b.ct - b.pt) - Math.abs(a.ct - a.pt)) || (Math.max(b.ct, b.pt) - Math.max(a.ct, a.pt)) || a.date.localeCompare(b.date));
+skewedDays.sort((a, b) => b.ratio - a.ratio);
+const topSkew = skewedDays[0] || null;
+
+// Pairwise cross-system delta summary
+const pairs = [];
+for (let i = 0; i < sysMetrics.length; i++) {
+  for (let j = i + 1; j < sysMetrics.length; j++) {
+    const diff = sysMetrics[i].mean - sysMetrics[j].mean;
+    pairs.push({ a: sysMetrics[i].lbl, b: sysMetrics[j].lbl, diff, abs: Math.abs(diff) });
+  }
 }
-const shown = events.slice(0, 8).sort((a, b) => a.date.localeCompare(b.date) || (a.t < b.t ? 1 : -1));
-STATE.runShiftEvents = events.map(e => ({ date: e.date, t: e.t, pt: e.pt, ct: e.ct, pv: e.pv, cv: e.cv, label: phrase(e), agree: e.agree }));
-let head, sub, agreeB = '';
-if (!cmp.length) { head = 'Tracking starts now'; sub = 'Each ensemble (EPS · AIFS · GEFS) will be compared with its own previous run once it updates.'; }
-else {
-  const tot = avg(deltas.map(d => d.dl)), ag = ensAgree(deltas.map(d => ({ nm: d.lbl, v: d.dl })), 0.1, ['drier', 'wetter']);
-  head = !events.length ? 'No major changes' : events.length === 1 ? `${phrase(events[0])[1]} · ${formatWeekdayShort(events[0].date)}` : `${events.length} events changed`;
-  sub = Math.abs(tot) < 0.03 ? 'Total precip about the same' : tot > 0 ? 'Trending wetter' : 'Trending drier';
-  agreeB = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${ag[1]}">${escapeHtml(ag[0])}</span>`;
+pairs.sort((a, b) => b.abs - a.abs);
+const leadPair = pairs[0];
+
+const scaleMax = Math.max(0.01, ...sysMetrics.map(m => m.max));
+const cardsHtml = sysMetrics.map(m => {
+  const p10P = Math.min(100, Math.max(0, (m.p10 / scaleMax) * 100));
+  const p25P = Math.min(100, Math.max(p10P, (m.p25 / scaleMax) * 100));
+  const p75P = Math.min(100, Math.max(p25P, (m.p75 / scaleMax) * 100));
+  const p90P = Math.min(100, Math.max(p75P, (m.p90 / scaleMax) * 100));
+  const meanP = Math.min(100, Math.max(0, (m.mean / scaleMax) * 100));
+  const col = sysColors[m.lbl] || '#0f172a';
+  const skewBadge = m.skew >= 1.8 ? `<span class="text-[9.5px] font-mono font-bold px-1 rounded bg-amber-100 text-amber-800">${m.skew.toFixed(1)}× tail</span>` : '';
+  return `<div class="rounded-md border border-slate-200 bg-white px-2 py-1.5 flex flex-col gap-1 min-w-0">
+    <div class="flex items-center justify-between gap-1 text-[10.5px]">
+      <span class="inline-flex items-center gap-1 font-bold text-slate-800"><i class="w-1.5 h-1.5 rounded-full" style="background:${col}"></i>${m.lbl}<span class="font-normal text-slate-400">(${m.count}m)</span></span>
+      <span class="font-mono font-bold text-slate-900">${m.mean.toFixed(dec)}″</span>
+    </div>
+    <div class="relative h-2 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70" title="P10–P90 whisker, IQR box, mean marker">
+      <div class="absolute top-0 bottom-0 rounded-full opacity-30" style="left:${p10P.toFixed(1)}%;width:${Math.max(2, p90P - p10P).toFixed(1)}%;background:${col}"></div>
+      <div class="absolute top-0 bottom-0 rounded-sm opacity-75" style="left:${p25P.toFixed(1)}%;width:${Math.max(2, p75P - p25P).toFixed(1)}%;background:${col}"></div>
+      <div class="absolute top-0 bottom-0 w-[2px] bg-slate-950" style="left:${meanP.toFixed(1)}%"></div>
+    </div>
+    <div class="flex items-center justify-between gap-1 text-[9.5px] font-mono text-slate-500">
+      <span>P10–90 ${m.p10.toFixed(dec)}–${m.p90.toFixed(dec)}″</span>
+      <span>${skewBadge || `≥${metric === 'snow' ? '1″' : '0.25″'} ${Math.round(m.hit1 * 100)}%`}</span>
+    </div>
+  </div>`;
+}).join('');
+
+const skewChips = skewedDays.slice(0, 3).map(s =>
+  `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-mono font-semibold bg-amber-50 text-amber-800 border-amber-200">⚡ ${escapeHtml(formatWeekdayShort(s.date))} ${s.ratio.toFixed(1)}× (${s.med.toFixed(1)}→${s.max.toFixed(1)}″)</span>`
+).join('');
+
+const pairTxt = leadPair && leadPair.abs >= (metric === 'snow' ? 0.5 : 0.12)
+  ? ` · Largest gap: ${leadPair.a} ${leadPair.diff >= 0 ? '+' : '−'}${leadPair.abs.toFixed(dec)}″ vs ${leadPair.b}`
+  : ' · Systems closely aligned';
+
+body.innerHTML =
+  `<div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(regime[0])}</span>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${regime[1]}">Spread Radar</span>
+      <span class="text-[11px] font-mono text-slate-600">Δmean ${meanRange.toFixed(dec)}″ (${Math.round(relDisp * 100)}% rel) · max P10–90 ${maxSpread.toFixed(dec)}″${escapeHtml(pairTxt)}</span>
+    </div>
+    <span class="text-[10px] text-slate-500 hidden sm:inline">${escapeHtml(regime[2])}</span>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mt-1.5">${cardsHtml}</div>
+  ${skewChips ? `<div class="flex flex-wrap items-center gap-1 mt-1.5"><span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Snow tails</span>${skewChips}</div>` : ''}`;
+
+if (hTag) {
+  const partial = sysMetrics.some(m => m.dn < wd);
+  hTag.textContent = partial ? `Mixed depth (${sysMetrics.map(m => `${m.lbl} ${m.dn}d`).join('/')})` : `${sysMetrics.reduce((a, m) => a + m.count, 0)} members`;
 }
-const chips = srcs.length ? ENS_SHIFT_SRC.map(([lbl]) => {
-  const x = srcs.find(s => s.lbl === lbl), d = deltas.find(q => q.lbl === lbl);
-  if (!x) return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-400"><b class="mr-1 text-slate-500">${lbl}</b>n/a</span>`;
-  const z = x.prev ? `${fz(x.prev.init)}→${fz(x.cur.init)}` : fz(x.cur.init);
-  const inner = d ? `<span class="text-blue-700 font-mono font-semibold">❄ ${fmtD(d.ds, 1, '"')}</span><span class="text-emerald-700 font-mono font-semibold">🌧 ${fmtD(d.dr, 2, '"')}</span>` : '<span class="text-slate-400">baseline saved</span>';
-  return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border border-slate-200 bg-white text-[11px]"><b class="text-slate-700">${lbl}</b><span class="font-mono text-[10px] text-slate-400">${z}</span>${inner}</span>`;
-}).join('') : '';
-const evChips = shown.slice(0, 4).map(e => { const ph = phrase(e), up = e.ct > e.pt; return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10.5px] font-semibold ${up ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-100 text-slate-700 border-slate-200'}" title="${escapeHtml(e.agree[0])}">${TY[e.t].ic} ${escapeHtml(formatWeekdayShort(e.date))} · ${escapeHtml(ph[0])} <span class="font-normal text-slate-500">· ${escapeHtml(e.agree[0])}</span></span>`; }).join('') + (events.length > 4 ? `<span class="text-[10.5px] text-slate-400 self-center">+${events.length - 4} more</span>` : '');
-body.innerHTML = `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-sm font-bold text-slate-900">${escapeHtml(head)}</span><span class="text-xs text-slate-500">${escapeHtml(sub)}</span>${agreeB}</div><div class="flex flex-wrap gap-1.5 mt-1.5">${chips}</div>${evChips ? `<div class="flex flex-wrap gap-1 mt-1.5">${evChips}</div>` : ''}`;
-if (swEl) { const r = formatHorizonWindowRange(dates0, wd); swEl.textContent = `${wd}d${r ? ' · ' + r : ''}`; }
-if (cyc) cyc.textContent = '';
-if (cyc) cyc.classList.add('hidden');
-if (note) note.textContent = 'Ensemble member means vs. each ensemble’s own previous run · agreement compares the change across EPS, AIFS and GEFS';
-if (chip) { if (events.length) { const e = events[0]; chip.textContent = `Newer run: ${phrase(e)[1]} ${formatWeekdayShort(e.date)}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden'); }
+if (swEl) { const r = formatHorizonWindowRange(blended?.dates || [], wd); swEl.textContent = `${wd}d${r ? ' · ' + r : ''}`; }
+if (note) {
+  const mLbl = metric === 'snow' ? 'Snowfall depth (in)' : metric === 'rain' ? 'Rain liquid (in)' : 'Liquid-equivalent totals (rain + snow/10)';
+  note.textContent = `${mLbl} across EPS, AIFS & GEFS bars (outer: P10–P90, inner: IQR, tick: mean); tail badges flag days where max ≥ 2× median and ≥1″.`;
+}
+if (chip) {
+  if (topSkew) { chip.textContent = `Tail skew: ${formatWeekdayShort(topSkew.date)} snow up to ${topSkew.max.toFixed(1)}"`; chip.classList.remove('hidden'); }
+  else chip.classList.add('hidden');
+}
 }
 
 /* ======================== MULTI-TIER PERSISTENT FORECAST & ENSEMBLE CACHE ======================== */
@@ -4580,22 +4695,32 @@ function stmNotes(w) {
   if (w.q.med > 0 && w.q.p90 >= 2 * w.q.med && w.q.p90 - w.q.med >= (w.snowy ? 2 : .5)) n.push(`📈 Wide range: most members show about ${w.q.med.toFixed(w.dec)} in, but the top 10% show ${w.q.p90.toFixed(w.dec)} in or more.`);
   return n.slice(0, 3).map(t => `<div class="ssn-warn">${t}</div>`).join('');
 }
-// change in this window's ensemble-mean snow/rain versus each ensemble's own previous run
-function stmShift(w, M, store) {
-  const per = [];
-  ENS_SHIFT_SRC.forEach(([lbl]) => {
-    const x = store[lbl]; if (!x || !x.cur || !x.prev) return;
-    const pi = new Map(x.prev.dates.map((d, i) => [d, i])); let ds = 0, dr = 0, n = 0;
+// window tail-risk & cross-system dispersion profile (replaces run-to-run shift)
+function stmSpreadProfile(w, M) {
+  const rows = stmRows(M, w.a, w.b);
+  if (!rows.length) return null;
+  const key = w.snowy ? 'S' : 'R';
+  const vals = rows.map(r => r[key]).filter(v => v != null && Number.isFinite(v)).sort((a, b) => a - b);
+  if (!vals.length) return null;
+  const med = computeQuantile(vals, 0.5) || 0, p90 = computeQuantile(vals, 0.9) || 0, mx = vals[vals.length - 1] || 0;
+  const skewRatio = med > 0.15 ? p90 / med : (mx > 0.5 ? 2.5 : 1);
+  const bySrc = ENS_SHIFT_SRC.map(([lbl, k]) => {
+    const e = STATE.ensembleData?.[k];
+    if (!e?.dates?.length) return null;
+    let sum = 0, cnt = 0;
     for (let i = w.a; i <= w.b; i++) {
-      const ci = x.cur.dates.indexOf(M.dates[i]), p = pi.get(M.dates[i]); if (ci < 0 || p == null) continue;
-      const v = [x.cur.snow[ci], x.prev.snow[p], x.cur.rain[ci], x.prev.rain[p]]; if (v.some(t => t == null)) continue;
-      ds += v[0] - v[1]; dr += v[2] - v[3]; n++;
+      const idx = e.dates.indexOf(M.dates[i]);
+      if (idx < 0) continue;
+      const mat = w.snowy ? e.snowM : e.rainM;
+      const arr = (mat?.[idx] || []).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
+      if (arr.length) { sum += arr.reduce((a, b) => a + b, 0) / arr.length; cnt++; }
     }
-    if (n) per.push({ nm: lbl, ds, dr, n });
-  });
-  if (!per.length) return null;
-  const k = w.snowy ? 'ds' : 'dr', tol = w.snowy ? .5 : .1;
-  return { per, ds: stmAvg(per.map(p => p.ds)), dr: stmAvg(per.map(p => p.dr)), d: stmAvg(per.map(p => p[k])), tol, agree: ensAgree(per.map(p => ({ nm: p.nm, v: p[k] })), tol, ['bigger drop', 'bigger rise']) };
+    return cnt ? { nm: lbl, v: sum } : null;
+  }).filter(Boolean);
+  const spread = bySrc.length > 1 ? Math.max(...bySrc.map(x => x.v)) - Math.min(...bySrc.map(x => x.v)) : 0;
+  const label = skewRatio >= 2.0 ? 'Boom/Bust Skew' : (spread >= (w.snowy ? 2.0 : 0.5) ? 'System Split' : 'Cohesive Plume');
+  const cls = skewRatio >= 2.0 ? 'bg-amber-50 text-amber-800 border-amber-200' : (spread >= (w.snowy ? 2.0 : 0.5) ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200');
+  return { label, cls, skewRatio, spread, p90, mx, bySrc };
 }
 
 function renderOutlook() {
@@ -4609,13 +4734,10 @@ function renderOutlook() {
   if (SSN.focus && !M.byId.has(SSN.focus)) SSN.focus = null;
 
   const ds = stmDayStats(M), wins = stmWindows(M, ds); SSN.wins = wins;
-  let store = {}; try { store = ensSnapshotUpdate(); } catch (e) {}
-  const evs = STATE.runShiftEvents || [], di = d => M.dates.indexOf(d);
   wins.forEach(w => {
-    w.shift = stmShift(w, M, store);
-    w.events = evs.filter(e => { const i = di(e.date); return i >= w.a && i <= w.b; }).sort((x, y) => Math.abs(y.ct - y.pt) - Math.abs(x.ct - x.pt));
+    w.spreadProfile = stmSpreadProfile(w, M);
   });
-  const orphans = evs.filter(e => { const i = di(e.date); return i >= 0 && !wins.some(w => i >= w.a && i <= w.b); });
+  const orphans = [];
 
   const when = w => w.a === w.b ? formatDayLabel(M.dates[w.a]) : `${formatDayLabel(M.dates[w.a])} – ${formatDayLabel(M.dates[w.b])}`;
   const amt = w => `<b class="font-semibold text-slate-900">${w.q.med.toFixed(w.dec)} in</b> ${w.snowy ? 'snow' : 'rain'} <span class="text-slate-500">(${w.q.p10.toFixed(w.dec)}–${w.q.p90.toFixed(w.dec)} in range)</span>`;
@@ -4626,14 +4748,12 @@ function renderOutlook() {
   else if (wins.length === 1) leadHtml = line(wins[0], 'Main event:');
   else leadHtml = line(wins[0], 'Next up:') + (top !== wins[0] ? `<br class="sm:hidden"> <span class="sm:ml-2"></span>${line(top, 'Biggest:')}` : ` <span class="text-slate-500">This is also the strongest signal of the ${wins.length} windows.</span>`);
 
-  const signed = stmSigned;
   const shiftRow = w => {
-    const sh = w.shift;
-    if (!sh) return `<div class="stm-shift"><span class="ssn-cap">vs. previous run</span><span class="text-[11px] text-slate-400">Baseline saved. Comparison appears after the next model run.</span></div>`;
-    const big = Math.abs(sh.d) >= sh.tol * .5, up = sh.d > 0;
-    const cls = !big ? 'bg-slate-100 text-slate-700 border-slate-200' : up ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200';
-    const evc = w.events.slice(0, 2).map(e => `<span class="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full border bg-white border-slate-200 text-slate-700" title="${escapeHtml(e.agree[0])}">${e.t === 'snow' ? '❄️' : '🌧️'} ${escapeHtml(formatWeekdayShort(e.date))} · ${escapeHtml(e.label[1])}</span>`).join('');
-    return `<div class="stm-shift"><span class="ssn-cap">vs. previous run</span><span class="font-bold px-1.5 py-0.5 rounded-full border text-[10.5px] ${cls}">${!big ? 'Little changed' : up ? '▲ Stronger' : '▼ Weaker'}</span><span class="ssn-mono text-[11px] text-slate-700">${w.snowy || Math.abs(sh.ds) >= .1 ? '❄ ' + signed(sh.ds, 1) + '″ · ' : ''}🌧 ${signed(sh.dr, 2)}″</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${sh.agree[1]}">${escapeHtml(sh.agree[0])}</span>${evc}</div>`;
+    const sp = w.spreadProfile;
+    if (!sp) return '';
+    const u = w.snowy ? 1 : 2;
+    const srcTxt = sp.bySrc.map(x => `${x.nm} ${x.v.toFixed(u)}″`).join(' · ');
+    return `<div class="stm-shift"><span class="ssn-cap">tail radar</span><span class="font-bold px-1.5 py-0.5 rounded-full border text-[10.5px] ${sp.cls}">${escapeHtml(sp.label)}</span><span class="ssn-mono text-[11px] text-slate-700">P90 ${sp.p90.toFixed(u)}″ · Max ${sp.mx.toFixed(u)}″</span>${srcTxt ? `<span class="ssn-mono text-[10px] text-slate-500">${escapeHtml(srcTxt)}</span>` : ''}</div>`;
   };
 
   const card = (w, i) => {
