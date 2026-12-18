@@ -6849,9 +6849,9 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
     return n >= 24 && diff < 0.02;
   };
 
-  // Ignore runs far older than the newest one so a 2-day-old "06Z" is never shown as the 06Z row
+  // Ignore runs far older than the newest one (48h window so 6-hourly cycles like 18Z stay available)
   const newestTs = cands.length ? Math.max(...cands.map(c => c.ts)) : 0;
-  const MAX_AGE_S = 20 * 3600;
+  const MAX_AGE_S = 48 * 3600;
   const byCycle = new Map();
   for (const c of cands) {
     if (newestTs - c.ts > MAX_AGE_S) continue;
@@ -6862,7 +6862,8 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
 
   // Deduplicate runs that carry identical precipitation data across two different cycle hours
   // (e.g. when meta.json advances to a new cycle before the forecast endpoint serves it).
-  // Keep the earliest run timestamp that originally produced that data.
+  // Keep the earliest run timestamp that originally produced that data, while preserving distinct cycle hours
+  // if they differ in phase/snow/rain composition.
   const orderedEntries = [...byCycle.entries()].sort((a, b) => a[1].ts - b[1].ts);
   const uniqueRows = [];
   for (const [hr, v] of orderedEntries) {
