@@ -5474,8 +5474,8 @@ rrfsMax: cleanRrfs.max || [], rrfsMin: cleanRrfs.min || []
 };
 const vals = [32];
 days.forEach((d, i) => {
-if (mode !== 'low' && d.max) { vals.push(d.max.p10, d.max.p90); if (STATE.showDetOverlay) { [dets.ecmwfMax[i], dets.gfsMax[i], dets.rrfsMax[i]].forEach(v => { if (v != null) vals.push(v); }); } }
-if (mode !== 'high' && d.min) { vals.push(d.min.p10, d.min.p90); if (STATE.showDetOverlay) { [dets.ecmwfMin[i], dets.gfsMin[i], dets.rrfsMin[i]].forEach(v => { if (v != null) vals.push(v); }); } }
+if (mode !== 'low' && d.max) { vals.push(mode === 'both' ? d.max.p25 : d.max.p10, mode === 'both' ? d.max.p75 : d.max.p90); if (STATE.showDetOverlay) { [dets.ecmwfMax[i], dets.gfsMax[i], dets.rrfsMax[i]].forEach(v => { if (v != null) vals.push(v); }); } }
+if (mode !== 'high' && d.min) { vals.push(mode === 'both' ? d.min.p25 : d.min.p10, mode === 'both' ? d.min.p75 : d.min.p90); if (STATE.showDetOverlay) { [dets.ecmwfMin[i], dets.gfsMin[i], dets.rrfsMin[i]].forEach(v => { if (v != null) vals.push(v); }); } }
 });
 const climo = getClimoForDays(days);
 if (!climo) ensureClimatology();
@@ -5531,9 +5531,11 @@ const xShift = isSplit ? (side === 'left' ? -boxW * 0.62 : boxW * 0.62) : 0; con
 days.forEach((d, i) => {
 const st = d[key]; if (!st) return; const cx = margin.left + (i + 0.5) * colW + xShift;
 const y10 = yToPx(st.p10), y25 = yToPx(st.p25), y75 = yToPx(st.p75), y90 = yToPx(st.p90), yMean = yToPx(st.mean);
+if (!isSplit) {
 ctx.strokeStyle = whiskerStroke; ctx.lineWidth = 1.5; ctx.beginPath();
 ctx.moveTo(cx, y75); ctx.lineTo(cx, y90); ctx.moveTo(cx - capW, y90); ctx.lineTo(cx + capW, y90);
 ctx.moveTo(cx, y25); ctx.lineTo(cx, y10); ctx.moveTo(cx - capW, y10); ctx.lineTo(cx + capW, y10); ctx.stroke();
+}
 ctx.fillStyle = boxFill; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.3;
 const bh = Math.max(2, y25 - y75); ctx.fillRect(cx - boxW / 2, y75, boxW, bh); ctx.strokeRect(cx - boxW / 2, y75, boxW, bh);
 pts.push({ x: cx, y: yMean });
