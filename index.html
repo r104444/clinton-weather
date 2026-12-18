@@ -1742,7 +1742,6 @@ parts.slice(1).forEach(j => ['daily', 'hourly', 'daily_units', 'hourly_units'].f
 return base;
 }
 
-
 /* ---- Favorites & Location Persistence ---- */
 const SHARED_FAV_KEY = 'snow_favorites_v1';
 const SHARED_LOC_KEY = 'snow_selected_location_v1';
@@ -1788,8 +1787,7 @@ function syncSharedLocationAndLinks() {
 function syncUrlState() {
 try {
 const p = new URLSearchParams();
-if (STATE.locationKey === 'clinton') {
-} else {
+if (STATE.locationKey !== 'clinton') {
 p.set('name', STATE.locationName);
 p.set('lat', STATE.lat.toFixed(4));
 p.set('lon', STATE.lon.toFixed(4));
@@ -1882,7 +1880,6 @@ if (typeof hxSyncControls === 'function') {
   const wb = document.getElementById('btn-toggle-wind');
   if (wb) wb.classList.toggle('on', !!STATE.showWindLayer);
 }
-// Removed dead #wind-dew-wrapper lookup (element absent from static DOM)
 }
 
 function formatCoords(lat, lon, d = 2) { return `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? 'E' : 'W'}`; }
@@ -2422,7 +2419,7 @@ const chips = srcs.length ? ENS_SHIFT_SRC.map(([lbl]) => {
 const evChips = shown.slice(0, 4).map(e => { const ph = phrase(e), up = e.ct > e.pt; return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10.5px] font-semibold ${up ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-100 text-slate-700 border-slate-200'}" title="${escapeHtml(e.agree[0])}">${TY[e.t].ic} ${escapeHtml(formatWeekdayShort(e.date))} · ${escapeHtml(ph[0])} <span class="font-normal text-slate-500">· ${escapeHtml(e.agree[0])}</span></span>`; }).join('') + (events.length > 4 ? `<span class="text-[10.5px] text-slate-400 self-center">+${events.length - 4} more</span>` : '');
 body.innerHTML = `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-sm font-bold text-slate-900">${escapeHtml(head)}</span><span class="text-xs text-slate-500">${escapeHtml(sub)}</span>${agreeB}</div><div class="flex flex-wrap gap-1.5 mt-1.5">${chips}</div>${evChips ? `<div class="flex flex-wrap gap-1 mt-1.5">${evChips}</div>` : ''}`;
 if (swEl) { const r = formatHorizonWindowRange(dates0, wd); swEl.textContent = `${wd}d${r ? ' · ' + r : ''}`; }
-if (cyc) cyc.textContent = srcs.length ? '' : '';
+if (cyc) cyc.textContent = '';
 if (cyc) cyc.classList.add('hidden');
 if (note) note.textContent = 'Ensemble member means vs. each ensemble’s own previous run · agreement compares the change across EPS, AIFS and GEFS';
 if (chip) { if (events.length) { const e = events[0]; chip.textContent = `Newer run: ${phrase(e)[1]} ${formatWeekdayShort(e.date)}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden'); }
@@ -3794,7 +3791,6 @@ el.innerHTML =
   stat('pens-stat-liq', `${n}d Total Liquid`, 'R + S/10', `${mean(lSums).toFixed(2)}"`, `IQR ${q(lSums, .25).toFixed(2)}–${q(lSums, .75).toFixed(2)}" · ${ens.memberCount} mbrs`) +
   stat('', 'Peak Days', 'Mean', `<span class="text-emerald-700 text-[13.5px]">${pkLabel(pkR, pkRV, 2)}</span>`, `Snow: ${pkLabel(pkS, pkSV, 1)}`);
 }
-
 
 function renderEnsembleModelComparison(n) {
   const sysStrip = document.getElementById('pens-sys-summary');
@@ -6655,7 +6651,6 @@ document.addEventListener('visibilitychange', () => {
     fetchAlerts(undefined, STATE.fetchGeneration, false);
   }
 });
-
 
 /* ======================== BUFR-STYLE MODEL PRECIP COMPARISON ======================== */
 const BUFR_STATE = { mode: 'det', days: 10, hoverIdx: null, geom: null };
