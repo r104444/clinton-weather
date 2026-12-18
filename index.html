@@ -148,72 +148,66 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-mx th.ssn-tot{border-left:2px solid #94a3b8;background:#eef2ff;color:#312e81}
 /* ===== Daily new snowfall v2 ===== */
 #ssn-daily .ssn-head{align-items:flex-start}
-#ssn-daily .ssn-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:11.5px;font-weight:500;color:#334155;max-width:560px;justify-content:flex-end}
+#ssn-daily .ssn-key{display:flex;align-items:center;font-weight:500}
 #ssn-daily .ssn-key>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-#ssn-daily .ssn-key-grp{font-weight:700;color:#0b1b3a}
+#ssn-daily .ssn-key-grp{font-weight:700}
 #ssn-daily .ssn-key-sep{width:1px;height:14px;background:#cbd5e1}
-#ssn-daily .ssn-key-iqr{width:8px;height:14px;border-radius:4px;background:linear-gradient(180deg,#60a5fa,#1d4ed8)}
-#ssn-daily .ssn-key-band{width:12px;height:14px;border-radius:6px;background:rgba(59,130,246,.16);border:1px solid rgba(59,130,246,.35)}
-#ssn-daily .ssn-key-med{width:12px;height:3px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #1d4ed8}
+#ssn-daily .ssn-key-band{width:12px;height:14px}
+#ssn-daily .ssn-key-med{width:12px}
 #ssn-daily .ssn-dotk.sm{width:6px;height:6px;margin-right:0;opacity:.8}
 #ssn-daily .ssn-dotk.ring{border:2px solid #fff;box-shadow:0 0 0 1px rgba(15,23,42,.35);width:11px;height:11px;margin-right:0}
-#ssn-daily .ssn-d-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#ssn-daily .ssn-d-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:900px){#ssn-daily .ssn-d-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#ssn-daily .ssn-tile{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:#fff}
-#ssn-daily .ssn-tile span{display:block;font-size:11px;font-weight:600;color:#64748b}
-#ssn-daily .ssn-tile b{display:flex;align-items:center;gap:7px;font:800 1.4rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em;color:#0b1b3a;margin-top:2px;font-variant-numeric:tabular-nums}
-#ssn-daily .ssn-tile small{display:block;font-size:11px;color:#64748b;line-height:1.35;margin-top:2px}
+#ssn-daily .ssn-tile{border:1px solid #e2e8f0}
+#ssn-daily .ssn-tile span{display:block;font-size:11px;font-weight:600}
+#ssn-daily .ssn-tile b{display:flex;align-items:center;gap:7px;font:800 1.4rem 'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#ssn-daily .ssn-tile small{display:block;color:#64748b;line-height:1.35}
 #ssn-daily .ssn-cons{width:9px;height:9px;border-radius:50%;background:#94a3b8;display:inline-block}
 #ssn-daily .ssn-cons-High{background:#059669}#ssn-daily .ssn-cons-Medium{background:#d97706}#ssn-daily .ssn-cons-Low{background:#dc2626}
 #ssn-daily .ssn-scroll{overflow-x:auto}
-#ssn-daily .ssn-inner{min-width:760px}
 #ssn-daily .ssn-tr{border-top:1px solid #e2e8f0}
 #ssn-daily .ssn-th0{border-top:none}
 #ssn-daily .ssn-tl{text-transform:none;letter-spacing:0;font-size:11px;font-weight:600;color:#475569}
 #ssn-daily .ssn-tl2{flex-direction:column;align-items:flex-end;justify-content:center;gap:0;line-height:1.2}
 #ssn-daily .ssn-tl2 b{font-family:'JetBrains Mono',monospace;color:#0b1b3a}
-#ssn-daily .ssn-hd{display:flex;flex-direction:column;align-items:center;padding:7px 2px;line-height:1.25}
+#ssn-daily .ssn-hd{display:flex;flex-direction:column;align-items:center;line-height:1.25}
 #ssn-daily .ssn-hd b{font-size:12px}
-#ssn-daily .ssn-ch{border-left:1px solid #e2e8f0;padding:7px 8px 8px;text-align:center;cursor:pointer;transition:filter .12s}
+#ssn-daily .ssn-ch{border-left:1px solid #e2e8f0;text-align:center;cursor:pointer;transition:filter .12s}
 #ssn-daily .ssn-ch b{display:block;font:800 14px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
-#ssn-daily .ssn-ch em{display:block;height:3px;border-radius:2px;background:rgba(15,23,42,.14);margin-top:4px;overflow:hidden}
+#ssn-daily .ssn-ch em{height:3px;border-radius:2px;background:rgba(15,23,42,.14);overflow:hidden}
 #ssn-daily .ssn-ch em i{display:block;height:100%;background:currentColor;opacity:.85}
-#ssn-daily .ssn-ch.pk{box-shadow:inset 0 3px 0 #1d4ed8}
 #ssn-daily .ssn-ch.ssn-lock,#ssn-daily .ssn-tc.ssn-lock{outline:2px solid #1d4ed8;outline-offset:-2px;position:relative;z-index:1}
 #ssn-daily .ssn-pv.ssn-ch,#ssn-daily .ssn-pv.ssn-tc{filter:brightness(.94)}
-#ssn-daily .ssn-plot{height:300px;margin:12px 0 12px 64px;border-left:1px solid #94a3b8;border-bottom:1px solid #94a3b8;border-top:1px solid #e2e8f0;background:linear-gradient(180deg,#f8fbff,#fff 60%)}
+#ssn-daily .ssn-plot{border-left:1px solid #94a3b8;border-bottom:1px solid #94a3b8;border-top:1px solid #e2e8f0}
 #ssn-daily .ssn-ytick.m{border-top-color:#bae6fd}
-#ssn-daily .ssn-thr{border-top:1.5px dashed #6366f1}
 #ssn-daily .ssn-thr.m{border-top:1.5px dashed #38bdf8}
 #ssn-daily .ssn-thr span{display:none}
 #ssn-daily .ssn-thr.m span{color:#0369a1;background:#f0f9ff;border-color:#bae6fd}
 #ssn-daily .ssn-day{border-right:1px solid #eef2f7}
-#ssn-daily .ssn-day:hover,#ssn-daily .ssn-day.ssn-pv,#ssn-daily .ssn-day.ssn-lock{background:rgba(147,197,253,.22)!important}
-#ssn-daily .ssn-day.ssn-lock{box-shadow:inset 0 0 0 2px #1d4ed8}
-#ssn-daily .ssn-md{position:absolute;width:4px;height:4px;border-radius:50%;opacity:.55;pointer-events:none;z-index:1}
+#ssn-daily .ssn-md{position:absolute;width:4px;height:4px;border-radius:50%;pointer-events:none;z-index:1}
 #ssn-daily .ssn-day.dry .ssn-md{opacity:.3}
-#ssn-daily .ssn-band{position:absolute;left:50%;width:26px;transform:translateX(-50%);border-radius:13px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.35);z-index:2}
-#ssn-daily .ssn-iqr{position:absolute;left:50%;width:14px;transform:translateX(-50%);border-radius:7px;background:linear-gradient(180deg,#60a5fa,#1d4ed8);box-shadow:0 2px 6px rgba(29,78,216,.35);z-index:3;min-height:5px}
+#ssn-daily .ssn-band{position:absolute;left:50%;width:26px;transform:translateX(-50%);z-index:2}
+#ssn-daily .ssn-iqr{position:absolute;left:50%;width:14px;transform:translateX(-50%);z-index:3;min-height:5px}
 #ssn-daily .ssn-dry{position:absolute;left:50%;bottom:0;width:16px;height:3px;transform:translateX(-50%);border-radius:2px 2px 0 0;background:#cbd5e1;z-index:3}
-#ssn-daily .ssn-medl{position:absolute;left:50%;width:14px;height:2.5px;transform:translateX(-50%);background:#fff;border-radius:2px;box-shadow:0 0 0 1px #1e3a8a;z-index:4}
-#ssn-daily .ssn-mean{width:9px;height:9px;margin-left:-4.5px;background:#fff;border:2px solid #0b1b3a;z-index:5}
+#ssn-daily .ssn-medl{position:absolute;left:50%;width:14px;transform:translateX(-50%);z-index:4}
+#ssn-daily .ssn-mean{width:9px;height:9px;margin-left:-4.5px;z-index:5}
 #ssn-daily .ssn-ddot{width:11px;height:11px;z-index:6}
-#ssn-daily .ssn-dd{margin-top:14px;min-height:178px;padding:12px 14px;border:1px solid #e2e8f0;background:#fff;border-radius:8px;box-shadow:none}
-#ssn-daily .ssn-dd-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid #dbeafe}
+#ssn-daily .ssn-dd{border:1px solid #e2e8f0;box-shadow:none}
+#ssn-daily .ssn-dd-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #dbeafe}
 #ssn-daily .ssn-dd-title{display:flex;align-items:center;gap:8px;font-size:13px}
-#ssn-daily .ssn-tag{font-size:10.5px;font-weight:600;padding:1px 8px;border-radius:9999px;background:#1d4ed8;color:#fff}
+#ssn-daily .ssn-tag{padding:1px 8px}
 #ssn-daily .ssn-dd-chips{display:flex;flex-wrap:wrap;gap:6px}
 #ssn-daily .ssn-dd-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
 @media(max-width:760px){#ssn-daily .ssn-dd-grid{grid-template-columns:minmax(0,1fr)}}
-#ssn-daily .ssn-dd h4{font-size:11px;font-weight:700;color:#475569;margin:0 0 5px}
-#ssn-daily .ssn-lad{display:grid;grid-template-columns:38px 1fr 40px;gap:8px;align-items:center;font:600 11.5px 'JetBrains Mono',monospace;margin:6px 0}
+#ssn-daily .ssn-dd h4{font-size:11px;color:#475569;margin:0 0 5px}
+#ssn-daily .ssn-lad{display:grid;grid-template-columns:38px 1fr 40px;gap:8px;align-items:center;font:600 11.5px 'JetBrains Mono',monospace}
 #ssn-daily .ssn-lad b{text-align:right}
-#ssn-daily .ssn-lad-bar{height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden}
-#ssn-daily .ssn-lad-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#60a5fa,#1d4ed8)}
-#ssn-daily .ssn-mrow{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:6px;font:500 11.5px 'JetBrains Mono',monospace;padding:6px 0;border-top:1px solid #e2e8f0;font-variant-numeric:tabular-nums}
+#ssn-daily .ssn-lad-bar{background:#e2e8f0;overflow:hidden}
+#ssn-daily .ssn-lad-bar i{display:block;height:100%}
+#ssn-daily .ssn-mrow{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:6px;font:500 11.5px 'JetBrains Mono',monospace;border-top:1px solid #e2e8f0;font-variant-numeric:tabular-nums}
 #ssn-daily .ssn-mrow:first-of-type{border-top:none}
 #ssn-daily .ssn-mrow span:first-child{display:inline-flex;align-items:center;gap:6px}
-#ssn-daily .ssn-det{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:6px;padding-top:8px;border-top:1px solid #e2e8f0;font:700 11.5px 'JetBrains Mono',monospace}
+#ssn-daily .ssn-det{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-top:1px solid #e2e8f0;font:700 11.5px 'JetBrains Mono',monospace}
 #ssn-daily .ssn-det em{font:600 11px Inter,sans-serif;color:#64748b;font-style:normal}
 #ssn-daily .ssn-det span{display:inline-flex;align-items:center;gap:5px}
 /* v3 compact */
@@ -223,7 +217,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-plot{height:200px;margin:8px 0 6px 64px}
 #ssn-daily .ssn-d-tiles{gap:8px;margin-bottom:10px}
 #ssn-daily .ssn-tile{padding:6px 10px}
-#ssn-daily .ssn-tile b{font-size:1.1rem;margin-top:0}
+#ssn-daily .ssn-tile b{margin-top:0}
 #ssn-daily .ssn-tile small{font-size:10.5px;margin-top:1px}
 #ssn-daily .ssn-hd{padding:4px 2px}
 #ssn-daily .ssn-ch{padding:4px 6px 5px}
@@ -232,7 +226,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-thin .ssn-tc{padding:1px 2px;font-size:10px;line-height:1.35}
 #ssn-daily .ssn-thin .ssn-tc b{font-weight:600}
 #ssn-daily .ssn-thin .ssn-tl{padding:1px 8px 1px 0;font-size:10px}
-#ssn-daily .ssn-dd{margin-top:10px;min-height:120px;padding:8px 12px}
+#ssn-daily .ssn-dd{margin-top:10px;padding:8px 12px}
 #ssn-daily .ssn-dd-head{padding-bottom:6px;margin-bottom:6px}
 #ssn-daily .ssn-lad{margin:3px 0}
 #ssn-daily .ssn-lad-bar{height:6px}
@@ -254,13 +248,12 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-key-band{border-radius:0;background:rgba(59,130,246,.12);border:1px solid #2563eb}
 #ssn-daily .ssn-key-med{height:2px;border-radius:0;background:#0f172a;box-shadow:none}
 #ssn-daily .ssn-dia{transform:none;border-radius:0}
-#ssn-daily .ssn-tile{border-radius:8px}
 #ssn-daily .ssn-tile span{color:#475569}
-#ssn-daily .ssn-tile b{font-weight:700;letter-spacing:normal;color:#0f172a}
+#ssn-daily .ssn-tile b{letter-spacing:normal;color:#0f172a}
 #ssn-daily .ssn-plotwrap{border-radius:8px;box-shadow:none}
 #ssn-daily .ssn-plot{background:#fff}
 #ssn-daily .ssn-thr{border-top:1px dashed #1e293b}
-#ssn-daily .ssn-band{border-radius:2px;background:rgba(59,130,246,.12);border:1px solid rgba(37,99,235,.55)}
+#ssn-daily .ssn-band{border-radius:2px;border:1px solid rgba(37,99,235,.55)}
 #ssn-daily .ssn-iqr{border-radius:0;background:#cbd5e1;border:1px solid #0f172a;box-shadow:none}
 #ssn-daily .ssn-medl{height:2px;border-radius:0;background:#0f172a;box-shadow:none}
 #ssn-daily .ssn-mean{transform:none;border-radius:0;border:2px solid #000;background:#fff}
@@ -298,7 +291,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-seg button.on{background:#0f172a;color:#fff;box-shadow:0 1px 2px rgba(15,23,42,.2)}
 .ssn-sel-in{margin-left:6px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#0f172a;font-weight:500}
 .ssn-lg{padding:2px 8px;border-radius:9999px;font:600 10.5px 'JetBrains Mono',monospace;border:1px solid rgba(15,23,42,.1)}
-.ssn-scroll{max-height:460px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+.ssn-scroll{border:1px solid #e2e8f0;border-radius:8px;background:#fff}
 .ssn-ht{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:12px;font-variant-numeric:tabular-nums}
 .ssn-ht thead th{position:sticky;top:0;z-index:3;background:#f8fafc;font-size:10.5px;font-weight:700;color:#334155;padding:8px 4px;text-align:center;border-bottom:1px solid #cbd5e1}
 .ssn-ht thead th span{font-weight:500;color:#64748b;font-size:10px}
@@ -3339,122 +3332,6 @@ function nwsToIn(val, uom) {
   if (/mm/i.test(uom || '')) return val / 25.4;
   return val;
 }
-async function fetchNwsForecastForLocation() {
-  const lat = Number(STATE.lat), lon = Number(STATE.lon);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !STATE.rawData?.daily?.time) return;
-  const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
-  const dTimes = STATE.rawData.daily.time;
-  const hTimes = STATE.rawData.hourly?.time || [];
-  const dLen = dTimes.length, hLen = hTimes.length;
-  if (STATE.nwsCache && STATE.nwsCache[key] && (Date.now() - STATE.nwsCache[key].savedAt) < 15 * 60 * 1000) {
-    const cached = STATE.nwsCache[key];
-    if (cached.ok) {
-      STATE.nwsAvailable = true; STATE.nwsOffice = cached.office; STATE.nwsData = cached.data;
-    } else {
-      STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
-    }
-    if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
-    return;
-  }
-  try {
-    const hdr = { Accept: 'application/geo+json' };
-    const ptRes = await fetch(`https://api.weather.gov/points/${key}`, { headers: hdr });
-    if (!ptRes.ok) throw new Error('NWS points ' + ptRes.status);
-    const pt = await ptRes.json();
-    const gridUrl = pt?.properties?.forecastGridData;
-    const office = pt?.properties?.gridId || null;
-    if (!gridUrl) throw new Error('No NWS grid URL');
-    const gRes = await fetch(gridUrl, { headers: hdr });
-    if (!gRes.ok) throw new Error('NWS grid ' + gRes.status);
-    const g = await gRes.json();
-    const props = g?.properties || {};
-    const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: STATE.tz || 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
-    const fmtHr = new Intl.DateTimeFormat('en-CA', { timeZone: STATE.tz || 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false });
-    const dIdx = new Map(dTimes.map((t, i) => [t, i]));
-    const hIdx = new Map(hTimes.map((t, i) => [t, i]));
-    const max = new Array(dLen).fill(null), min = new Array(dLen).fill(null);
-    const rain = new Array(dLen).fill(null), snow = new Array(dLen).fill(null);
-    const hTemp = new Array(hLen).fill(null), hPrecip = new Array(hLen).fill(null);
-    const fillDailyTemp = (src, out, isMax) => {
-      if (!src || !Array.isArray(src.values)) return;
-      src.values.forEach(({ validTime, value }) => {
-        if (value == null || !validTime) return;
-        const [st, du] = validTime.split('/'), t0 = Date.parse(st);
-        if (!Number.isFinite(t0)) return;
-        const hrs = Math.max(1, Math.round(nwsParseIsoDurHrs(du)));
-        const mid = new Date(t0 + (hrs * 0.5) * 36e5);
-        const ti = dIdx.get(fmt.format(mid));
-        const v = nwsToF(value, src.uom);
-        if (ti !== undefined && v != null) {
-          out[ti] = out[ti] == null ? v : (isMax ? Math.max(out[ti], v) : Math.min(out[ti], v));
-        }
-      });
-    };
-    fillDailyTemp(props.maxTemperature, max, true);
-    fillDailyTemp(props.minTemperature, min, false);
-    const fillAccum = (src, outD, outH) => {
-      if (!src || !Array.isArray(src.values)) return;
-      src.values.forEach(({ validTime, value }) => {
-        if (value == null || !validTime) return;
-        const [st, du] = validTime.split('/'), t0 = Date.parse(st);
-        if (!Number.isFinite(t0)) return;
-        const hrs = Math.max(1, Math.round(nwsParseIsoDurHrs(du)));
-        const perHr = nwsToIn(value, src.uom) / hrs;
-        if (!Number.isFinite(perHr)) return;
-        for (let k = 0; k < hrs; k++) {
-          const dt = new Date(t0 + k * 36e5);
-          const di = dIdx.get(fmt.format(dt));
-          if (di !== undefined) outD[di] = (outD[di] || 0) + perHr;
-          if (outH) {
-            const p = fmtHr.formatToParts(dt);
-            const gP = ty => p.find(x => x.type === ty)?.value || '00';
-            const hk = `${gP('year')}-${gP('month')}-${gP('day')}T${gP('hour') === '24' ? '00' : gP('hour')}:00`;
-            const hi = hIdx.get(hk);
-            if (hi !== undefined) outH[hi] = (outH[hi] || 0) + perHr;
-          }
-        }
-      });
-    };
-    fillAccum(props.quantitativePrecipitation, rain, hPrecip);
-    fillAccum(props.snowfallAmount, snow, null);
-    if (props.temperature && Array.isArray(props.temperature.values)) {
-      props.temperature.values.forEach(({ validTime, value }) => {
-        if (value == null || !validTime) return;
-        const [st, du] = validTime.split('/'), t0 = Date.parse(st);
-        if (!Number.isFinite(t0)) return;
-        const hrs = Math.max(1, Math.round(nwsParseIsoDurHrs(du)));
-        const v = nwsToF(value, props.temperature.uom);
-        if (v == null) return;
-        for (let k = 0; k < hrs; k++) {
-          const dt = new Date(t0 + k * 36e5);
-          const p = fmtHr.formatToParts(dt);
-          const gP = ty => p.find(x => x.type === ty)?.value || '00';
-          const hk = `${gP('year')}-${gP('month')}-${gP('day')}T${gP('hour') === '24' ? '00' : gP('hour')}:00`;
-          const hi = hIdx.get(hk);
-          if (hi !== undefined) hTemp[hi] = v;
-        }
-      });
-    }
-    const any = max.some(v => v != null) || min.some(v => v != null) || rain.some(v => v != null) || snow.some(v => v != null) || hTemp.some(v => v != null);
-    if (!any) throw new Error('NWS grid empty');
-    const data = { daily: { max, min, rain, snow }, hourly: { temp: hTemp, precip: hPrecip } };
-    STATE.nwsCache[key] = { ok: true, office, data, savedAt: Date.now() };
-    if (`${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}` === key) {
-      STATE.nwsAvailable = true; STATE.nwsOffice = office; STATE.nwsData = data;
-      if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
-      if (typeof renderEnsembleMeteogram === 'function') renderEnsembleMeteogram();
-      if (typeof renderPrecipEns === 'function') renderPrecipEns();
-      if (typeof renderHourlySection === 'function') renderHourlySection();
-      if (typeof renderComparisonTable === 'function') renderComparisonTable();
-    }
-  } catch (e) {
-    STATE.nwsCache[key] = { ok: false, savedAt: Date.now() };
-    if (`${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}` === key) {
-      STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
-      if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
-    }
-  }
-}
 function ensureModelArrays(data) {
 const dLen = data.daily.time.length, hLen = data.hourly.time.length;
 ['ecmwf_ifs025', 'gfs_seamless', 'ncep_rrfs_conus', 'ncep_nbm_conus'].forEach(id => {
@@ -4976,21 +4853,6 @@ function ssnDayStats(M) {
 }
 
 function ssnNwsDur(d) { const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(d || ''); return m ? (+m[1] || 0) * 24 + (+m[2] || 0) + (+m[3] || 0) / 60 : 1; }
-function ssnNwsItem(x) { const n = SSN.nws; return x.nws ? [{ nm: 'NWS' + (n && n.office ? ' ' + n.office : ''), col: '#7c3aed', v: x.nws.v, sq: true, part: x.nws.part }] : []; }
-function ssnFetchNws() {
-  const key = (+STATE.lat).toFixed(4) + ',' + (+STATE.lon).toFixed(4); if (SSN.nws && SSN.nws.key === key) return;
-  const rec = SSN.nws = { key, status: 'loading', byDate: {}, hrs: {} };
-  const J = u => fetch(u, { headers: { Accept: 'application/geo+json' } }).then(r => { if (!r.ok) throw new Error('NWS ' + r.status); return r.json(); });
-  J(`https://api.weather.gov/points/${key}`).then(p => { rec.office = p.properties.gridId; return J(p.properties.forecastGridData); }).then(g => {
-    const sn = g.properties && g.properties.snowfallAmount; if (!sn || !Array.isArray(sn.values)) throw new Error('no snowfall grid');
-    const div = /cm/.test(sn.uom || '') ? 2.54 : 25.4, fmt = new Intl.DateTimeFormat('en-CA', { timeZone: STATE.tz || 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
-    sn.values.forEach(({ validTime, value }) => {
-      if (value == null || !validTime) return; const [st, du] = validTime.split('/'), t0 = Date.parse(st), hrs = Math.max(1, Math.round(ssnNwsDur(du))); if (!Number.isFinite(t0)) return;
-      for (let h = 0; h < hrs; h++) { const d = fmt.format(new Date(t0 + h * 36e5)); rec.byDate[d] = (rec.byDate[d] || 0) + value / div / hrs; rec.hrs[d] = (rec.hrs[d] || 0) + 1; }
-    });
-    rec.status = 'ok'; ssnDaily();
-  }).catch(e => { if (SSN.nws === rec) { rec.status = 'err'; rec.err = String(e && e.message || e); ssnDaily(); } });
-}
 
 function ssnDayDetail(i, tag) {
   const { M, days } = SSN.dd, x = days[i], N = x.v.length || 1;
@@ -6250,67 +6112,6 @@ const getMemberSums = (e, key) => {
   return out.sort((a, b) => a - b);
 };
 
-const renderEnsBlock = (prefix, key, dec, thrs, barColor, detDots, noteDefault) => {
-  const heroEl = document.getElementById(`${prefix}-ens`);
-  const rngEl = document.getElementById(`${prefix}-range`);
-  const probEl = document.getElementById(`${prefix}-probs`);
-  const noteEl = document.getElementById(`${prefix}-note`);
-  const vals = getMemberSums(ens, key);
-  if (!vals.length) {
-    if (heroEl) heroEl.innerHTML = `<div class="text-xs text-slate-400">Ensemble totals unavailable</div>`;
-    if (rngEl) rngEl.innerHTML = '';
-    if (probEl) probEl.innerHTML = '';
-    if (noteEl) noteEl.textContent = `${noteDefault} · ${rng || h + 'd'}`;
-    return;
-  }
-  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
-  const p10 = computeQuantile(vals, 0.10) || 0;
-  const p25 = computeQuantile(vals, 0.25) || 0;
-  const med = computeQuantile(vals, 0.50) || 0;
-  const p75 = computeQuantile(vals, 0.75) || 0;
-  const p90 = computeQuantile(vals, 0.90) || 0;
-  const maxVal = Math.max(p90, ...detDots.map(x => x.v || 0), dec === 2 ? 0.5 : 1.0) * 1.12;
-  const px = v => Math.max(0, Math.min(100, (v / maxVal) * 100));
-
-  if (heroEl) {
-    heroEl.innerHTML = `
-      <div class="flex items-baseline justify-between gap-2">
-        <div><span class="text-2xl font-bold font-mono tabular-nums text-slate-900">${mean.toFixed(dec)}</span><span class="text-xs font-mono text-slate-500 ml-0.5">"</span><span class="text-[10.5px] text-slate-500 ml-1">mean</span></div>
-        <span class="text-[10.5px] font-mono font-semibold text-slate-600" title="25th to 75th percentile across ${vals.length} members">IQR ${p25.toFixed(dec)}–${p75.toFixed(dec)}"</span>
-      </div>
-      <div class="text-[10px] font-mono text-slate-500 mt-0.5">Med ${med.toFixed(dec)}" · 10–90%: ${p10.toFixed(dec)}–${p90.toFixed(dec)}"</div>`;
-  }
-  if (rngEl) {
-    const dotsHtml = detDots.filter(x => x.v != null && Number.isFinite(x.v)).map(x =>
-      `<span title="${x.n}: ${x.v.toFixed(dec)} in" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full border border-white shadow-sm" style="left:${px(x.v).toFixed(1)}%;background:${x.c}"></span>`
-    ).join('');
-    rngEl.innerHTML = `
-      <div class="relative h-3 rounded-full bg-slate-100 border border-slate-200 overflow-visible" title="Bar shows 10–90% range (line) and 25–75% IQR (box); dots show deterministic models">
-        <div class="absolute top-1/2 -translate-y-1/2 h-[2px] bg-slate-400 rounded-full" style="left:${px(p10).toFixed(1)}%;width:${Math.max(1, px(p90) - px(p10)).toFixed(1)}%"></div>
-        <div class="absolute top-0.5 bottom-0.5 rounded-[3px] border" style="left:${px(p25).toFixed(1)}%;width:${Math.max(2, px(p75) - px(p25)).toFixed(1)}%;background:${barColor.bg};border-color:${barColor.bd}"></div>
-        <div class="absolute top-0 bottom-0 w-[2px] bg-slate-900" style="left:${px(med).toFixed(1)}%"></div>
-        ${dotsHtml}
-      </div>`;
-  }
-  if (probEl) {
-    probEl.innerHTML = thrs.map(t => {
-      const pct = Math.round((vals.filter(v => v >= t).length / vals.length) * 100);
-      const cls = pct >= 60 ? barColor.hiChip : pct >= 25 ? barColor.midChip : 'bg-slate-50 text-slate-500 border-slate-200';
-      return `<span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border ${cls}">≥${t}" ${pct}%</span>`;
-    }).join('');
-  }
-  if (noteEl) {
-    const parts = [];
-    [['EPS', 'ecmwf_eps'], ['AIFS', 'aifs_ens'], ['GEFS', 'gefs']].forEach(([lbl, sk]) => {
-      const sv = getMemberSums(STATE.ensembleData?.[sk], key);
-      if (sv.length) parts.push(`${lbl} ${(sv.reduce((a, b) => a + b, 0) / sv.length).toFixed(dec)}"`);
-    });
-    const ensDays = Math.min(h, ens?.dates?.length || h);
-    const ensRng = ens?.dates ? formatHorizonWindowRange(ens.dates, ensDays) : rng;
-    noteEl.textContent = (parts.length ? `${parts.join(' · ')} · ` : '') + (ensDays < h ? `GEFS/ens thru ${ensRng}` : `${ensRng}`);
-  }
-};
-
 }
 
 /* ======================== WIND & GUST RADAR (>25 MPH) ======================== */
@@ -7018,10 +6819,6 @@ function _bufrLoadHist() {
   return {};
 }
 
-function _bufrSaveDetRun() {
-  return [];
-}
-
 function _bufrExtractCycleHour(runTag, initTs) {
   if (initTs) return new Date(initTs * 1000).getUTCHours();
   const m = String(runTag || '').match(/(\d{1,2})Z/i);
@@ -7210,100 +7007,6 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
   return [...lead, ...cycleRows, oldRow];
 }
 
-async function _bufrAutoBackfill() {
-  if (_bufrBackfillInFlight || !STATE.rawData) return;
-  if (typeof RateLimitGuard !== 'undefined' && RateLimitGuard.getLockout && RateLimitGuard.getLockout()) return;
-  const models = [
-    { id: 'ecmwf_ifs025', metaKey: 'ECMWF', days: BUFR_STATE.days },
-    { id: 'gfs_seamless', metaKey: 'GFS', days: BUFR_STATE.days }
-  ];
-  const hist = _bufrLoadHist();
-  const locPrefix = WxCache.buildLocationCachePrefix();
-  const tzEnc = encodeURIComponent(STATE.tz);
-  const nowSec = Math.floor(Date.now() / 1000);
-  const tasks = [];
-
-  for (const m of models) {
-    const metaInit = STATE.modelRunsMeta?.[m.metaKey]?.init || 0;
-    const refSec = metaInit || nowSec;
-    const refD = new Date(refSec * 1000);
-    const baseMs = Date.UTC(refD.getUTCFullYear(), refD.getUTCMonth(), refD.getUTCDate(), Math.floor(refD.getUTCHours() / 6) * 6);
-    const targetTsList = [0, 6, 12, 18].map(off => Math.floor((baseMs - off * 3600 * 1000) / 1000));
-    const existing = (Array.isArray(hist[m.id]) ? hist[m.id] : []).concat(_bufrSnapshotEntries(m.id));
-    const haveHrs = new Set();
-    for (const e of existing) {
-      if (!e || !e.initTs) continue;
-      if (refSec - e.initTs > 20 * 3600) continue;
-      haveHrs.add(new Date(e.initTs * 1000).getUTCHours());
-    }
-
-    for (const initTs of targetTsList) {
-      const hr = new Date(initTs * 1000).getUTCHours();
-      if (haveHrs.has(hr)) continue;
-      const runKey = `${initTs}`;
-      const tryKey = `${locPrefix}_${m.id}_${runKey}`;
-      if (_bufrBackfillTried.has(tryKey)) continue;
-      _bufrBackfillTried.add(tryKey);
-
-      const isoRun = new Date(initTs * 1000).toISOString().slice(0, 16);
-      const url = `https://single-runs-api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&hourly=precipitation,rain,showers,snowfall,temperature_2m,dewpoint_2m&models=${m.id}&run=${isoRun}&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=${tzEnc}&forecast_days=${m.days}`;
-      tasks.push((async () => {
-        try {
-          const j = await dedupedFetchJson(url, {}, 12000);
-          const h = j?.hourly;
-          if (!h || !Array.isArray(h.time) || !h.time.length) return false;
-          const pick = k => h[`${k}_${m.id}`] || h[k] || [];
-          const qArr = pick('precipitation'), rArr = pick('rain'), shArr = pick('showers'), sArr = pick('snowfall'), tArr = pick('temperature_2m'), tdArr = pick('dewpoint_2m');
-          const sUnit = String(j.hourly_units?.[`snowfall_${m.id}`] || j.hourly_units?.snowfall || 'cm');
-          const byHour = {};
-          let validCnt = 0, total = 0, rainT = 0, snowT = 0, mixT = 0;
-          const pMap = { rain: 'r', snow: 's', mix: 'm' };
-          for (let i = 0; i < h.time.length; i++) {
-            const qRaw = qArr[i];
-            if (qRaw === null || qRaw === undefined || !Number.isFinite(Number(qRaw))) continue;
-            validCnt++;
-            const q = Math.max(0, Number(qRaw));
-            const sIn = sArr[i] != null ? snowValueToInches(sArr[i], sUnit) : null;
-            const cls = classifyHourlyPrecipPhase(q, rArr[i], shArr[i], sIn, tArr[i], tdArr[i]);
-            total += q;
-            if (cls.phase === 'rain') rainT += q;
-            else if (cls.phase === 'snow') snowT += q;
-            else if (cls.phase === 'mix') mixT += q;
-            byHour[h.time[i]] = [Math.round(q * 1000) / 1000, pMap[cls.phase] || 'n'];
-          }
-          if (validCnt < 12) return false;
-          const runTag = formatRunInitStamp({ init: initTs }) || `${String(hr).padStart(2, '0')}Z`;
-          const curHist = _bufrLoadHist();
-          const list = (Array.isArray(curHist[m.id]) ? curHist[m.id] : []).filter(e => e && e.runKey !== runKey);
-          list.unshift({
-            runKey, runTag, initTs, savedAt: Date.now(),
-            total: Math.round(total * 1000) / 1000,
-            rain: Math.round(rainT * 1000) / 1000,
-            snow: Math.round(snowT * 1000) / 1000,
-            mix: Math.round(mixT * 1000) / 1000,
-            byHour
-          });
-          list.sort((a, b) => (b.initTs || b.savedAt || 0) - (a.initTs || a.savedAt || 0));
-          curHist[m.id] = list.slice(0, BUFR_MAX_RUNS);
-          // localStorage write removed: GitHub bufr-history.json is the source of truth
-          return true;
-        } catch (e) {
-          return false;
-        }
-      })());
-    }
-  }
-
-  if (!tasks.length) return;
-  _bufrBackfillInFlight = true;
-  try {
-    const res = await Promise.all(tasks);
-    if (res.some(Boolean) && STATE.rawData) renderBufrComparison();
-  } finally {
-    _bufrBackfillInFlight = false;
-  }
-}
-
 function renderBufrComparison() {
   const canvas = document.getElementById('bufrComparisonCanvas');
   if (!canvas || !STATE.rawData) return;
@@ -7349,36 +7052,6 @@ function renderBufrComparison() {
       sub: 'Hourly L.E.',
       total, rain: rainT, snow: snowT, mix: mixT,
       isDaily: false,
-      bars
-    };
-  };
-
-  const buildEnsRow = (label, metaKey, ensObj) => {
-    if (!ensObj || !ensObj.days) return null;
-    const nDays = daysList.length;
-    let total = 0, rainT = 0, snowT = 0;
-    const bars = [];
-    for (let di = 0; di < nDays; di++) {
-      const ds = daysList[di];
-      const eIdx = ensObj.dates ? ensObj.dates.indexOf(ds) : di;
-      const d = (eIdx >= 0 && ensObj.days[eIdx]) ? ensObj.days[eIdx] : null;
-      if (!d || (!d.rain && !d.snow)) {
-        bars.push(null);
-        continue;
-      }
-      const rM = d.rain ? d.rain.mean : 0;
-      const sM = d.snow ? (d.snow.mean / 10) : 0; // liquid equivalent (10:1)
-      const qM = rM + sM;
-      total += qM; rainT += rM; snowT += sM;
-      const phase = qM < 0.004 ? null : (sM > rM * 1.4 ? 'snow' : (rM > sM * 1.4 ? 'rain' : 'mix'));
-      const color = phase === 'snow' ? '#2563eb' : phase === 'rain' ? '#16a34a' : '#ec4899';
-      bars.push({ val: qM, rain: rM, snow: sM, phase, color });
-    }
-    return {
-      title: `${_bufrRunTag(metaKey)} ${label}`,
-      sub: `${ensObj.memberCount || 0} members`,
-      total, rain: rainT, snow: snowT, mix: 0,
-      isDaily: true,
       bars
     };
   };
