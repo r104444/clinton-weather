@@ -1728,6 +1728,7 @@ const q = `latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hour
 return {
 combined: `https://api.open-meteo.com/v1/forecast?${q}&models=ecmwf_ifs025,gfs_seamless`,
 rrfsSeamless: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_rrfs_conus&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=4`,
+nbm: `https://api.open-meteo.com/v1/forecast?${q}&models=ncep_nbm_conus`,
 eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=ecmwf_ifs025&forecast_days=${CONFIG.FORECAST_DAYS}`,
 aifs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=ecmwf_aifs025_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`,
 gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=gfs025&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`
@@ -3408,6 +3409,7 @@ const MODEL_RUNS = [
 { label: 'ECMWF', dot: 'bg-sky-600', domains: ['ecmwf_ifs025'] },
 { label: 'GFS', dot: 'bg-amber-500', domains: ['ncep_gfs_seamless', 'ncep_gfs025', 'ncep_gfs013'] },
 { label: 'RRFS', dot: 'bg-emerald-600', domains: ['ncep_rrfs_conus'] },
+{ label: 'NBM', dot: 'bg-teal-600', domains: ['ncep_nbm_conus'] },
 { label: 'EPS', dot: 'bg-sky-400', domains: ['ecmwf_ifs025_ensemble'] },
 { label: 'AIFS', dot: 'bg-indigo-500', domains: ['ecmwf_aifs025_ensemble'] },
 { label: 'GEFS', dot: 'bg-amber-400', domains: ['ncep_gefs025'] }
