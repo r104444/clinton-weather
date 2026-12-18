@@ -3281,6 +3281,7 @@ try {
   // Step 4 & 5: Compare latest model run info against saved run signatures
   const plan = evaluateFeedNeeds(runsMeta || {}, cacheSnap, isManualRefresh);
   STATE.dataIsStaleBehindMeta = !!plan.anyNewerAvailableButUnfetched;
+  if (!plan.anyNewerAvailableButUnfetched) STATE.hasPartialFeedErrors = false;
 
   // Check rate-limit lockout before attempting any quota-counted forecast fetches
   const lockout = RateLimitGuard.getLockout();
@@ -3620,11 +3621,11 @@ try {
 
   STATE.ensembleModel = pickAvailableEnsembleKey(STATE.ensembleData, STATE.ensembleModel);
 
-  if (detUpdated || !STATE.lastFetchTime) {
+  if (detUpdated || changedFeeds.length > 0 || !STATE.lastFetchTime) {
     STATE.lastFetchTime = new Date();
   }
   const hasCriticalError = fetchErrors.some(e => e.critical || e.status === 429 || e.isRateLimitLockout);
-  STATE.dataIsStaleBehindMeta = hasCriticalError || !!plan.anyPendingPropagation;
+  STATE.dataIsStaleBehindMeta = hasCriticalError || !!plan.anyPendingPropagation || !!plan.anyNewerAvailableButUnfetched;
   STATE.hasPartialFeedErrors = fetchErrors.length > 0;
 
   updateEnsembleButtons();
