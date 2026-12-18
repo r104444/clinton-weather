@@ -4803,22 +4803,46 @@ ${row('Mean', x => `<b>${ssnF2(x.mean)}</b>`, x => tint(x.mean, mScale))}${row('
 function ssnTable(rows, M, interactive) {
   const cc = (p, tot) => { if (Math.round(p * 100) === 0) return 'background:#ffffff;color:#94a3b8'; const a = .06 + .88 * p; return tot ? `background:rgba(79,70,229,${a});color:${a > .52 ? '#fff' : '#1e1b4b'}` : `background:rgba(37,99,235,${a});color:${a > .52 ? '#fff' : '#1e3a8a'}`; };
   const THR = [.1, 1, 3, 6, 10, 12], sel = SSN.cell;
+  const eqPct = (picker, di, t) => {
+    const srcP = M.srcs.map(s => {
+      const v = rows.filter(m => m.src === s.s).map(picker).filter(x => x != null);
+      return v.length ? ssnGE(v, t) / v.length : null;
+    }).filter(x => x != null);
+    return srcP.length ? ssnMean(srcP) : 0;
+  };
   return `<div class="ssn-mx-wrap"><table class="ssn-mx"><thead><tr><th class="text-left">Threshold</th>${M.dates.map(d => `<th>${ssnMd(d).toUpperCase()}<br><span>${ssnWd(d)}</span></th>`).join('')}<th class="ssn-tot">${M.n}D Total</th></tr></thead><tbody>${THR.map(t => {
-    const c = (di) => { const v = di === 'total' ? rows.filter(m => m.complete !== false && m.total != null).map(m => m.total) : rows.map(m => m.daily[di]).filter(x => x != null), k = ssnGE(v, t), p = v.length ? k / v.length : 0, on = sel.thr === t && sel.day === di;
-      return `<td data-act="cell" data-thr="${t}" data-day="${di}" class="${on ? 'ssn-sel' : ''}" style="${cc(p, di === 'total')}" title="${escapeHtml(`${k}/${v.length} members`)}">${Math.round(p * 100)}%</td>`; };
+    const c = (di) => {
+      const isTot = di === 'total';
+      const picker = isTot ? (m => (m.complete !== false ? m.total : null)) : (m => m.daily[di]);
+      const v = rows.map(picker).filter(x => x != null);
+      const k = ssnGE(v, t);
+      const p = eqPct(picker, di, t);
+      const on = sel.thr === t && sel.day === di;
+      return `<td data-act="cell" data-thr="${t}" data-day="${di}" class="${on ? 'ssn-sel' : ''}" style="${cc(p, isTot)}" title="${escapeHtml(`${Math.round(p * 100)}% equal-system (${k}/${v.length} members)`)}">${Math.round(p * 100)}%</td>`;
+    };
     return `<tr class="${SSN.thr === t ? 'ssn-act' : ''}"><td class="ssn-rl">≥ ${t} in${SSN.thr === t ? ' <em>ACTIVE</em>' : ''}</td>${M.dates.map((_, i) => c(i)).join('')}${c('total')}</tr>`; }).join('')}</tbody></table></div>`;
 }
 function ssnMatrix() {
   const root = document.getElementById('ssn-matrix'); if (!root) return; const M = SSN.M;
   if (!M) { root.innerHTML = '<h2 class="ssn-h2">Daily Exceedance Matrix &amp; Cumulative Odds</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
-  const completeTotals = M.members.filter(m => m.complete !== false && m.total != null).map(m => m.total), N = completeTotals.length || M.members.length, cum = [1, 3, 6, 12, 18].map(t => { const k = ssnGE(completeTotals, t), p = N ? k / N : 0; return `<div class="ssn-cum ${SSN.thr === t ? 'ssn-cum-on' : ''}" data-act="thr" data-v="${t}"><div class="flex justify-between items-baseline font-bold text-xs"><span>Total ≥ ${t} in</span><span class="ssn-mono text-sm text-slate-900">${Math.round(p * 100)}%</span></div><div class="ssn-prog"><i style="width:${Math.max(p * 100, p > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] text-slate-500">${k}/${N} complete</div></div>`; }).join('');
+  const completeMembers = M.members.filter(m => m.complete !== false && m.total != null);
+  const completeTotals = completeMembers.map(m => m.total), N = completeTotals.length || M.members.length;
+  const cum = [1, 3, 6, 12, 18].map(t => {
+    const k = ssnGE(completeTotals, t);
+    const srcP = M.srcs.map(s => {
+      const v = completeMembers.filter(m => m.src === s.s).map(m => m.total).filter(x => x != null);
+      return v.length ? ssnGE(v, t) / v.length : null;
+    }).filter(x => x != null);
+    const p = srcP.length ? ssnMean(srcP) : (N ? k / N : 0);
+    return `<div class="ssn-cum ${SSN.thr === t ? 'ssn-cum-on' : ''}" data-act="thr" data-v="${t}"><div class="flex justify-between items-baseline font-bold text-xs"><span>Total ≥ ${t} in</span><span class="ssn-mono text-sm text-slate-900">${Math.round(p * 100)}%</span></div><div class="ssn-prog"><i style="width:${Math.max(p * 100, p > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] text-slate-500">${k}/${N} complete · eq-wt</div></div>`;
+  }).join('');
   const c = SSN.cell, isT = c.day === 'total', ttl = isT ? `${M.n}-day total · ≥ ${c.thr} in` : `${ssnLong(M.dates[c.day])} · ≥ ${c.thr} in`;
-  const pick = m => isT ? m.total : m.daily[c.day], all = M.members.map(pick).filter(x => x != null), k = ssnGE(all, c.thr);
+  const pick = m => isT ? (m.complete !== false ? m.total : null) : m.daily[c.day], all = M.members.map(pick).filter(x => x != null), k = ssnGE(all, c.thr);
   const per = M.srcs.map(s => { const v = M.members.filter(m => m.src === s.s).map(pick).filter(x => x != null); return { name: s.name, col: s.col, n: v.length, k: ssnGE(v, c.thr) }; }).filter(p => p.n);
   const wtd = ssnMean(per.map(p => p.k / p.n)), sv = all.slice().sort((a, b) => a - b);
-  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Daily Exceedance Matrix &amp; Cumulative Odds</h2><span class="ssn-chip ssn-chip-blue">Blended · ${N} members (equal system)</span></div><p class="ssn-sub">Probability of reaching each depth threshold per day. Click any card or cell to inspect member counts &amp; EPS / AIFS / GEFS split.</p></div></div>
+  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Daily Exceedance Matrix &amp; Cumulative Odds</h2><span class="ssn-chip ssn-chip-blue">Blended · ${N} members (equal system)</span></div><p class="ssn-sub">Equal-system probability of reaching each depth threshold per day. Click any card or cell to inspect member counts &amp; EPS / AIFS / GEFS split.</p></div></div>
 <div class="ssn-cap mb-2">Cumulative period total odds (${M.n}-day member sum)</div><div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">${cum}</div>${ssnTable(M.members, M, true)}
-<div class="ssn-detail"><b class="text-slate-900">${ttl}</b><span class="ssn-chip ssn-chip-blue">Active: ${all.length ? Math.round(k / all.length * 100) : 0}% (${k}/${all.length} · equal-wt ${Math.round(wtd * 100)}%)</span>${per.map(p => `<span class="ssn-chip" style="border-color:${p.col};color:${p.col};background:#fff"><i class="w-1.5 h-1.5 rounded-full" style="background:${p.col}"></i>${p.name}: ${Math.round(p.k / p.n * 100)}% (${p.k}/${p.n})</span>`).join('')}<span class="ssn-mono text-[11px] text-slate-600 ml-auto">Mean <b>${ssnF(ssnMean(all))}"</b> · P90 <b>${ssnF(ssnQ(sv, .9))}"</b></span></div>`;
+<div class="ssn-detail"><b class="text-slate-900">${ttl}</b><span class="ssn-chip ssn-chip-blue">Equal-wt: ${Math.round(wtd * 100)}% (${k}/${all.length} pooled)</span>${per.map(p => `<span class="ssn-chip" style="border-color:${p.col};color:${p.col};background:#fff"><i class="w-1.5 h-1.5 rounded-full" style="background:${p.col}"></i>${p.name}: ${Math.round(p.k / p.n * 100)}% (${p.k}/${p.n})</span>`).join('')}<span class="ssn-mono text-[11px] text-slate-600 ml-auto">Mean <b>${ssnF(ssnMean(all))}"</b> · P90 <b>${ssnF(ssnQ(sv, .9))}"</b></span></div>`;
 }
 
 function ssnHeat() {
