@@ -2857,14 +2857,14 @@ try {
     content.classList.add('hidden');
   }
 
-  // Step 3: Check Open-Meteo model metadata FIRST (cached 10m in localStorage; uncounted by Open-Meteo)
+  // Step 3: Kick off decoupled NWS observations & alerts in parallel with Open-Meteo metadata check
+  const obsPromise = fetchObservation(isManualRefresh);
+  const alertsPromise = fetchAlerts(ctrl.signal, gen, isManualRefresh);
+
+  // Check Open-Meteo model metadata FIRST (cached 10m in localStorage; uncounted by Open-Meteo)
   // Manual refresh bypasses cached metadata so newly posted model runs are detected immediately
   const runsMeta = await fetchModelRuns(ctrl.signal, isManualRefresh || forceMetaCheck);
   if (gen !== STATE.fetchGeneration || STATE.locationKey !== fetchLoc) return;
-
-  // Also kick off decoupled NWS observations and alerts (they obey their own TTLs)
-  const obsPromise = fetchObservation(isManualRefresh);
-  const alertsPromise = fetchAlerts(ctrl.signal, gen, isManualRefresh);
 
   // Step 4 & 5: Compare latest model run info against saved run signatures
   const plan = evaluateFeedNeeds(runsMeta || {}, cacheSnap, isManualRefresh);
@@ -2914,10 +2914,15 @@ try {
   const fetchErrors = [];
   const changedFeeds = [];
 
+  const _lockWaitStart = Date.now();
   await withCrossTabLock(`lock_${locPrefix}`, async () => {
-    // Re-read cache inside the lock in case another tab completed the download while we waited
-    const freshSnap = await hydrateLocationFromCache(locPrefix);
-    const freshPlan = evaluateFeedNeeds(runsMeta || {}, freshSnap, isManualRefresh);
+    // Only re-read IndexedDB inside the lock if we actually waited for another tab
+    const freshSnap = (Date.now() - _lockWaitStart > 25)
+      ? await hydrateLocationFromCache(locPrefix)
+      : cacheSnap;
+    const freshPlan = (freshSnap === cacheSnap)
+      ? plan
+      : evaluateFeedNeeds(runsMeta || {}, freshSnap, isManualRefresh);
 
     if (freshSnap.detRec?.payload) detPayload = freshSnap.detRec.payload;
     if (freshSnap.rrfs84Rec?.payload) rrfs84Payload = freshSnap.rrfs84Rec.payload;
@@ -2973,7 +2978,7 @@ try {
     if (freshPlan.needEps) {
       tasks.push((async () => {
         try {
-          const j = await fetchEnsembleWithRetry(urls.eps, { signal: ctrl.signal }, 150);
+          const j = await fetchEnsembleWithRetry(urls.eps, { signal: ctrl.signal }, isManualRefresh ? 0 : 150);
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
@@ -3001,7 +3006,7 @@ try {
     if (freshPlan.needAifs) {
       tasks.push((async () => {
         try {
-          const j = await fetchEnsembleWithRetry(urls.aifs, { signal: ctrl.signal }, 250);
+          const j = await fetchEnsembleWithRetry(urls.aifs, { signal: ctrl.signal }, isManualRefresh ? 0 : 250);
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
@@ -3029,7 +3034,7 @@ try {
     if (freshPlan.needGefs) {
       tasks.push((async () => {
         try {
-          const j = await fetchEnsembleWithRetry(urls.gefs, { signal: ctrl.signal }, 350);
+          const j = await fetchEnsembleWithRetry(urls.gefs, { signal: ctrl.signal }, isManualRefresh ? 0 : 350);
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
@@ -3258,7 +3263,7 @@ const results = await Promise.all(MODEL_RUNS.map(async m => {
       const metaUrl = forceNetwork
         ? `https://api.open-meteo.com/data/${dom}/static/meta.json?_t=${Date.now()}`
         : `https://api.open-meteo.com/data/${dom}/static/meta.json`;
-      const j = await dedupedFetchJson(metaUrl, { signal, cache: 'no-store' }, 10000);
+      const j = await dedupedFetchJson(metaUrl, { signal, cache: 'no-store' }, 5000);
       if (j && j.last_run_initialisation_time) return { m, j };
     } catch (e) {}
   }
