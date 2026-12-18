@@ -506,7 +506,7 @@ section{max-width:100%!important}
   <!-- Footer: obs time + NWS alert & AFD chips -->
   <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
     <div id="hero-obs-time" class="text-[11px] text-slate-500 truncate min-w-0">Waiting for station report…</div>
-    <div class="flex items-center gap-1.5 shrink-0 min-w-0">
+    <div class="flex items-center gap-1.5 min-w-0 max-w-full">
       <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 max-w-[155px] truncate">Checking NWS alerts…</button>
       <button id="nws-afd-chip" type="button" onclick="openNwsAfdModal()" title="Read latest local NWS Area Forecast Discussion" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 transition-colors shrink-0 whitespace-nowrap">AFD</button>
     </div>
@@ -6589,12 +6589,12 @@ if (chip) {
   if (alerts.length) {
     const topDismissed = alerts[0];
     const topDisSt = getAlertSeverityStyle(topDismissed.severity);
-    chip.innerHTML = `<span>⚠️ ${alerts.length} NWS Alert${alerts.length > 1 ? 's' : ''} (dismissed): <b>${escapeHtml(topDismissed.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5">Read</span>`;
-    chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors opacity-80 ${topDisSt.chip}`;
+    chip.innerHTML = `<span class="truncate min-w-0">⚠️ ${alerts.length} NWS Alert${alerts.length > 1 ? 's' : ''} (dismissed): <b>${escapeHtml(topDismissed.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5 shrink-0">Read</span>`;
+    chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors opacity-80 max-w-full min-w-0 overflow-hidden whitespace-nowrap ${topDisSt.chip}`;
     chip.title = 'Click to read full NWS alert text';
   } else {
     chip.textContent = (STATE.countryCode && !['US', 'PR', 'GU', 'VI', 'AS', 'MP'].includes(STATE.countryCode)) ? 'NWS alerts US-only' : 'No active NWS alerts';
-    chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 cursor-default';
+    chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 cursor-default max-w-full min-w-0 truncate';
     chip.title = '';
   }
 }
@@ -6604,8 +6604,8 @@ return;
 const topAlert = visibleAlerts[0];
 const topSt = getAlertSeverityStyle(topAlert.severity);
 if (chip) {
-chip.innerHTML = `<span>⚠️ ${visibleAlerts.length} NWS Alert${visibleAlerts.length > 1 ? 's' : ''}: <b>${escapeHtml(topAlert.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5">Read</span>`;
-chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${topSt.chip}`;
+chip.innerHTML = `<span class="truncate min-w-0">⚠️ ${visibleAlerts.length} NWS Alert${visibleAlerts.length > 1 ? 's' : ''}: <b>${escapeHtml(topAlert.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5 shrink-0">Read</span>`;
+chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors max-w-full min-w-0 overflow-hidden whitespace-nowrap ${topSt.chip}`;
 chip.title = 'Click to read full NWS alert text';
 }
 
