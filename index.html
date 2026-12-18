@@ -435,7 +435,7 @@ section{max-width:100%!important}
 <div id="cache-popover" role="dialog" aria-label="Cache and Model Updates" class="hidden fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 mt-2 w-auto sm:w-[432px] max-w-[calc(100vw-1rem)] rounded-2xl bg-white border border-slate-200 z-50 overflow-visible text-xs"></div>
 </div>
 </div>
-<p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">ECMWF EPS (51) + AIFS ENS (51) + NOAA GEFS (31) · Deterministic IFS / GFS / RRFS 3km (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
+<p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 mt-0.5 truncate">EPS (51) + AIFS (51) + GEFS (31) · GFS / RRFS (84h cycles) · <span id="header-coords-label">42.4168° N, 71.6828° W</span></p>
 <div id="model-runs" class="hidden sm:flex flex-nowrap items-center gap-x-2 xl:gap-x-3 mt-1 text-[10.5px] xl:text-[11px] font-mono text-slate-600 whitespace-nowrap overflow-hidden"><span class="text-slate-400">Loading model runs…</span></div>
 </div>
 
@@ -576,9 +576,9 @@ section{max-width:100%!important}
 <div class="flex flex-col items-start xl:items-end gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Model Source">
 <button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white">Blended (133)</button>
-<button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">ECMWF EPS (51)</button>
-<button id="btn-ens-aifs" type="button" onclick="setEnsembleModel('aifs_ens')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">AIFS ENS (51)</button>
-<button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">NOAA GEFS (31)</button>
+<button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">EPS (51)</button>
+<button id="btn-ens-aifs" type="button" onclick="setEnsembleModel('aifs_ens')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">AIFS (51)</button>
+<button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">GEFS (31)</button>
 </div>
 <div class="flex flex-wrap items-center gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Meteogram Mode">
@@ -599,9 +599,9 @@ section{max-width:100%!important}
 <span class="inline-flex items-center gap-1.5 text-rose-600" title="Average daily high/low for these dates over the last 10 years (Open-Meteo archive / ERA5), smoothed over 7 days"><span class="w-4 border-t-2 border-dashed border-rose-600 inline-block"></span>Historical Avg (10-yr)</span>
 </div>
 <div id="ens-det-legend" class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-700">
-<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow"></span> ECMWF Det</span>
-<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white shadow"></span> GFS Det</span>
-<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow"></span> RRFS 3km</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white shadow"></span> ECMWF</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white shadow"></span> GFS</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow"></span> RRFS</span>
 </div>
 </div>
 <div class="relative rounded-lg overflow-hidden border border-slate-300 bg-white text-slate-900">
@@ -812,7 +812,7 @@ section{max-width:100%!important}
 <th class="py-3 px-4 sticky left-0 bg-slate-50 z-20">Date</th>
 <th class="py-3 px-4 text-sky-700">ECMWF Hi/Lo</th>
 <th class="py-3 px-4 text-amber-700">GFS Hi/Lo</th>
-<th class="py-3 px-4 text-emerald-700">RRFS 3km Hi/Lo</th>
+<th class="py-3 px-4 text-emerald-700">RRFS Hi/Lo</th>
 <th class="py-3 px-4 text-emerald-700">Rain (ECMWF / GFS / RRFS)</th>
 <th class="py-3 px-4 text-blue-700">Snow (ECMWF / GFS / RRFS)</th>
 </tr>
@@ -2992,7 +2992,7 @@ try {
             if (parsed) {
               const epsSig = getRunSignature(runsMeta?.EPS);
               if (!sameEnsembleContent(epsParsed, parsed)) {
-                changedFeeds.push('ECMWF EPS');
+                changedFeeds.push('EPS');
                 markFeedUpdated(locPrefix, 'eps');
                 if (epsSig) clearReplicaRetry('eps', epsSig);
               } else if (epsSig && freshPlan.epsCheck?.shouldFetch) {
@@ -3006,7 +3006,7 @@ try {
         } catch (e) {
           if (e.name === 'AbortError' && ctrl.signal.aborted) throw e;
           fetchErrors.push(e);
-          if (epsParsed) staleNotes.push(`ECMWF EPS (${fmtAge((Date.now() - (STATE.ensembleSavedAt.ecmwf_eps || Date.now())) / 60000)})`);
+          if (epsParsed) staleNotes.push(`EPS (${fmtAge((Date.now() - (STATE.ensembleSavedAt.ecmwf_eps || Date.now())) / 60000)})`);
         }
       })());
     }
@@ -3020,7 +3020,7 @@ try {
             if (parsed) {
               const aifsSig = getRunSignature(runsMeta?.AIFS);
               if (!sameEnsembleContent(aifsParsed, parsed)) {
-                changedFeeds.push('AIFS ENS');
+                changedFeeds.push('AIFS');
                 markFeedUpdated(locPrefix, 'aifs');
                 if (aifsSig) clearReplicaRetry('aifs', aifsSig);
               } else if (aifsSig && freshPlan.aifsCheck?.shouldFetch) {
@@ -3034,7 +3034,7 @@ try {
         } catch (e) {
           if (e.name === 'AbortError' && ctrl.signal.aborted) throw e;
           fetchErrors.push(e);
-          if (aifsParsed) staleNotes.push(`AIFS ENS (${fmtAge((Date.now() - (STATE.ensembleSavedAt.aifs_ens || Date.now())) / 60000)})`);
+          if (aifsParsed) staleNotes.push(`AIFS (${fmtAge((Date.now() - (STATE.ensembleSavedAt.aifs_ens || Date.now())) / 60000)})`);
         }
       })());
     }
@@ -3100,7 +3100,7 @@ try {
         } catch (e) {
           if (e.name === 'AbortError' && ctrl.signal.aborted) throw e;
           fetchErrors.push(e);
-          if (rrfs84Payload || rrfsSlPayload) staleNotes.push('RRFS 3km');
+          if (rrfs84Payload || rrfsSlPayload) staleNotes.push('RRFS');
         }
       })());
     }
@@ -3171,8 +3171,8 @@ try {
   await Promise.allSettled([obsPromise, alertsPromise]);
 
   const unavailable = [];
-  if (!epsParsed) unavailable.push('ECMWF EPS');
-  if (!aifsParsed) unavailable.push('AIFS ENS');
+  if (!epsParsed) unavailable.push('EPS');
+  if (!aifsParsed) unavailable.push('AIFS');
   if (!gefsParsed) unavailable.push('GEFS');
   if (STATE.kfitObs && !STATE.kfitObs.ok) unavailable.push('ASOS Obs');
 
@@ -3850,9 +3850,9 @@ function renderEnsembleModelComparison(n) {
   const sub = document.getElementById('ens-comp-subtitle');
   if (!sysStrip || !body) return;
   const defs = [
-    { key: 'ecmwf_eps', name: 'ECMWF EPS', dot: '#38bdf8', border: 'border-sky-200' },
-    { key: 'aifs_ens', name: 'AIFS ENS', dot: '#6366f1', border: 'border-indigo-200' },
-    { key: 'gefs', name: 'NOAA GEFS', dot: '#fbbf24', border: 'border-amber-200' }
+    { key: 'ecmwf_eps', name: 'EPS', dot: '#38bdf8', border: 'border-sky-200' },
+    { key: 'aifs_ens', name: 'AIFS', dot: '#6366f1', border: 'border-indigo-200' },
+    { key: 'gefs', name: 'GEFS', dot: '#fbbf24', border: 'border-amber-200' }
   ];
   const sumMat = (mat, capN, factor = 1) => {
     if (!mat || !mat.length) return [];
@@ -3943,7 +3943,7 @@ if (wrapEl) {
 wrapEl.className = isBoth ? 'relative w-full h-[370px] sm:h-[400px]' : 'relative w-full h-[295px] sm:h-[320px]';
 }
 
-const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS ENS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+AIFS+GEFS'));
+const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS' : (STATE.ensembleModel === 'gefs' ? 'GEFS' : 'Blended EPS+AIFS+GEFS'));
 const modeTitle = {
 both: 'Rain & Snowfall',
 liquid: 'Total Liquid (rain + snow water)',
@@ -4551,7 +4551,7 @@ function renderOutlook() {
 function getActiveModelIds() { const l = []; if (STATE.visibleModels.ecmwf) l.push('ecmwf_ifs025'); if (STATE.visibleModels.gfs) l.push('gfs_seamless'); if (STATE.visibleModels.rrfs && STATE.rrfsAvailable) l.push('ncep_rrfs_conus'); return l.length ? l : ['ecmwf_ifs025', 'gfs_seamless']; }
 /* ===== SNOWFALL SUITE: storm windows, daily box, exceedance matrix, member heatmap ===== */
 const SSN = { scope: 'all', S: null, wins: [], pack: true, thr: 1, cell: { thr: 1, day: 0 }, sort: 'total_desc', filter: 'all', dense: 'c', focus: null, lock: null, M: null, bound: false };
-const SSN_SRC = [{ key: 'ecmwf_eps', s: 'EPS', name: 'ECMWF EPS', col: '#38bdf8' }, { key: 'aifs_ens', s: 'AIFS', name: 'AIFS ENS', col: '#6366f1' }, { key: 'gefs', s: 'GEFS', name: 'NOAA GEFS', col: '#fbbf24' }];
+const SSN_SRC = [{ key: 'ecmwf_eps', s: 'EPS', name: 'EPS', col: '#38bdf8' }, { key: 'aifs_ens', s: 'AIFS', name: 'AIFS', col: '#6366f1' }, { key: 'gefs', s: 'GEFS', name: 'GEFS', col: '#fbbf24' }];
 const SSN_DCOL = { ECMWF: '#0284c7', GFS: '#f59e0b', RRFS: '#059669' };
 const SSN_BINS = [['0.0', '#f8fafc', '#94a3b8'], ['<0.1', '#f1f5f9', '#64748b'], ['0.1-1', '#e0f2fe', '#075985'], ['1-3', '#7dd3fc', '#0c4a6e'], ['3-6', '#60a5fa', '#0f172a'], ['6-10', '#2563eb', '#fff'], ['10-16', '#4338ca', '#fff'], ['16+', '#7c3aed', '#fff']];
 const ssnBin = v => v <= 0 ? SSN_BINS[0] : v < .1 ? SSN_BINS[1] : v < 1 ? SSN_BINS[2] : v < 3 ? SSN_BINS[3] : v < 6 ? SSN_BINS[4] : v < 10 ? SSN_BINS[5] : v < 16 ? SSN_BINS[6] : SSN_BINS[7];
@@ -5168,7 +5168,7 @@ const CacheHub = (() => {
     spinKeys.forEach(k => refreshing.add(k));
     const locPrefix = WxCache.buildLocationCachePrefix();
     const urls = buildApiUrls();
-    const labelMap = { ecmwf: 'ECMWF IFS', gfs: 'GFS', rrfs: 'RRFS 3km', eps: 'ECMWF EPS', aifs: 'AIFS ENS', gefs: 'NOAA GEFS' };
+    const labelMap = { ecmwf: 'ECMWF', gfs: 'GFS', rrfs: 'RRFS', eps: 'EPS', aifs: 'AIFS', gefs: 'GEFS' };
     const label = (feedKey === 'ecmwf' || feedKey === 'gfs') ? 'ECMWF & GFS' : (labelMap[feedKey] || feedKey.toUpperCase());
     setNote(`Refreshing ${label}…`, 'sky');
     updateBadge();
@@ -5269,12 +5269,12 @@ const CacheHub = (() => {
 
   function buildFeedItems(snap, meta, fu) {
     return [
-      { key: 'ecmwf', group: 'det', label: 'ECMWF IFS', sub: '0.25° Global', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: parseSigInit(snap.detRec?.ecmwfRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
+      { key: 'ecmwf', group: 'det', label: 'ECMWF', sub: '0.25° Global', dot: 'bg-sky-600', meta: meta.ECMWF, cachedSig: snap.detRec?.ecmwfRunSig, cachedInit: parseSigInit(snap.detRec?.ecmwfRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
       { key: 'gfs', group: 'det', label: 'GFS', sub: 'Seamless', dot: 'bg-amber-500', meta: meta.GFS, cachedSig: snap.detRec?.gfsRunSig, cachedInit: parseSigInit(snap.detRec?.gfsRunSig), updatedAt: fu.det || snap.detRec?.savedAt },
-      { key: 'rrfs', group: 'det', label: 'RRFS 3km', sub: 'CONUS · 84h (0/6/12/18Z)', dot: 'bg-emerald-600', meta: getRrfsSynopticMeta(meta.RRFS), cachedSig: normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), cachedInit: parseSigInit(normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig)), updatedAt: fu.rrfs || snap.rrfs84Rec?.savedAt || snap.rrfsSlRec?.savedAt },
-      { key: 'eps', group: 'ens', label: 'ECMWF EPS', sub: '51 mbr', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps || snap.epsEntry?.savedAt },
-      { key: 'aifs', group: 'ens', label: 'AIFS ENS', sub: '51 mbr', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs || snap.aifsEntry?.savedAt },
-      { key: 'gefs', group: 'ens', label: 'NOAA GEFS', sub: '31 mbr · 10d', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs || snap.gefsEntry?.savedAt }
+      { key: 'rrfs', group: 'det', label: 'RRFS', sub: 'CONUS · 84h (0/6/12/18Z)', dot: 'bg-emerald-600', meta: getRrfsSynopticMeta(meta.RRFS), cachedSig: normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig), cachedInit: parseSigInit(normalizeRrfsCachedSig(snap.rrfs84Rec?.runSig || snap.rrfsSlRec?.runSig)), updatedAt: fu.rrfs || snap.rrfs84Rec?.savedAt || snap.rrfsSlRec?.savedAt },
+      { key: 'eps', group: 'ens', label: 'EPS', sub: '51 mbr', dot: 'bg-sky-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps || snap.epsEntry?.savedAt },
+      { key: 'aifs', group: 'ens', label: 'AIFS', sub: '51 mbr', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs || snap.aifsEntry?.savedAt },
+      { key: 'gefs', group: 'ens', label: 'GEFS', sub: '31 mbr · 10d', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs || snap.gefsEntry?.savedAt }
     ];
   }
 
@@ -5433,7 +5433,7 @@ const CacheHub = (() => {
       </div>
       <div class="px-3.5 py-1.5 bg-slate-50/70 border-t border-slate-100 text-[10px] font-mono text-slate-500 flex items-center justify-between gap-2">
         <span class="truncate">${metaFootText}</span>
-        <span class="shrink-0 text-slate-400">IFS+GFS = 1 req</span>
+        <span class="shrink-0 text-slate-400">ECMWF+GFS = 1 req</span>
       </div>
       <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
         <button type="button" onclick="handleForceRedownloadClick()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-semibold transition-colors ${forceArmed ? 'bg-rose-600 text-white border-rose-700 shadow-sm' : 'bg-white hover:bg-rose-50 text-rose-700 border-slate-300'}">${forceArmed ? 'Confirm Re-download?' : 'Force Re-download All'}</button>
@@ -5448,7 +5448,7 @@ const CacheHub = (() => {
     const countEl = document.getElementById('fresh-badge-count');
     const lockout = RateLimitGuard.getLockout();
 
-    const feedLabels = { det: 'ECMWF/GFS', rrfs: 'RRFS 3km', eps: 'ECMWF EPS', aifs: 'AIFS ENS', gefs: 'GEFS' };
+    const feedLabels = { det: 'ECMWF/GFS', rrfs: 'RRFS', eps: 'EPS', aifs: 'AIFS', gefs: 'GEFS' };
     const fu = STATE.feedUpdatedAt || {};
     const stamps = Object.keys(feedLabels).filter(k => fu[k]).map(k => ({ k, t: new Date(fu[k]) }));
     let latest = stamps.length ? new Date(Math.max(...stamps.map(x => x.t.getTime()))) : STATE.lastFetchTime;
@@ -5582,9 +5582,9 @@ function updateEnsembleButtons() {
 const ec = STATE.ensembleData.ecmwf_eps?.memberCount || 51, ac = STATE.ensembleData.aifs_ens?.memberCount || 51, gc = STATE.ensembleData.gefs?.memberCount || 31, bc = STATE.ensembleData.blended?.memberCount || (ec + ac + gc);
 const bEl = document.getElementById('btn-ens-blended'), eEl = document.getElementById('btn-ens-ecmwf'), aEl = document.getElementById('btn-ens-aifs'), gEl = document.getElementById('btn-ens-gefs');
 if (bEl) bEl.textContent = `Blended (${bc})`;
-if (eEl) eEl.textContent = `ECMWF EPS (${ec})`;
-if (aEl) aEl.textContent = `AIFS ENS (${ac})`;
-if (gEl) gEl.textContent = `NOAA GEFS (${gc})`;
+if (eEl) eEl.textContent = `EPS (${ec})`;
+if (aEl) aEl.textContent = `AIFS (${ac})`;
+if (gEl) gEl.textContent = `GEFS (${gc})`;
 const map = { blended: 'btn-ens-blended', ecmwf_eps: 'btn-ens-ecmwf', aifs_ens: 'btn-ens-aifs', gefs: 'btn-ens-gefs' };
 Object.entries(map).forEach(([k, id]) => {
 const b = document.getElementById(id), on = STATE.ensembleModel === k, avail = !!STATE.ensembleData[k];
@@ -5694,7 +5694,7 @@ function renderEnsembleMeteogram(rebuildStrip = true) {
 const canvas = document.getElementById('ensembleMeteogramCanvas'), strip = document.getElementById('ensemble-strip-container'), ens = STATE.ensembleData[STATE.ensembleModel];
 if (!canvas || !ens || !STATE.rawData) { if (canvas && !ens && STATE.rawData) showEnsembleUnavailable(); return; }
 const count = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, count), mode = STATE.ensembleTempMode;
-const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'ECMWF EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS ENS' : (STATE.ensembleModel === 'gefs' ? 'NOAA GEFS' : 'Blended EPS+AIFS+GEFS'));
+const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS' : (STATE.ensembleModel === 'gefs' ? 'GEFS' : 'Blended EPS+AIFS+GEFS'));
 const modeLabel = mode === 'high' ? 'Daily High Temperature [°F]' : mode === 'low' ? 'Daily Low Temperature [°F]' : 'Daily High & Low Temperature [°F]';
 document.getElementById('ens-meteogram-title').textContent = `${mName} | ${modeLabel}`;
 document.getElementById('ens-member-badge').textContent = `${ens.memberCount}-Member Plume Active`;
@@ -5943,10 +5943,10 @@ const rrfsRng = rrfsDays > 0 ? formatHorizonWindowRange(d.time, Math.min(rrfsDay
 const winPill = document.getElementById('kpi-window-pill');
 if (winPill) winPill.textContent = `${h}-Day Forecast Window${rng ? ' · ' + rng : ''}`;
 const rrfsPill = document.getElementById('kpi-rrfs-pill');
-if (rrfsPill) rrfsPill.textContent = rrfsDays > 0 ? `RRFS 3km: ${rrfsRng} (84h)` : 'RRFS 3km: N/A';
+if (rrfsPill) rrfsPill.textContent = rrfsDays > 0 ? `RRFS: ${rrfsRng} (84h)` : 'RRFS: N/A';
 
 const ens = STATE.ensembleData?.[STATE.ensembleModel];
-const ensNames = { blended: 'Blended', ecmwf_eps: 'ECMWF EPS', aifs_ens: 'AIFS ENS', gefs: 'GEFS' };
+const ensNames = { blended: 'Blended', ecmwf_eps: 'EPS', aifs_ens: 'AIFS', gefs: 'GEFS' };
 const ensPill = document.getElementById('kpi-ens-pill');
 if (ensPill) ensPill.textContent = ens ? `${ensNames[STATE.ensembleModel] || 'Ensemble'} · ${ens.memberCount} members` : 'Ensemble unavailable';
 
@@ -6092,7 +6092,7 @@ function hxReadout() {
     cell('Feels like', ap != null ? `${Math.round(ap)}°` : '--', ap != null && t != null ? (Math.abs(ap - t) >= 2 ? `${ap < t ? 'Wind chill' : 'Heat index'} ${Math.round(ap - t)}°` : 'Near actual temp') : '', '#4f46e5');
   const m = $('hx-ro-models'), parts = [];
   if (STATE.showHourlyModels) {
-    [['ecmwf', 'ECMWF', '#0369a1'], ['gfs', 'GFS', '#b45309'], ['rrfs', 'RRFS 3km', '#15803d']].forEach(([k, nm, col]) => {
+    [['ecmwf', 'ECMWF', '#0369a1'], ['gfs', 'GFS', '#b45309'], ['rrfs', 'RRFS', '#15803d']].forEach(([k, nm, col]) => {
       if (!STATE.visibleModels[k] || (k === 'rrfs' && !STATE.rrfsAvailable)) return;
       const mt = tr.modelTemps[k][i]; if (mt == null) return;
       const mq = tr.modelPrecips[k][i];
@@ -7098,10 +7098,10 @@ function renderBufrComparison() {
   };
 
   const rows = [];
-  pushDetWithCycles('ECMWF IFS', 'ECMWF', 'ecmwf_ifs025', STATE.snowUnits.ecmwf);
+  pushDetWithCycles('ECMWF', 'ECMWF', 'ecmwf_ifs025', STATE.snowUnits.ecmwf);
   pushDetWithCycles('GFS', 'GFS', 'gfs_seamless', STATE.snowUnits.gfs);
   if (STATE.rrfsAvailable) {
-    pushDetWithCycles('RRFS 3km', 'RRFS', 'ncep_rrfs_conus', STATE.snowUnits.rrfs);
+    pushDetWithCycles('RRFS', 'RRFS', 'ncep_rrfs_conus', STATE.snowUnits.rrfs);
   }
 
   if (!rows.length) {
@@ -7215,7 +7215,7 @@ function renderBufrComparison() {
     const yZero = ry + rowH - innerPadB;
 
     // Left summary text block with crisp accent bar
-    const accentCol = row.title.includes('ECMWF IFS') ? '#0284c7'
+    const accentCol = row.title.includes('ECMWF') ? '#0284c7'
       : row.title.includes('GFS') && !row.title.includes('GEFS') ? '#f59e0b'
       : row.title.includes('RRFS') ? '#16a34a'
       : row.title.includes('EPS') ? '#ea580c'
