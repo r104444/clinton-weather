@@ -36,7 +36,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-chip-amber{background:#fef3c7;color:#92400e;border-color:#fcd34d;font-weight:700}
 .ssn-chip-slate{background:#f1f5f9;color:#334155;border-color:#cbd5e1}
 .ssn-chip-blue{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
-.ssn-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px solid #7dd3fc;background:linear-gradient(180deg,#f0f9ff,#e0f2fe);color:#075985;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s ease;box-shadow:0 1px 2px rgba(2,132,199,.1)}
+.ssn-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;box-shadow:none;transition:background .15s,border-color .15s}
 .ssn-toggle:hover{filter:brightness(.98);box-shadow:0 2px 6px rgba(2,132,199,.16)}
 .ssn-toggle i{width:8px;height:8px;border-radius:50%;background:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,.22)}
 .ssn-toggle.off{background:#f8fafc;color:#64748b;border-color:#cbd5e1;box-shadow:none}
@@ -132,7 +132,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-hd{font:700 10.5px Inter,sans-serif;color:#0f172a;background:#f8fafc}
 .ssn-hd span{font-weight:500;color:#64748b;font-size:10px}
 .ssn-tc.ssn-lock{outline:2px solid #2563eb;outline-offset:-2px;position:relative;z-index:1}
-.ssn-lockbox,.ssn-detail{margin-top:12px;padding:11px 14px;border:1px solid #bfdbfe;background:linear-gradient(180deg,#f0f9ff,#f8fcff);border-radius:12px;font-size:12px;color:#0f172a}
+.ssn-lockbox,.ssn-detail{margin-top:12px;padding:11px 14px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;font-size:12.5px;color:#1e293b;box-shadow:none}
 .ssn-detail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .ssn-cum{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;cursor:pointer;background:#fff;transition:all .15s ease}
 .ssn-cum:hover{border-color:#93c5fd;transform:translateY(-1px);box-shadow:0 3px 10px -5px rgba(37,99,235,.25)}
@@ -198,7 +198,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-medl{position:absolute;left:50%;width:14px;height:2.5px;transform:translateX(-50%);background:#fff;border-radius:2px;box-shadow:0 0 0 1px #1e3a8a;z-index:4}
 #ssn-daily .ssn-mean{width:9px;height:9px;margin-left:-4.5px;background:#fff;border:2px solid #0b1b3a;z-index:5}
 #ssn-daily .ssn-ddot{width:11px;height:11px;z-index:6}
-#ssn-daily .ssn-dd{margin-top:14px;min-height:178px;padding:12px 14px;border:1px solid #bfdbfe;background:linear-gradient(180deg,#f0f9ff,#fff);border-radius:12px;font-size:12px;color:#0f172a}
+#ssn-daily .ssn-dd{margin-top:14px;min-height:178px;padding:12px 14px;border:1px solid #e2e8f0;background:#fff;border-radius:8px;box-shadow:none}
 #ssn-daily .ssn-dd-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid #dbeafe}
 #ssn-daily .ssn-dd-title{display:flex;align-items:center;gap:8px;font-size:13px}
 #ssn-daily .ssn-tag{font-size:10.5px;font-weight:600;padding:1px 8px;border-radius:9999px;background:#1d4ed8;color:#fff}
@@ -291,7 +291,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-mx td:last-child{border-right:none;border-left:2px solid #94a3b8}
 .ssn-mx tbody tr:last-child td{border-bottom:none}
 .ssn-mx td.ssn-rl{text-align:left;padding-left:12px;background:#fff;color:#0f172a;cursor:default;border-right:1px solid #cbd5e1;white-space:nowrap}
-.ssn-rl em{font:700 9px Inter,sans-serif;background:#1d4ed8;color:#fff;border-radius:9999px;padding:1.5px 6px;margin-left:6px;font-style:normal;letter-spacing:.03em}
+.ssn-rl em{font:600 9.5px Inter,sans-serif;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:4px;padding:1px 6px;margin-left:6px;font-style:normal;letter-spacing:.02em}
 .ssn-mx td.ssn-sel{outline:2.5px solid #0f172a;outline-offset:-2.5px;position:relative;z-index:2;box-shadow:0 0 0 4px rgba(15,23,42,.08)}
 .ssn-seg{display:inline-flex;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:3px;gap:2px}
 .ssn-seg button{font-size:12px;font-weight:600;padding:5px 10px;border-radius:7px;color:#475569;transition:all .15s}
@@ -299,7 +299,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-seg button.on{background:#0f172a;color:#fff;box-shadow:0 1px 2px rgba(15,23,42,.2)}
 .ssn-sel-in{margin-left:6px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#0f172a;font-weight:500}
 .ssn-lg{padding:2px 8px;border-radius:9999px;font:600 10.5px 'JetBrains Mono',monospace;border:1px solid rgba(15,23,42,.1)}
-.ssn-scroll{max-height:460px;overflow:auto;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
+.ssn-scroll{max-height:460px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
 .ssn-ht{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:12px;font-variant-numeric:tabular-nums}
 .ssn-ht thead th{position:sticky;top:0;z-index:3;background:#f8fafc;font-size:10.5px;font-weight:700;color:#334155;padding:8px 4px;text-align:center;border-bottom:1px solid #cbd5e1}
 .ssn-ht thead th span{font-weight:500;color:#64748b;font-size:10px}
@@ -343,14 +343,30 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ol-card:hover{transform:translateY(-1px);box-shadow:0 6px 18px -10px rgba(15,23,42,.16)}
 .ol-card-top{box-shadow:0 0 0 1px rgba(37,99,235,.18),0 4px 14px -8px rgba(37,99,235,.18)}
 .bufr-card{background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px -12px rgba(15,23,42,.09)}
-/* 84-Hour Hourly Trace (compact rebuild) */
-.ht-seg{display:inline-flex;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:2px}
-.ht-seg button{padding:2px 9px;font-size:11px;font-weight:600;border-radius:6px;color:#475569;transition:background .12s,color .12s}
-.ht-seg button:hover{color:#0f172a}
-.ht-seg button.on{background:#0f172a;color:#fff}
-.ht-wrap{position:relative;width:100%;height:185px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;overflow:hidden}
-#ht-canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
-.ht-tip{position:absolute;top:8px;pointer-events:none;z-index:10;background:rgba(15,23,42,.92);color:#f8fafc;border-radius:8px;padding:6px 9px;font:500 11px/1.35 'JetBrains Mono',ui-monospace,monospace;box-shadow:0 4px 12px rgba(15,23,42,.18);white-space:nowrap}
+/* Gust & Wind Tracker (>25 mph threshold radar) */
+.wg-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 26px -18px rgba(15,23,42,.14)}
+.wg-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0ea5e9 0%,#f59e0b 52%,#e11d48 100%);opacity:.92}
+.wg-seg{display:inline-flex;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:9px;padding:2px}
+.wg-seg button{padding:3px 10px;font-size:11px;font-weight:600;border-radius:7px;color:#475569;transition:background .12s,color .12s}
+.wg-seg button:hover{color:#0f172a}
+.wg-seg button.on{background:#0f172a;color:#fff;box-shadow:0 1px 3px rgba(15,23,42,.2)}
+.wg-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+@media(max-width:768px){.wg-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wg-kpi{border:1px solid #e2e8f0;border-radius:11px;padding:8px 10px;background:#fff;display:flex;flex-direction:column;gap:1px;min-width:0}
+.wg-kpi-alert{border-color:#fed7aa;background:linear-gradient(180deg,#fff7ed 0%,#ffffff 100%)}
+.wg-kpi-k{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
+.wg-kpi-v{font:800 16px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums}
+.wg-kpi-s{font:500 10px/1.25 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg-wrap{position:relative;width:100%;height:215px;border:1px solid #e2e8f0;border-radius:12px;background:#0b1220;overflow:hidden}
+#wg-canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.wg-tip{position:absolute;top:8px;pointer-events:none;z-index:10;background:rgba(2,6,23,.94);color:#f8fafc;border:1px solid rgba(148,163,184,.28);border-radius:9px;padding:7px 10px;font:500 11px/1.38 'JetBrains Mono',ui-monospace,monospace;box-shadow:0 10px 24px rgba(2,6,23,.45);white-space:nowrap}
+.wg-rail{display:flex;gap:4px;overflow-x:auto;padding-top:8px;scrollbar-width:thin}
+.wg-pill{flex:1 0 28px;min-width:28px;border-radius:6px;padding:4px 2px;text-align:center;font:600 9.5px/1 'JetBrains Mono',ui-monospace,monospace;border:1px solid #e2e8f0;background:#f8fafc;color:#64748b;cursor:pointer;transition:transform .1s,border-color .1s}
+.wg-pill:hover{transform:translateY(-1px);border-color:#94a3b8}
+.wg-pill.g25{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.wg-pill.g40{background:#ffedd5;border-color:#ea580c;color:#9a3412}
+.wg-pill.g58{background:#ffe4e6;border-color:#e11d48;color:#9f1239}
+.wg-pill.active{outline:2px solid #0f172a;outline-offset:1px}
 /* ===== Ensemble Precipitation Card (Polished) ===== */
 .pens-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);border:1px solid #dbe4f0;box-shadow:0 1px 3px rgba(15,23,42,.04),0 10px 28px -16px rgba(15,23,42,.12)}
 .pens-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#10b981 0%,#0ea5e9 52%,#4f46e5 100%);opacity:.9}
@@ -773,34 +789,40 @@ section{max-width:100%!important}
 </div>
 </section>
 
-<!-- 84-Hour Hourly Trace (compact rebuild, no collapse) -->
-<section id="hourly-section" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 sm:p-4">
-<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+<!-- Gust & Wind Tracker (>25 mph threshold radar) -->
+<section id="wind-gust-section" class="wg-card rounded-2xl p-3.5 sm:p-4">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
 <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-<h2 class="text-sm sm:text-base font-bold text-slate-900">84-Hour Hourly Trace</h2>
-<span id="ptype-summary-note" class="text-[11px] font-mono text-slate-500"></span>
+<h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>Wind &amp; Gust Radar (&gt;25 mph)</h2>
+<span id="wg-summary-note" class="text-[11px] font-mono text-slate-500"></span>
 </div>
-<div class="ht-seg" role="group" aria-label="Hourly window">
-<button id="btn-hr-zoom-84" type="button" onclick="setHourlyZoom(84)">84h</button>
-<button id="btn-hr-zoom-48" type="button" onclick="setHourlyZoom(48)">48h</button>
-<button id="btn-hr-zoom-24" type="button" onclick="setHourlyZoom(24)">24h</button>
+<div class="wg-seg" role="group" aria-label="Wind window">
+<button id="btn-wg-zoom-84" type="button" onclick="setWindZoom(84)">84h</button>
+<button id="btn-wg-zoom-48" type="button" onclick="setWindZoom(48)">48h</button>
+<button id="btn-wg-zoom-24" type="button" onclick="setWindZoom(24)">24h</button>
 </div>
 </div>
-<div class="ht-wrap">
-<canvas id="ht-canvas" aria-label="Compact hourly temperature, precipitation and wind trace"></canvas>
-<div id="ht-tip" class="ht-tip hidden"></div>
+<div class="wg-kpis">
+<div id="wg-kpi-peak-box" class="wg-kpi"><span class="wg-kpi-k">Peak Gust</span><span id="wg-kpi-peak" class="wg-kpi-v">--</span><span id="wg-kpi-peak-sub" class="wg-kpi-s">Awaiting data</span></div>
+<div id="wg-kpi-hours-box" class="wg-kpi"><span class="wg-kpi-k">Hours &gt;25 mph</span><span id="wg-kpi-hours" class="wg-kpi-v">0h</span><span id="wg-kpi-hours-sub" class="wg-kpi-s">Threshold alerts</span></div>
+<div class="wg-kpi"><span class="wg-kpi-k">Sustained Max</span><span id="wg-kpi-sust" class="wg-kpi-v">--</span><span id="wg-kpi-sust-sub" class="wg-kpi-s">10m mean wind</span></div>
+<div class="wg-kpi"><span class="wg-kpi-k">Longest Streak</span><span id="wg-kpi-streak" class="wg-kpi-v">0h</span><span id="wg-kpi-streak-sub" class="wg-kpi-s">Consecutive &gt;25</span></div>
 </div>
-<div class="flex flex-wrap items-center justify-between gap-2 mt-1.5 text-[10.5px] text-slate-500">
+<div class="wg-wrap">
+<canvas id="wg-canvas" aria-label="Interactive wind speed and gust radar with 25 mph threshold"></canvas>
+<div id="wg-tip" class="wg-tip hidden"></div>
+</div>
+<div id="wg-rail" class="wg-rail" aria-label="Hourly gust threshold strip"></div>
+<div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[10.5px] text-slate-500">
 <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-<span class="inline-flex items-center gap-1"><i class="inline-block w-3 h-0.5 bg-orange-600"></i>Temp &gt;32°</span>
-<span class="inline-flex items-center gap-1"><i class="inline-block w-3 h-0.5 bg-blue-600"></i>≤32°</span>
-<span class="inline-flex items-center gap-1"><i class="inline-block w-3 border-t border-dashed border-slate-400"></i>32°F</span>
-<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-emerald-600"></i>Rain</span>
-<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-pink-500"></i>Mix</span>
-<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-blue-500"></i>Snow</span>
-<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block bg-amber-500 ring-1 ring-white"></i>Gust &gt;25 mph</span>
+<span class="inline-flex items-center gap-1"><i class="inline-block w-3 h-0.5 bg-sky-400"></i>Sustained wind</span>
+<span class="inline-flex items-center gap-1"><i class="inline-block w-3 h-0.5 bg-amber-400"></i>Gusts</span>
+<span class="inline-flex items-center gap-1"><i class="inline-block w-3 border-t border-dashed border-rose-500"></i>25 mph threshold</span>
+<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-amber-400"></i>25–39</span>
+<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-orange-500"></i>40–57</span>
+<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-sm inline-block bg-rose-600"></i>58+ mph</span>
 </div>
-<span class="text-slate-400">Hover or drag to inspect</span>
+<span class="text-slate-400">Hover chart or click hour pill</span>
 </div>
 </section>
 
@@ -1903,7 +1925,7 @@ document.getElementById('btn-horizon-15').className = STATE.horizon === 15 ? 'px
 const detBtn = document.getElementById('btn-ens-det-overlay'), detLeg = document.getElementById('ens-det-legend');
 if (STATE.showDetOverlay) { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50'; detBtn.querySelector('span:last-child').textContent = 'Det. Overlay: ON'; detLeg.classList.remove('hidden'); }
 else { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-slate-100 text-slate-500 border-slate-200'; detBtn.querySelector('span:last-child').textContent = 'Det. Overlay: OFF'; detLeg.classList.add('hidden'); }
-if (typeof htSyncZoomBtns === 'function') htSyncZoomBtns();
+if (typeof wgSyncZoomBtns === 'function') wgSyncZoomBtns();
 }
 
 function formatCoords(lat, lon, d = 2) { return `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? 'E' : 'W'}`; }
@@ -2195,10 +2217,6 @@ STATE.ensembleSavedAt = { ecmwf_eps: null, aifs_ens: null, gefs: null };
 STATE.feedUpdatedAt = {};
 STATE.ensembleLocationKey = null;
 STATE.runShiftComparison = null;
-STATE._nwsReqSeq = (STATE._nwsReqSeq || 0) + 1;
-STATE.nwsAvailable = false;
-STATE.nwsOffice = null;
-STATE.nwsData = null;
 STATE.kfitObs = null;
 STATE.activeAlerts = [];
 STATE.dismissedAlertIds = new Set();
@@ -3267,9 +3285,8 @@ function nwsToIn(val, uom) {
 async function fetchNwsForecastForLocation() {
   const lat = Number(STATE.lat), lon = Number(STATE.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || !STATE.rawData?.daily?.time) return;
+  const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
   const dTimes = STATE.rawData.daily.time;
-  const key = `${lat.toFixed(4)},${lon.toFixed(4)}|${dTimes[0] || ''}`;
-  const reqId = (STATE._nwsReqSeq = (STATE._nwsReqSeq || 0) + 1);
   const hTimes = STATE.rawData.hourly?.time || [];
   const dLen = dTimes.length, hLen = hTimes.length;
   if (STATE.nwsCache && STATE.nwsCache[key] && (Date.now() - STATE.nwsCache[key].savedAt) < 15 * 60 * 1000) {
@@ -3280,14 +3297,11 @@ async function fetchNwsForecastForLocation() {
       STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
     }
     if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
-    if (typeof renderEnsembleMeteogram === 'function') renderEnsembleMeteogram();
     return;
   }
-  STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
-  if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
   try {
     const hdr = { Accept: 'application/geo+json' };
-    const ptRes = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: hdr });
+    const ptRes = await fetch(`https://api.weather.gov/points/${key}`, { headers: hdr });
     if (!ptRes.ok) throw new Error('NWS points ' + ptRes.status);
     const pt = await ptRes.json();
     const gridUrl = pt?.properties?.forecastGridData;
@@ -3366,9 +3380,9 @@ async function fetchNwsForecastForLocation() {
     }
     const any = max.some(v => v != null) || min.some(v => v != null) || rain.some(v => v != null) || snow.some(v => v != null) || hTemp.some(v => v != null);
     if (!any) throw new Error('NWS grid empty');
-    const data = { daily: { dates: dTimes.slice(), max, min, rain, snow }, hourly: { temp: hTemp, precip: hPrecip } };
+    const data = { daily: { max, min, rain, snow }, hourly: { temp: hTemp, precip: hPrecip } };
     STATE.nwsCache[key] = { ok: true, office, data, savedAt: Date.now() };
-    if (STATE._nwsReqSeq === reqId && `${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}|${STATE.rawData?.daily?.time?.[0] || ''}` === key) {
+    if (`${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}` === key) {
       STATE.nwsAvailable = true; STATE.nwsOffice = office; STATE.nwsData = data;
       if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
       if (typeof renderEnsembleMeteogram === 'function') renderEnsembleMeteogram();
@@ -3378,7 +3392,7 @@ async function fetchNwsForecastForLocation() {
     }
   } catch (e) {
     STATE.nwsCache[key] = { ok: false, savedAt: Date.now() };
-    if (STATE._nwsReqSeq === reqId && `${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}|${STATE.rawData?.daily?.time?.[0] || ''}` === key) {
+    if (`${Number(STATE.lat).toFixed(4)},${Number(STATE.lon).toFixed(4)}` === key) {
       STATE.nwsAvailable = false; STATE.nwsOffice = null; STATE.nwsData = null;
       if (typeof updateModelToggleButtons === 'function') updateModelToggleButtons();
     }
@@ -5907,21 +5921,11 @@ document.getElementById('ens-meteogram-title').textContent = `${mName} | ${modeL
 document.getElementById('ens-member-badge').textContent = `${ens.memberCount}-Member Plume Active`;
 document.getElementById('ens-meteogram-subtitle').innerHTML = `${count}-day Ensemble Probability Meteogram<br>${escapeHtml(buildEnsembleRunStamp())} · ${escapeHtml(STATE.locationName)}`;
 const daily = STATE.rawData.daily, cleanRrfs = STATE.rawData._cleanRrfs;
-const nwsDates = STATE.nwsData?.daily?.dates || daily.time || [];
-const nwsDateIdx = new Map(nwsDates.map((t, i) => [t, i]));
-const nwsMaxAligned = days.map((d, i) => {
-  const idx = nwsDateIdx.has(d.date) ? nwsDateIdx.get(d.date) : i;
-  return STATE.nwsData?.daily?.max?.[idx] ?? null;
-});
-const nwsMinAligned = days.map((d, i) => {
-  const idx = nwsDateIdx.has(d.date) ? nwsDateIdx.get(d.date) : i;
-  return STATE.nwsData?.daily?.min?.[idx] ?? null;
-});
 const dets = {
 ecmwfMax: daily.temperature_2m_max_ecmwf_ifs025 || [], ecmwfMin: daily.temperature_2m_min_ecmwf_ifs025 || [],
 gfsMax: daily.temperature_2m_max_gfs_seamless || [], gfsMin: daily.temperature_2m_min_gfs_seamless || [],
 rrfsMax: cleanRrfs.max || [], rrfsMin: cleanRrfs.min || [],
-nwsMax: nwsMaxAligned, nwsMin: nwsMinAligned
+nwsMax: STATE.nwsData?.daily?.max || [], nwsMin: STATE.nwsData?.daily?.min || []
 };
 const vals = [32];
 days.forEach((d, i) => {
@@ -6251,58 +6255,59 @@ const renderEnsBlock = (prefix, key, dec, thrs, barColor, detDots, noteDefault) 
 
 }
 
-/* ======================== 84-HOUR HOURLY TRACE (COMPACT REBUILD) ======================== */
-const HT = { g: null, raf: 0 };
+/* ======================== WIND & GUST RADAR (>25 MPH) ======================== */
+const WG = { g: null, raf: 0 };
 
-function htSyncZoomBtns() {
+function wgSyncZoomBtns() {
+  const z = STATE.hourlyZoomHours || 84;
   [84, 48, 24].forEach(h => {
-    const b = document.getElementById(`btn-hr-zoom-${h}`);
-    if (b) b.classList.toggle('on', STATE.hourlyZoomHours === h);
+    const b = document.getElementById(`btn-wg-zoom-${h}`);
+    if (b) b.classList.toggle('on', z === h);
   });
 }
 
-function setHourlyZoom(hours) {
+function setWindZoom(hours) {
   STATE.hourlyZoomHours = hours;
   STATE.hourlyHoverIdx = null;
   syncUrlState();
   renderHourlySection();
 }
 
-function htQueueDraw() {
-  if (HT.raf) return;
-  HT.raf = requestAnimationFrame(() => { HT.raf = 0; drawHt(); });
+function wgQueueDraw() {
+  if (WG.raf) return;
+  WG.raf = requestAnimationFrame(() => { WG.raf = 0; drawWg(); });
 }
 
-function htUpdateTip() {
-  const tr = STATE.hourlyTraceCache, tip = document.getElementById('ht-tip'), g = HT.g;
+function wgUpdateTip() {
+  const tr = STATE.hourlyTraceCache, tip = document.getElementById('wg-tip'), g = WG.g;
   if (!tip) return;
   const idx = STATE.hourlyHoverIdx;
   if (!tr || !g || idx == null || idx < 0 || idx >= tr.len) {
     tip.classList.add('hidden');
     return;
   }
-  const t = tr.temps[idx], q = tr.precips[idx], sn = tr.snows[idx], ws = tr.winds[idx], wg = tr.gusts[idx], cls = tr.classes[idx];
-  const parts = [`<div style="font-weight:700;color:#e2e8f0">${formatHourlyLabel(tr.times[idx])}</div>`];
-  const tStr = t != null ? `${t.toFixed(1)}°F` : '--';
-  const pStr = q >= 0.004 ? `${cls.phase === 'mix' ? 'Mix' : (cls.phase === 'snow' ? 'Snow' : 'Rain')} ${q.toFixed(2)}"${sn >= 0.05 ? ` (${sn.toFixed(1)}" sn)` : ''}` : 'Dry';
-  parts.push(`<div>${tStr} · <span style="color:${cls.phase ? cls.color : '#94a3b8'}">${pStr}</span></div>`);
-  if (ws != null) {
-    const gStr = (wg != null && wg > ws + 1) ? ` G${Math.round(wg)}` : '';
-    parts.push(`<div style="color:#94a3b8">Wind ${Math.round(ws)}${gStr} mph</div>`);
-  }
-  tip.innerHTML = parts.join('');
+  const ws = tr.winds[idx], wg = tr.gusts[idx], dir = tr.dirs?.[idx];
+  const over25 = wg != null && wg > 25;
+  const sev = wg >= 58 ? 'SEVERE (58+)' : wg >= 40 ? 'GALE (40+)' : over25 ? 'ALERT (>25)' : 'BELOW 25';
+  const sevColor = wg >= 58 ? '#fb7185' : wg >= 40 ? '#fb923c' : over25 ? '#fbbf24' : '#94a3b8';
+  const dirTxt = dir != null && Number.isFinite(dir) ? ` · ${degreesToCardinal(dir)} (${Math.round(dir)}°)` : '';
+  tip.innerHTML = [
+    `<div style="font-weight:700;color:#f8fafc">${formatHourlyLabel(tr.times[idx])}${dirTxt}</div>`,
+    `<div>Gust: <b style="color:${sevColor}">${wg != null ? Math.round(wg) + ' mph' : '--'}</b> · <span style="color:${sevColor}">${sev}</span></div>`,
+    `<div style="color:#7dd3fc">Sustained: ${ws != null ? Math.round(ws) + ' mph' : '--'}</div>`
+  ].join('');
   tip.classList.remove('hidden');
   const cx = g.L + (idx + 0.5) * g.cw;
-  const tw = tip.offsetWidth || 130;
-  const left = cx + tw + 14 > g.W - g.R ? Math.max(g.L + 2, cx - tw - 10) : Math.min(g.W - tw - 4, cx + 10);
+  const tw = tip.offsetWidth || 165;
+  const left = cx + tw + 14 > g.W - g.R ? Math.max(g.L + 4, cx - tw - 12) : Math.min(g.W - tw - 4, cx + 12);
   tip.style.left = `${left}px`;
 }
 
-function drawHt() {
-  const tr = STATE.hourlyTraceCache, cv = document.getElementById('ht-canvas');
+function drawWg() {
+  const tr = STATE.hourlyTraceCache, cv = document.getElementById('wg-canvas');
   if (!tr || !cv || !tr.len) return;
   const rect = cv.parentElement.getBoundingClientRect();
-  const W = Math.max(280, Math.round(rect.width)), H = Math.max(150, Math.round(rect.height));
+  const W = Math.max(280, Math.round(rect.width)), H = Math.max(170, Math.round(rect.height));
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -6311,25 +6316,80 @@ function drawHt() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
 
-  const L = 38, R = 10, T = 10, B = 22;
+  const L = 40, R = 14, T = 14, B = 24;
   const pw = W - L - R, ph = H - T - B, n = tr.len, cw = pw / n;
-  HT.g = { W, H, L, R, T, B, pw, ph, cw, n };
+  WG.g = { W, H, L, R, T, B, pw, ph, cw, n };
 
-  const validT = tr.temps.filter(v => v != null && Number.isFinite(v));
-  let tMin = validT.length ? Math.min(...validT) : 20;
-  let tMax = validT.length ? Math.max(...validT) : 50;
-  if (tMax - tMin < 8) { tMin -= 4; tMax += 4; }
-  const tPad = (tMax - tMin) * 0.12;
-  tMin = Math.floor(tMin - tPad); tMax = Math.ceil(tMax + tPad);
-  const yTemp = v => T + ph - ((v - tMin) / Math.max(1, tMax - tMin)) * ph;
+  const vals = [...tr.gusts, ...tr.winds].filter(v => v != null && Number.isFinite(v));
+  const vMax = Math.max(40, Math.ceil((vals.length ? Math.max(...vals) : 35) / 10) * 10);
+  const yVal = v => T + ph - (Math.max(0, v) / vMax) * ph;
 
-  // Light night shading
+  // Background threat zones above 25 mph
+  const y25 = yVal(25);
+  if (y25 > T) {
+    const grad = ctx.createLinearGradient(0, T, 0, y25);
+    grad.addColorStop(0, 'rgba(225,29,72,0.16)');
+    grad.addColorStop(0.55, 'rgba(245,158,11,0.14)');
+    grad.addColorStop(1, 'rgba(245,158,11,0.04)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(L, T, pw, y25 - T);
+  }
+
+  // Horizontal grid lines
+  ctx.font = '500 10px "JetBrains Mono", monospace';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = 0; v <= vMax; v += 10) {
+    const y = yVal(v);
+    ctx.strokeStyle = v === 25 ? 'rgba(244,63,94,0.75)' : 'rgba(148,163,184,0.16)';
+    ctx.lineWidth = v === 25 ? 1.4 : 1;
+    ctx.setLineDash(v === 25 ? [5, 4] : []);
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = v === 25 ? '#fda4af' : '#94a3b8';
+    ctx.fillText(`${v}`, L - 6, y);
+  }
+
+  // Gust bars colored by severity
   for (let i = 0; i < n; i++) {
-    const hr = Number(tr.times[i].slice(11, 13));
-    if (hr < 6 || hr >= 20) {
-      ctx.fillStyle = 'rgba(241,245,249,0.85)';
-      ctx.fillRect(L + i * cw, T, cw + 0.4, ph);
-    }
+    const wg = tr.gusts[i];
+    if (wg == null || !Number.isFinite(wg)) continue;
+    const bh = Math.max(2, (wg / vMax) * ph);
+    const bw = Math.max(2, cw * 0.72);
+    const x = L + i * cw + (cw - bw) / 2;
+    ctx.fillStyle = wg >= 58 ? 'rgba(225,29,72,0.85)' : wg >= 40 ? 'rgba(234,88,12,0.82)' : wg > 25 ? 'rgba(245,158,11,0.78)' : 'rgba(100,116,139,0.34)';
+    ctx.fillRect(x, T + ph - bh, bw, bh);
+  }
+
+  // Sustained wind line
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  let started = false;
+  for (let i = 0; i < n; i++) {
+    const ws = tr.winds[i];
+    if (ws == null || !Number.isFinite(ws)) { started = false; continue; }
+    const x = L + (i + 0.5) * cw, y = yVal(ws);
+    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Gust crest line + vector ticks on >25 mph hours
+  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  started = false;
+  for (let i = 0; i < n; i++) {
+    const wg = tr.gusts[i];
+    if (wg == null || !Number.isFinite(wg)) { started = false; continue; }
+    const x = L + (i + 0.5) * cw, y = yVal(wg);
+    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  for (let i = 0; i < n; i++) {
+    const wg = tr.gusts[i];
+    if (wg == null || wg <= 25) continue;
+    const x = L + (i + 0.5) * cw, y = yVal(wg);
+    ctx.fillStyle = wg >= 58 ? '#fb7185' : wg >= 40 ? '#fb923c' : '#fde047';
+    ctx.beginPath(); ctx.arc(x, y, n <= 24 ? 3.5 : 2.4, 0, Math.PI * 2); ctx.fill();
   }
 
   // Day dividers & X-axis labels
@@ -6340,101 +6400,30 @@ function drawHt() {
     const hr = Number(tr.times[i].slice(11, 13));
     const x = L + i * cw;
     if (hr === 0 && i > 0) {
-      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(203,213,225,0.28)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
     }
-    if (i === 0 || hr === 0 || (hr % step === 0 && x - L > 16)) {
-      ctx.fillStyle = hr === 0 ? '#334155' : '#94a3b8';
+    if (i === 0 || hr === 0 || (hr % step === 0 && x - L > 18)) {
+      ctx.fillStyle = hr === 0 ? '#f8fafc' : '#94a3b8';
       ctx.textAlign = i === 0 ? 'left' : 'center';
       const lbl = hr === 0 ? formatWeekdayShort(tr.times[i].slice(0, 10)) : `${hr % 12 || 12}${hr >= 12 ? 'p' : 'a'}`;
-      ctx.fillText(lbl, x + cw * 0.5, T + ph + 5);
+      ctx.fillText(lbl, x + cw * 0.5, T + ph + 6);
     }
   }
 
-  // Horizontal temperature grid + 32°F reference line
-  const tRange = tMax - tMin;
-  const tStep = tRange <= 18 ? 5 : (tRange <= 36 ? 10 : 15);
-  ctx.font = '500 10px "JetBrains Mono", monospace';
-  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  for (let v = Math.ceil(tMin / tStep) * tStep; v <= tMax; v += tStep) {
-    const y = yTemp(v);
-    ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
-    ctx.fillStyle = '#64748b';
-    ctx.fillText(`${v}°`, L - 5, y);
-  }
-  if (tMin <= 32 && tMax >= 32) {
-    const y32 = yTemp(32);
-    ctx.save();
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(L, y32); ctx.lineTo(L + pw, y32); ctx.stroke();
-    ctx.restore();
-  }
-
-  // Precipitation bars anchored to bottom (max 42% of plot height)
-  const pMax = Math.max(0.15, ...tr.precips);
-  const pMaxH = ph * 0.42;
-  for (let i = 0; i < n; i++) {
-    const q = tr.precips[i];
-    if (q < 0.004) continue;
-    const bh = Math.max(2, (q / pMax) * pMaxH);
-    const bw = Math.max(2, cw - 1);
-    ctx.fillStyle = tr.classes[i].color || '#16a34a';
-    ctx.globalAlpha = 0.72;
-    ctx.fillRect(L + i * cw + (cw - bw) / 2, T + ph - bh, bw, bh);
-  }
-  ctx.globalAlpha = 1;
-
-  // Temperature line segmented by 32°F freezing threshold
-  ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  for (let i = 1; i < n; i++) {
-    const t0 = tr.temps[i - 1], t1 = tr.temps[i];
-    if (t0 == null || t1 == null) continue;
-    const x0 = L + (i - 0.5) * cw, y0 = yTemp(t0);
-    const x1 = L + (i + 0.5) * cw, y1 = yTemp(t1);
-    ctx.strokeStyle = (t0 + t1) / 2 <= 32 ? '#2563eb' : '#ea580c';
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-  }
-
-  // Wind gusts >25 mph visual overlay over the temperature trend line
-  for (let i = 0; i < n; i++) {
-    const wg = tr.gusts[i];
-    if (wg == null || wg <= 25) continue;
-    const gx = L + i * cw;
-    ctx.fillStyle = 'rgba(245,158,11,0.12)';
-    ctx.fillRect(gx, T, cw + 0.4, ph);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(gx, T, Math.max(1.5, cw), 2.5);
-  }
-  ctx.lineWidth = 1.25;
-  for (let i = 0; i < n; i++) {
-    const wg = tr.gusts[i], tv = tr.temps[i];
-    if (wg == null || wg <= 25 || tv == null) continue;
-    const gx = L + (i + 0.5) * cw, gy = yTemp(tv);
-    ctx.fillStyle = '#f59e0b';
-    ctx.strokeStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(gx, gy, n <= 24 ? 3.2 : 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  }
-
-  // Hover crosshair + marker
+  // Hover crosshair
   const hov = STATE.hourlyHoverIdx;
   if (hov != null && hov >= 0 && hov < n) {
     const hx = L + (hov + 0.5) * cw;
-    ctx.strokeStyle = 'rgba(15,23,42,0.35)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(248,250,252,0.55)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, T + ph); ctx.stroke();
-    const tv = tr.temps[hov];
-    if (tv != null) {
-      ctx.fillStyle = tv <= 32 ? '#2563eb' : '#ea580c';
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(hx, yTemp(tv), 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
   }
-  htUpdateTip();
+  wgUpdateTip();
 }
 
 function renderHourlySection() {
   if (!STATE.rawData) return;
-  htSyncZoomBtns();
+  wgSyncZoomBtns();
   const h = STATE.rawData.hourly, nowIso = getLocationNowIsoHour();
   let startIdx = h.time.findIndex(t => t >= nowIso); if (startIdx === -1) startIdx = 0;
   const win = STATE.hourlyZoomHours || 84;
@@ -6442,8 +6431,8 @@ function renderHourlySection() {
   const activeIds = getActiveModelIds();
   const modelSnowUnit = id => id === 'ecmwf_ifs025' ? STATE.snowUnits.ecmwf : (id === 'gfs_seamless' ? STATE.snowUnits.gfs : STATE.snowUnits.rrfs);
 
-  const times = [], temps = [], precips = [], snows = [], winds = [], gusts = [], classes = [];
-  const cnt = { rain: 0, mix: 0, snow: 0, gust: 0 };
+  const times = [], temps = [], precips = [], snows = [], winds = [], gusts = [], dirs = [], classes = [];
+  let over25 = 0, streak = 0, maxStreak = 0, peakGust = null, peakTime = '', maxSust = null;
   for (let i = startIdx; i < endIdx; i++) {
     const pick = (prefix, conv = v => v) => activeIds.map(id => {
       const raw = h[`${prefix}_${id}`]?.[i];
@@ -6457,31 +6446,51 @@ function renderHourlySection() {
     const snIn = avg(pick('snowfall', (v, id) => snowValueToInches(v, modelSnowUnit(id)))) ?? 0;
     const ws = formatWindMph(avg(pick('wind_speed_10m')));
     const wg = formatWindMph(avg(pick('wind_gusts_10m')));
+    const wd = avg(pick('wind_direction_10m'));
     const cls = classifyHourlyPrecipPhase(q, rRaw, shRaw, snIn, t, td);
-    if (cls.phase) cnt[cls.phase]++;
-    if (wg != null && wg > 25) cnt.gust++;
-    times.push(h.time[i]); temps.push(t); precips.push(q); snows.push(snIn); winds.push(ws); gusts.push(wg); classes.push(cls);
+    if (wg != null && wg > 25) {
+      over25++; streak++; if (streak > maxStreak) maxStreak = streak;
+    } else { streak = 0; }
+    if (wg != null && (peakGust == null || wg > peakGust)) { peakGust = wg; peakTime = h.time[i]; }
+    if (ws != null && (maxSust == null || ws > maxSust)) maxSust = ws;
+    times.push(h.time[i]); temps.push(t); precips.push(q); snows.push(snIn); winds.push(ws); gusts.push(wg); dirs.push(wd); classes.push(cls);
   }
 
-  STATE.hourlyTraceCache = { len: times.length, times, temps, precips, snows, winds, gusts, classes };
-  const noteEl = document.getElementById('ptype-summary-note');
-  if (noteEl) {
-    const parts = [];
-    if (cnt.rain) parts.push(`${cnt.rain}h rain`);
-    if (cnt.mix) parts.push(`${cnt.mix}h mix`);
-    if (cnt.snow) parts.push(`${cnt.snow}h snow`);
-    if (cnt.gust) parts.push(`${cnt.gust}h gusts >25 mph`);
-    noteEl.textContent = parts.length ? parts.join(' · ') : 'Dry across window';
+  STATE.hourlyTraceCache = { len: times.length, times, temps, precips, snows, winds, gusts, dirs, classes };
+
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setText('wg-summary-note', over25 ? `${over25}h above 25 mph threshold` : 'No gusts >25 mph in window');
+  setText('wg-kpi-peak', peakGust != null ? `${Math.round(peakGust)} mph` : '--');
+  setText('wg-kpi-peak-sub', peakTime ? formatHourlyLabel(peakTime) : 'No data');
+  setText('wg-kpi-hours', `${over25}h`);
+  setText('wg-kpi-hours-sub', `${times.length ? Math.round((over25 / times.length) * 100) : 0}% of window`);
+  setText('wg-kpi-sust', maxSust != null ? `${Math.round(maxSust)} mph` : '--');
+  setText('wg-kpi-streak', `${maxStreak}h`);
+
+  const peakBox = document.getElementById('wg-kpi-peak-box');
+  const hrsBox = document.getElementById('wg-kpi-hours-box');
+  if (peakBox) peakBox.classList.toggle('wg-kpi-alert', peakGust != null && peakGust > 25);
+  if (hrsBox) hrsBox.classList.toggle('wg-kpi-alert', over25 > 0);
+
+  const rail = document.getElementById('wg-rail');
+  if (rail) {
+    const hov = STATE.hourlyHoverIdx;
+    rail.innerHTML = gusts.map((wg, i) => {
+      const cls = wg >= 58 ? 'g58' : wg >= 40 ? 'g40' : (wg != null && wg > 25) ? 'g25' : '';
+      const hr = Number(times[i].slice(11, 13));
+      const lbl = hr === 0 ? times[i].slice(8, 10) + 'd' : `${hr}`;
+      return `<button type="button" class="wg-pill ${cls}${hov === i ? ' active' : ''}" title="${formatHourlyLabel(times[i])}: ${wg != null ? Math.round(wg) + ' mph' : '--'}" onclick="STATE.hourlyHoverIdx=${i};wgQueueDraw();renderHourlySection()">${lbl}</button>`;
+    }).join('');
   }
-  drawHt();
+  drawWg();
 }
 
 function initHourlyInteractions() {
-  const cv = document.getElementById('ht-canvas');
+  const cv = document.getElementById('wg-canvas');
   if (!cv || cv.dataset.bound === '1') return;
   cv.dataset.bound = '1';
   const idxOf = e => {
-    const g = HT.g; if (!g) return null;
+    const g = WG.g; if (!g) return null;
     const x = e.clientX - cv.getBoundingClientRect().left;
     if (x < g.L - 4 || x > g.W - g.R + 4) return null;
     return Math.max(0, Math.min(g.n - 1, Math.floor((x - g.L) / g.cw)));
@@ -6489,12 +6498,12 @@ function initHourlyInteractions() {
   const setHover = i => {
     if (STATE.hourlyHoverIdx === i) return;
     STATE.hourlyHoverIdx = i;
-    htQueueDraw();
+    wgQueueDraw();
   };
   cv.addEventListener('pointermove', e => { const i = idxOf(e); setHover(i); });
   cv.addEventListener('pointerdown', e => { const i = idxOf(e); if (i != null) setHover(i); });
   cv.addEventListener('pointerleave', () => setHover(null));
-  if (window.ResizeObserver) new ResizeObserver(() => htQueueDraw()).observe(cv.parentElement);
+  if (window.ResizeObserver) new ResizeObserver(() => wgQueueDraw()).observe(cv.parentElement);
 }
 
 function renderComparisonTable() {
