@@ -245,6 +245,47 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-dotk.sq,#ssn-daily .ssn-ddot.sq{border-radius:3px}
 #ssn-daily .ssn-ddot.part{background:#fff!important;border:2.5px solid #7c3aed}
 #ssn-daily .ssn-det small{font-weight:500;color:#64748b}
+/* v7: flat styling to match site cards (e.g. Daily High Temperature) */
+#ssn-daily .ssn-h2{font-size:1rem;letter-spacing:normal;color:#0f172a}
+@media(min-width:640px){#ssn-daily .ssn-h2{font-size:1.125rem}}
+#ssn-daily .ssn-chip{font-size:11px;font-weight:400;padding:2px 8px;border-radius:4px;background:#f1f5f9;color:#334155;border-color:#e2e8f0}
+#ssn-daily .ssn-key{font-size:12px;color:#334155}
+#ssn-daily .ssn-key-grp{color:#0f172a}
+#ssn-daily .ssn-key-iqr{width:12px;height:14px;border-radius:0;background:#cbd5e1;border:1px solid #0f172a}
+#ssn-daily .ssn-key-band{border-radius:0;background:rgba(59,130,246,.12);border:1px solid #2563eb}
+#ssn-daily .ssn-key-med{height:2px;border-radius:0;background:#0f172a;box-shadow:none}
+#ssn-daily .ssn-dia{transform:none;border-radius:0}
+#ssn-daily .ssn-tile{border-radius:8px}
+#ssn-daily .ssn-tile span{color:#475569}
+#ssn-daily .ssn-tile b{font-weight:700;letter-spacing:normal;color:#0f172a}
+#ssn-daily .ssn-plotwrap{border-radius:8px;box-shadow:none}
+#ssn-daily .ssn-plot{background:#fff}
+#ssn-daily .ssn-thr{border-top:1px dashed #1e293b}
+#ssn-daily .ssn-band{border-radius:2px;background:rgba(59,130,246,.12);border:1px solid rgba(37,99,235,.55)}
+#ssn-daily .ssn-iqr{border-radius:0;background:#cbd5e1;border:1px solid #0f172a;box-shadow:none}
+#ssn-daily .ssn-medl{height:2px;border-radius:0;background:#0f172a;box-shadow:none}
+#ssn-daily .ssn-mean{transform:none;border-radius:0;border:2px solid #000;background:#fff}
+#ssn-daily .ssn-day:hover,#ssn-daily .ssn-day.ssn-pv,#ssn-daily .ssn-day.ssn-lock{background:rgba(148,163,184,.16)!important}
+#ssn-daily .ssn-day.ssn-lock{box-shadow:inset 0 0 0 2px #0f172a}
+#ssn-daily .ssn-ch.pk{box-shadow:inset 0 3px 0 #0f172a}
+#ssn-daily .ssn-ch.ssn-lock,#ssn-daily .ssn-tc.ssn-lock{outline-color:#0f172a}
+#ssn-daily .ssn-dd{border-color:#e2e8f0;background:#fff;border-radius:8px}
+#ssn-daily .ssn-dd-head{border-bottom-color:#e2e8f0}
+#ssn-daily .ssn-tag{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;border-radius:4px;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:400;font-size:11px}
+#ssn-daily .ssn-lad-bar{border-radius:2px}
+#ssn-daily .ssn-lad-bar i{border-radius:2px;background:#2563eb}
+/* v8: one more notch down */
+#ssn-daily .ssn-tile{border-radius:6px;background:#f8fafc}
+#ssn-daily .ssn-tile b{font-size:1rem;font-weight:600}
+#ssn-daily .ssn-ch b,#ssn-daily .ssn-tl2 b{font-weight:600}
+#ssn-daily .ssn-ch em{display:none}
+#ssn-daily .ssn-md{opacity:.4}
+#ssn-daily .ssn-band{background:rgba(59,130,246,.08);border-color:rgba(37,99,235,.4)}
+#ssn-daily .ssn-ddot{box-shadow:0 1px 2px rgba(15,23,42,.25)}
+#ssn-daily .ssn-dd{min-height:0}
+#ssn-daily .ssn-dd h4{font-weight:600}
+#ssn-daily .ssn-det{font-weight:600}
+#ssn-daily .ssn-lad,#ssn-daily .ssn-mrow{font-weight:500}
 .ssn-mx td{text-align:center;padding:10px 4px;border-bottom:1px solid #e2e8f0;border-right:1px solid rgba(255,255,255,.65);font:600 12px 'JetBrains Mono',monospace;cursor:pointer;transition:filter .1s}
 .ssn-mx td:hover{filter:brightness(.95)}
 .ssn-mx td:last-child{border-right:none;border-left:2px solid #94a3b8}
@@ -4879,7 +4920,7 @@ function ssnDayDetail(i, tag) {
     const v = M.members.filter(m => m.src === s.s).map(m => m.daily[i]).filter(z => z != null), n = v.length || 1;
     return `<div class="ssn-mrow"><span><i class="ssn-dotk sm" style="background:${s.col}"></i><b>${s.s}</b></span><span>mean ${ssnF2(ssnMean(v))}"</span><span>${ssnPct(ssnGE(v, .1) / n)} ≥0.1"</span><span>max ${ssnF2(Math.max(0, ...v))}"</span></div>`;
   }).join('');
-  const dets = x.det.filter(z => z.v != null).concat(ssnNwsItem(x)).map(z => `<span style="color:${z.col}"><i class="ssn-dotk sm ring${z.sq ? ' sq' : ''}" style="background:${z.col}"></i>${z.nm} ${ssnF2(z.v)}"${z.part ? ' <small>(partial day)</small>' : ''}</span>`).join('');
+  const dets = x.det.filter(z => z.v != null).concat(ssnNwsItem(x)).map(z => `<span style="color:${z.col}"><i class="ssn-dotk sm ring" style="background:${z.col}"></i>${z.nm} ${ssnF2(z.v)}"${z.part ? ' <small>(partial day)</small>' : ''}</span>`).join('');
   return `<div class="ssn-dd-head"><div class="ssn-dd-title"><b>${ssnLong(x.d)}</b><span class="ssn-tag">${tag}</span></div><div class="ssn-dd-chips"><span class="ssn-chip ssn-chip-blue">Mean ${ssnF2(x.mean)}"</span><span class="ssn-chip ssn-chip-slate">Median ${ssnF2(x.med)}"</span><span class="ssn-chip ssn-chip-slate">Middle 50% ${ssnF2(x.q25)}–${ssnF2(x.q75)}"</span><span class="ssn-chip ssn-chip-sky">P90 ${ssnF2(x.p90)}" · Max ${ssnF2(x.max)}"</span></div></div>
 <div class="ssn-dd-grid"><div><h4>Chance of at least</h4>${ladder}</div><div><h4>By ensemble</h4>${models}<div class="ssn-det"><em>Deterministic</em>${dets || '<span class="text-slate-400">no runs</span>'}</div></div></div>`;
 }
@@ -4913,7 +4954,7 @@ function ssnDaily() {
     const iqr = x.q75 >= .004 ? `<div class="ssn-iqr" style="bottom:${Y(x.q25)}%;height:${Math.max(1.2, Y(x.q75) - Y(x.q25))}%"></div>` : `<div class="ssn-dry"></div>`;
     const med = x.med >= .004 ? `<div class="ssn-medl" style="bottom:calc(${Y(x.med)}% - 1px)"></div>` : '';
     const mean = x.mean >= .004 ? `<i class="ssn-mean" style="bottom:calc(${Y(x.mean)}% - 5px)"></i>` : '';
-    const ad = x.det.filter(z => z.v != null).concat(ssnNwsItem(x)), dd = ad.map((z, di) => `<i class="ssn-ddot${z.sq ? ' sq' : ''}${z.part ? ' part' : ''}" title="${escapeHtml(z.nm)} ${ssnF2(z.v)} in${z.part ? ' (partial day)' : ''}" style="bottom:calc(${Y(z.v)}% - 5.5px);margin-left:${-5.5 + (ad.length === 1 ? 0 : (di - (ad.length - 1) / 2) * 11)}px;background:${z.col}"></i>`).join('');
+    const ad = x.det.filter(z => z.v != null).concat(ssnNwsItem(x)), dd = ad.map((z, di) => `<i class="ssn-ddot" title="${escapeHtml(z.nm)} ${ssnF2(z.v)} in${z.part ? ' (partial day)' : ''}" style="bottom:calc(${Y(z.v)}% - 5.5px);margin-left:${-5.5 + (ad.length === 1 ? 0 : (di - (ad.length - 1) / 2) * 11)}px;background:${z.col}"></i>`).join('');
     return `<div class="ssn-day${i % 2 === 1 ? ' alt' : ''}${dry ? ' dry' : ''}${lk(i)}" tabindex="0" role="button" data-act="lock" data-day="${i}" aria-label="${escapeHtml(ssnLong(x.d))}: mean ${ssnF2(x.mean)} in, ${ssnPct(x.p05)} chance of at least 0.5 in">${dots}${band}${iqr}${med}${mean}${dd}</div>`;
   }).join('');
   const cell = (i, h, cls, bg) => `<div class="ssn-tc ${cls || ''}${lk(i)}" data-act="lock" data-day="${i}" style="${bg || ''}">${h}</div>`;
@@ -4928,7 +4969,7 @@ function ssnDaily() {
 <div class="ssn-tile"><span>Snowiest day</span><b>${P.mean >= .004 ? ssnMd(P.d) : 'None'}</b><small>${P.mean >= .004 ? `${ssnPct(P.p05)} chance of ≥0.5" · mean ${ssnF2(P.mean)}"` : 'No meaningful snow signal'}</small></div>
 <div class="ssn-tile"><span>Any day ≥1"</span><b>${ssnPct(anyN(1))}</b><small>${ssnPct(anyN(3))} for ≥3" · ${N} members</small></div>
 <div class="ssn-tile"><span>Model agreement</span><b><i class="ssn-cons ssn-cons-${String(w.cons).replace('/', '')}"></i>${w.cons}</b><small>${w.per.filter(p => p.n).map(p => `${p.s} ${ssnF2(p.mean)}"`).concat(w.dets.filter(d => d.v != null).map(d => `${d.nm} ${ssnF2(d.v)}"`)).join(' · ')}</small></div></div>`;
-  const legend = `<div class="ssn-key"><span><i class="ssn-key-iqr"></i>Middle 50%</span><span><i class="ssn-key-band"></i>10–90% range</span><span><i class="ssn-key-med"></i>Median</span><span><i class="ssn-dia" style="background:#fff;border:1.75px solid #0b1b3a"></i>Mean</span><span class="ssn-key-sep"></span><span class="ssn-key-grp">Members</span>${M.srcs.map(s => `<span><i class="ssn-dotk sm" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="ssn-key-sep"></span><span class="ssn-key-grp">Models</span>${M.dets.map(d => `<span><i class="ssn-dotk ring" style="background:${d.col}"></i>${d.nm}</span>`).join('')}${SSN.nws && SSN.nws.status === 'ok' ? `<span><i class="ssn-dotk ring sq" style="background:#7c3aed"></i>NWS${SSN.nws.office ? ' ' + SSN.nws.office : ''}</span>` : ''}${SSN.nws && SSN.nws.status === 'err' ? '<span class="text-slate-400">NWS unavailable</span>' : ''}</div>`;
+  const legend = `<div class="ssn-key"><span><i class="ssn-key-iqr"></i>Middle 50%</span><span><i class="ssn-key-band"></i>10–90% range</span><span><i class="ssn-key-med"></i>Median</span><span><i class="ssn-dia" style="background:#fff;border:1.75px solid #0b1b3a"></i>Mean</span><span class="ssn-key-sep"></span><span class="ssn-key-grp">Members</span>${M.srcs.map(s => `<span><i class="ssn-dotk sm" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="ssn-key-sep"></span><span class="ssn-key-grp">Models</span>${M.dets.map(d => `<span><i class="ssn-dotk ring" style="background:${d.col}"></i>${d.nm}</span>`).join('')}${SSN.nws && SSN.nws.status === 'ok' ? `<span><i class="ssn-dotk ring" style="background:#7c3aed"></i>NWS${SSN.nws.office ? ' ' + SSN.nws.office : ''}</span>` : ''}${SSN.nws && SSN.nws.status === 'err' ? '<span class="text-slate-400">NWS unavailable</span>' : ''}</div>`;
   const base = SSN.lock != null ? SSN.lock : pk;
   root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Daily New Snowfall [in]</h2><span class="ssn-chip ssn-chip-blue">Equal-weight blend · ${N} members</span></div><p class="ssn-sub">One dot per ensemble member. Linear scale, 0–4" by default; the axis expands automatically when a bigger storm shows up.</p></div>${legend}</div>
 ${tiles}
@@ -4939,7 +4980,7 @@ ${tiles}
 ${row('Mean', x => `<b>${ssnF2(x.mean)}</b>`, x => tint(x.mean, mScale))}${row('P90', x => ssnF2(x.p90), x => tint(x.p90, qScale))}${row('≥1"', x => ssnPct(x.p1), x => tint(x.p1, 1))}
 </div></div></div>
 <div class="ssn-dd">${ssnDayDetail(base, SSN.lock != null ? 'Locked' : 'Snowiest day')}</div>
-<div class="text-[11px] text-slate-500 mt-2">Hover a day to preview · click or press Enter to lock · ←/→ to move between days.${SSN.nws && SSN.nws.status === 'ok' ? ' NWS hollow square = partial day of NWS coverage.' : ''}</div>`;
+<div class="text-[11px] text-slate-500 mt-2">Hover a day to preview · click or press Enter to lock · ←/→ to move between days.</div>`;
   if (active != null) { const el = root.querySelector(`.ssn-day[data-day="${active}"]`); if (el) el.focus(); }
 }
 
@@ -6068,11 +6109,12 @@ const tip = document.getElementById('ens-tooltip'), day = g.days[idx], dets = g.
 const fmtR = st => st ? `${Math.round(st.mean)}°F (IQR ${Math.round(st.p25)}–${Math.round(st.p75)}° · 10–90% ${Math.round(st.p10)}–${Math.round(st.p90)}°)` : '--';
 const eHi = dets.ecmwfMax[idx] != null ? `${Math.round(dets.ecmwfMax[idx])}°` : '--', gHi = dets.gfsMax[idx] != null ? `${Math.round(dets.gfsMax[idx])}°` : '--', rHi = dets.rrfsMax[idx] != null ? `${Math.round(dets.rrfsMax[idx])}°` : '--', nHi = dets.nwsMax?.[idx] != null ? `${Math.round(dets.nwsMax[idx])}°` : '--';
 const eLo = dets.ecmwfMin[idx] != null ? `${Math.round(dets.ecmwfMin[idx])}°` : '--', gLo = dets.gfsMin[idx] != null ? `${Math.round(dets.gfsMin[idx])}°` : '--', rLo = dets.rrfsMin[idx] != null ? `${Math.round(dets.rrfsMin[idx])}°` : '--', nLo = dets.nwsMin?.[idx] != null ? `${Math.round(dets.nwsMin[idx])}°` : '--';
+const detCols = [{ n: 'ECMWF', cls: 'text-sky-700', hi: eHi, lo: eLo }, { n: 'GFS', cls: 'text-amber-600', hi: gHi, lo: gLo }, { n: 'RRFS', cls: 'text-emerald-700', hi: rHi, lo: rLo }, { n: 'NWS', cls: 'text-violet-700', hi: nHi, lo: nLo }].filter(c => c.n === 'ECMWF' || c.n === 'GFS' || c.hi !== '--' || c.lo !== '--');
 tip.innerHTML = `<div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2"><span class="font-bold text-slate-900">${formatDayLabel(day.date)}</span><span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">n=${day.max?.count || day.min?.count || 0}</span></div>
 <div class="space-y-1.5 font-mono text-[11px]">
 <div><span class="text-slate-500 block text-[10px] font-sans uppercase">Ensemble High</span><span class="font-bold text-slate-900">${fmtR(day.max)}</span></div>
 <div><span class="text-slate-500 block text-[10px] font-sans uppercase">Ensemble Low</span><span class="font-bold text-sky-700">${fmtR(day.min)}</span></div>
-<div class="pt-1 border-t border-slate-200 text-[10px] text-slate-600 flex flex-wrap gap-x-2"><span>Det Hi: <b class="text-sky-700">E ${eHi}</b> / <b class="text-amber-600">G ${gHi}</b>${rHi !== '--' ? ` / <b class="text-emerald-700">R ${rHi}</b>` : ''}${nHi !== '--' ? ` / <b class="text-violet-700">NWS ${nHi}</b>` : ''}</span><span>Lo: <b class="text-sky-700">${eLo}</b> / <b class="text-amber-600">${gLo}</b>${rLo !== '--' ? ` / <b class="text-emerald-700">${rLo}</b>` : ''}${nLo !== '--' ? ` / <b class="text-violet-700">${nLo}</b>` : ''}</span></div>
+<div class="pt-1 border-t border-slate-200 text-[10px] grid gap-x-3 gap-y-0.5 text-center" style="grid-template-columns:auto repeat(${detCols.length},minmax(0,1fr))"><span></span>${detCols.map(c => `<b class="${c.cls}">${c.n}</b>`).join('')}<span class="text-left text-slate-500">Hi</span>${detCols.map(c => `<span class="font-semibold ${c.cls}">${c.hi}</span>`).join('')}<span class="text-left text-slate-500">Lo</span>${detCols.map(c => `<span class="font-semibold ${c.cls}">${c.lo}</span>`).join('')}</div>
 </div>`;
 tip.classList.remove('hidden');
 const cardRect = tip.parentElement.getBoundingClientRect(), cx = g.margin.left + (idx + 0.5) * g.colW;
