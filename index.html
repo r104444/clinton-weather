@@ -4308,7 +4308,7 @@ drawPeakCallout(st, y, m.t, accent, dec, mode === 'snow' ? 0.5 : 0.25);
 x.strokeStyle = '#cbd5e1'; x.lineWidth = 1.1; x.strokeRect(m.l, m.t, pw, ph);
 
 if (rebuildStrip) {
-const th = mode === 'snow' ? (cum ? [1, 3] : [0.1, 1]) : (cum ? [0.5, 1] : [0.1, 0.5]);
+const th = mode === 'snow' ? (cum ? [1, 3] : [0.25, 1]) : (cum ? [0.5, 1] : [0.1, 0.5]);
 const fr = (s, t) => s.v.length ? s.v.filter(v => v >= t).length / s.v.length : 0;
 const row = (lab, f) => `<div class="relative border-b border-slate-200 last:border-b-0" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-200" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${st.map(f).join('')}</div></div>`;
 const cell = (i, a, txt, bold = false) => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1.5 font-mono ${bold ? 'font-bold' : 'font-medium'} text-[10px] sm:text-[11px] border-r last:border-r-0 border-slate-200/80 cursor-pointer ${STATE.precipHoverIdx === i ? 'ring-2 ring-inset ring-sky-600' : ''}" style="background:rgba(${rgb},${a.toFixed(2)});color:${a < 0.58 ? '#0f172a' : '#ffffff'}">${txt}</div>`;
