@@ -3417,12 +3417,12 @@ const buildHorizonBubbles = (horizonSpan) => {
   };
 
   return [
-    { lbl: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bg: 'linear-gradient(145deg,#ecfdf5 0%,#d1fae5 100%)', orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800', ring: 'border-emerald-300/80' },
-    { lbl: 'Rain ≥0.75"', obj: cumProb(ens.rainM, 0.75, '>='), bg: 'linear-gradient(145deg,#f0fdfa 0%,#ccfbf1 100%)', orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800', ring: 'border-teal-300/80' },
+    { lbl: 'Rain ≥0.5"', obj: cumProb(ens.rainM, 0.5, '>='), bg: 'linear-gradient(145deg,#ecfdf5 0%,#d1fae5 100%)', orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800', ring: 'border-emerald-300/80' },
+    { lbl: 'Rain ≥1.0"', obj: cumProb(ens.rainM, 1.0, '>='), bg: 'linear-gradient(145deg,#f0fdfa 0%,#ccfbf1 100%)', orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800', ring: 'border-teal-300/80' },
     { lbl: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bg: 'linear-gradient(145deg,#eff6ff 0%,#dbeafe 100%)', orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800', ring: 'border-blue-300/80' },
     { lbl: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bg: 'linear-gradient(145deg,#eef2ff 0%,#e0e7ff 100%)', orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800', ring: 'border-indigo-300/80' },
     { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bg: 'linear-gradient(145deg,#f5f3ff 0%,#ede9fe 100%)', orb: 'rgba(124,58,237,.22)', txt: 'text-violet-800', ring: 'border-violet-300/80' },
-    { lbl: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20.0), bg: 'linear-gradient(145deg,#ecfeff 0%,#cffafe 100%)', orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800', ring: 'border-cyan-300/80' }
+    { lbl: 'Snow ≥12.0"', obj: cumProb(ens.snowM, 12.0, '>='), bg: 'linear-gradient(145deg,#fdf4ff 0%,#fae8ff 100%)', orb: 'rgba(192,38,211,.22)', txt: 'text-fuchsia-800', ring: 'border-fuchsia-300/80' }
   ];
 };
 
@@ -3433,14 +3433,14 @@ const renderFace = (targetHorizon) => {
   const activeSys = isBlended ? sysKeys.map(k => STATE.ensembleData?.[k]).filter(s => s && s.days?.length) : [];
   let bubbles;
   if (isBlended && activeSys.length > 1) {
-    const labels = ['Rain ≥0.25"', 'Rain ≥0.75"', 'Snow ≥1.0"', 'Snow ≥3.0"', 'Snow ≥6.0"', 'Low ≤20°F'];
+    const labels = ['Rain ≥0.5"', 'Rain ≥1.0"', 'Snow ≥1.0"', 'Snow ≥3.0"', 'Snow ≥6.0"', 'Snow ≥12.0"'];
     const styles = [
       { orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800' },
       { orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800' },
       { orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800' },
       { orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800' },
       { orb: 'rgba(124,58,237,.22)', txt: 'text-violet-800' },
-      { orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800' }
+      { orb: 'rgba(192,38,211,.22)', txt: 'text-fuchsia-800' }
     ];
     const perSys = activeSys.map(s => {
       const sp = Math.max(1, Math.min(span, s.days.length));
@@ -3464,7 +3464,7 @@ const renderFace = (targetHorizon) => {
         }
         return validM ? { p: hits / validM, hits, total: validM, complete: sp === span } : null;
       };
-      return [cp(s.rainM, 0.25), cp(s.rainM, 0.75), cp(s.snowM, 1.0), cp(s.snowM, 3.0), cp(s.snowM, 6.0), mt(s.minM, 20.0)];
+      return [cp(s.rainM, 0.5), cp(s.rainM, 1.0), cp(s.snowM, 1.0), cp(s.snowM, 3.0), cp(s.snowM, 6.0), cp(s.snowM, 12.0)];
     });
     bubbles = labels.map((lbl, bi) => {
       const vals = perSys.map(ps => ps[bi]).filter(Boolean);
@@ -3499,7 +3499,7 @@ const renderFace = (targetHorizon) => {
           <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Bubbles | ${span}-Day Window</h2>
           <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${memberCount}-Member Plume Active</span>
         </div>
-        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members (bubble scale = % share)</p>
+        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain &amp; snow member share across ${memberCount} members (bubble scale = % share)</p>
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3">
