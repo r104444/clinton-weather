@@ -6671,7 +6671,23 @@ function _bufrBuildCycleRows(label, modelId, timesH, curRow, curInitTs, curRunTa
   }
 
   // If the live run has no readable init hour, always show it first
-  const lead = curHr === null ? [curRow] : [];
+  let lead = [];
+  if (curHr === null) {
+    // Live run has no init time ("LATEST"): if it matches the newest archived run, show them as one row
+    const top = newestHr !== null ? byCycle.get(newestHr) : null;
+    let same = false;
+    if (top) {
+      let n = 0, diff = 0;
+      for (let i = 0; i < timesH.length; i++) {
+        const a = curRow.bars[i], b = top.row.bars[i];
+        if (!a || !b) continue;
+        n++; diff += Math.abs(a.val - b.val);
+      }
+      same = n >= 24 && diff < 0.02;
+    }
+    if (same) byCycle.set(newestHr, { ts: top.ts, row: { ...curRow, title: top.row.title, sub: 'Latest run' } });
+    else lead = [curRow];
+  }
   let targets = [];
   if (newestHr !== null) {
     const baseHr = Math.floor(newestHr / 6) * 6;
