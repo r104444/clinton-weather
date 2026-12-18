@@ -748,10 +748,10 @@ section{max-width:100%!important}
 <button type="button" data-diag-metric="snow" onclick="setMemberDiagMetric('snow')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Snow</button>
 <button type="button" data-diag-metric="rain" onclick="setMemberDiagMetric('rain')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Rain</button>
 </div>
+<button id="ens-diag-ghost-btn" type="button" onclick="toggleMemberDiagGhostOnly()" class="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-200 bg-white text-slate-600 hover:text-slate-900 transition-colors" title="Filter diagnostic cards to ghost-mean / bimodal regimes">Ghost filter: OFF</button>
 <span id="ens-diag-horizon-tag" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">15d</span>
 </div>
 </div>
-<div id="ens-diag-body" class="space-y-3"><p class="text-xs text-slate-500">Computing member spread and tail radar…</p></div>
 </section>
 
 <!-- Beeswarm: member snowfall spread (its own element) -->
@@ -2477,6 +2477,18 @@ function detectBimodality(sortedVals) {
   const bimodal = lowShare >= 0.18 && highShare >= 0.18 && gapRatio >= 0.28;
   return { bimodal, splitRatio: gapRatio, lowCluster: lowShare, highCluster: highShare, lowVal: lowSide[lowSide.length - 1], highVal: highSide[0] };
 }
+STATE.memberDiagGhostOnly = STATE.memberDiagGhostOnly || false;
+function toggleMemberDiagGhostOnly() {
+  STATE.memberDiagGhostOnly = !STATE.memberDiagGhostOnly;
+  const btn = document.getElementById('ens-diag-ghost-btn');
+  if (btn) {
+    btn.textContent = STATE.memberDiagGhostOnly ? 'Ghost filter: ON' : 'Ghost filter: OFF';
+    btn.className = STATE.memberDiagGhostOnly
+      ? 'px-2 py-0.5 rounded-full text-[10px] font-semibold border border-violet-300 bg-violet-100 text-violet-900 transition-colors'
+      : 'px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-200 bg-white text-slate-600 hover:text-slate-900 transition-colors';
+  }
+  renderRunShiftCard();
+}
 function renderRunShiftCard() {
   const body = document.getElementById('ens-diag-body');
   const hTag = document.getElementById('ens-diag-horizon-tag');
@@ -2524,7 +2536,9 @@ function renderRunShiftCard() {
     const std = computeStdDev(totals);
     const mode = detectBimodality(totals);
     const hitRate = totals.filter(v => v >= thrHit).length / totals.length;
-    return { lbl, k, count: totals.length, dn, totals, mean, p10, p25, p50, p75, p90, max: totals[totals.length - 1], iqr: p75 - p25, env: p90 - p10, std, mode, hitRate };
+    const missRate = totals.filter(v => v < (metric === 'snow' ? 0.2 : 0.05)).length / totals.length;
+    const ghostFlag = (hitRate >= 0.25 && hitRate <= 0.75) && (mode.bimodal || Math.abs(mean - p50) >= Math.max(metric === 'snow' ? 0.8 : 0.2, 0.25 * (p90 - p10)));
+    return { lbl, k, count: totals.length, dn, totals, mean, p10, p25, p50, p75, p90, max: totals[totals.length - 1], iqr: p75 - p25, env: p90 - p10, std, mode, hitRate, missRate, ghostFlag };
   }).filter(Boolean);
 
   if (!sysStats.length) {
@@ -2550,7 +2564,6 @@ function renderRunShiftCard() {
   const missShare = allTotals.filter(v => v < (metric === 'snow' ? 0.2 : 0.05)).length / totalMembers;
   const isGhostMean = (hitShare >= 0.25 && hitShare <= 0.75) && (globalMode.bimodal || Math.abs(gMean - gMed) >= Math.max(metric === 'snow' ? 0.8 : 0.2, 0.25 * gEnv));
 
-  const meanStd = sysStats.reduce((a, s) => a + s.std, 0) / sysStats.length;
   const underdispersed = gMean > (metric === 'snow' ? 1.0 : 0.25) && (gEnv / Math.max(0.01, gMean)) < 0.35 && sysStats.length >= 2 && (Math.max(...sysStats.map(s => s.mean)) - Math.min(...sysStats.map(s => s.mean)) > gEnv);
 
   const tailCount = allTotals.filter(v => v >= Math.max(gP90, gMed * 2.0) && v >= thrHit).length;
@@ -2573,7 +2586,6 @@ function renderRunShiftCard() {
     : highSpread && !activeTail ? 'Broad disagreement around the middle without strong evidence of extreme blowouts.'
     : 'Members cluster tightly around the central path with limited outlier asymmetry.';
 
-  // Timing, amplitude & position uncertainty across days
   const bDays = (E.blended?.days || []).slice(0, wd);
   let peakDayIdx = 0, peakDayMean = -1, daySpreadSum = 0, daySpreadCnt = 0, peakDaySpread = 0;
   const skewedDays = [];
@@ -2592,8 +2604,12 @@ function renderRunShiftCard() {
   const avgDaySpread = daySpreadCnt ? daySpreadSum / daySpreadCnt : 0;
   const uncertainDim = peakDaySpread > avgDaySpread * 1.85 ? 'Timing / Position' : (gEnv > gMed * 1.1 ? 'Amplitude / Magnitude' : 'Balanced Regime');
 
+  const filteredSysStats = STATE.memberDiagGhostOnly
+    ? sysStats.filter(s => s.ghostFlag || s.mode.bimodal)
+    : sysStats;
+
   const scaleMax = Math.max(0.01, gMax);
-  const sysCards = sysStats.map(s => {
+  const sysCards = (filteredSysStats.length ? filteredSysStats : sysStats).map(s => {
     const p10P = Math.min(100, Math.max(0, (s.p10 / scaleMax) * 100));
     const p25P = Math.min(100, Math.max(p10P, (s.p25 / scaleMax) * 100));
     const p75P = Math.min(100, Math.max(p25P, (s.p75 / scaleMax) * 100));
@@ -2603,10 +2619,11 @@ function renderRunShiftCard() {
     const modeTag = s.mode.bimodal
       ? `<span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-100 text-violet-800">Bimodal ${Math.round(s.mode.lowCluster * 100)}/${Math.round(s.mode.highCluster * 100)}</span>`
       : `<span class="text-[9.5px] font-mono text-slate-500">σ ${s.std.toFixed(dec)}″</span>`;
+    const ghostBadge = s.ghostFlag ? `<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Ghost μ</span>` : '';
     return `<div class="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 space-y-1.5">
       <div class="flex items-center justify-between gap-1 text-xs">
         <span class="font-bold text-slate-800 inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full" style="background:${col}"></i>${s.lbl}<span class="font-normal text-slate-400 text-[10.5px]">(${s.count}m)</span></span>
-        <span class="font-mono font-bold text-slate-900">μ ${s.mean.toFixed(dec)}″</span>
+        <span class="inline-flex items-center gap-1 font-mono font-bold text-slate-900">${ghostBadge}μ ${s.mean.toFixed(dec)}″</span>
       </div>
       <div class="relative h-2.5 rounded-full bg-white border border-slate-200 overflow-hidden" title="P10–P90 envelope, IQR box, mean tick">
         <div class="absolute top-0 bottom-0 rounded-full opacity-30" style="left:${p10P.toFixed(1)}%;width:${Math.max(2, p90P - p10P).toFixed(1)}%;background:${col}"></div>
@@ -2628,6 +2645,7 @@ function renderRunShiftCard() {
   if (isGhostMean) flags.push(`<div class="rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-[11px] text-violet-900"><b>Ghost-mean risk:</b> Ensemble mean (${gMean.toFixed(dec)}″) sits between ${Math.round(missShare * 100)}% low/miss members and ${Math.round(hitShare * 100)}% ≥${thrHit}″ hits — no single regime dominates.</div>`);
   if (globalMode.bimodal) flags.push(`<div class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] text-indigo-900"><b>Multimodality detected:</b> Member distribution splits into two clusters (~${globalMode.lowVal.toFixed(dec)}″ vs ~${globalMode.highVal.toFixed(dec)}″); spread alone hides the gap.</div>`);
   if (underdispersed) flags.push(`<div class="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900"><b>Underdispersion watch:</b> Tight intra-plume P10–P90 (${gEnv.toFixed(dec)}″) masks cross-system mean divergence; verify correlated errors.</div>`);
+  if (STATE.memberDiagGhostOnly && !filteredSysStats.length) flags.push(`<div class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-700">No individual system flagged as ghost-mean or bimodal for ${metric.toUpperCase()}; showing all active systems.</div>`);
 
   const tailChips = skewedDays.slice(0, 3).map(d =>
     `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-mono font-semibold bg-amber-50 text-amber-800 border-amber-200">${escapeHtml(formatWeekdayShort(d.date))} ${d.ratio.toFixed(1)}× (${d.med.toFixed(dec)}→${d.max.toFixed(dec)}″)</span>`
@@ -2674,6 +2692,7 @@ function renderRunShiftCard() {
     else chip.classList.add('hidden');
   }
 }
+
 
 /* ======================== MULTI-TIER PERSISTENT FORECAST & ENSEMBLE CACHE ======================== */
 const _memEnsembleCache = new Map();
