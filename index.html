@@ -3934,8 +3934,12 @@ const renderFace = (targetHorizon) => {
   const isBlended = STATE.ensembleModel === 'blended';
   const sysKeys = ['ecmwf_eps', 'aifs_ens', 'gefs', 'weathernext2'];
   const activeSys = isBlended ? sysKeys.map(k => STATE.ensembleData?.[k]).filter(s => s && s.days?.length) : [];
-  let bubbles;
+  let bubbles, shownSpan = span;
   if (isBlended && activeSys.length > 1) {
+    // Cumulative bubbles (window totals / window minimum) are only comparable if every system is summed over the same days,
+    // so the window is capped at the shallowest active system (10d while GEFS is active). Every member of every system is used.
+    const bSpan = Math.max(1, Math.min(span, ...activeSys.map(s => s.days.length)));
+    shownSpan = bSpan;
     const labels = ['Rain ≥0.25"', 'Rain ≥0.75"', 'Snow ≥1.0"', 'Snow ≥3.0"', 'Snow ≥6.0"', 'Low ≤20°F'];
     const styles = [
       { orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800' },
@@ -3946,7 +3950,7 @@ const renderFace = (targetHorizon) => {
       { orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800' }
     ];
     const perSys = activeSys.map(s => {
-      const sp = Math.max(1, Math.min(span, s.days.length));
+      const sp = bSpan;
       const cp = (mat, thr) => {
         const K = mat?.[0]?.length || 0;
         let hits = 0, validM = 0;
@@ -3955,7 +3959,7 @@ const renderFace = (targetHorizon) => {
           for (let i = 0; i < sp; i++) { const v = mat?.[i]?.[j]; if (!validNum(v)) { ok = false; break; } sum += Number(v); }
           if (ok) { validM++; if (sum >= thr) hits++; }
         }
-        return validM ? { p: hits / validM, hits, total: validM, complete: sp === span, depth: sp } : null;
+        return validM ? { p: hits / validM, hits, total: validM } : null;
       };
       const mt = (mat, thr) => {
         const K = mat?.[0]?.length || 0;
@@ -3965,20 +3969,16 @@ const renderFace = (targetHorizon) => {
           for (let i = 0; i < sp; i++) { const v = mat?.[i]?.[j]; if (!validNum(v)) { ok = false; break; } const n = Number(v); if (n < lo) lo = n; }
           if (ok) { validM++; if (lo <= thr) hits++; }
         }
-        return validM ? { p: hits / validM, hits, total: validM, complete: sp === span, depth: sp } : null;
+        return validM ? { p: hits / validM, hits, total: validM } : null;
       };
       return [cp(s.rainM, 0.25), cp(s.rainM, 0.75), cp(s.snowM, 1.0), cp(s.snowM, 3.0), cp(s.snowM, 6.0), mt(s.minM, 20.0)];
     });
     bubbles = labels.map((lbl, bi) => {
-      const all = perSys.map(ps => ps[bi]).filter(Boolean);
-      // Equal-weight only the systems that cover the full window; a shallower system (e.g. GEFS 10d inside a 15d window) would dilute the longer horizon.
-      const full = all.filter(x => x.complete), partial = !full.length && all.length > 0;
-      const vals = full.length ? full : all;
-      const maxDepth = partial ? Math.max(...all.map(x => x.depth)) : span;
+      const vals = perSys.map(ps => ps[bi]).filter(Boolean);
       const eqPct = vals.length ? Math.round((vals.reduce((a, x) => a + x.p, 0) / vals.length) * 100) : 0;
       const totHits = vals.reduce((a, x) => a + x.hits, 0);
       const totM = vals.reduce((a, x) => a + x.total, 0);
-      return { lbl, obj: { pct: eqPct, hits: totHits, total: totM, detail: `eq-sys ${vals.length}/${activeSys.length} mdl${partial ? ' · only ≤' + maxDepth + 'd' : (full.length < all.length ? ' · ' + span + 'd-capable only' : '')}` }, ...styles[bi] };
+      return { lbl, obj: { pct: eqPct, hits: totHits, total: totM, detail: `eq-sys ${vals.length}/${activeSys.length} mdl${bSpan < span ? ' · capped ' + bSpan + 'd' : ''}` }, ...styles[bi] };
     });
   } else {
     bubbles = buildHorizonBubbles(span);
@@ -4002,10 +4002,10 @@ const renderFace = (targetHorizon) => {
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Bubbles | ${span}-Day Window</h2>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Bubbles | ${shownSpan}-Day Window</h2>
           <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${memberCount}-Member Plume Active</span>
         </div>
-        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members (bubble scale = % share)</p>
+        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members (bubble scale = % share)${shownSpan < span ? ` · capped at ${shownSpan}d, the shallowest system` : ''}</p>
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3">
