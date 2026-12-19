@@ -275,19 +275,40 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-ht tbody tr[data-mid]:hover td.ssn-ml2{background:#eff6ff}
 .ssn-foc td.ssn-ml2{background:#dbeafe!important;box-shadow:inset 3px 0 0 #2563eb,2px 0 6px -2px rgba(15,23,42,.12)}
 .ssn-foc td{filter:saturate(1.22);outline:1px solid rgba(37,99,235,.22)}
-/* Storm Outlook & BUFR polish */
-/* ===== Merged storm outlook + swarm card ===== */
-.stm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stm-grid>.ol-card{max-width:100%;min-width:0}
-.stm-days{display:flex;align-items:flex-end;gap:3px;min-height:40px;padding-top:1px}
-.stm-day{flex:1 1 0;max-width:56px;display:flex;flex-direction:column;align-items:center;gap:1px;justify-content:flex-end}
-.stm-day i{display:block;width:100%;border-radius:2px 2px 0 0;background:#bae6fd}
-.stm-day.core i{background:#38bdf8}
-.stm-day.peak i{background:#0369a1}
-.stm-dv{font:700 9.5px 'JetBrains Mono',ui-monospace,monospace;color:#334155;line-height:1}
-.stm-dl{font-size:9.5px;color:#64748b;line-height:1}
-.stm-day.peak .stm-dl{font-weight:700;color:#075985}
-.stm-shift{display:flex;flex-wrap:wrap;align-items:center;gap:5px;border-top:1px solid #f1f5f9;padding-top:6px}
+/* ===== Storm Outlook (redesigned: clean, calm, responsive) ===== */
+.stm-lead{display:flex;align-items:flex-start;gap:10px;border:1px solid #e2e8f0;border-left:3px solid #0284c7;border-radius:12px;background:linear-gradient(90deg,#f8fafc 0%,#f0f9ff 100%);padding:11px 14px;font-size:13px;line-height:1.5;color:#334155}
+.stm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:1100px){.stm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.stm-grid{grid-template-columns:minmax(0,1fr)}}
+.ol-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;min-width:0;border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:15px 16px 13px;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.ol-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:#cbd5e1}
+.ol-card.is-snow::before{background:linear-gradient(90deg,#2563eb,#38bdf8)}
+.ol-card.is-rain::before{background:linear-gradient(90deg,#059669,#34d399)}
+.ol-card.is-mix::before{background:linear-gradient(90deg,#db2777,#8b5cf6)}
+.ol-card:hover{transform:translateY(-1px);border-color:#cbd5e1;box-shadow:0 8px 22px -12px rgba(15,23,42,.16)}
+.ol-card-top{border-color:#93c5fd;box-shadow:0 0 0 1px rgba(37,99,235,.14),0 6px 20px -10px rgba(37,99,235,.18)}
+.stm-amt{font:800 1.45rem/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.03em;color:#0f172a;font-variant-numeric:tabular-nums}
+.stm-amt span{font-size:11.5px;font-weight:600;color:#64748b;margin-left:2px;letter-spacing:0}
+.stm-odds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stm-odd{border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;padding:6px 4px;text-align:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.stm-odd.hi{background:#eff6ff;border-color:#bfdbfe}
+.stm-odd-t{font-size:9.5px;font-weight:600;color:#64748b;line-height:1.1}
+.stm-odd-p{display:block;font-size:13px;font-weight:800;color:#0f172a;line-height:1.25;margin-top:2px}
+.stm-odd.hi .stm-odd-p{color:#1d4ed8}
+.stm-odd-c{font-size:9px;color:#94a3b8;line-height:1.1}
+.stm-days{display:flex;align-items:flex-end;gap:4px;min-height:46px;padding:6px 8px 5px;border:1px solid #f1f5f9;border-radius:9px;background:#fbfdff}
+.stm-day{flex:1 1 0;max-width:52px;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:flex-end}
+.stm-day i{display:block;width:100%;max-width:22px;border-radius:3px 3px 1px 1px;background:#cbd5e1}
+.stm-day.core i{background:#60a5fa}
+.stm-day.peak i{background:#0284c7}
+.stm-dv{font:600 9.5px/1 'JetBrains Mono',ui-monospace,monospace;color:#475569;font-variant-numeric:tabular-nums}
+.stm-dl{font-size:9.5px;line-height:1;color:#64748b}
+.stm-day.peak .stm-dl{font-weight:700;color:#0369a1}
+.stm-models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding-top:8px;border-top:1px solid #f1f5f9;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10.5px;font-variant-numeric:tabular-nums}
+.stm-model{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#475569;min-width:0}
+.stm-model b{color:#0f172a;font-weight:700}
+.stm-shift{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #f1f5f9;padding-top:8px;font-size:10.5px}
+.stm-note{font-size:11px;line-height:1.4;color:#475569;background:#f8fafc;border-left:2.5px solid #f59e0b;border-radius:0 6px 6px 0;padding:5px 9px}
 .stm-link{font-size:11.5px;font-weight:600;color:#0369a1;background:none;border:0;padding:2px 0;cursor:pointer}
 .stm-link:hover{text-decoration:underline}
 .stm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -296,9 +317,6 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .stm-chip.on{background:#0f172a;border-color:#0f172a;color:#fff}
 .stm-chip:focus-visible,.stm-link:focus-visible{outline:2px solid #0284c7;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.ol-card,.ssn-kpi{transition:none!important}}
-.ol-card{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
-.ol-card:hover{transform:translateY(-1px);box-shadow:0 6px 18px -10px rgba(15,23,42,.16)}
-.ol-card-top{box-shadow:0 0 0 1px rgba(37,99,235,.18),0 4px 14px -8px rgba(37,99,235,.18)}
 .bufr-card{background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px -12px rgba(15,23,42,.09)}
 /* Gust & Wind Tracker (>25 mph threshold radar) — polished & upgraded */
 .wg-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);border:1px solid #dbe4f0;box-shadow:0 1px 3px rgba(15,23,42,.04),0 10px 26px -18px rgba(15,23,42,.12)}
@@ -705,13 +723,19 @@ section{max-width:100%!important}
 </div>
 </section>
 
-<section id="member-diagnostics-card" aria-label="Ensemble Member Spread and Tail Radar" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-3.5 sm:p-4" style="background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%)">
+<section id="member-diagnostics-card" aria-label="Tail Radar and Ensemble Spread" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-3.5 sm:p-4" style="background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%)">
 <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200/80">
-<div class="flex items-center gap-2 min-w-0">
-<span class="relative inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-200 text-xs shrink-0" aria-hidden="true">📡<span class="absolute -top-0.5 -right-0.5 flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span></span></span>
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="relative inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-sky-300 shrink-0 shadow-sm" aria-hidden="true">
+<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" opacity="0.45"/><circle cx="12" cy="12" r="5" opacity="0.7"/><path d="M12 12l6.2-6.2"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16.5" cy="7.5" r="1.3" fill="#f59e0b" stroke="none"/></svg>
+<span class="absolute -top-0.5 -right-0.5 flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span></span>
+</span>
 <div class="min-w-0">
-<h2 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Ensemble Member Spread &amp; Tail Radar</h2>
-<p class="text-[11px] text-slate-500 truncate" title="Heuristic flags: thresholds are not calibrated against CRPS/PIT or other verification scores.">Member-level disagreement, spread regimes, and tail asymmetry · heuristic flags</p>
+<div class="flex flex-wrap items-center gap-1.5">
+<h2 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Tail Radar &amp; Ensemble Extreme Risk</h2>
+<span id="ens-diag-risk-pill" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 hidden">Score —</span>
+</div>
+<p class="text-[11px] text-slate-500 truncate" title="Heuristic flags: thresholds are not calibrated against CRPS/PIT or other verification scores.">Upper-tail exposure, skewness, P95 / top-10% expected shortfall &amp; day-by-day blowout radar · heuristic</p>
 </div>
 </div>
 <div class="flex flex-wrap items-center gap-1.5">
@@ -730,11 +754,16 @@ section{max-width:100%!important}
 
 <!-- Storm Outlook: windows, confidence, tail radar (filled by renderOutlook() into #outlook-body) -->
 <section id="storm-outlook-card" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Storm outlook">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200/80">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-200/80">
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2">
 <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Storm Outlook</h2>
-<span class="text-[11px] text-slate-500">Storm windows · all members pooled · heuristic thresholds</span>
+<span id="outlook-count-pill" class="hidden font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200"></span>
 </div>
-<div id="outlook-body" class="space-y-2.5" aria-live="polite"><p class="text-xs text-slate-500">Waiting for ensemble member data…</p></div>
+<p class="text-[11.5px] text-slate-500 mt-0.5">Pooled ensemble storm windows · heuristic thresholds</p>
+</div>
+</div>
+<div id="outlook-body" class="space-y-3.5" aria-live="polite"><p class="text-xs text-slate-500">Waiting for ensemble member data…</p></div>
 </section>
 
 <!-- Beeswarm: member snowfall spread (its own element) -->
@@ -2534,11 +2563,13 @@ function detectBimodality(sortedVals) {
 function renderRunShiftCard() {
   const body = document.getElementById('ens-diag-body');
   const hTag = document.getElementById('ens-diag-horizon-tag');
+  const riskPill = document.getElementById('ens-diag-risk-pill');
   const chip = document.getElementById('run-trend-chip');
   if (!body) return;
   const E = STATE.ensembleData;
   if (!E || !ENS_SHIFT_SRC.some(([, k]) => E[k]?.rainM || E[k]?.snowM)) {
     body.innerHTML = '<p class="text-xs text-slate-500">Waiting for ensemble member plumes…</p>';
+    if (riskPill) riskPill.classList.add('hidden');
     if (chip) chip.classList.add('hidden');
     return;
   }
@@ -2548,8 +2579,17 @@ function renderRunShiftCard() {
   const thrHit = metric === 'snow' ? 1.0 : 0.25;
   const wd = Math.min(STATE.horizon, (E.blended?.days?.length || STATE.horizon));
   const num = v => v != null && Number.isFinite(Number(v));
-  const sysColors = { EPS: '#0284c7', AIFS: '#6366f1', GEFS: '#d97706', GOOGLE: '#0d9488' };
+  const sysColors = { EPS: '#38bdf8', AIFS: '#818cf8', GEFS: '#fbbf24', GOOGLE: '#2dd4bf' };
+  const sysDarkColors = { EPS: '#0284c7', AIFS: '#6366f1', GEFS: '#d97706', GOOGLE: '#0d9488' };
   const spreadRef = metric === 'snow' ? 3.5 : 0.9;
+  const ladderThrs = metric === 'snow' ? [1.0, 3.0, 6.0, 12.0] : [0.25, 0.50, 1.00, 2.00];
+
+  const calcES = (sorted, q = 0.90) => {
+    if (!sorted.length) return 0;
+    const startIdx = Math.min(sorted.length - 1, Math.floor(sorted.length * q));
+    const slice = sorted.slice(startIdx);
+    return slice.reduce((a, b) => a + b, 0) / slice.length;
+  };
 
   const sysStats = ENS_SHIFT_SRC.map(([lbl, k]) => {
     const e = E[k];
@@ -2577,14 +2617,17 @@ function renderRunShiftCard() {
     const p50 = computeQuantile(totals, 0.50) || 0;
     const p75 = computeQuantile(totals, 0.75) || 0;
     const p90 = computeQuantile(totals, 0.90) || 0;
+    const p95 = computeQuantile(totals, 0.95) || 0;
+    const es90 = calcES(totals, 0.90);
     const max = totals[totals.length - 1];
     const std = computeStdDev(totals);
     const mode = detectBimodality(totals);
     const hitRate = totals.filter(v => v >= thrHit).length / totals.length;
     const missRate = totals.filter(v => v < (metric === 'snow' ? 0.2 : 0.05)).length / totals.length;
     const skew = p50 > (metric === 'snow' ? 0.2 : 0.05) ? p90 / p50 : (max > (metric === 'snow' ? 1.5 : 0.5) ? 2.5 : 1.0);
+    const skew95 = p50 > (metric === 'snow' ? 0.2 : 0.05) ? p95 / p50 : (max > (metric === 'snow' ? 1.5 : 0.5) ? 3.0 : 1.0);
     const tailShare = totals.filter(v => v >= Math.max(p90, p50 * 2.0) && v >= thrHit).length / totals.length;
-    return { lbl, k, count: totals.length, dn, totals, mean, p10, p25, p50, p75, p90, max, iqr: p75 - p25, env: p90 - p10, std, mode, hitRate, missRate, skew, tailShare };
+    return { lbl, k, count: totals.length, dn, totals, mean, p10, p25, p50, p75, p90, p95, es90, max, iqr: p75 - p25, env: p90 - p10, std, mode, hitRate, missRate, skew, skew95, tailShare };
   }).filter(Boolean);
 
   if (!sysStats.length) {
@@ -2601,41 +2644,61 @@ function renderRunShiftCard() {
   const gP25 = computeQuantile(allTotals, 0.25) || 0;
   const gP75 = computeQuantile(allTotals, 0.75) || 0;
   const gP90 = computeQuantile(allTotals, 0.90) || 0;
+  const gP95 = computeQuantile(allTotals, 0.95) || 0;
+  const gES90 = calcES(allTotals, 0.90);
   const gStd = computeStdDev(allTotals);
   const gIqr = gP75 - gP25;
   const gEnv = gP90 - gP10;
   const gMax = allTotals[totalMembers - 1] || 0;
   const globalMode = detectBimodality(allTotals);
 
-  const hitShare = allTotals.filter(v => v >= thrHit).length / totalMembers;
-  const missShare = allTotals.filter(v => v < (metric === 'snow' ? 0.2 : 0.05)).length / totalMembers;
+  const sysDiv = sysStats.length >= 2 ? (Math.max(...sysStats.map(s => s.mean)) - Math.min(...sysStats.map(s => s.mean))) : 0;
+  const underdispersed = gMean > (metric === 'snow' ? 1.0 : 0.25) && (gEnv / Math.max(0.01, gMean)) < 0.35 && sysStats.length >= 2 && (sysDiv > gEnv);
 
-  const underdispersed = gMean > (metric === 'snow' ? 1.0 : 0.25) && (gEnv / Math.max(0.01, gMean)) < 0.35 && sysStats.length >= 2 && (Math.max(...sysStats.map(s => s.mean)) - Math.min(...sysStats.map(s => s.mean)) > gEnv);
-
-  const tailCount = allTotals.filter(v => v >= Math.max(gP90, gMed * 2.0) && v >= thrHit).length;
+  const tailCut = Math.max(gP90, gMed * 2.0);
+  const tailCount = allTotals.filter(v => v >= tailCut && v >= thrHit).length;
   const tailProb = tailCount / totalMembers;
   const skewRatio = gMed > (metric === 'snow' ? 0.2 : 0.05) ? gP90 / gMed : (gMax > (metric === 'snow' ? 1.5 : 0.5) ? 2.5 : 1.0);
+  const skew95 = gMed > (metric === 'snow' ? 0.2 : 0.05) ? gP95 / gMed : (gMax > (metric === 'snow' ? 1.5 : 0.5) ? 3.0 : 1.0);
   const activeTail = skewRatio >= TAIL_CFG.skewRatio || tailProb >= TAIL_CFG.tailProb;
   const highSpread = gEnv >= spreadRef || gIqr >= spreadRef * 0.55;
 
-  const regimeLabel = !highSpread && activeTail ? 'Low Spread + Active Tail'
-    : highSpread && activeTail ? 'High Spread + Active Tail'
-    : highSpread && !activeTail ? 'High Spread + Quiet Tail'
-    : 'Tight Core + Quiet Tail';
-  const regimeTone = !highSpread && activeTail ? 'bg-amber-50 text-amber-800 border-amber-200'
-    : highSpread && activeTail ? 'bg-rose-50 text-rose-800 border-rose-200'
-    : highSpread && !activeTail ? 'bg-sky-50 text-sky-800 border-sky-200'
-    : 'bg-emerald-50 text-emerald-800 border-emerald-200';
-  const regimeGuidance = !highSpread && activeTail ? 'Baseline is well-behaved, but a minority subset signals a sharp cliff or non-linear trigger.'
-    : highSpread && activeTail ? 'Genuine structural uncertainty; treat point estimates as placeholders and size buffers for path dependence.'
-    : highSpread && !activeTail ? 'Broad disagreement around the middle without strong evidence of extreme blowouts.'
-    : 'Members cluster tightly around the central path with limited outlier asymmetry.';
+  // Heuristic Tail Risk Score (0-100)
+  const rawScore = Math.min(40, Math.max(0, (skewRatio - 1.0) * 22))
+    + Math.min(28, Math.max(0, tailProb * 140))
+    + Math.min(18, Math.max(0, (gEnv / Math.max(0.01, spreadRef)) * 12))
+    + (globalMode.bimodal ? 12 : 0)
+    + (underdispersed ? 8 : 0);
+  const riskScore = Math.round(Math.min(100, rawScore));
+  const riskLevel = riskScore >= 70 ? 'Elevated' : (riskScore >= 45 ? 'Watch' : (riskScore >= 22 ? 'Moderate' : 'Low'));
+  const riskPillCls = riskScore >= 70 ? 'bg-rose-50 text-rose-800 border-rose-200'
+    : (riskScore >= 45 ? 'bg-amber-50 text-amber-800 border-amber-200'
+    : (riskScore >= 22 ? 'bg-sky-50 text-sky-800 border-sky-200'
+    : 'bg-emerald-50 text-emerald-800 border-emerald-200'));
+  if (riskPill) {
+    riskPill.textContent = `Tail Index ${riskScore} · ${riskLevel}`;
+    riskPill.className = `text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${riskPillCls}`;
+  }
 
-  // Fix: compute true daily Liquid Eq (rain + snow/10) from blended member matrices instead of falling back to snow depth
+  const regimeLabel = !highSpread && activeTail ? 'Cliff / Active Tail'
+    : highSpread && activeTail ? 'High Spread + Tail'
+    : highSpread && !activeTail ? 'Broad Spread'
+    : 'Tight Core';
+  const regimeTone = !highSpread && activeTail ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+    : highSpread && activeTail ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+    : highSpread && !activeTail ? 'bg-sky-500/20 text-sky-200 border-sky-400/40'
+    : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40';
+  const regimeGuidance = !highSpread && activeTail ? 'Core members agree closely, but an upper-tail minority warns of a sharp upside surprise.'
+    : highSpread && activeTail ? 'Wide spread paired with a heavy upper tail; size plans for non-linear upside outcomes.'
+    : highSpread && !activeTail ? 'Broad disagreement around the median without extreme outlier amplification.'
+    : 'Members cluster tightly around the central forecast with limited upper-tail asymmetry.';
+
+  // Daily Tail Profile (Median, P90, Max)
   const bDays = (E.blended?.days || []).slice(0, wd);
   const bRm = E.blended?.rainM || [], bSm = E.blended?.snowM || [];
   let peakDayIdx = 0, peakDayMean = -1, daySpreadSum = 0, daySpreadCnt = 0, peakDaySpread = 0;
   const skewedDays = [];
+  const dailyProfile = [];
   bDays.forEach((d, idx) => {
     let dist = null;
     if (metric === 'liq') {
@@ -2653,6 +2716,7 @@ function renderRunShiftCard() {
           p10: computeQuantile(vals, 0.10) || 0,
           median: computeQuantile(vals, 0.50) || 0,
           p90: computeQuantile(vals, 0.90) || 0,
+          p95: computeQuantile(vals, 0.95) || 0,
           max: vals[vals.length - 1] || 0
         };
       }
@@ -2661,20 +2725,77 @@ function renderRunShiftCard() {
     }
     if (!dist) return;
     const mVal = dist.mean || 0;
+    const medVal = dist.median || 0;
+    const p90Val = dist.p90 || 0;
+    const maxVal = dist.max || 0;
     if (mVal > peakDayMean) { peakDayMean = mVal; peakDayIdx = idx; }
-    const sp = (dist.p90 || 0) - (dist.p10 || 0);
+    const sp = p90Val - (dist.p10 || 0);
     daySpreadSum += sp; daySpreadCnt++;
     if (sp > peakDaySpread) peakDaySpread = sp;
-    const ratio = (dist.median || 0) > (metric === 'snow' ? 0.25 : 0.08) ? (dist.max || 0) / dist.median : 0;
-    if (ratio >= 2.0 && (dist.max || 0) >= thrHit) skewedDays.push({ date: d.date, ratio, med: dist.median || 0, max: dist.max || 0 });
+    const ratio = medVal > (metric === 'snow' ? 0.25 : 0.08) ? maxVal / medVal : (maxVal >= thrHit * 1.5 ? 2.5 : 0);
+    const isSkewed = ratio >= 2.0 && maxVal >= thrHit;
+    if (isSkewed) skewedDays.push({ date: d.date, ratio, med: medVal, p90: p90Val, max: maxVal });
+    dailyProfile.push({ date: d.date, lbl: formatWeekdayShort(d.date), med: medVal, p90: p90Val, max: maxVal, ratio, isSkewed });
   });
-  skewedDays.sort((a, b) => b.ratio - a.ratio);
+  skewedDays.sort((a, b) => b.max - a.max);
   const avgDaySpread = daySpreadCnt ? daySpreadSum / daySpreadCnt : 0;
   const uncertainDim = peakDaySpread > avgDaySpread * TAIL_CFG.peakSpreadFactor ? 'Timing / Position' : (gEnv > gMed * 1.1 ? 'Amplitude / Magnitude' : 'Balanced Regime');
 
-  // --- SVG 1: Binned Member Distribution Histogram with Mean/Median & P10-P90 Shaded Band ---
+  // --- SVG 1: Dark Polar Tail Radar Scope (Spread vs. Skew/Tail Ratio) ---
+  const rW = 290, rH = 196, rL = 34, rR = 14, rT = 18, rB = 26;
+  const rpW = rW - rL - rR, rpH = rH - rT - rB;
+  const maxEnvPlot = Math.max(spreadRef * 2.1, gEnv * 1.18, ...sysStats.map(s => s.env * 1.18));
+  const maxSkewPlot = Math.max(3.2, skewRatio * 1.22, ...sysStats.map(s => s.skew * 1.18));
+  const rx = env => rL + Math.min(1, Math.max(0, env / maxEnvPlot)) * rpW;
+  const ry = sk => rT + rpH - Math.min(1, Math.max(0, (sk - 1.0) / (maxSkewPlot - 1.0))) * rpH;
+  const midX = rx(spreadRef), midY = ry(TAIL_CFG.skewRatio);
+  const radarPoints = [
+    ...sysStats.map(s => ({ lbl: s.lbl, env: s.env, skew: s.skew, col: sysColors[s.lbl] || '#94a3b8', r: 5, stroke: '#0f172a', tip: `${s.lbl}: P10–P90 ${s.env.toFixed(dec)}″ · P90/Med ${s.skew.toFixed(2)}× · P95 ${s.p95.toFixed(dec)}″ · ES₉₀ ${s.es90.toFixed(dec)}″` })),
+    { lbl: 'ALL', env: gEnv, skew: skewRatio, col: '#f8fafc', r: 6.2, stroke: '#f59e0b', tip: `Blended (${totalMembers}m): P10–P90 ${gEnv.toFixed(dec)}″ · P90/Med ${skewRatio.toFixed(2)}× · P95 ${gP95.toFixed(dec)}″ · ES₉₀ ${gES90.toFixed(dec)}″` }
+  ];
+  const radarRings = [0.28, 0.56, 0.84, 1.12].map(f => {
+    const rr = Math.min(rpW, rpH) * f;
+    return `<circle cx="${rL}" cy="${rT + rpH}" r="${rr.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-opacity="${f > 0.9 ? '0.16' : '0.24'}" stroke-dasharray="2.5 3.5" />`;
+  }).join('');
+  const radarDots = radarPoints.map(p => {
+    const cx = rx(p.env), cy = ry(p.skew);
+    const lx = cx > rW - 48 ? cx - 8 : cx + 8;
+    const anchor = cx > rW - 48 ? 'end' : 'start';
+    const isAll = p.lbl === 'ALL';
+    return `<g><title>${escapeHtml(p.tip)}</title><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 6).toFixed(1)}" fill="${isAll ? '#f59e0b' : p.col}" fill-opacity="${isAll ? '0.26' : '0.18'}" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 2).toFixed(1)}" fill="none" stroke="${p.col}" stroke-opacity="0.45" stroke-width="1" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${p.r}" fill="${p.col}" stroke="${p.stroke}" stroke-width="1.6" /><text x="${lx.toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="${anchor}" font-size="8.5" font-weight="700" fill="${isAll ? '#fef3c7' : p.col}" font-family="JetBrains Mono, monospace">${p.lbl}</text></g>`;
+  }).join('');
+  const radarSvg = `<svg viewBox="0 0 ${rW} ${rH}" class="w-full h-[196px] block rounded-lg border border-slate-700/80" role="img" aria-label="Tail Radar scope: P10-P90 spread versus P90/Median skew">
+    <defs>
+      <linearGradient id="tr-bg" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0%" stop-color="#0f172a"/>
+        <stop offset="60%" stop-color="#111c32"/>
+        <stop offset="100%" stop-color="#1e1b2e"/>
+      </linearGradient>
+      <clipPath id="tr-clip"><rect x="${rL}" y="${rT}" width="${rpW}" height="${rpH}" rx="2"/></clipPath>
+    </defs>
+    <rect x="0" y="0" width="${rW}" height="${rH}" fill="url(#tr-bg)" rx="6"/>
+    <g clip-path="url(#tr-clip)">
+      <rect x="${rL}" y="${rT}" width="${Math.max(0, midX - rL).toFixed(1)}" height="${Math.max(0, midY - rT).toFixed(1)}" fill="#f59e0b" fill-opacity="0.10" />
+      <rect x="${midX.toFixed(1)}" y="${rT}" width="${Math.max(0, rW - rR - midX).toFixed(1)}" height="${Math.max(0, midY - rT).toFixed(1)}" fill="#f43f5e" fill-opacity="0.14" />
+      <rect x="${rL}" y="${midY.toFixed(1)}" width="${Math.max(0, midX - rL).toFixed(1)}" height="${Math.max(0, rT + rpH - midY).toFixed(1)}" fill="#10b981" fill-opacity="0.08" />
+      <rect x="${midX.toFixed(1)}" y="${midY.toFixed(1)}" width="${Math.max(0, rW - rR - midX).toFixed(1)}" height="${Math.max(0, rT + rpH - midY).toFixed(1)}" fill="#38bdf8" fill-opacity="0.08" />
+      ${radarRings}
+      <line x1="${midX.toFixed(1)}" y1="${rT}" x2="${midX.toFixed(1)}" y2="${rT + rpH}" stroke="#94a3b8" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="3 2.5" />
+      <line x1="${rL}" y1="${midY.toFixed(1)}" x2="${rW - rR}" y2="${midY.toFixed(1)}" stroke="#94a3b8" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="3 2.5" />
+    </g>
+    <rect x="${rL}" y="${rT}" width="${rpW}" height="${rpH}" fill="none" stroke="#334155" stroke-width="1" rx="2"/>
+    <text x="${rL + 5}" y="${rT + 11}" font-size="7.5" font-weight="700" fill="#fcd34d" font-family="JetBrains Mono, monospace">CLIFF / TAIL</text>
+    <text x="${rW - rR - 5}" y="${rT + 11}" text-anchor="end" font-size="7.5" font-weight="700" fill="#fda4af" font-family="JetBrains Mono, monospace">HIGH RISK</text>
+    <text x="${rL + 5}" y="${rT + rpH - 5}" font-size="7.5" font-weight="700" fill="#6ee7b7" font-family="JetBrains Mono, monospace">TIGHT CORE</text>
+    <text x="${rW - rR - 5}" y="${rT + rpH - 5}" text-anchor="end" font-size="7.5" font-weight="700" fill="#7dd3fc" font-family="JetBrains Mono, monospace">BROAD SPREAD</text>
+    ${radarDots}
+    <text x="${(rL + rpW / 2).toFixed(1)}" y="${rH - 7}" text-anchor="middle" font-size="8" fill="#cbd5e1" font-family="JetBrains Mono, monospace">P10–P90 Spread (″) →</text>
+    <text x="11" y="${(rT + rpH / 2).toFixed(1)}" text-anchor="middle" font-size="8" fill="#cbd5e1" font-family="JetBrains Mono, monospace" transform="rotate(-90 11 ${(rT + rpH / 2).toFixed(1)})">P90 / Med Skew →</text>
+  </svg>`;
+
+  // --- SVG 2: Member Distribution Histogram with P90-Max Tail Highlight & P95 Marker ---
   const scaleMax = Math.max(0.01, gMax);
-  const nBins = Math.min(18, Math.max(10, Math.round(Math.sqrt(totalMembers) * 1.4)));
+  const nBins = Math.min(20, Math.max(10, Math.round(Math.sqrt(totalMembers) * 1.45)));
   const binW = scaleMax / nBins;
   const bins = new Array(nBins).fill(0);
   allTotals.forEach(v => {
@@ -2682,7 +2803,7 @@ function renderRunShiftCard() {
     bins[bi]++;
   });
   const maxBin = Math.max(1, ...bins);
-  const hW = 360, hH = 104, hPadL = 10, hPadR = 10, hPadT = 16, hPadB = 20;
+  const hW = 380, hH = 104, hPadL = 10, hPadR = 10, hPadT = 18, hPadB = 20;
   const hpW = hW - hPadL - hPadR, hpH = hH - hPadT - hPadB;
   const hx = v => hPadL + (Math.min(scaleMax, Math.max(0, v)) / scaleMax) * hpW;
   const histBars = bins.map((c, bi) => {
@@ -2691,95 +2812,107 @@ function renderRunShiftCard() {
     const bw = Math.max(2, (hpW / nBins) - 2);
     const bh = c ? Math.max(3, (c / maxBin) * hpH) : 0;
     const by = hPadT + hpH - bh;
-    const isTail = mid >= Math.max(gP90, gMed * 2.0) && mid >= thrHit;
+    const isExtreme = mid >= gP95 && mid >= thrHit;
+    const isTail = mid >= tailCut && mid >= thrHit;
     const isGap = globalMode.bimodal && mid >= globalMode.lowVal && mid <= globalMode.highVal;
-    const fill = isTail ? '#f59e0b' : (isGap ? '#c4b5fd' : '#0ea5e9');
-    return `<g><title>${lo.toFixed(dec)}–${hi.toFixed(dec)}″: ${c} member${c === 1 ? '' : 's'} (${Math.round((c / totalMembers) * 100)}%)</title>${c ? `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${fill}" fill-opacity="${isTail ? '0.9' : '0.78'}" />` : `<rect x="${bx.toFixed(1)}" y="${(hPadT + hpH - 1.5).toFixed(1)}" width="${bw.toFixed(1)}" height="1.5" fill="${isGap ? '#a78bfa' : '#e2e8f0'}" />`}</g>`;
+    const fill = isExtreme ? '#e11d48' : (isTail ? '#f59e0b' : (isGap ? '#a78bfa' : '#0ea5e9'));
+    return `<g><title>${lo.toFixed(dec)}–${hi.toFixed(dec)}″: ${c} member${c === 1 ? '' : 's'} (${Math.round((c / totalMembers) * 100)}%)</title>${c ? `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${fill}" fill-opacity="${isTail ? '0.92' : '0.78'}" />` : `<rect x="${bx.toFixed(1)}" y="${(hPadT + hpH - 1.5).toFixed(1)}" width="${bw.toFixed(1)}" height="1.5" fill="${isGap ? '#a78bfa' : '#e2e8f0'}" />`}</g>`;
   }).join('');
-  const histBandX1 = hx(gP10), histBandX2 = hx(gP90);
+  const histBandX1 = hx(gP10), histBandX2 = hx(gP90), histP95X = hx(gP95);
   const histMeanX = hx(gMean), histMedX = hx(gMed);
-  const histSvg = `<svg viewBox="0 0 ${hW} ${hH}" class="w-full h-[104px] block" role="img" aria-label="${metricLabel} member distribution histogram">
-    <rect x="${histBandX1.toFixed(1)}" y="${hPadT}" width="${Math.max(2, histBandX2 - histBandX1).toFixed(1)}" height="${hpH}" fill="#e0f2fe" fill-opacity="0.55" rx="2" />
+  const histSvg = `<svg viewBox="0 0 ${hW} ${hH}" class="w-full h-[104px] block" role="img" aria-label="${metricLabel} member distribution histogram with upper tail highlighted">
+    <rect x="${histBandX1.toFixed(1)}" y="${hPadT}" width="${Math.max(2, histBandX2 - histBandX1).toFixed(1)}" height="${hpH}" fill="#e0f2fe" fill-opacity="0.5" rx="2" />
+    <rect x="${histBandX2.toFixed(1)}" y="${hPadT}" width="${Math.max(0, (hW - hPadR) - histBandX2).toFixed(1)}" height="${hpH}" fill="#fef3c7" fill-opacity="0.38" rx="2" />
     <line x1="${hPadL}" y1="${hPadT + hpH}" x2="${hW - hPadR}" y2="${hPadT + hpH}" stroke="#cbd5e1" stroke-width="1" />
     ${histBars}
-    <line x1="${histMedX.toFixed(1)}" y1="${hPadT - 3}" x2="${histMedX.toFixed(1)}" y2="${hPadT + hpH}" stroke="#475569" stroke-width="1.5" stroke-dasharray="2.5 2" />
-    <line x1="${histMeanX.toFixed(1)}" y1="${hPadT - 5}" x2="${histMeanX.toFixed(1)}" y2="${hPadT + hpH}" stroke="#0f172a" stroke-width="2" />
-    <circle cx="${histMeanX.toFixed(1)}" cy="${hPadT - 6}" r="2.5" fill="#0f172a" />
-    <text x="${Math.min(hW - 28, Math.max(hPadL, histMeanX + 4)).toFixed(1)}" y="${hPadT - 3}" font-size="8.5" font-weight="700" fill="#0f172a" font-family="JetBrains Mono, monospace">μ ${gMean.toFixed(dec)}</text>
-    <text x="${hPadL}" y="${hH - 5}" font-size="8.5" fill="#64748b" font-family="JetBrains Mono, monospace">0″</text>
-    <text x="${(hW / 2).toFixed(1)}" y="${hH - 5}" text-anchor="middle" font-size="8.5" fill="#64748b" font-family="JetBrains Mono, monospace">${(scaleMax / 2).toFixed(dec)}″</text>
-    <text x="${hW - hPadR}" y="${hH - 5}" text-anchor="end" font-size="8.5" fill="#64748b" font-family="JetBrains Mono, monospace">${scaleMax.toFixed(dec)}″</text>
+    <line x1="${histMedX.toFixed(1)}" y1="${hPadT - 3}" x2="${histMedX.toFixed(1)}" y2="${hPadT + hpH}" stroke="#475569" stroke-width="1.3" stroke-dasharray="2.5 2" />
+    <line x1="${histMeanX.toFixed(1)}" y1="${hPadT - 5}" x2="${histMeanX.toFixed(1)}" y2="${hPadT + hpH}" stroke="#0f172a" stroke-width="1.8" />
+    <line x1="${histP95X.toFixed(1)}" y1="${hPadT - 3}" x2="${histP95X.toFixed(1)}" y2="${hPadT + hpH}" stroke="#e11d48" stroke-width="1.4" stroke-dasharray="2 1.5" />
+    <text x="${Math.min(hW - 36, Math.max(hPadL, histMeanX + 3)).toFixed(1)}" y="${hPadT - 5}" font-size="8" font-weight="700" fill="#0f172a" font-family="JetBrains Mono, monospace">μ ${gMean.toFixed(dec)}</text>
+    <text x="${Math.max(hPadL + 28, Math.min(hW - hPadR, histP95X - 2)).toFixed(1)}" y="${hPadT - 5}" text-anchor="end" font-size="8" font-weight="700" fill="#e11d48" font-family="JetBrains Mono, monospace">P95 ${gP95.toFixed(dec)}</text>
+    <text x="${hPadL}" y="${hH - 5}" font-size="8" fill="#64748b" font-family="JetBrains Mono, monospace">0″</text>
+    <text x="${(hW / 2).toFixed(1)}" y="${hH - 5}" text-anchor="middle" font-size="8" fill="#64748b" font-family="JetBrains Mono, monospace">${(scaleMax / 2).toFixed(dec)}″</text>
+    <text x="${hW - hPadR}" y="${hH - 5}" text-anchor="end" font-size="8" fill="#64748b" font-family="JetBrains Mono, monospace">${scaleMax.toFixed(dec)}″</text>
   </svg>`;
 
-  // --- SVG 2: 2D Tail Radar Quadrant Plot (Spread vs. Skew/Tail Ratio) ---
-  const rW = 240, rH = 148, rL = 28, rR = 10, rT = 14, rB = 22;
-  const rpW = rW - rL - rR, rpH = rH - rT - rB;
-  const maxEnvPlot = Math.max(spreadRef * 2.0, gEnv * 1.15, ...sysStats.map(s => s.env * 1.15));
-  const maxSkewPlot = Math.max(3.2, skewRatio * 1.18, ...sysStats.map(s => s.skew * 1.15));
-  const rx = env => rL + Math.min(1, Math.max(0, env / maxEnvPlot)) * rpW;
-  const ry = sk => rT + rpH - Math.min(1, Math.max(0, (sk - 1.0) / (maxSkewPlot - 1.0))) * rpH;
-  const midX = rx(spreadRef), midY = ry(TAIL_CFG.skewRatio);
-  const radarPoints = [
-    ...sysStats.map(s => ({ lbl: s.lbl, env: s.env, skew: s.skew, col: sysColors[s.lbl] || '#475569', r: 5.5, stroke: '#ffffff', tip: `${s.lbl}: P10–P90 ${s.env.toFixed(dec)}″ · P90/Med ${s.skew.toFixed(2)}×` })),
-    { lbl: 'ALL', env: gEnv, skew: skewRatio, col: '#0f172a', r: 6.5, stroke: '#38bdf8', tip: `Blended (${totalMembers}m): P10–P90 ${gEnv.toFixed(dec)}″ · P90/Med ${skewRatio.toFixed(2)}×` }
-  ];
-  const radarDots = radarPoints.map(p => {
-    const cx = rx(p.env), cy = ry(p.skew);
-    const lx = cx > rW - 42 ? cx - 8 : cx + 8;
-    const anchor = cx > rW - 42 ? 'end' : 'start';
-    return `<g><title>${escapeHtml(p.tip)}</title><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 4).toFixed(1)}" fill="${p.col}" fill-opacity="0.16" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${p.r}" fill="${p.col}" stroke="${p.stroke}" stroke-width="1.6" /><text x="${lx.toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="${anchor}" font-size="8.5" font-weight="700" fill="${p.col}" font-family="JetBrains Mono, monospace">${p.lbl}</text></g>`;
+  // --- SVG 3: Daily Tail Risk Timeline (Median bar + P90 cap + Max spike) ---
+  const dMaxVal = Math.max(0.1, ...dailyProfile.map(d => d.max));
+  const tW = 380, tH = 84, tL = 10, tR = 10, tT = 12, tB = 18;
+  const tpW = tW - tL - tR, tpH = tH - tT - tB;
+  const ty = v => tT + tpH - (Math.min(dMaxVal, Math.max(0, v)) / dMaxVal) * tpH;
+  const stepX = dailyProfile.length ? tpW / dailyProfile.length : tpW;
+  const dailyCols = dailyProfile.map((d, i) => {
+    const cx = tL + i * stepX + stepX / 2;
+    const bw = Math.max(4, Math.min(16, stepX * 0.56));
+    const yMed = ty(d.med), yP90 = ty(d.p90), yMax = ty(d.max), y0 = tT + tpH;
+    const col = d.isSkewed ? '#f59e0b' : '#0284c7';
+    return `<g><title>${escapeHtml(formatDayLabel(d.date))}: Med ${d.med.toFixed(dec)}″ · P90 ${d.p90.toFixed(dec)}″ · Max ${d.max.toFixed(dec)}″${d.isSkewed ? ` (${d.ratio.toFixed(1)}× tail skew)` : ''}</title>
+      <line x1="${cx.toFixed(1)}" y1="${yMax.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${y0}" stroke="${d.isSkewed ? '#fb7185' : '#cbd5e1'}" stroke-width="${d.isSkewed ? '1.8' : '1.2'}" stroke-dasharray="${d.isSkewed ? '' : '1.5 1.5'}" />
+      <rect x="${(cx - bw / 2).toFixed(1)}" y="${yP90.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.5, y0 - yP90).toFixed(1)}" rx="1.5" fill="${col}" fill-opacity="0.22" />
+      <rect x="${(cx - bw / 2).toFixed(1)}" y="${yMed.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, y0 - yMed).toFixed(1)}" rx="1.5" fill="${col}" fill-opacity="0.72" />
+      <circle cx="${cx.toFixed(1)}" cy="${yMax.toFixed(1)}" r="${d.isSkewed ? '2.8' : '2'}" fill="${d.isSkewed ? '#e11d48' : '#64748b'}" />
+      ${(i % Math.max(1, Math.ceil(dailyProfile.length / 8)) === 0) ? `<text x="${cx.toFixed(1)}" y="${tH - 4}" text-anchor="middle" font-size="7.5" fill="#64748b" font-family="JetBrains Mono, monospace">${escapeHtml(d.lbl.slice(0, 3))}</text>` : ''}
+    </g>`;
   }).join('');
-  const radarSvg = `<svg viewBox="0 0 ${rW} ${rH}" class="w-full h-[148px] block rounded-lg border border-slate-200/80 bg-slate-50/70" role="img" aria-label="2D Spread versus Tail Skew Radar (heuristic thresholds, uncalibrated)">
-    <rect x="${rL}" y="${rT}" width="${Math.max(0, midX - rL).toFixed(1)}" height="${Math.max(0, midY - rT).toFixed(1)}" fill="#fef3c7" fill-opacity="0.32" />
-    <rect x="${midX.toFixed(1)}" y="${rT}" width="${Math.max(0, rW - rR - midX).toFixed(1)}" height="${Math.max(0, midY - rT).toFixed(1)}" fill="#ffe4e6" fill-opacity="0.38" />
-    <rect x="${rL}" y="${midY.toFixed(1)}" width="${Math.max(0, midX - rL).toFixed(1)}" height="${Math.max(0, rH - rB - midY).toFixed(1)}" fill="#d1fae5" fill-opacity="0.28" />
-    <rect x="${midX.toFixed(1)}" y="${midY.toFixed(1)}" width="${Math.max(0, rW - rR - midX).toFixed(1)}" height="${Math.max(0, rH - rB - midY).toFixed(1)}" fill="#e0f2fe" fill-opacity="0.30" />
-    <circle cx="${rL}" cy="${rH - rB}" r="${(rpH * 0.55).toFixed(1)}" fill="none" stroke="#94a3b8" stroke-opacity="0.35" stroke-dasharray="2 3" />
-    <circle cx="${rL}" cy="${rH - rB}" r="${(rpH * 0.95).toFixed(1)}" fill="none" stroke="#94a3b8" stroke-opacity="0.28" stroke-dasharray="2 3" />
-    <line x1="${midX.toFixed(1)}" y1="${rT}" x2="${midX.toFixed(1)}" y2="${rH - rB}" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2.5" />
-    <line x1="${rL}" y1="${midY.toFixed(1)}" x2="${rW - rR}" y2="${midY.toFixed(1)}" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2.5" />
-    <text x="${rL + 4}" y="${rT + 10}" font-size="7.5" font-weight="700" fill="#92400e" opacity="0.85">CLIFF / TAIL</text>
-    <text x="${rW - rR - 4}" y="${rT + 10}" text-anchor="end" font-size="7.5" font-weight="700" fill="#9f1239" opacity="0.85">HIGH RISK</text>
-    <text x="${rL + 4}" y="${rH - rB - 5}" font-size="7.5" font-weight="700" fill="#065f46" opacity="0.85">TIGHT CORE</text>
-    <text x="${rW - rR - 4}" y="${rH - rB - 5}" text-anchor="end" font-size="7.5" font-weight="700" fill="#075985" opacity="0.85">BROAD SPREAD</text>
-    ${radarDots}
-    <text x="${(rL + rpW / 2).toFixed(1)}" y="${rH - 5}" text-anchor="middle" font-size="8" fill="#475569" font-family="JetBrains Mono, monospace">P10–P90 Spread (″) →</text>
-    <text x="9" y="${(rT + rpH / 2).toFixed(1)}" text-anchor="middle" font-size="8" fill="#475569" font-family="JetBrains Mono, monospace" transform="rotate(-90 9 ${(rT + rpH / 2).toFixed(1)})">P90 / Med →</text>
+  const tailDaySvg = `<svg viewBox="0 0 ${tW} ${tH}" class="w-full h-[84px] block" role="img" aria-label="Daily tail risk timeline showing median, P90, and max member">
+    <line x1="${tL}" y1="${tT + tpH}" x2="${tW - tR}" y2="${tT + tpH}" stroke="#cbd5e1" stroke-width="1" />
+    ${dailyCols}
+    <text x="${tL}" y="9" font-size="7.5" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">DAILY TAIL ENVELOPE (MED · P90 · MAX)</text>
+    <text x="${tW - tR}" y="9" text-anchor="end" font-size="7.5" fill="#64748b" font-family="JetBrains Mono, monospace">peak ${dMaxVal.toFixed(dec)}″</text>
   </svg>`;
+
+  // Exceedance Odds Ladder
+  const ladderHtml = ladderThrs.map(t => {
+    const cnt = allTotals.filter(v => v >= t).length;
+    const pct = Math.round((cnt / totalMembers) * 100);
+    const barCol = pct >= 60 ? '#0284c7' : (pct >= 25 ? '#f59e0b' : (pct > 0 ? '#e11d48' : '#cbd5e1'));
+    return `<div class="rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5">
+      <div class="flex items-center justify-between text-[10px] font-mono">
+        <span class="font-bold text-slate-700">≥${t.toFixed(metric === 'snow' ? 0 : 2)}″</span>
+        <span class="font-bold" style="color:${pct > 0 ? barCol : '#94a3b8'}">${pct}%</span>
+      </div>
+      <div class="h-1.5 rounded-full bg-slate-200/80 overflow-hidden mt-1">
+        <div class="h-full rounded-full" style="width:${Math.max(pct > 0 ? 3 : 0, pct)}%;background:${barCol}"></div>
+      </div>
+      <div class="text-[9.5px] font-mono text-slate-500 mt-0.5">${cnt}/${totalMembers}m</div>
+    </div>`;
+  }).join('');
 
   const sysCards = (fullSys.length ? fullSys : sysStats).map(s => {
     const p10P = Math.min(100, Math.max(0, (s.p10 / scaleMax) * 100));
     const p25P = Math.min(100, Math.max(p10P, (s.p25 / scaleMax) * 100));
     const p75P = Math.min(100, Math.max(p25P, (s.p75 / scaleMax) * 100));
     const p90P = Math.min(100, Math.max(p75P, (s.p90 / scaleMax) * 100));
+    const p95P = Math.min(100, Math.max(p90P, (s.p95 / scaleMax) * 100));
     const meanP = Math.min(100, Math.max(0, (s.mean / scaleMax) * 100));
     const medP = Math.min(100, Math.max(0, (s.p50 / scaleMax) * 100));
-    const col = sysColors[s.lbl] || '#0f172a';
+    const col = sysDarkColors[s.lbl] || '#0f172a';
     const rugTicks = s.totals.map(v => {
       const lp = Math.min(100, Math.max(0, (v / scaleMax) * 100));
       return `<i class="absolute top-0 bottom-0 w-px opacity-30" style="left:${lp.toFixed(1)}%;background:${col}"></i>`;
     }).join('');
     const modeTag = s.mode.bimodal
       ? `<span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-100 text-violet-800">Bimodal ${Math.round(s.mode.lowCluster * 100)}/${Math.round(s.mode.highCluster * 100)}</span>`
-      : `<span class="text-[9.5px] font-mono text-slate-500">σ ${s.std.toFixed(dec)}″ · ${s.skew.toFixed(1)}×</span>`;
+      : `<span class="text-[9.5px] font-mono ${s.skew >= TAIL_CFG.skewRatio ? 'font-bold text-amber-700' : 'text-slate-500'}">Skew ${s.skew.toFixed(1)}×</span>`;
     return `<div class="rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-colors p-2.5 space-y-1.5">
       <div class="flex items-center justify-between gap-1 text-xs">
         <span class="font-bold text-slate-800 inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full" style="background:${col}"></i>${s.lbl}<span class="font-normal text-slate-400 text-[10.5px]">(${s.count}m)</span></span>
-        <span class="inline-flex items-center gap-1 font-mono font-bold text-slate-900">μ ${s.mean.toFixed(dec)}″</span>
+        <span class="inline-flex items-center gap-1 font-mono font-bold text-slate-900">P95 ${s.p95.toFixed(dec)}″</span>
       </div>
-      <div class="relative h-3 rounded-full bg-white border border-slate-200 overflow-hidden" title="Individual member ticks, P10–P90 envelope, IQR box, dashed median, solid mean">
+      <div class="relative h-3 rounded-full bg-white border border-slate-200 overflow-hidden" title="Member rug ticks, P10–P90 envelope, IQR box, dashed median, solid mean, rose P95 marker">
         ${rugTicks}
         <div class="absolute top-0 bottom-0 rounded-full opacity-25" style="left:${p10P.toFixed(1)}%;width:${Math.max(2, p90P - p10P).toFixed(1)}%;background:${col}"></div>
         <div class="absolute top-0 bottom-0 rounded-sm opacity-75" style="left:${p25P.toFixed(1)}%;width:${Math.max(2, p75P - p25P).toFixed(1)}%;background:${col}"></div>
         <div class="absolute top-0 bottom-0 w-px bg-slate-600/80" style="left:${medP.toFixed(1)}%"></div>
         <div class="absolute top-0 bottom-0 w-[2px] bg-slate-950" style="left:${meanP.toFixed(1)}%"></div>
+        <div class="absolute top-0 bottom-0 w-[2px] bg-rose-600" style="left:${p95P.toFixed(1)}%"></div>
       </div>
       <div class="flex items-center justify-between gap-1 text-[10px] font-mono text-slate-600">
-        <span>P10–P90 ${s.p10.toFixed(dec)}–${s.p90.toFixed(dec)}″</span>
+        <span>ES₉₀ <b class="text-slate-900">${s.es90.toFixed(dec)}″</b> · Max ${s.max.toFixed(dec)}″</span>
         ${modeTag}
       </div>
       <div class="flex items-center justify-between text-[10px] font-mono text-slate-500">
-        <span>Med ${s.p50.toFixed(dec)}″ · Max ${s.max.toFixed(dec)}″</span>
+        <span>μ ${s.mean.toFixed(dec)}″ · Med ${s.p50.toFixed(dec)}″</span>
         <span>≥${thrHit.toFixed(metric === 'snow' ? 1 : 2)}″ ${Math.round(s.hitRate * 100)}%</span>
       </div>
     </div>`;
@@ -2787,47 +2920,43 @@ function renderRunShiftCard() {
 
   const flags = [];
   if (globalMode.bimodal) flags.push(`<div class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] text-indigo-900"><b>Multimodality detected:</b> Member distribution splits into two clusters (~${globalMode.lowVal.toFixed(dec)}″ vs ~${globalMode.highVal.toFixed(dec)}″); spread alone hides the gap.</div>`);
-  if (underdispersed) flags.push(`<div class="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900"><b>Underdispersion watch:</b> Tight intra-plume P10–P90 (${gEnv.toFixed(dec)}″) masks cross-system mean divergence; verify correlated errors.</div>`);
+  if (underdispersed) flags.push(`<div class="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900"><b>Underdispersion watch:</b> Tight intra-plume P10–P90 (${gEnv.toFixed(dec)}″) masks cross-system mean divergence (${sysDiv.toFixed(dec)}″); verify correlated errors.</div>`);
 
-  const tailChips = skewedDays.slice(0, 3).map(d =>
+  const tailChips = skewedDays.slice(0, 4).map(d =>
     `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-mono font-semibold bg-amber-50 text-amber-800 border-amber-200">${escapeHtml(formatWeekdayShort(d.date))} ${d.ratio.toFixed(1)}× (${d.med.toFixed(dec)}→${d.max.toFixed(dec)}″)</span>`
   ).join('');
 
   body.innerHTML = `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-      <div class="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-3 flex flex-col justify-between gap-2">
+      <div class="lg:col-span-5 rounded-xl border border-slate-800 bg-slate-900 text-slate-100 p-3 flex flex-col justify-between gap-2.5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">1. Member Distribution &amp; Core Spread</span>
-          <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${uncertainDim}</span>
-        </div>
-        <div class="rounded-lg border border-slate-100 bg-slate-50/40 px-1 pt-1">
-          ${histSvg}
-        </div>
-        <div class="grid grid-cols-3 gap-2 font-mono text-center">
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-1.5"><div class="text-[9.5px] text-slate-500 uppercase">Std Dev (σ)</div><div class="text-xs font-bold text-slate-900">${gStd.toFixed(dec)}″</div></div>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-1.5"><div class="text-[9.5px] text-slate-500 uppercase">IQR P25–75</div><div class="text-xs font-bold text-slate-900">${gIqr.toFixed(dec)}″</div></div>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-1.5"><div class="text-[9.5px] text-slate-500 uppercase">P10–P90 Env</div><div class="text-xs font-bold text-slate-900">${gEnv.toFixed(dec)}″</div></div>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px] text-slate-600">
-          <span>μ <b>${gMean.toFixed(dec)}″</b> vs Med <b>${gMed.toFixed(dec)}″</b> (${totalMembers}m) · Peak spread: <b>${bDays[peakDayIdx] ? formatWeekdayShort(bDays[peakDayIdx].date) : '—'}</b> (±${(peakDaySpread / 2).toFixed(dec)}″)</span>
-          <span class="inline-flex items-center gap-2 text-[9.5px] font-mono text-slate-500"><i class="inline-block w-2 h-2 rounded-sm bg-sky-500"></i>Core <i class="inline-block w-2 h-2 rounded-sm bg-amber-500"></i>Tail</span>
-        </div>
-      </div>
-      <div class="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-3 flex flex-col justify-between gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">2. Tail Radar</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Tail Radar Scope</span>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${regimeTone}">${escapeHtml(regimeLabel)}</span>
         </div>
         ${radarSvg}
-        <div class="grid grid-cols-3 gap-2 font-mono text-center">
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-1.5"><div class="text-[9.5px] text-slate-500 uppercase">P90 / Med</div><div class="text-xs font-bold text-slate-900">${skewRatio.toFixed(2)}×</div></div>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-1.5"><div class="text-[9.5px] text-slate-500 uppercase">Tail Share</div><div class="text-xs font-bold text-slate-900">${Math.round(tailProb * 100)}%</div></div>
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-1.5"><div class="text-[9.5px] text-slate-500 uppercase">Max Member</div><div class="text-xs font-bold text-slate-900">${gMax.toFixed(dec)}″</div></div>
+        <div class="grid grid-cols-4 gap-1.5 font-mono text-center">
+          <div class="rounded-lg bg-slate-800/80 border border-slate-700/80 p-1.5"><div class="text-[9px] text-slate-400 uppercase">P90/Med</div><div class="text-xs font-bold text-amber-300">${skewRatio.toFixed(2)}×</div></div>
+          <div class="rounded-lg bg-slate-800/80 border border-slate-700/80 p-1.5"><div class="text-[9px] text-slate-400 uppercase">Tail %</div><div class="text-xs font-bold text-sky-300">${Math.round(tailProb * 100)}%</div></div>
+          <div class="rounded-lg bg-slate-800/80 border border-slate-700/80 p-1.5"><div class="text-[9px] text-slate-400 uppercase">ES₉₀ Avg</div><div class="text-xs font-bold text-rose-300">${gES90.toFixed(dec)}″</div></div>
+          <div class="rounded-lg bg-slate-800/80 border border-slate-700/80 p-1.5"><div class="text-[9px] text-slate-400 uppercase">Max Mbr</div><div class="text-xs font-bold text-white">${gMax.toFixed(dec)}″</div></div>
         </div>
-        <p class="text-[11px] text-slate-600 leading-snug">${escapeHtml(regimeGuidance)}</p>
-        ${tailChips ? `<div class="flex flex-wrap items-center gap-1 pt-0.5">${tailChips}</div>` : ''}
+        <p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(regimeGuidance)}</p>
+      </div>
+      <div class="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-3 flex flex-col justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Upper-Tail Distribution &amp; Daily Timing</span>
+          <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${uncertainDim}</span>
+        </div>
+        <div class="rounded-lg border border-slate-100 bg-slate-50/50 px-1.5 pt-1">${histSvg}</div>
+        <div class="rounded-lg border border-slate-100 bg-slate-50/50 px-1.5 pt-1">${tailDaySvg}</div>
+        <div class="grid grid-cols-4 gap-1.5">${ladderHtml}</div>
+        <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px] text-slate-600">
+          <span>μ <b>${gMean.toFixed(dec)}″</b> · Med <b>${gMed.toFixed(dec)}″</b> · P95 <b>${gP95.toFixed(dec)}″</b> (${skew95.toFixed(1)}×) · Peak spread: <b>${bDays[peakDayIdx] ? formatWeekdayShort(bDays[peakDayIdx].date) : '—'}</b></span>
+          <span class="inline-flex items-center gap-2 text-[9.5px] font-mono text-slate-500"><i class="inline-block w-2 h-2 rounded-sm bg-sky-500"></i>Core <i class="inline-block w-2 h-2 rounded-sm bg-amber-500"></i>Tail <i class="inline-block w-2 h-2 rounded-sm bg-rose-600"></i>P95+</span>
+        </div>
       </div>
     </div>
+    ${tailChips ? `<div class="flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-600"><span class="font-bold uppercase tracking-wider text-[10px] text-slate-500 mr-0.5">Tail Trigger Days:</span>${tailChips}</div>` : ''}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">${sysCards}</div>
     ${flags.length ? `<div class="space-y-1.5">${flags.join('')}</div>` : ''}
   `;
@@ -2841,7 +2970,6 @@ function renderRunShiftCard() {
     else chip.classList.add('hidden');
   }
 }
-
 
 /* ======================== MULTI-TIER PERSISTENT FORECAST & ENSEMBLE CACHE ======================== */
 const _memEnsembleCache = new Map();
@@ -4941,7 +5069,7 @@ function stmNotes(w) {
   if (w.snowy && w.type === 'Snow' && w.mR >= .1) n.push(`🌧️ Some rain is also in the forecast (avg ${w.mR.toFixed(2)} in), which can wash out or compact the snow.`);
   if (w.cons === 'Low') n.push('🔀 Models disagree a lot. Treat these totals as uncertain.');
   if (w.q.med > 0 && w.q.p90 >= 2 * w.q.med && w.q.p90 - w.q.med >= (w.snowy ? 2 : .5)) n.push(`📈 Wide range: most members show about ${w.q.med.toFixed(w.dec)} in, but the top 10% show ${w.q.p90.toFixed(w.dec)} in or more.`);
-  return n.slice(0, 3).map(t => `<div class="ssn-warn">${t}</div>`).join('');
+  return n.slice(0, 2).map(t => `<div class="stm-note">${t}</div>`).join('');
 }
 // window tail-risk & cross-system dispersion profile (replaces run-to-run shift)
 function stmSpreadProfile(w, M) {
@@ -4975,75 +5103,88 @@ function renderOutlook() {
   try { renderRunShiftCard(); } catch (e) { console.warn('run shift', e); }
   // Detached fallback keeps SSN.S / SSN.wins and the beeswarm building even if the card markup is ever missing.
   const box = document.getElementById('outlook-body') || document.createElement('div');
+  const pill = document.getElementById('outlook-count-pill');
   let M = null;
   try { M = ssnBuild(Math.min(15, Math.max(1, STATE.horizon || 10))); } catch (e) { console.error('Storm model build failed', e); }
   SSN.S = M;
-  if (!M) { SSN.wins = []; box.innerHTML = '<p class="text-xs text-slate-500">Ensemble data unavailable.</p>'; stmSwarmCard(); return; }
+  if (!M) { SSN.wins = []; if (pill) pill.classList.add('hidden'); box.innerHTML = '<p class="text-xs text-slate-500">Ensemble data unavailable.</p>'; stmSwarmCard(); return; }
   if (SSN.focus && !M.byId.has(SSN.focus)) SSN.focus = null;
 
   const ds = stmDayStats(M), wins = stmWindows(M, ds); SSN.wins = wins;
   wins.forEach(w => {
     w.spreadProfile = stmSpreadProfile(w, M);
   });
-  const orphans = [];
+  if (pill) {
+    pill.textContent = wins.length ? `${wins.length} window${wins.length === 1 ? '' : 's'} · ${M.members.length} members` : `Dry · ${M.members.length} members`;
+    pill.classList.remove('hidden');
+  }
 
   const when = w => w.a === w.b ? formatDayLabel(M.dates[w.a]) : `${formatDayLabel(M.dates[w.a])} – ${formatDayLabel(M.dates[w.b])}`;
-  const amt = w => `<b class="font-semibold text-slate-900">${w.q.med.toFixed(w.dec)} in</b> ${w.snowy ? 'snow' : 'rain'} <span class="text-slate-500">(${w.q.p10.toFixed(w.dec)}–${w.q.p90.toFixed(w.dec)} in range)</span>`;
-  const line = (w, tag) => `<span class="mr-1.5">${w.icon}</span><span class="font-bold text-slate-900">${tag}</span> ${escapeHtml(w.type)} ${escapeHtml(when(w))}: likely ${amt(w)}, <b class="font-semibold text-slate-900">${Math.round(w.chance * 100)}%</b> chance.`;
+  const amt = w => `<b class="font-semibold text-slate-900">${w.q.med.toFixed(w.dec)}″</b> ${w.snowy ? 'snow' : 'rain'} <span class="text-slate-500">(${w.q.p10.toFixed(w.dec)}–${w.q.p90.toFixed(w.dec)}″)</span>`;
+  const line = (w, tag) => `<span class="font-semibold text-slate-900">${tag}</span> ${escapeHtml(w.type)} ${escapeHtml(when(w))} · ${amt(w)} · <b class="font-semibold text-slate-900">${Math.round(w.chance * 100)}%</b>`;
   const top = wins.slice().sort((x, y) => (y.liq * y.chance) - (x.liq * x.chance))[0];
   let leadHtml;
-  if (!wins.length) leadHtml = `<span class="font-bold text-slate-900">Mostly dry</span> for the next ${M.n} days. No day reaches the snow, rain or mix thresholds.`;
-  else if (wins.length === 1) leadHtml = line(wins[0], 'Main event:');
-  else leadHtml = line(wins[0], 'Next up:') + (top !== wins[0] ? `<br class="sm:hidden"> <span class="sm:ml-2"></span>${line(top, 'Biggest:')}` : ` <span class="text-slate-500">This is also the strongest signal of the ${wins.length} windows.</span>`);
+  if (!wins.length) leadHtml = `<span class="text-base leading-none mt-0.5">☀️</span><div><span class="font-semibold text-slate-900">Mostly dry</span> for the next ${M.n} days. No day reaches the snow, rain or mix thresholds.</div>`;
+  else if (wins.length === 1) leadHtml = `<span class="text-base leading-none mt-0.5">${wins[0].icon}</span><div>${line(wins[0], 'Main event:')}</div>`;
+  else leadHtml = `<span class="text-base leading-none mt-0.5">${wins[0].icon}</span><div class="space-y-0.5"><div>${line(wins[0], 'Next up:')}</div>${top !== wins[0] ? `<div class="text-xs text-slate-600">${line(top, 'Strongest:')}</div>` : `<div class="text-xs text-slate-500">Also the strongest signal of the ${wins.length} windows.</div>`}</div>`;
 
   const shiftRow = w => {
     const sp = w.spreadProfile;
     if (!sp) return '';
     const u = w.snowy ? 1 : 2;
-    const srcTxt = sp.bySrc.map(x => `${x.nm} ${x.v.toFixed(u)}″`).join(' · ');
-    return `<div class="stm-shift"><span class="ssn-cap" title="Heuristic flag: thresholds are not calibrated against CRPS/PIT or other verification scores">tail radar</span><span class="font-bold px-1.5 py-0.5 rounded-full border text-[10.5px] ${sp.cls}">${escapeHtml(sp.label)}</span><span class="ssn-mono text-[11px] text-slate-700">P90 ${sp.p90.toFixed(u)}″ · Max ${sp.mx.toFixed(u)}″</span>${srcTxt ? `<span class="ssn-mono text-[10px] text-slate-500">${escapeHtml(srcTxt)}</span>` : ''}</div>`;
+    const tip = sp.bySrc.map(x => `${x.nm} ${x.v.toFixed(u)}″`).join(' · ');
+    return `<div class="stm-shift" title="${escapeHtml(tip || 'Heuristic tail radar (uncalibrated thresholds)')}"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold ${sp.cls}">${escapeHtml(sp.label)}</span><span class="ssn-mono text-slate-500">P90 <b class="text-slate-800">${sp.p90.toFixed(u)}″</b> · Max <b class="text-slate-800">${sp.mx.toFixed(u)}″</b></span></div>`;
   };
 
-  const card = (w, i) => {
+  const card = (w) => {
     const pct = Math.round(w.chance * 100), isTop = wins.length > 1 && w === top;
+    const typeCls = w.type === 'Snow' ? 'is-snow' : (w.type === 'Rain' ? 'is-rain' : 'is-mix');
     const vmax = Math.max(.01, ...ds.slice(w.a, w.b + 1).map(d => w.snowy ? d.mS : d.mR));
-    const strip = ds.slice(w.a, w.b + 1).map((d, k) => { const j = w.a + k, v = w.snowy ? d.mS : d.mR; return `<div class="stm-day ${d.core ? 'core' : ''} ${j === w.peak ? 'peak' : ''}" title="${escapeHtml(ssnLong(M.dates[j]))}: avg ${v.toFixed(w.dec)} in${d.core ? '' : ' (light edge day)'}"><span class="stm-dv">${v.toFixed(w.dec)}</span><i style="height:${Math.max(3, v / vmax * 20)}px"></i><span class="stm-dl">${ssnWd(M.dates[j])}</span></div>`; }).join('');
-    const pills = w.per.map(x => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-700 font-mono text-[10.5px]"><i class="w-1.5 h-1.5 rounded-full" style="background:${x.col}"></i>${x.nm} <b class="font-semibold text-slate-900">${Math.round(x.v * 100)}%</b> · ${x.amt.toFixed(w.dec)}″</span>`).join('');
-    const sec = w.snowy ? (w.mR >= .05 ? `<span class="ssn-mono">🌧 ${w.mR.toFixed(2)}″ rain avg</span>` : '') : (w.mS >= .5 ? `<span class="ssn-mono">❄ ${w.mS.toFixed(1)}″ snow avg</span>` : '');
-    return `<article class="ol-card ${isTop ? 'ol-card-top' : ''} rounded-xl border border-slate-200 border-l-4 ${w.tone.bd} bg-white p-2.5 flex flex-col gap-2">
-      <div class="flex items-start justify-between gap-2">
+    const strip = ds.slice(w.a, w.b + 1).map((d, k) => {
+      const j = w.a + k, v = w.snowy ? d.mS : d.mR;
+      return `<div class="stm-day ${d.core ? 'core' : ''} ${j === w.peak ? 'peak' : ''}" title="${escapeHtml(ssnLong(M.dates[j]))}: avg ${v.toFixed(w.dec)} in${d.core ? '' : ' (light edge day)'}"><span class="stm-dv">${v.toFixed(w.dec)}</span><i style="height:${Math.max(4, v / vmax * 24)}px"></i><span class="stm-dl">${ssnWd(M.dates[j])}</span></div>`;
+    }).join('');
+    const models = w.per.map(x => `<div class="stm-model"><span class="inline-flex items-center gap-1.5 min-w-0 truncate"><i class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${x.col}"></i>${x.nm}</span><span><b>${Math.round(x.v * 100)}%</b> · ${x.amt.toFixed(w.dec)}″</span></div>`).join('');
+    const sec = w.snowy ? (w.mR >= .05 ? ` · ${w.mR.toFixed(2)}″ rain` : '') : (w.mS >= .5 ? ` · ${w.mS.toFixed(1)}″ snow` : '');
+    const metaTitle = `IQR ${w.q.p25.toFixed(w.dec)}–${w.q.p75.toFixed(w.dec)}″${w.per.length > 1 ? ` · Odds: ${w.agree[0]} · Amt: ${w.amtAgree[0]}` : ''}`;
+    return `<article class="ol-card ${typeCls} ${isTop ? 'ol-card-top' : ''}">
+      <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-1"><span class="text-sm leading-none">${w.icon}</span><span class="font-bold text-xs sm:text-sm text-slate-900">${escapeHtml(when(w))}</span><span class="inline-flex items-center px-1.5 py-0 rounded-full border text-[10px] font-semibold ${w.tone.chip}">${escapeHtml(w.type)}</span>${w.cls.toLowerCase() !== w.type.toLowerCase() ? `<span class="ssn-chip ssn-chip-sky !text-[10px] !px-1.5 !py-0">${escapeHtml(w.cls)}</span>` : ''}</div>
-          <div class="text-[10px] font-mono text-slate-500 mt-0.5">${w.dur}d · peak ${escapeHtml(ssnWd(M.dates[w.peak]))} · ~${w.liq.toFixed(2)}″ liq${sec ? ' · ' + sec : ''}</div>
+          <div class="flex items-center gap-1.5"><span class="text-sm leading-none">${w.icon}</span><span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(when(w))}</span></div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-1">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold ${w.tone.chip}">${escapeHtml(w.cls)}</span>
+            <span class="text-[10.5px] font-mono text-slate-500">${w.dur}d · ~${w.liq.toFixed(2)}″ liq${sec}</span>
+          </div>
         </div>
-        <div class="text-right shrink-0">
-          <div class="ssn-mono font-extrabold text-lg leading-none text-slate-900">${w.q.med.toFixed(w.dec)}<span class="text-[11px] font-semibold text-slate-500">″ ${w.snowy ? 'sn' : 'rn'}</span></div>
-          <div class="ssn-mono text-[9.5px] text-slate-500 mt-0.5">P10–90 <b>${w.q.p10.toFixed(w.dec)}–${w.q.p90.toFixed(w.dec)}″</b> · IQR ${w.q.p25.toFixed(w.dec)}–${w.q.p75.toFixed(w.dec)}″</div>
+        <div class="text-right shrink-0" title="${escapeHtml(metaTitle)}">
+          <div class="stm-amt">${w.q.med.toFixed(w.dec)}<span>″</span></div>
+          <div class="ssn-mono text-[10px] text-slate-500 mt-1">${w.q.p10.toFixed(w.dec)}–${w.q.p90.toFixed(w.dec)}″</div>
         </div>
       </div>
       <div>
-        <div class="flex items-baseline justify-between gap-2 mb-0.5"><span class="text-[10.5px] font-medium text-slate-500">Confidence · <b class="font-semibold ${w.conf[1]}">${w.conf[0]}</b> <span class="text-slate-400">(${escapeHtml(w.keyLbl)})</span></span><span class="font-mono tabular-nums text-xs font-extrabold text-slate-900 leading-none">${pct}%</span></div>
+        <div class="flex items-baseline justify-between gap-2 mb-1">
+          <span class="text-[11px] text-slate-500">Confidence · <b class="font-semibold ${w.conf[1]}">${w.conf[0]}</b></span>
+          <span class="ssn-mono text-xs font-extrabold text-slate-900">${pct}%</span>
+        </div>
         <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${w.tone.bar}" style="width:${pct}%"></div></div>
-        <div class="flex flex-wrap items-center gap-1 mt-1">${pills}${w.per.length > 1 ? `<span class="text-[9.5px] font-bold px-1.5 py-0 rounded-full border ${w.agree[1]}">Odds: ${escapeHtml(w.agree[0])}</span><span class="text-[9.5px] font-bold px-1.5 py-0 rounded-full border ${w.amtAgree[1]}">Amt: ${escapeHtml(w.amtAgree[0])}</span>` : ''}</div>
       </div>
-      <div class="grid grid-cols-12 gap-2 items-end">
-        <div class="col-span-6 grid grid-cols-3 gap-1">${w.odds.map(o => `<div class="ssn-mini !py-1 !px-0.5 ${o.p >= .5 ? 'ssn-mini-hi' : ''}"><div>≥${o.t}″</div><b class="!text-[11px]">${ssnPct(o.p)}</b><div class="text-[9px]">${o.c}/${w.N}</div></div>`).join('')}</div>
+      <div class="grid grid-cols-12 gap-2.5 items-stretch">
+        <div class="col-span-6 stm-odds">${w.odds.map(o => `<div class="stm-odd ${o.p >= .5 ? 'hi' : ''}"><div class="stm-odd-t">≥${o.t}″</div><b class="stm-odd-p">${ssnPct(o.p)}</b><div class="stm-odd-c">${o.c}/${w.N}</div></div>`).join('')}</div>
         <div class="col-span-6 stm-days" aria-label="Daily average ${w.snowy ? 'snow' : 'rain'}">${strip}</div>
       </div>
+      ${models ? `<div class="stm-models" title="${escapeHtml(metaTitle)}">${models}</div>` : ''}
       ${shiftRow(w)}
       ${stmNotes(w)}
     </article>`;
   };
 
-  const orphanHtml = orphans.length ? `<div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600"><span class="ssn-cap">Changed outside storm windows</span>${orphans.slice(0, 4).map(e => `<span class="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full border bg-slate-50 border-slate-200 text-slate-700">${e.t === 'snow' ? '❄️' : '🌧️'} ${escapeHtml(formatWeekdayShort(e.date))} · ${escapeHtml(e.label[1])}</span>`).join('')}${orphans.length > 4 ? `<span class="text-slate-400">+${orphans.length - 4} more</span>` : ''}</div>` : '';
   const dryDays = M.n - wins.reduce((s, w) => s + w.dur, 0);
   box.innerHTML = `
-    <div class="rounded-xl bg-gradient-to-r from-slate-50 to-sky-50/40 border border-slate-200 px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">${leadHtml}</div>
-    ${orphanHtml}
+    <div class="stm-lead">${leadHtml}</div>
     ${wins.length ? `<div class="stm-grid">${wins.map(card).join('')}</div>` : ''}
-    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-0.5">
-      <span>${wins.length} storm window${wins.length === 1 ? '' : 's'} · <b class="font-semibold text-slate-700">${dryDays}</b> of ${M.n} days outside any window</span>
-      <span class="text-[10px] text-slate-400 max-w-[68ch]">Thresholds: snow ≥1″ (35%), ≥3″ (25%), ≥6″ (15%); rain ≥0.25″ (45%); mix ≥0.20″ liq (40%). Edge days (≥0.10″, 30%) can extend windows. All members pooled (systems that end early drop out of longer windows) · snow→liquid ratio temperature-adjusted (≈6–18:1 heuristic; 10:1 if temps missing) · thresholds are uncalibrated heuristics · ${M.members.length} members.</span>
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
+      <span><b class="font-semibold text-slate-700">${dryDays}</b> of ${M.n} days outside any storm window</span>
+      <span class="text-[10.5px] text-slate-400">Thresholds (heuristic): snow ≥1″/3″/6″ · rain ≥0.25″ · mix ≥0.20″ liq</span>
     </div>`;
   stmSwarmCard();
 }
