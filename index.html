@@ -5637,6 +5637,7 @@ function ssnDaily() {
   const yMax = [4, 6, 8, 10, 15, 20, 30, 40].find(n => n >= maxAll * 1.05) || Math.ceil(maxAll * 1.1);
   const Y = v => Math.min(100, Math.max(0, v) / yMax * 100);
   const stp = yMax <= 4 ? 0 : yMax <= 10 ? 2 : yMax <= 20 ? 5 : 10, tv = stp ? Array.from({ length: Math.floor(yMax / stp + 1e-9) }, (_, k) => (k + 1) * stp) : [.5, 1, 2, 3, 4];
+  if (!tv.includes(1)) tv.unshift(1); // always label 1" on the axis
   let ticks = `<div class="ssn-ytick" style="bottom:0"><span>0"</span></div>`;
   tv.forEach(t => { ticks += `<div class="ssn-ytick${t === .1 ? ' m' : ''}" style="bottom:${Y(t)}%"><span>${t < 1 ? (t === .25 ? '0.25' : t.toFixed(1)) : t}"</span></div>`; });
   const lk = i => SSN.lock === i ? ' ssn-lock' : '', g = `grid-template-columns:64px repeat(${M.n},minmax(0,1fr))`;
@@ -5669,7 +5670,7 @@ ${tiles}
 <div class="ssn-plotwrap"><div class="ssn-scroll"><div class="ssn-inner">
 <div class="ssn-tr ssn-th0" style="${g}"><div class="ssn-tl"></div>${head}</div>
 <div class="ssn-tr" style="${g}"><div class="ssn-tl ssn-tl2"><span>Chance</span><b>≥0.5"</b></div>${chance}</div>
-<div class="ssn-plot">${ticks}<div class="ssn-thr" style="bottom:${Y(1)}%"><span>1" line</span></div><div class="ssn-days" style="grid-template-columns:repeat(${M.n},minmax(0,1fr))">${cols}</div></div>
+<div class="ssn-plot">${ticks}<div class="ssn-thr" style="bottom:${Y(1)}%"></div><div class="ssn-days" style="grid-template-columns:repeat(${M.n},minmax(0,1fr))">${cols}</div></div>
 ${row('Mean', x => `<b>${ssnF2(x.mean)}</b>`, x => tint(x.mean, mScale))}${row('P90', x => ssnF2(x.p90), x => tint(x.p90, qScale))}${row('≥1"', x => ssnPct(x.p1), x => tint(x.p1, 1))}
 </div></div></div>
 <div class="ssn-dd">${ssnDayDetail(base, SSN.lock != null ? 'Locked' : 'Snowiest day')}</div>
