@@ -6645,7 +6645,7 @@ function renderEnsembleMeteogram(rebuildStrip = true) {
 const canvas = document.getElementById('ensembleMeteogramCanvas'), strip = document.getElementById('ensemble-strip-container'), ens = STATE.ensembleData[STATE.ensembleModel];
 if (!canvas || !ens || !STATE.rawData) { if (canvas && !ens && STATE.rawData) showEnsembleUnavailable(); return; }
 const count = Math.min(STATE.horizon, ens.days.length), days = ens.days.slice(0, count), mode = STATE.ensembleTempMode;
-const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS' : (STATE.ensembleModel === 'gefs' ? 'GEFS' : (STATE.ensembleModel === 'weathernext2' ? 'GOOGLE' : 'Blended EPS+AIFS+GEFS+GOOGLE')));
+const mName = STATE.ensembleModel === 'ecmwf_eps' ? 'EPS' : (STATE.ensembleModel === 'aifs_ens' ? 'AIFS' : (STATE.ensembleModel === 'gefs' ? 'GEFS' : (STATE.ensembleModel === 'weathernext2' ? 'GOOGLE' : 'Blended')));
 const modeLabel = mode === 'high' ? 'Daily High Temperature [°F]' : mode === 'low' ? 'Daily Low Temperature [°F]' : 'Daily High & Low Temperature [°F]';
 const _mt = document.getElementById('ens-meteogram-title'); if (_mt) _mt.textContent = `${mName} | ${modeLabel}`;
 const _mb = document.getElementById('ens-member-badge'); if (_mb) { _mb.textContent = `${ens.memberCount}-Member Plume Active`; _mb.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap'; }
