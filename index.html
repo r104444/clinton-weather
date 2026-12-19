@@ -4223,17 +4223,17 @@ const renderFace = (targetHorizon) => {
     const activeTxt = active ? b.txt : 'text-slate-400';
     const accent = active ? b.bar : '#cbd5e1';
     return `<div class="ens-bubble" style="border-top-color:${accent}">
-      <div class="flex items-center justify-between gap-1">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600 truncate">${escapeHtml(b.lbl)}</span>
-        <span class="inline-flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 font-mono text-[9.5px] font-semibold text-slate-700 px-1.5 py-px shrink-0">${b.obj.hits}/${b.obj.total}</span>
+      <div class="flex items-center justify-between gap-1.5 min-w-0">
+        <span class="text-[11px] font-bold tracking-tight text-slate-700 whitespace-nowrap">${escapeHtml(b.lbl)}</span>
+        <span class="inline-flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold text-slate-700 px-1.5 py-px shrink-0">${b.obj.hits}/${b.obj.total}</span>
       </div>
-      <div class="flex items-baseline justify-between gap-1 mt-1.5">
+      <div class="flex items-baseline justify-between gap-1.5 mt-1.5">
         <span class="font-mono font-extrabold text-xl leading-none tracking-tight ${activeTxt}">${b.obj.pct}%</span>
+        <span class="text-[10px] font-mono text-slate-500 whitespace-nowrap">${escapeHtml(b.obj.detail)}</span>
       </div>
       <div class="ens-meter-track" role="progressbar" aria-valuenow="${b.obj.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(b.lbl)} member share">
         <i class="ens-meter-fill" style="width:${Math.max(active ? 2 : 0, Math.min(100, b.obj.pct))}%;background:${accent}"></i>
       </div>
-      <div class="text-[10px] font-mono text-slate-500 truncate">${escapeHtml(b.obj.detail)}</div>
     </div>`;
   }).join('');
 
@@ -4247,7 +4247,7 @@ const renderFace = (targetHorizon) => {
         <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members · first ${shownSpan} days, every member pooled (bar fill = % share)</p>
       </div>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-3">
       ${tilesHtml}
     </div>
   </div>`;
