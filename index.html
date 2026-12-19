@@ -827,9 +827,7 @@ section{max-width:100%!important}
 <div class="wg-rail-wrap">
 <div id="wg-rail" class="wg-rail" aria-label="Hourly gust threshold strip"></div>
 <div id="wg-rail-opts" class="wg-rail-opts" role="group" aria-label="Wind strip options">
-<button id="btn-wg-jump-peak" type="button" onclick="wgJumpPeak()" class="wg-rail-btn" title="Pin peak gust hour">Peak</button>
-<button id="btn-wg-only-25" type="button" onclick="toggleWgOnly25()" class="wg-rail-btn" aria-pressed="false" title="Highlight only >25 mph hours on the strip">&gt;25 only</button>
-<button id="btn-wg-clear-sel" type="button" onclick="wgClearSelection()" class="wg-rail-btn" title="Clear selected/pinned hour">Clear</button>
+<button id="btn-wg-jump-peak" type="button" onclick="wgJumpPeak()" class="wg-rail-btn" aria-pressed="false" title="Pin peak gust hour (click again to clear)">Peak</button>
 </div>
 </div>
 <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 mt-2.5 border-t border-slate-100 text-xs text-slate-700">
@@ -6946,11 +6944,6 @@ function wgSyncZoomBtns() {
       chip.classList.toggle('is-off', activeIds.size > 0 && !activeIds.has(id));
     });
   }
-  const ob = document.getElementById('btn-wg-only-25');
-  if (ob) {
-    ob.classList.toggle('on', !!WG_ONLY_25);
-    ob.setAttribute('aria-pressed', WG_ONLY_25 ? 'true' : 'false');
-  }
 }
 
 function toggleWgModels() {
@@ -6972,7 +6965,7 @@ function wgQueueDraw() {
   WG.raf = requestAnimationFrame(() => { WG.raf = 0; drawWg(); });
 }
 
-let WG_ONLY_25 = false;
+let WG_ONLY_25 = true;
 
 function wgActiveIdx() {
   return STATE.hourlyHoverIdx != null ? STATE.hourlyHoverIdx : WG.pinnedIdx;
@@ -6988,6 +6981,14 @@ function wgSyncRailActive() {
     btn.classList.toggle('active', active === i);
     btn.classList.toggle('is-pinned', pinned === i);
   });
+  const pb = document.getElementById('btn-wg-jump-peak'), trc = STATE.hourlyTraceCache;
+  if (pb && trc && trc.gusts?.length) {
+    let bi = null, bv = -Infinity;
+    trc.gusts.forEach((v, i) => { if (v != null && v > bv) { bv = v; bi = i; } });
+    const on = bi != null && pinned === bi;
+    pb.classList.toggle('on', on);
+    pb.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
 }
 
 function wgSelectHour(idx) {
@@ -7005,16 +7006,11 @@ function wgJumpPeak() {
   let bestIdx = null, bestVal = -Infinity;
   tr.gusts.forEach((v, i) => { if (v != null && v > bestVal) { bestVal = v; bestIdx = i; } });
   if (bestIdx == null) return;
+  if (WG.pinnedIdx === bestIdx) { wgClearSelection(); return; }
   WG.pinnedIdx = bestIdx;
   STATE.hourlyHoverIdx = bestIdx;
   wgSyncRailActive();
   wgQueueDraw();
-}
-
-function toggleWgOnly25() {
-  WG_ONLY_25 = !WG_ONLY_25;
-  wgSyncZoomBtns();
-  renderHourlySection();
 }
 
 function wgClearSelection() {
