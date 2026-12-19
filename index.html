@@ -29,41 +29,41 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;margin-bottom:16px}
 .ssn-h2{font-size:1.125rem;font-weight:700;letter-spacing:-.015em;color:#0f172a;line-height:1.3}
 .ssn-sub{font-size:.75rem;color:#475569;margin-top:3px;line-height:1.45}
-.ssn-cap{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#475569}
+.ssn-cap{font-size:10.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#475569}
 .ssn-mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
-.ssn-chip{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;font-weight:600;padding:2px 8px;border-radius:9999px;border:1px solid;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.ssn-chip{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;border:1px solid;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
 .ssn-chip-sky{background:#e0f2fe;color:#075985;border-color:#7dd3fc}
 .ssn-chip-amber{background:#fef3c7;color:#92400e;border-color:#fcd34d;font-weight:700}
 .ssn-chip-slate{background:#f1f5f9;color:#334155;border-color:#cbd5e1}
 .ssn-chip-blue{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
-.ssn-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;box-shadow:none;transition:background .15s,border-color .15s}
-.ssn-toggle:hover{filter:brightness(.98);box-shadow:0 2px 6px rgba(2,132,199,.16)}
-.ssn-toggle i{width:8px;height:8px;border-radius:50%;background:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,.22)}
+.ssn-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;box-shadow:none;transition:background .15s,border-color .15s}
+.ssn-toggle:hover{background:#f8fafc}
+.ssn-toggle i{width:8px;height:8px;border-radius:50%;background:#0284c7}
 .ssn-toggle.off{background:#f8fafc;color:#64748b;border-color:#cbd5e1;box-shadow:none}
 .ssn-toggle.off i{background:#94a3b8;box-shadow:none}
 .ssn-split{display:grid;grid-template-columns:minmax(0,308px) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:960px){.ssn-split{grid-template-columns:minmax(0,1fr)}}
 .ssn-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:1160px){.ssn-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ssn-kpi{border:1px solid #e2e8f0;border-radius:12px;padding:11px 13px;background:linear-gradient(180deg,#fff 0%,#f8fafc 100%);transition:border-color .15s,box-shadow .15s,transform .15s}
-.ssn-kpi:hover{border-color:#cbd5e1;box-shadow:0 4px 12px -6px rgba(15,23,42,.12);transform:translateY(-1px)}
-.ssn-kpi-blue{background:linear-gradient(135deg,#eff6ff 0%,#fff 72%);border-color:#bfdbfe}
-.ssn-kpi-sky{background:linear-gradient(135deg,#f0f9ff 0%,#fff 72%);border-color:#bae6fd}
-.ssn-kv{font-size:1.35rem;font-weight:800;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;margin-top:4px;color:#0f172a;letter-spacing:-.02em}
+.ssn-kpi{border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;background:#fff}
+.ssn-kpi:hover{border-color:#cbd5e1}
+.ssn-kpi-blue{background:#fff;border-color:#bfdbfe}
+.ssn-kpi-sky{background:#fff;border-color:#bae6fd}
+.ssn-kv{font-size:1.125rem;font-weight:700;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;margin-top:4px;color:#0f172a;letter-spacing:0}
 .ssn-ks{font-size:11px;color:#64748b;margin-top:2px;line-height:1.35}
 .ssn-win-stack{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.ssn-win{border:1px solid #e2e8f0;border-left:4px solid #2563eb;border-radius:12px;padding:11px 12px;background:linear-gradient(180deg,#fff,#f8fafc);box-shadow:0 1px 3px rgba(15,23,42,.04);transition:border-color .15s,box-shadow .15s}
-.ssn-win:hover{border-color:#cbd5e1;box-shadow:0 4px 14px -8px rgba(15,23,42,.16)}
+.ssn-win{border:1px solid #e2e8f0;border-left:4px solid #2563eb;border-radius:8px;padding:11px 12px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.ssn-win:hover{border-color:#cbd5e1}
 .ssn-win-warm{border-left-color:#d97706}
-.ssn-big{font-size:1.35rem;font-weight:800;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#0f172a;letter-spacing:-.02em}
+.ssn-big{font-size:1.125rem;font-weight:700;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#0f172a;letter-spacing:0}
 .ssn-mini{border:1px solid #e2e8f0;border-radius:8px;text-align:center;font-size:10px;color:#64748b;padding:5px 3px;background:#fff;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .ssn-mini b{display:block;font-size:12.5px;color:#0f172a;margin:1px 0}
 .ssn-mini-hi{background:#eff6ff;border-color:#bfdbfe}
 .ssn-warn{margin-top:8px;font-size:11px;font-weight:600;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:5px 9px}
-.ssn-swarm,.ssn-traj,.ssn-strip{border:1px solid #e2e8f0;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.03)}
-.ssn-swarm{padding:10px 10px 0;margin-top:10px;overflow:hidden;background:linear-gradient(180deg,#fbfdff 0%,#fff 100%)}
+.ssn-swarm,.ssn-traj,.ssn-strip{border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+.ssn-swarm{padding:10px 10px 0;margin-top:10px;overflow:hidden;background:#fff}
 .ssn-note{border-top:1px solid #e2e8f0;margin:0 -10px;padding:8px 12px;font-size:11.5px;color:#475569;text-align:center;background:#f8fafc}
-.ssn-traj{padding:11px 14px;margin-top:10px;background:linear-gradient(180deg,#f0f9ff 0%,#f8fcff 100%);border-color:#bae6fd}
+.ssn-traj{padding:11px 14px;margin-top:10px;background:#f8fafc;border-color:#e2e8f0}
 .ssn-bars{display:grid;gap:6px;align-items:end;margin-top:8px;min-height:68px}
 .ssn-bcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
 .ssn-bar{width:70%;max-width:36px;border-radius:5px 5px 1px 1px;transition:height .25s ease,transform .15s ease}
@@ -74,7 +74,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-ex-bar{height:4px;border-radius:9999px;background:rgba(148,163,184,.25);overflow:hidden;margin:5px 0 4px}
 .ssn-ex-bar i{display:block;height:100%;border-radius:9999px;background:#2563eb}
 .ssn-ex-key{background:#f0f9ff;border-color:#7dd3fc}
-.ssn-ex-on{background:linear-gradient(135deg,#1d4ed8,#2563eb);border-color:#1d4ed8;color:#fff}
+.ssn-ex-on{background:#2563eb;border-color:#1d4ed8;color:#fff}
 .ssn-ex-on .ssn-ex-bar{background:rgba(255,255,255,.28)}
 .ssn-ex-on .ssn-ex-bar i{background:#fff}
 .ssn-dotk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -82,8 +82,8 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-dot{cursor:pointer;transition:r .12s ease,fill-opacity .12s ease,stroke-width .12s ease}
 .ssn-dot:hover{stroke:#0f172a;stroke-width:2}
 .ssn-left{display:flex;flex-direction:column;gap:10px;min-width:0}
-.ssn-side-card{border:1px solid #e2e8f0;border-radius:12px;padding:11px 13px;background:linear-gradient(180deg,#fff 0%,#f8fafc 100%);box-shadow:0 1px 2px rgba(15,23,42,.03)}
-.ssn-side-card h3{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#475569;display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.ssn-side-card{border:1px solid #e2e8f0;border-radius:8px;padding:11px 13px;background:#fff}
+.ssn-side-card h3{font-size:10.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#475569;display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
 .ssn-sys-row{display:flex;flex-direction:column;gap:3px;padding:6px 0;border-top:1px solid #f1f5f9}
 .ssn-sys-row:first-of-type{border-top:none;padding-top:0}
 .ssn-sys-row:last-of-type{padding-bottom:0}
@@ -93,13 +93,13 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-sys-sub{display:flex;justify-content:space-between;font-size:10px;color:#64748b;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .ssn-snap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .ssn-snap{border:1px solid #e2e8f0;border-radius:8px;padding:7px 8px;background:#fff}
-.ssn-snap-k{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.ssn-snap-k{font-size:9.5px;font-weight:600;text-transform:none;letter-spacing:0;color:#64748b}
 .ssn-snap-v{font-size:12.5px;font-weight:800;font-family:'JetBrains Mono',ui-monospace,monospace;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums}
 .ssn-snap-s{font-size:10px;color:#64748b;margin-top:1px;line-height:1.25}
 .ssn-pct-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;border-top:1px solid #e2e8f0;margin:0 -10px;padding:7px 10px;background:#fbfdff}
 @media(max-width:640px){.ssn-pct-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ssn-pct-cell{text-align:center;border:1px solid #e2e8f0;border-radius:7px;padding:4px 2px;background:#fff;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
-.ssn-pct-cell span{display:block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.ssn-pct-cell span{display:block;font-size:9px;font-weight:600;text-transform:none;letter-spacing:0;color:#64748b}
 .ssn-pct-cell b{display:block;font-size:11.5px;color:#0f172a;margin-top:1px}
 .ssn-pct-cell.hi{background:#eff6ff;border-color:#bfdbfe}
 .ssn-pct-cell.hi b{color:#1d4ed8}
@@ -108,7 +108,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-wh{display:inline-flex;flex-direction:column;align-items:center;justify-content:space-between;height:13px;width:9px;margin-right:4px;vertical-align:-2px}
 .ssn-wh b{width:7px;height:1.5px;background:#475569;display:block}
 .ssn-wh i{width:1.5px;height:100%;background:#475569;display:block}
-.ssn-plotwrap{border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.ssn-plotwrap{border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff}
 .ssn-plot{position:relative;height:290px;border-left:1px solid #64748b;border-bottom:1px solid #64748b;margin:16px 14px 0 64px}
 .ssn-ytick{position:absolute;left:0;right:0;border-top:1px dashed #e2e8f0}
 .ssn-ytick span{position:absolute;left:-46px;transform:translateY(-50%);font:600 10.5px 'JetBrains Mono',monospace;color:#475569;width:40px;text-align:right;font-variant-numeric:tabular-nums}
@@ -127,19 +127,19 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-ddot{position:absolute;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:1.75px solid #fff;box-shadow:0 1px 3px rgba(15,23,42,.3);z-index:3}
 .ssn-tr{display:grid;border-top:1px solid #e2e8f0}
 .ssn-th{margin-top:6px;border-top-color:#cbd5e1}
-.ssn-tl{padding:7px 8px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#475569;background:#f8fafc;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.ssn-tl{padding:7px 8px;font-size:10px;font-weight:600;letter-spacing:0;text-transform:none;color:#475569;background:#f8fafc;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
 .ssn-tc{padding:6px 2px;text-align:center;font:500 11.5px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;color:#1e293b;border-left:1px solid #e2e8f0;cursor:pointer;transition:background-color .12s}
 .ssn-hd{font:700 10.5px Inter,sans-serif;color:#0f172a;background:#f8fafc}
 .ssn-hd span{font-weight:500;color:#64748b;font-size:10px}
 .ssn-tc.ssn-lock{outline:2px solid #2563eb;outline-offset:-2px;position:relative;z-index:1}
 .ssn-lockbox,.ssn-detail{margin-top:12px;padding:11px 14px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;font-size:12.5px;color:#1e293b;box-shadow:none}
 .ssn-detail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
-.ssn-cum{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;cursor:pointer;background:#fff;transition:all .15s ease}
-.ssn-cum:hover{border-color:#93c5fd;transform:translateY(-1px);box-shadow:0 3px 10px -5px rgba(37,99,235,.25)}
-.ssn-cum-on{border-color:#2563eb;background:linear-gradient(180deg,#eff6ff,#fff);box-shadow:0 0 0 2px #bfdbfe}
+.ssn-cum{border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;cursor:pointer;background:#fff;transition:all .15s ease}
+.ssn-cum:hover{border-color:#93c5fd}
+.ssn-cum-on{border-color:#2563eb;background:#eff6ff}
 .ssn-prog{height:6px;background:#e2e8f0;border-radius:9999px;margin:7px 0 5px;overflow:hidden}
-.ssn-prog i{display:block;height:100%;border-radius:9999px;background:linear-gradient(90deg,#2563eb,#4f46e5)}
-.ssn-mx-wrap{overflow-x:auto;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
+.ssn-prog i{display:block;height:100%;border-radius:9999px;background:#2563eb}
+.ssn-mx-wrap{overflow-x:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
 .ssn-mx{width:100%;border-collapse:collapse;font-size:12px;min-width:640px;font-variant-numeric:tabular-nums}
 .ssn-mx th{font-size:10.5px;font-weight:700;color:#334155;padding:9px 4px;text-align:center;background:#f8fafc;border-bottom:1px solid #cbd5e1;border-right:1px solid #e2e8f0}
 .ssn-mx th:last-child{border-right:none}
@@ -250,12 +250,12 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-mx td.ssn-rl{text-align:left;padding-left:12px;background:#fff;color:#0f172a;cursor:default;border-right:1px solid #cbd5e1;white-space:nowrap}
 .ssn-rl em{font:600 9.5px Inter,sans-serif;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:4px;padding:1px 6px;margin-left:6px;font-style:normal;letter-spacing:.02em}
 .ssn-mx td.ssn-sel{outline:2.5px solid #0f172a;outline-offset:-2.5px;position:relative;z-index:2;box-shadow:0 0 0 4px rgba(15,23,42,.08)}
-.ssn-seg{display:inline-flex;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:3px;gap:2px}
-.ssn-seg button{font-size:12px;font-weight:600;padding:5px 10px;border-radius:7px;color:#475569;transition:all .15s}
+.ssn-seg{display:inline-flex;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:4px;gap:2px}
+.ssn-seg button{font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;color:#475569;transition:all .15s}
 .ssn-seg button:hover{color:#0f172a}
-.ssn-seg button.on{background:#0f172a;color:#fff;box-shadow:0 1px 2px rgba(15,23,42,.2)}
+.ssn-seg button.on{background:#0f172a;color:#fff}
 .ssn-sel-in{margin-left:6px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#0f172a;font-weight:500}
-.ssn-lg{padding:2px 8px;border-radius:9999px;font:600 10.5px 'JetBrains Mono',monospace;border:1px solid rgba(15,23,42,.1)}
+.ssn-lg{padding:2px 8px;border-radius:4px;font:600 10.5px 'JetBrains Mono',monospace;border:1px solid rgba(15,23,42,.1)}
 .ssn-scroll{border:1px solid #e2e8f0;border-radius:8px;background:#fff}
 .ssn-ht{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:12px;font-variant-numeric:tabular-nums}
 .ssn-ht thead th{position:sticky;top:0;z-index:3;background:#f8fafc;font-size:10.5px;font-weight:700;color:#334155;padding:8px 4px;text-align:center;border-bottom:1px solid #cbd5e1}
@@ -276,27 +276,27 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-foc td.ssn-ml2{background:#dbeafe!important;box-shadow:inset 3px 0 0 #2563eb,2px 0 6px -2px rgba(15,23,42,.12)}
 .ssn-foc td{filter:saturate(1.22);outline:1px solid rgba(37,99,235,.22)}
 /* ===== Storm Outlook (redesigned: clean, calm, responsive) ===== */
-.stm-lead{display:flex;align-items:flex-start;gap:10px;border:1px solid #e2e8f0;border-left:3px solid #0284c7;border-radius:12px;background:linear-gradient(90deg,#f8fafc 0%,#f0f9ff 100%);padding:11px 14px;font-size:13px;line-height:1.5;color:#334155}
+.stm-lead{display:flex;align-items:flex-start;gap:10px;border:1px solid #e2e8f0;border-left:3px solid #0284c7;border-radius:8px;background:#f8fafc;padding:11px 14px;font-size:13px;line-height:1.5;color:#334155}
 .stm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media(max-width:1100px){.stm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.stm-grid{grid-template-columns:minmax(0,1fr)}}
-.ol-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;min-width:0;border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:15px 16px 13px;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.ol-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;min-width:0;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:15px 16px 13px}
 .ol-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:#cbd5e1}
-.ol-card.is-snow::before{background:linear-gradient(90deg,#2563eb,#38bdf8)}
-.ol-card.is-rain::before{background:linear-gradient(90deg,#059669,#34d399)}
-.ol-card.is-mix::before{background:linear-gradient(90deg,#db2777,#8b5cf6)}
-.ol-card:hover{transform:translateY(-1px);border-color:#cbd5e1;box-shadow:0 8px 22px -12px rgba(15,23,42,.16)}
-.ol-card-top{border-color:#93c5fd;box-shadow:0 0 0 1px rgba(37,99,235,.14),0 6px 20px -10px rgba(37,99,235,.18)}
-.stm-amt{font:800 1.45rem/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.03em;color:#0f172a;font-variant-numeric:tabular-nums}
+.ol-card.is-snow::before{background:#2563eb}
+.ol-card.is-rain::before{background:#059669}
+.ol-card.is-mix::before{background:#db2777}
+.ol-card:hover{border-color:#cbd5e1}
+.ol-card-top{border-color:#93c5fd}
+.stm-amt{font:700 1.125rem/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:0;color:#0f172a;font-variant-numeric:tabular-nums}
 .stm-amt span{font-size:11.5px;font-weight:600;color:#64748b;margin-left:2px;letter-spacing:0}
 .stm-odds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.stm-odd{border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;padding:6px 4px;text-align:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.stm-odd{border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;padding:6px 4px;text-align:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .stm-odd.hi{background:#eff6ff;border-color:#bfdbfe}
 .stm-odd-t{font-size:9.5px;font-weight:600;color:#64748b;line-height:1.1}
 .stm-odd-p{display:block;font-size:13px;font-weight:800;color:#0f172a;line-height:1.25;margin-top:2px}
 .stm-odd.hi .stm-odd-p{color:#1d4ed8}
 .stm-odd-c{font-size:9px;color:#94a3b8;line-height:1.1}
-.stm-days{display:flex;align-items:flex-end;gap:4px;min-height:46px;padding:6px 8px 5px;border:1px solid #f1f5f9;border-radius:9px;background:#fbfdff}
+.stm-days{display:flex;align-items:flex-end;gap:4px;min-height:46px;padding:6px 8px 5px;border:1px solid #f1f5f9;border-radius:6px;background:#fbfdff}
 .stm-day{flex:1 1 0;max-width:52px;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:flex-end}
 .stm-day i{display:block;width:100%;max-width:22px;border-radius:3px 3px 1px 1px;background:#cbd5e1}
 .stm-day.core i{background:#60a5fa}
@@ -312,41 +312,41 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .stm-link{font-size:11.5px;font-weight:600;color:#0369a1;background:none;border:0;padding:2px 0;cursor:pointer}
 .stm-link:hover{text-decoration:underline}
 .stm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.stm-chip{font:600 11.5px 'JetBrains Mono',ui-monospace,monospace;padding:4px 10px;border-radius:9999px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;transition:background .12s,border-color .12s}
+.stm-chip{font:600 11.5px 'JetBrains Mono',ui-monospace,monospace;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;transition:background .12s,border-color .12s}
 .stm-chip:hover{border-color:#7dd3fc}
 .stm-chip.on{background:#0f172a;border-color:#0f172a;color:#fff}
 .stm-chip:focus-visible,.stm-link:focus-visible{outline:2px solid #0284c7;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.ol-card,.ssn-kpi{transition:none!important}}
-.bufr-card{background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px -12px rgba(15,23,42,.09)}
+.bufr-card{background:#fff;box-shadow:0 1px 2px 0 rgba(0,0,0,.05)}
 /* Gust & Wind Tracker (>25 mph threshold radar) — polished & upgraded */
-.wg-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);border:1px solid #dbe4f0;box-shadow:0 1px 3px rgba(15,23,42,.04),0 10px 26px -18px rgba(15,23,42,.12)}
-.wg-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0284c7 0%,#f59e0b 55%,#e11d48 100%);opacity:.9}
-.wg-icon-pill{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#f0f9ff 0%,#fef3c7 100%);border:1px solid #bae6fd;font-size:15px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
-.wg-status-pill{font:700 10.5px/1 'JetBrains Mono',ui-monospace,monospace;padding:4px 9px;border-radius:9999px;border:1px solid #e2e8f0;background:#f1f5f9;color:#334155;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wg-card{position:relative;overflow:hidden;background:#fff;border:1px solid #e2e8f0;box-shadow:0 1px 2px 0 rgba(0,0,0,.05)}
+
+
+.wg-status-pill{font:400 11px/1 'JetBrains Mono',ui-monospace,monospace;padding:2px 8px;border-radius:4px;border:1px solid #e2e8f0;background:#f1f5f9;color:#334155;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wg-status-pill.is-alert{background:#fffbeb;border-color:#fcd34d;color:#92400e}
 .wg-status-pill.is-gale{background:#fff7ed;border-color:#fdba74;color:#9a3412}
 .wg-status-pill.is-severe{background:#fff1f2;border-color:#fda4af;color:#9f1239}
-.wg-seg{display:inline-flex;gap:2px;background:#f1f5f9;border:1px solid #dbe4f0;border-radius:9px;padding:3px}
+.wg-seg{display:inline-flex;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:4px}
 .wg-seg button{padding:4px 10px;font-size:12px;font-weight:600;border-radius:6px;color:#475569;transition:background .12s,color .12s}
 .wg-seg button:hover{color:#0f172a;background:rgba(255,255,255,.65)}
-.wg-seg button.on{background:#0f172a;color:#fff;box-shadow:0 1px 3px rgba(15,23,42,.25)}
-.wg-toggle-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;font-size:11.5px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#475569;transition:all .15s;white-space:nowrap;cursor:pointer}
+.wg-seg button.on{background:#0f172a;color:#fff}
+.wg-toggle-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#475569;transition:all .15s;white-space:nowrap;cursor:pointer}
 .wg-toggle-btn:hover{border-color:#94a3b8;color:#0f172a}
 .wg-toggle-btn i{width:7px;height:7px;border-radius:9999px;background:#94a3b8;transition:background .15s,box-shadow .15s}
 .wg-toggle-btn.on{background:#f0f9ff;border-color:#7dd3fc;color:#075985}
-.wg-toggle-btn.on i{background:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,.2)}
+.wg-toggle-btn.on i{background:#0284c7}
 .wg-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-bottom:12px}
 @media(max-width:1024px){.wg-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.wg-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.wg-kpi{border:1px solid #e2e8f0;border-left:3px solid #cbd5e1;border-radius:10px;padding:9px 11px;background:linear-gradient(180deg,#fff 0%,#f8fafc 100%);display:flex;flex-direction:column;gap:2px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
-.wg-kpi:hover{border-color:#cbd5e1;box-shadow:0 4px 12px -8px rgba(15,23,42,.16);transform:translateY(-1px)}
-.wg-kpi-alert{border-color:#fcd34d;border-left-color:#f59e0b;background:linear-gradient(135deg,#fffbeb 0%,#ffffff 75%)}
-.wg-kpi-gale{border-color:#fdba74;border-left-color:#ea580c;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 75%)}
-.wg-kpi-severe{border-color:#fda4af;border-left-color:#e11d48;background:linear-gradient(135deg,#fff1f2 0%,#ffffff 75%)}
-.wg-kpi-k{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
-.wg-kpi-v{font:800 17px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.wg-kpi{border:1px solid #e2e8f0;border-left:3px solid #cbd5e1;border-radius:8px;padding:9px 11px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
+.wg-kpi:hover{border-color:#cbd5e1}
+.wg-kpi-alert{border-color:#fcd34d;border-left-color:#f59e0b;background:#fff}
+.wg-kpi-gale{border-color:#fdba74;border-left-color:#ea580c;background:#fff}
+.wg-kpi-severe{border-color:#fda4af;border-left-color:#e11d48;background:#fff}
+.wg-kpi-k{font-size:9.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#64748b}
+.wg-kpi-v{font:700 15px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;letter-spacing:0}
 .wg-kpi-s{font:500 10px/1.25 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wg-wrap{position:relative;width:100%;height:282px;border:1px solid #cbd5e1;border-radius:11px;background:#ffffff;overflow:visible;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.wg-wrap{position:relative;width:100%;height:282px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;overflow:visible}
 #wg-canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
 .wg-tip{position:absolute;top:12px;pointer-events:none;z-index:10;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px;font:500 11px/1.42 'JetBrains Mono',ui-monospace,monospace;box-shadow:0 12px 26px -8px rgba(15,23,42,.22);min-width:190px;max-width:calc(100% - 16px)}
 .wg-rail-wrap{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding-top:8px}
@@ -365,32 +365,32 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .wg-rail-btn{padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;transition:all .12s;white-space:nowrap}
 .wg-rail-btn:hover{border-color:#64748b;color:#0f172a;background:#f8fafc}
 .wg-rail-btn.on{background:#0f172a;border-color:#0f172a;color:#fff}
-.wg-model-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:9999px;border:1px solid #e2e8f0;background:#fff;color:#475569;transition:opacity .15s,border-color .15s}
+.wg-model-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;border:1px solid #e2e8f0;background:#fff;color:#475569;transition:opacity .15s,border-color .15s}
 .wg-model-chip.is-off{opacity:.38;text-decoration:line-through}
 /* ===== Ensemble Precipitation Card (Polished) ===== */
-.pens-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);border:1px solid #dbe4f0;box-shadow:0 1px 3px rgba(15,23,42,.04),0 10px 28px -16px rgba(15,23,42,.12)}
-.pens-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#10b981 0%,#0ea5e9 52%,#4f46e5 100%);opacity:.9}
-.pens-icon-pill{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#ecfdf5 0%,#e0f2fe 100%);border:1px solid #bae6fd;font-size:15px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 6px -3px rgba(2,132,199,.25)}
-.pens-seg{display:inline-flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid #dbe4f0;border-radius:10px;padding:3px}
-.pens-seg button{padding:5px 10px;font-size:12px;font-weight:600;border-radius:7px;color:#475569;transition:background .15s,color .15s,box-shadow .15s;white-space:nowrap}
+.pens-card{position:relative;overflow:hidden;background:#fff;border:1px solid #e2e8f0;box-shadow:0 1px 2px 0 rgba(0,0,0,.05)}
+
+
+.pens-seg{display:inline-flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:4px}
+.pens-seg button{padding:4px 10px;font-size:12px;font-weight:600;border-radius:6px;color:#475569;transition:background .15s,color .15s,box-shadow .15s;white-space:nowrap}
 .pens-seg button:hover{color:#0f172a;background:rgba(255,255,255,.6)}
-.pens-seg button.on{background:#0f172a;color:#fff;box-shadow:0 2px 5px -1px rgba(15,23,42,.28)}
-.pens-chip-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#475569;transition:all .15s;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.pens-seg button.on{background:#0f172a;color:#fff}
+.pens-chip-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#475569;transition:all .15s;white-space:nowrap}
 .pens-chip-toggle:hover{border-color:#94a3b8;color:#0f172a}
 .pens-chip-toggle i{width:7px;height:7px;border-radius:9999px;background:#94a3b8;transition:background .15s,box-shadow .15s}
-.pens-chip-toggle.on{background:linear-gradient(180deg,#f0f9ff 0%,#e0f2fe 100%);border-color:#7dd3fc;color:#075985}
-.pens-chip-toggle.on i{background:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,.22)}
+.pens-chip-toggle.on{background:#f1f5f9;border-color:#cbd5e1;color:#0f172a}
+.pens-chip-toggle.on i{background:#0284c7}
 .pens-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 4px}
 @media(max-width:900px){.pens-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pens-stat{border:1px solid #e2e8f0;border-left:3px solid #94a3b8;border-radius:12px;padding:10px 12px;background:linear-gradient(180deg,#fff 0%,#f8fafc 100%);display:flex;flex-direction:column;gap:2px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
-.pens-stat:hover{border-color:#cbd5e1;box-shadow:0 6px 14px -8px rgba(15,23,42,.14);transform:translateY(-1px)}
-.pens-stat-rain{background:linear-gradient(135deg,#ecfdf5 0%,#ffffff 68%);border-color:#bbf7d0;border-left-color:#16a34a}
-.pens-stat-snow{background:linear-gradient(135deg,#eff6ff 0%,#ffffff 68%);border-color:#bfdbfe;border-left-color:#2563eb}
-.pens-stat-liq{background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 68%);border-color:#99f6e4;border-left-color:#0d9488}
-.pens-stat-k{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:6px}
-.pens-stat-v{font:800 18.5px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+.pens-stat{border:1px solid #e2e8f0;border-left:3px solid #94a3b8;border-radius:8px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pens-stat:hover{border-color:#cbd5e1}
+.pens-stat-rain{background:#fff;border-color:#bbf7d0;border-left-color:#16a34a}
+.pens-stat-snow{background:#fff;border-color:#bfdbfe;border-left-color:#2563eb}
+.pens-stat-liq{background:#fff;border-color:#99f6e4;border-left-color:#0d9488}
+.pens-stat-k{font-size:10px;font-weight:600;letter-spacing:0;text-transform:none;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pens-stat-v{font:700 15px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:0}
 .pens-stat-s{font:500 10.5px/1.3 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pens-frame{position:relative;border-radius:14px;overflow:visible;border:1px solid #dbe4f0;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.03),inset 0 1px 0 rgba(255,255,255,.8)}
+.pens-frame{position:relative;border-radius:8px;overflow:visible;border:1px solid #e2e8f0;background:#fff;box-shadow:none}
 .pens-strip-col{transition:background-color .12s,box-shadow .12s,filter .12s}
 .pens-strip-col:hover{filter:brightness(.97)}
 .pens-pbar{height:5px;border-radius:9999px;background:#e2e8f0;overflow:hidden}
@@ -425,8 +425,8 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 14px;display:flex;align-items:center;justify-content:space-between}
 
 /* Ensemble Probability Meter Card (matched to Blended EPS+AIFS+GEFS style) */
-.ens-bubble{position:relative;border-radius:10px;border:1px solid #e2e8f0;border-top:3px solid #cbd5e1;padding:10px 11px 9px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;background:#ffffff;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
-.ens-bubble:hover{border-color:#cbd5e1;box-shadow:0 6px 14px -8px rgba(15,23,42,.16);transform:translateY(-1px)}
+.ens-bubble{position:relative;border-radius:8px;border:1px solid #e2e8f0;border-top:3px solid #cbd5e1;padding:10px 11px 9px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;background:#ffffff;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
+.ens-bubble:hover{border-color:#cbd5e1}
 .ens-meter-track{height:6px;width:100%;border-radius:9999px;background:#e2e8f0;overflow:hidden;margin:6px 0 5px}
 .ens-meter-fill{display:block;height:100%;border-radius:9999px;transition:width .25s ease}
 
@@ -451,7 +451,7 @@ section{max-width:100%!important}
 <div class="min-w-0 flex-1">
 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
 <span id="site-mode-icon" class="text-lg sm:text-xl leading-none" aria-hidden="true">🌦️</span>
-<h1 id="location-title" class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate max-w-[200px] sm:max-w-none">Clinton, MA</h1>
+<h1 id="location-title" class="text-base sm:text-lg font-bold text-slate-900 truncate max-w-[200px] sm:max-w-none">Clinton, MA</h1>
 <button id="btn-fav-toggle" type="button" onclick="toggleFavoriteLocation()" aria-label="Save location to favorites" title="Save or remove favorite location" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-amber-500 hover:bg-amber-50 text-sm leading-none">☆</button>
 
 <!-- Smart Town / ZIP Search Widget -->
@@ -515,22 +515,22 @@ section{max-width:100%!important}
 <div id="dashboard-content" class="hidden space-y-5">
 <div id="nws-alerts" class="space-y-2"></div>
 
-<section class="rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-sky-50/90 via-white to-indigo-50/80 p-3.5 sm:p-4">
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 items-stretch">
 <!-- Current Conditions: ~33% (4 of 12 cols on desktop) -->
-<div class="lg:col-span-4 flex flex-col justify-between gap-3 bg-white/85 rounded-xl border border-slate-200/90 shadow-sm p-3.5 sm:p-4">
+<div class="lg:col-span-4 flex flex-col justify-between gap-3 bg-white rounded-lg border border-slate-200 p-3.5 sm:p-4">
   <!-- Top bar -->
   <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-    <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-      <span id="kfit-status-dot" class="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20 shrink-0"></span>
+    <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+      <span id="kfit-status-dot" class="h-2 w-2 rounded-full bg-emerald-500 shrink-0"></span>
       <span>Current · <span id="hero-station-id" class="font-mono text-slate-900">KFIT</span></span>
     </div>
-    <span id="hero-obs-age" class="text-[11px] font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200/80 rounded-full px-2 py-0.5 leading-none shrink-0">Local ASOS</span>
+    <span id="hero-obs-age" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 leading-none shrink-0">Local ASOS</span>
   </div>
 
   <!-- Main temp & condition block -->
   <div class="flex items-center justify-between gap-3 py-1">
-    <div id="hero-temp" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 tabular-nums leading-none shrink-0">--°F</div>
+    <div id="hero-temp" class="text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums leading-none shrink-0">--°F</div>
     <div class="min-w-0 flex-1 border-l border-slate-200 pl-3 flex flex-col justify-center gap-1">
       <div id="hero-condition" class="font-bold text-base sm:text-lg text-slate-900 truncate leading-tight">Loading observation…</div>
       <div id="hero-dew-rh" class="font-mono text-xs font-medium text-slate-600 truncate leading-snug">Dew --°F · RH --%</div>
@@ -544,16 +544,16 @@ section{max-width:100%!important}
   <!-- Refined inline metric strip (hairline-divided) -->
   <div id="hero-station-extra" class="grid grid-cols-3 divide-x divide-slate-200/80 border-y border-slate-100 py-2">
     <div class="pr-2.5 min-w-0 flex flex-col items-center justify-center text-center">
-      <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 leading-none">Feels Like</span>
-      <span id="hero-feels-like" class="font-mono font-semibold text-sm sm:text-[15px] text-slate-800 tabular-nums leading-tight mt-1 truncate">--°F</span>
+      <span class="text-[11px] font-medium text-slate-500 leading-none">Feels Like</span>
+      <span id="hero-feels-like" class="font-mono font-semibold text-sm text-slate-800 tabular-nums leading-tight mt-1 truncate">--°F</span>
     </div>
     <div class="px-2.5 min-w-0 flex flex-col items-center justify-center text-center">
-      <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 leading-none">Wet-Bulb</span>
-      <span id="hero-wet-bulb" class="font-mono font-semibold text-sm sm:text-[15px] text-sky-700 tabular-nums leading-tight mt-1 truncate">--°F</span>
+      <span class="text-[11px] font-medium text-slate-500 leading-none">Wet-Bulb</span>
+      <span id="hero-wet-bulb" class="font-mono font-semibold text-sm text-sky-700 tabular-nums leading-tight mt-1 truncate">--°F</span>
     </div>
     <div class="pl-2.5 min-w-0 flex flex-col items-center justify-center text-center">
-      <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 leading-none">Station</span>
-      <span id="hero-station-name" class="font-mono font-semibold text-sm sm:text-[15px] text-slate-700 leading-tight mt-1 truncate">ASOS</span>
+      <span class="text-[11px] font-medium text-slate-500 leading-none">Station</span>
+      <span id="hero-station-name" class="font-mono font-semibold text-sm text-slate-700 leading-tight mt-1 truncate">ASOS</span>
     </div>
   </div>
 
@@ -561,8 +561,8 @@ section{max-width:100%!important}
   <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
     <div id="hero-obs-time" class="text-[11px] text-slate-500 truncate min-w-0">Waiting for station report…</div>
     <div class="flex items-center gap-1.5 min-w-0 max-w-full">
-      <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 max-w-[155px] truncate">Checking NWS alerts…</button>
-      <button id="nws-afd-chip" type="button" onclick="openNwsAfdModal()" title="Read latest local NWS Area Forecast Discussion" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 transition-colors shrink-0 whitespace-nowrap">AFD</button>
+      <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 max-w-[155px] truncate">Checking NWS alerts…</button>
+      <button id="nws-afd-chip" type="button" onclick="openNwsAfdModal()" title="Read latest local NWS Area Forecast Discussion" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-md bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 transition-colors shrink-0 whitespace-nowrap">AFD</button>
     </div>
   </div>
 </div>
@@ -571,8 +571,8 @@ section{max-width:100%!important}
 <div class="lg:col-span-8 flex flex-col justify-between gap-2.5">
 <div class="grid grid-cols-1 gap-2.5 items-stretch">
 <!-- Compact Next 24h Trace -->
-<div class="bg-white/80 rounded-xl border border-slate-200/80 px-2.5 py-2 flex flex-col justify-between">
-<div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+<div class="bg-white rounded-lg border border-slate-200 px-2.5 py-2 flex flex-col justify-between">
+<div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
 <span>Next 24h</span>
 <span id="hero-24h-note" class="normal-case font-mono font-medium text-slate-600"></span>
 </div>
@@ -587,7 +587,7 @@ section{max-width:100%!important}
 
 <!-- Reimagined 7-Day Ensemble Strip -->
 <div class="flex flex-col justify-between">
-<div class="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+<div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold text-slate-600 mb-1">
 <span>Next 7 Days · Ensemble Avg</span>
 <span class="normal-case font-normal text-[9px] text-slate-400 flex items-center gap-2">
 <span><i class="inline-block w-1.5 h-1.5 rounded-sm bg-blue-500 mr-0.5"></i>≤32°F<i class="inline-block w-1.5 h-1.5 rounded-sm bg-amber-500 mx-0.5"></i>&gt;32°F</span>
@@ -659,9 +659,8 @@ section{max-width:100%!important}
 
 <!-- Improved Ensemble Precipitation Section (Refreshed & Upgraded) -->
 <section class="pens-card rounded-2xl p-4 sm:p-5">
-<div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200/80">
+<div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200">
 <div class="flex items-start gap-2.5 min-w-0">
-<span class="pens-icon-pill shrink-0 mt-0.5" aria-hidden="true">🌧️</span>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
 <h2 id="pens-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+AIFS+GEFS+GOOGLE | Daily Rain &amp; Snowfall [in]</h2>
@@ -701,7 +700,7 @@ section{max-width:100%!important}
 <div id="ensemble-model-comparison-card" class="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
 <div>
-<h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Ensemble Model Comparison</h3>
+<h3 class="text-xs font-bold text-slate-800">Ensemble Model Comparison</h3>
 <p id="ens-comp-subtitle" class="text-[11px] text-slate-500">Member rain, snow &amp; liquid means across EPS, AIFS, GEFS &amp; GOOGLE</p>
 </div>
 <span id="ens-comp-badge" class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">4 Systems</span>
@@ -710,13 +709,9 @@ section{max-width:100%!important}
 </div>
 </section>
 
-<section id="member-diagnostics-card" aria-label="Tail Radar and Ensemble Spread" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-3.5 sm:p-4" style="background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%)">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200/80">
+<section id="member-diagnostics-card" aria-label="Tail Radar and Ensemble Spread" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200">
 <div class="flex items-center gap-2.5 min-w-0">
-<span class="relative inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 text-sky-300 shrink-0 shadow-sm" aria-hidden="true">
-<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" opacity="0.45"/><circle cx="12" cy="12" r="5" opacity="0.7"/><path d="M12 12l6.2-6.2"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16.5" cy="7.5" r="1.3" fill="#f59e0b" stroke="none"/></svg>
-<span class="absolute -top-0.5 -right-0.5 flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span></span>
-</span>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-1.5">
 <h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Tail Radar &amp; Extreme Risk</h2>
@@ -741,7 +736,7 @@ section{max-width:100%!important}
 
 <!-- Storm Outlook: windows, confidence, tail radar (filled by renderOutlook() into #outlook-body) -->
 <section id="storm-outlook-card" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Storm outlook">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-200/80">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-200">
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
 <h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Storm Outlook</h2>
@@ -764,7 +759,6 @@ section{max-width:100%!important}
 <section id="bufr-comparison-section" class="bufr-card rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-200">
 <div class="flex items-start gap-2.5 min-w-0">
-<span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-emerald-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">📊</span>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
 <h2 class="text-base sm:text-lg font-bold text-slate-900">ECMWF + GFS + RRFS + NBM | Precip Comparison [in L.E.]</h2>
@@ -794,9 +788,8 @@ section{max-width:100%!important}
 
 <!-- Gust & Wind Tracker (>25 mph threshold radar) -->
 <section id="wind-gust-section" class="wg-card rounded-2xl p-4 sm:p-5">
-<div class="flex flex-wrap items-start justify-between gap-3 pb-3 mb-3 border-b border-slate-200/80">
+<div class="flex flex-wrap items-start justify-between gap-3 pb-3 mb-3 border-b border-slate-200">
 <div class="flex items-start gap-2.5 min-w-0">
-<span class="wg-icon-pill shrink-0 mt-0.5" aria-hidden="true">💨</span>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
 <h2 class="text-base sm:text-lg font-bold text-slate-900">Consensus Models | Wind &amp; Gust Radar (&gt;25) [mph]</h2>
@@ -851,8 +844,8 @@ section{max-width:100%!important}
 </div>
 </section>
 
-<section class="rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
-<div class="px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+<section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+<div class="px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
 <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
 <h2 class="text-base sm:text-lg font-bold text-slate-900">ECMWF + GFS + NBM + RRFS | Day-by-Day Summary [°F / in]</h2>
 <p class="text-[11px] text-slate-500 truncate">Hi/Lo (°F) &amp; daily rain / snow (in) · E/G/N/R (per-model dates)</p>
@@ -874,7 +867,7 @@ section{max-width:100%!important}
 <col class="w-[160px]">
 </colgroup>
 <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
-<tr class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+<tr class="text-[10px] font-bold text-slate-500">
 <th class="py-2 px-2.5 sticky left-0 bg-slate-50 z-20 whitespace-nowrap">Date</th>
 <th class="py-2 px-2 text-blue-700 text-center whitespace-nowrap">ECMWF <span class="font-normal text-slate-400">Hi/Lo</span></th>
 <th class="py-2 px-2 text-orange-600 text-center whitespace-nowrap">GFS <span class="font-normal text-slate-400">Hi/Lo</span></th>
@@ -1595,7 +1588,7 @@ function renderLocationDropdown(results, loading = false, queryText = '') {
   } else if (queryText && !conusResults.length) {
     html += `<div class="px-3.5 py-3 text-slate-500">No US towns or ZIP codes matched "<b>${escapeHtml(queryText)}</b>". Try "Town, ST" or a 5-digit ZIP.</div>`;
   } else if (conusResults.length) {
-    html += `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">US Search Results</div>`;
+    html += `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-500">US Search Results</div>`;
     html += conusResults.map((r, idx) => `
 <button type="button" data-geo-idx="${idx}" onclick="selectSearchResult(${idx})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition-colors">
 <div class="min-w-0">
@@ -1608,7 +1601,7 @@ ${r.postcodes?.[0] ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded b
 
   const favs = getSharedFavorites().filter(isConusLocation);
   if (favs.length) {
-    html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Saved Favorites</div>`;
+    html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold text-slate-500">Saved Favorites</div>`;
     html += favs.map((f, i) => {
       const active = Math.abs(STATE.lat - f.lat) < 0.01 && Math.abs(STATE.lon - f.lon) < 0.01;
       return `<button type="button" onclick="applyFavoriteLocation(${i})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 transition-colors ${active ? 'bg-sky-50/70' : ''}">
@@ -1617,7 +1610,7 @@ ${r.postcodes?.[0] ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded b
 </button>`;
     }).join('');
   }
-  html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">Pinned &amp; Recent CONUS Towns</div>`;
+  html += `<div class="px-3 py-1.5 bg-slate-50 border-y border-slate-100 text-[10px] font-bold text-slate-500">Pinned &amp; Recent CONUS Towns</div>`;
   const presets = [PRESET_LOCATIONS.clinton];
   html += presets.map(p => {
     const active = Math.abs(STATE.lat - p.lat) < 0.01 && Math.abs(STATE.lon - p.lon) < 0.01;
@@ -3041,24 +3034,24 @@ function renderRunShiftCard() {
 
   body.innerHTML = `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-      <div class="lg:col-span-5 rounded-xl border border-slate-200 bg-gradient-to-b from-white via-sky-50/40 to-slate-50/80 text-slate-900 p-3 flex flex-col gap-2.5 shadow-sm">
+      <div class="lg:col-span-5 rounded-lg border border-slate-200 bg-white text-slate-900 p-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800">Tail Radar Scope</span>
+          <span class="text-[11px] font-bold text-sky-800">Tail Radar Scope</span>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${regimeTone}">${escapeHtml(regimeLabel)}</span>
         </div>
         ${radarSvg}
         <p class="text-[10px] text-slate-500 leading-snug"><b class="text-slate-700">ALL</b> (gold ring) = every pooled member combined; the coloured dots are the individual systems, joined to it by dashed lines.</p>
         <div class="grid grid-cols-4 gap-1.5 font-mono text-center">
-          <div class="rounded-lg bg-white border border-amber-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 uppercase">P90/Med</div><div class="text-xs font-bold text-amber-700">${skewRatio.toFixed(2)}×</div></div>
-          <div class="rounded-lg bg-white border border-sky-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 uppercase">Tail %</div><div class="text-xs font-bold text-sky-700">${Math.round(tailProb * 100)}%</div></div>
-          <div class="rounded-lg bg-white border border-rose-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 uppercase">ES₉₀ Avg</div><div class="text-xs font-bold text-rose-700">${gES90.toFixed(dec)}″</div></div>
-          <div class="rounded-lg bg-white border border-slate-200 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 uppercase">Max Mbr</div><div class="text-xs font-bold text-slate-900">${gMax.toFixed(dec)}″</div></div>
+          <div class="rounded-lg bg-white border border-amber-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 ">P90/Med</div><div class="text-xs font-bold text-amber-700">${skewRatio.toFixed(2)}×</div></div>
+          <div class="rounded-lg bg-white border border-sky-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 ">Tail %</div><div class="text-xs font-bold text-sky-700">${Math.round(tailProb * 100)}%</div></div>
+          <div class="rounded-lg bg-white border border-rose-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 ">ES₉₀ Avg</div><div class="text-xs font-bold text-rose-700">${gES90.toFixed(dec)}″</div></div>
+          <div class="rounded-lg bg-white border border-slate-200 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 ">Max Mbr</div><div class="text-xs font-bold text-slate-900">${gMax.toFixed(dec)}″</div></div>
         </div>
         <p class="text-[11px] text-slate-600 leading-snug">${escapeHtml(regimeGuidance)}</p>
       </div>
-      <div class="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-3 flex flex-col justify-between gap-2">
+      <div class="lg:col-span-7 rounded-lg border border-slate-200 bg-white p-3 flex flex-col justify-between gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Upper-Tail Distribution &amp; Daily Timing</span>
+          <span class="text-[11px] font-bold text-slate-700">Upper-Tail Distribution &amp; Daily Timing</span>
           <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${uncertainDim}</span>
         </div>
         <div class="rounded-lg border border-slate-100 bg-slate-50/50 px-1.5 pt-1">${histSvg}</div>
@@ -3070,7 +3063,7 @@ function renderRunShiftCard() {
         </div>
       </div>
     </div>
-    ${tailChips ? `<div class="flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-600"><span class="font-bold uppercase tracking-wider text-[10px] text-slate-500 mr-0.5">Tail Trigger Days:</span>${tailChips}</div>` : ''}
+    ${tailChips ? `<div class="flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-600"><span class="font-bold text-[10px] text-slate-500 mr-0.5">Tail Trigger Days:</span>${tailChips}</div>` : ''}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">${sysCards}</div>
     ${flags.length ? `<div class="space-y-1.5">${flags.join('')}</div>` : ''}
   `;
@@ -4246,7 +4239,7 @@ const renderFace = (targetHorizon) => {
         <span class="inline-flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold text-slate-700 px-1.5 py-px shrink-0">${b.obj.hits}/${b.obj.total}</span>
       </div>
       <div class="flex items-baseline justify-between gap-1.5 mt-1.5">
-        <span class="font-mono font-extrabold text-xl leading-none tracking-tight ${activeTxt}">${b.obj.pct}%</span>
+        <span class="font-mono font-bold text-lg leading-none ${activeTxt}">${b.obj.pct}%</span>
         <span class="text-[10px] font-mono text-slate-500 whitespace-nowrap">${escapeHtml(b.obj.detail)}</span>
       </div>
       <div class="ens-meter-track" role="progressbar" aria-valuenow="${b.obj.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(b.lbl)} member share">
@@ -4301,9 +4294,9 @@ const ic = (hasR && hasS)
 
 const bd = (hasR && hasS)
 ? (rainDominant
-? 'border-teal-300 bg-gradient-to-b from-emerald-50/80 via-white to-blue-50/70'
+? 'border-teal-300 bg-teal-50/75'
 : snowDominant
-? 'border-sky-300 bg-gradient-to-b from-blue-50/85 via-white to-emerald-50/60'
+? 'border-sky-300 bg-sky-50/75'
 : 'border-pink-300 bg-pink-50/75')
 : hasS ? 'border-blue-300 bg-blue-50/75'
 : hasR ? 'border-emerald-300 bg-emerald-50/75'
@@ -4652,7 +4645,7 @@ function renderEnsembleModelComparison(n) {
   if (badge) badge.textContent = `${availRows.length}/4 Active`;
   if (sub) sub.textContent = `Member rain, snow & liquid means across EPS, AIFS, GEFS & GOOGLE (${n}-day horizon)`;
 
-  sysStrip.innerHTML = `<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">System Split:</span>` + rows.map(r => {
+  sysStrip.innerHTML = `<span class="text-[10px] font-bold text-slate-400 mr-1">System Split:</span>` + rows.map(r => {
     if (!r.available) return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-400"><i class="w-1.5 h-1.5 rounded-full bg-slate-300"></i>${r.name}: n/a</span>`;
     const active = STATE.ensembleModel === r.key;
     return `<button type="button" onclick="setEnsembleModel('${r.key}')" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border transition-colors ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}"><i class="w-1.5 h-1.5 rounded-full" style="background:${r.dot}"></i><b>${r.name}</b> (${r.count}m, ${r.daysN}d): <span class="${active ? 'text-sky-300' : 'text-blue-700'}">${r.snowMean.toFixed(1)}" sn</span> · <span class="${active ? 'text-emerald-300' : 'text-emerald-700'}">${r.rainMean.toFixed(2)}" rn</span></button>`;
@@ -4669,9 +4662,9 @@ function renderEnsembleModelComparison(n) {
         <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${r.count} mbrs · ${r.daysN}d</span>
       </div>
       <div class="grid grid-cols-3 gap-1.5 mt-2 font-mono text-center">
-        <div class="rounded bg-blue-50/80 border border-blue-100 py-1 px-1"><div class="text-[9px] uppercase text-blue-600 font-bold">Snow</div><div class="text-xs font-bold text-blue-900">${r.snowMean.toFixed(1)}"</div></div>
-        <div class="rounded bg-emerald-50/80 border border-emerald-100 py-1 px-1"><div class="text-[9px] uppercase text-emerald-600 font-bold">Rain</div><div class="text-xs font-bold text-emerald-900">${r.rainMean.toFixed(2)}"</div></div>
-        <div class="rounded bg-slate-50 border border-slate-200/80 py-1 px-1"><div class="text-[9px] uppercase text-slate-500 font-bold">Liq</div><div class="text-xs font-bold text-slate-800">${r.liqMean.toFixed(2)}"</div></div>
+        <div class="rounded bg-blue-50/80 border border-blue-100 py-1 px-1"><div class="text-[9px] text-blue-600 font-bold">Snow</div><div class="text-xs font-bold text-blue-900">${r.snowMean.toFixed(1)}"</div></div>
+        <div class="rounded bg-emerald-50/80 border border-emerald-100 py-1 px-1"><div class="text-[9px] text-emerald-600 font-bold">Rain</div><div class="text-xs font-bold text-emerald-900">${r.rainMean.toFixed(2)}"</div></div>
+        <div class="rounded bg-slate-50 border border-slate-200/80 py-1 px-1"><div class="text-[9px] text-slate-500 font-bold">Liq</div><div class="text-xs font-bold text-slate-800">${r.liqMean.toFixed(2)}"</div></div>
       </div>
       <div class="mt-1.5 flex items-center justify-between text-[10.5px] font-mono text-slate-500">
         <span>≥1" snow: <b class="text-slate-700">${r.snow1Pct}%</b></span>
@@ -4901,7 +4894,7 @@ x.strokeRect(m.l, botY, pw, trackH);
 
 if (rebuildStrip) {
 const fr = (s, t) => s.v.length ? s.v.filter(v => v >= t).length / s.v.length : 0;
-const row = (lab, f, extraCls = '') => `<div class="relative border-b border-slate-200 last:border-b-0 ${extraCls}" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-200" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${Array.from({ length: n }, (_, i) => f(i)).join('')}</div></div>`;
+const row = (lab, f, extraCls = '') => `<div class="relative border-b border-slate-200 last:border-b-0 ${extraCls}" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold text-slate-500 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-200" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${Array.from({ length: n }, (_, i) => f(i)).join('')}</div></div>`;
 const cell = (i, rgb, a, txt, bold = false) => {
   const darkText = a < 0.58;
   return `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1.5 font-mono ${bold ? 'font-bold' : 'font-medium'} text-[10px] sm:text-[11px] border-r last:border-r-0 border-slate-200/80 cursor-pointer ${STATE.precipHoverIdx === i ? 'ring-2 ring-inset ring-sky-600' : ''}" style="background:rgba(${rgb},${a.toFixed(2)});color:${darkText ? '#0f172a' : '#ffffff'}">${txt}</div>`;
@@ -4979,7 +4972,7 @@ x.strokeStyle = '#cbd5e1'; x.lineWidth = 1.1; x.strokeRect(m.l, m.t, pw, ph);
 if (rebuildStrip) {
 const th = mode === 'snow' ? (cum ? [1, 3] : [0.25, 1]) : (cum ? [0.5, 1] : [0.1, 0.5]);
 const fr = (s, t) => s.v.length ? s.v.filter(v => v >= t).length / s.v.length : 0;
-const row = (lab, f) => `<div class="relative border-b border-slate-200 last:border-b-0" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-200" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${st.map(f).join('')}</div></div>`;
+const row = (lab, f) => `<div class="relative border-b border-slate-200 last:border-b-0" style="padding-left:${m.l}px;padding-right:${m.r}px"><span style="width:${m.l}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold text-slate-500 whitespace-nowrap">${lab}</span><div class="grid border-x border-slate-200" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${st.map(f).join('')}</div></div>`;
 const cell = (i, a, txt, bold = false) => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1.5 font-mono ${bold ? 'font-bold' : 'font-medium'} text-[10px] sm:text-[11px] border-r last:border-r-0 border-slate-200/80 cursor-pointer ${STATE.precipHoverIdx === i ? 'ring-2 ring-inset ring-sky-600' : ''}" style="background:rgba(${rgb},${a.toFixed(2)});color:${a < 0.58 ? '#0f172a' : '#ffffff'}">${txt}</div>`;
 document.getElementById('pens-strip').innerHTML =
 row('', (s, i) => `<div data-pday-idx="${i}" class="pens-strip-col text-center py-1.5 border-r last:border-r-0 border-slate-200 cursor-pointer ${STATE.precipHoverIdx === i ? 'bg-sky-100' : (i % 2 === 1 ? 'bg-slate-50' : 'bg-white')}"><span class="block text-[10px] font-bold text-slate-900 leading-tight">${formatShortMonthDay(days[i].date)}</span><span class="block text-[9.5px] font-medium text-slate-500 leading-tight">${formatWeekdayShort(days[i].date)}</span></div>`) +
@@ -5202,9 +5195,9 @@ function stmWindow(M, ds, a, b) {
   const th = snowy ? [1, 3, 6] : [.5, .75, 1.5], ok = snowy ? 'S' : 'R';
   const odds = th.map(t => ({ t, p: stmBal(rows, ok, t, srcs), c: rows.filter(r => r[ok] >= t - 1e-9).length }));
   const tones = {
-    Snow: { bd: 'border-l-blue-500', bar: 'bg-gradient-to-r from-blue-500 to-indigo-500', chip: 'bg-blue-50 text-blue-800 border-blue-200', icon: '❄️' },
-    Rain: { bd: 'border-l-emerald-500', bar: 'bg-gradient-to-r from-emerald-500 to-teal-500', chip: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: '🌧️' },
-    Mix: { bd: 'border-l-pink-500', bar: 'bg-gradient-to-r from-pink-500 to-violet-500', chip: 'bg-pink-50 text-pink-800 border-pink-200', icon: '🌨️' }
+    Snow: { bd: 'border-l-blue-500', bar: 'bg-blue-500', chip: 'bg-blue-50 text-blue-800 border-blue-200', icon: '❄️' },
+    Rain: { bd: 'border-l-emerald-500', bar: 'bg-emerald-500', chip: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: '🌧️' },
+    Mix: { bd: 'border-l-pink-500', bar: 'bg-pink-500', chip: 'bg-pink-50 text-pink-800 border-pink-200', icon: '🌨️' }
   };
   const tone = tones[type] || tones.Mix;
   return { a, b, dur: b - a + 1, N: rows.length, rows, type, snowy, pk, dec, cls, chance, keyLbl: keyDef[2], per, q, agree, amtAgree, cons, score, conf, peak, dets, odds,
@@ -5314,7 +5307,7 @@ function renderOutlook() {
       <div>
         <div class="flex items-baseline justify-between gap-2 mb-1">
           <span class="text-[11px] text-slate-500">Confidence · <b class="font-semibold ${w.conf[1]}">${w.conf[0]}</b></span>
-          <span class="ssn-mono text-xs font-extrabold text-slate-900">${pct}%</span>
+          <span class="ssn-mono text-xs font-bold text-slate-900">${pct}%</span>
         </div>
         <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${w.tone.bar}" style="width:${pct}%"></div></div>
       </div>
@@ -5566,10 +5559,10 @@ function stmSwarmCard() {
   const strip = `<div class="ssn-strip"><div class="flex flex-wrap items-center justify-between gap-2 mb-2.5"><span class="ssn-cap">Odds of reaching each total · ${escapeHtml(scopeLbl)}</span><span class="ssn-mono text-[11px] text-slate-600">≥1 in: ${M.srcs.map(s => { const r = rows.filter(x => x.m.src === s.s), c = r.filter(x => x.S >= 1 - 1e-9).length; return `${s.s} ${c}/${r.length} (${r.length ? Math.round(c / r.length * 100) : 0}%)`; }).join(' · ')}</span></div>
 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${[.1, 1, 3, 6, 10].map(t => { const c = rows.filter(r => r.S >= t - 1e-9).length, p = stmBal(rows, 'S', t, M.srcs), pct = Math.round(p * 100); return `<div class="ssn-ex ${t === .1 ? 'ssn-ex-on' : t === 1 ? 'ssn-ex-key' : ''}"><div class="flex justify-between font-bold text-xs"><span>≥ ${t} in</span><span class="ssn-mono">${pct}%</span></div><div class="ssn-ex-bar"><i style="width:${Math.max(pct, pct > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] opacity-80">${c}/${N} mbrs</div></div>`; }).join('')}</div></div>`;
   const pm = Math.max(...M.pack, .1), bars = M.dates.map((d, i) => {
-    const isPeak = i === pkI && M.pack[i] >= .1, bg = M.pack[i] < .05 ? '#e2e8f0' : (isPeak ? 'linear-gradient(180deg,#0284c7,#38bdf8)' : 'linear-gradient(180deg,#0ea5e9,#7dd3fc)');
+    const isPeak = i === pkI && M.pack[i] >= .1, bg = M.pack[i] < .05 ? '#e2e8f0' : (isPeak ? '#0284c7' : '#38bdf8');
     return `<div class="ssn-bcol" title="${escapeHtml(ssnLong(d))}: ${M.pack[i].toFixed(1)} in modeled snowpack"><span class="ssn-mono text-[10px] font-bold ${M.pack[i] < .05 ? 'text-slate-400' : (isPeak ? 'text-sky-800' : 'text-slate-900')}">${M.pack[i] < .05 ? '0.0' : M.pack[i].toFixed(1)}</span><div class="ssn-bar ${isPeak ? 'ssn-bar-peak' : ''}" style="height:${Math.max(4, M.pack[i] / pm * 38)}px;background:${bg}"></div><span class="text-[10px] ${isPeak ? 'font-bold text-sky-800' : 'text-slate-500'}">${ssnWd(d)}</span></div>`;
   }).join('');
-  root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">❄️</span><div><div class="flex flex-wrap items-center gap-2"><h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Member Snowfall Spread [in]</h2><span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">${N} members</span>${exChip}</div><p class="ssn-sub">Each dot is one ensemble member's snow total for the period you pick. Shaded zones mark the 1, 3 and 6 in storm-window thresholds, with the share of members reaching each. The axis is square-root scaled so the crowded low end stays readable. Diamonds are deterministic runs.${exNote}</p></div></div><div class="stm-chips" role="group" aria-label="Period">${chips}</div></div>
+  root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><div><div class="flex flex-wrap items-center gap-2"><h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Member Snowfall Spread [in]</h2><span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">${N} members</span>${exChip}</div><p class="ssn-sub">Each dot is one ensemble member's snow total for the period you pick. Shaded zones mark the 1, 3 and 6 in storm-window thresholds, with the share of members reaching each. The axis is square-root scaled so the crowded low end stays readable. Diamonds are deterministic runs.${exNote}</p></div></div><div class="stm-chips" role="group" aria-label="Period">${chips}</div></div>
 <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1"><div class="flex flex-wrap items-center gap-3 font-semibold">${M.srcs.map(s => exMap.has(s.s) ? `<span><i class="ssn-dotk" style="background:#fff;border:1.5px dashed ${s.col};box-sizing:border-box"></i>${s.s} <span class="font-normal text-slate-500">(${ghosts.some(q => q.m.src === s.s) ? 'partial, not counted' : 'excluded'})</span></span>` : `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${escapeHtml(scopeLbl)} · Max ${ssnF(sw.max)}"</span></div>
 <div class="ssn-swarm">${sw.svg}${ladder}<div class="ssn-note">${fm}</div></div>
 <div class="mt-3">${strip}</div>
@@ -5814,7 +5807,7 @@ function renderEnsTrendGrid() {
       return `<tr><td class="pl-1.5 pr-1.5 text-right whitespace-nowrap font-mono text-[9px] ${now ? 'font-bold text-slate-900' : 'text-slate-400'}">${now ? 'Now' : '−' + (nR - 1 - ri) + 'd'}</td>${cells}</tr>`;
     }).join('');
     const head = `<tr><td></td>${dates.map(d => `<td class="text-center leading-none py-1 ${d === todayStr ? 'bg-slate-900 text-white' : 'text-slate-700'}"><div class="font-mono text-[10px] font-semibold">${d.slice(8)}</div><div class="text-[8px] ${d === todayStr ? 'text-slate-200' : 'text-slate-400'}">${wd[new Date(d + 'T12:00:00Z').getUTCDay()]}</div></td>`).join('')}</tr>`;
-    return `<div class="min-w-0 flex-1 basis-[400px] rounded-xl border border-slate-200 bg-slate-50/70 p-3"><div class="flex items-baseline justify-between gap-2 mb-2"><div><h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">${title}</h3><p class="text-[11px] text-slate-500">Run-to-run trend · ${nR - 1} previous runs</p></div><span class="text-[10px] font-mono text-slate-400">${coords}</span></div><div class="rounded-lg border border-slate-300 bg-white overflow-x-auto"><table class="border-collapse mx-auto"><tbody>${rows}${head}</tbody></table></div></div>`;
+    return `<div class="min-w-0 flex-1 basis-[400px] rounded-xl border border-slate-200 bg-slate-50/70 p-3"><div class="flex items-baseline justify-between gap-2 mb-2"><div><h3 class="text-xs font-bold text-slate-800">${title}</h3><p class="text-[11px] text-slate-500">Run-to-run trend · ${nR - 1} previous runs</p></div><span class="text-[10px] font-mono text-slate-400">${coords}</span></div><div class="rounded-lg border border-slate-300 bg-white overflow-x-auto"><table class="border-collapse mx-auto"><tbody>${rows}${head}</tbody></table></div></div>`;
   };
   host.innerHTML = build('hi', 'Daily High [°F]') + build('lo', 'Daily Low [°F]') + `<p class="basis-full text-[11px] text-slate-500">Current run: ${todayStr.replace(/-/g, '')}00Z (bottom row) · today marked below</p>`;
 }
@@ -6324,7 +6317,7 @@ const CacheHub = (() => {
     const filterChip = (id, label, count = null) => `<button type="button" onclick="CacheHub.setFilter('${id}')" class="cm-filter-btn ${filterMode === id ? 'is-on' : ''}">${label}${count != null && count > 0 ? ` <span class="font-mono opacity-80">${count}</span>` : ''}</button>`;
 
     pop.innerHTML = `
-      <div class="px-3.5 py-3 bg-gradient-to-b from-slate-50 to-white border-b border-slate-200 flex items-center justify-between gap-2.5">
+      <div class="px-3.5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2.5">
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-bold text-[12.5px] text-slate-900 leading-none">Cache &amp; Model Updates</span>
@@ -6778,7 +6771,7 @@ const val = d[key]?.mean; const txt = val != null ? `${Math.round(val)}°` : '--
 const { bg, fg } = tempToStripColors(val);
 return `<div data-day-idx="${i}" style="background-color:${bg};color:${fg}" class="ens-strip-col text-center py-1.5 font-mono text-[11px] sm:text-xs font-bold border-r last:border-r-0 border-slate-300 cursor-pointer ${sel ? 'ring-2 ring-inset ring-slate-900' : ''}">${txt}</div>`;
 }).join('');
-return `<div class="relative border-t border-slate-400" style="padding-left:${margin.left}px;padding-right:${margin.right}px;"><span style="width:${margin.left}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold uppercase tracking-wider text-slate-600">${label}</span><div class="grid border-x border-slate-400" style="grid-template-columns:repeat(${count},minmax(0,1fr));">${cells}</div></div>`;
+return `<div class="relative border-t border-slate-400" style="padding-left:${margin.left}px;padding-right:${margin.right}px;"><span style="width:${margin.left}px" class="absolute left-0 inset-y-0 flex items-center justify-end pr-2 text-[9px] font-bold text-slate-600">${label}</span><div class="grid border-x border-slate-400" style="grid-template-columns:repeat(${count},minmax(0,1fr));">${cells}</div></div>`;
 };
 let rows = `<div style="padding-left:${margin.left}px;padding-right:${margin.right}px;"><div class="grid border-x border-slate-400" style="grid-template-columns:repeat(${count},minmax(0,1fr));">${dateCells}</div></div>`;
 if (mode === 'high') rows += buildValRow('Mean Hi', 'max', true);
@@ -6832,8 +6825,8 @@ const eLo = dets.ecmwfMin[idx] != null ? `${Math.round(dets.ecmwfMin[idx])}°` :
 const detCols = [{ n: 'ECMWF', cls: 'text-blue-700', hi: eHi, lo: eLo }, { n: 'GFS', cls: 'text-orange-600', hi: gHi, lo: gLo }, { n: 'RRFS', cls: 'text-emerald-600', hi: rHi, lo: rLo }, { n: 'NBM', cls: 'text-fuchsia-600', hi: nHi, lo: nLo }].filter(c => c.n === 'ECMWF' || c.n === 'GFS' || c.hi !== '--' || c.lo !== '--');
 tip.innerHTML = `<div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2"><span class="font-bold text-slate-900">${formatDayLabel(day.date)}</span><span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">n=${day.max?.count || day.min?.count || 0}</span></div>
 <div class="space-y-1.5 font-mono text-[11px]">
-<div><span class="text-slate-500 block text-[10px] font-sans uppercase">Ensemble High</span><span class="font-bold text-slate-900">${fmtR(day.max)}</span></div>
-<div><span class="text-slate-500 block text-[10px] font-sans uppercase">Ensemble Low</span><span class="font-bold text-sky-700">${fmtR(day.min)}</span></div>
+<div><span class="text-slate-500 block text-[10px] font-sans ">Ensemble High</span><span class="font-bold text-slate-900">${fmtR(day.max)}</span></div>
+<div><span class="text-slate-500 block text-[10px] font-sans ">Ensemble Low</span><span class="font-bold text-sky-700">${fmtR(day.min)}</span></div>
 <div class="pt-1 border-t border-slate-200 text-[10px] grid gap-x-3 gap-y-0.5 text-center" style="grid-template-columns:auto repeat(${detCols.length},minmax(0,1fr))"><span></span>${detCols.map(c => `<b class="${c.cls}">${c.n}</b>`).join('')}<span class="text-left text-slate-500">Hi</span>${detCols.map(c => `<span class="font-semibold ${c.cls}">${c.hi}</span>`).join('')}<span class="text-left text-slate-500">Lo</span>${detCols.map(c => `<span class="font-semibold ${c.cls}">${c.lo}</span>`).join('')}</div>
 </div>`;
 tip.classList.remove('hidden');
@@ -7687,7 +7680,7 @@ const dismissBtn = document.getElementById('nws-modal-dismiss-btn');
 if (!modal) return;
 hdr.className = `px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3 ${st.header}`;
 badges.innerHTML = `
-<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${st.badge}">${escapeHtml(a.severity || 'Advisory')}</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold ${st.badge}">${escapeHtml(a.severity || 'Advisory')}</span>
 ${a.urgency ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200">Urgency: ${escapeHtml(a.urgency)}</span>` : ''}
 ${a.certainty ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200">Certainty: ${escapeHtml(a.certainty)}</span>` : ''}
 `;
@@ -7714,9 +7707,9 @@ const instrHtml = a.instruction ? escapeHtml(a.instruction).replace(/\n{2,}/g, '
 
 body.innerHTML = `
 ${a.headline ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 font-semibold text-slate-900">${escapeHtml(a.headline)}</div>` : ''}
-${a.areaDesc ? `<div><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Affected Areas</div><div class="text-xs text-slate-700">${escapeHtml(a.areaDesc)}</div></div>` : ''}
-<div><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bulletin Details</div><div class="font-mono text-xs text-slate-800 bg-slate-50/70 rounded-xl border border-slate-200/80 p-3.5 whitespace-pre-wrap">${descHtml}</div></div>
-${instrHtml ? `<div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5"><div class="text-[10px] font-bold uppercase tracking-wider text-amber-800 mb-1">Recommended Actions</div><div class="text-xs text-amber-950"><p>${instrHtml}</p></div></div>` : ''}
+${a.areaDesc ? `<div><div class="text-[11px] font-semibold text-slate-600 mb-1">Affected Areas</div><div class="text-xs text-slate-700">${escapeHtml(a.areaDesc)}</div></div>` : ''}
+<div><div class="text-[11px] font-semibold text-slate-600 mb-1">Bulletin Details</div><div class="font-mono text-xs text-slate-800 bg-slate-50/70 rounded-xl border border-slate-200/80 p-3.5 whitespace-pre-wrap">${descHtml}</div></div>
+${instrHtml ? `<div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5"><div class="text-[10px] font-bold text-amber-800 mb-1">Recommended Actions</div><div class="text-xs text-amber-950"><p>${instrHtml}</p></div></div>` : ''}
 `;
 
 if (dismissBtn) {
@@ -7816,11 +7809,11 @@ if (chip) {
     const topDismissed = alerts[0];
     const topDisSt = getAlertSeverityStyle(topDismissed.severity);
     chip.innerHTML = `<span class="truncate min-w-0">⚠️ ${alerts.length} NWS Alert${alerts.length > 1 ? 's' : ''} (dismissed): <b>${escapeHtml(topDismissed.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5 shrink-0">Read</span>`;
-    chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors opacity-80 max-w-full min-w-0 overflow-hidden whitespace-nowrap ${topDisSt.chip}`;
+    chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-md border transition-colors opacity-80 max-w-full min-w-0 overflow-hidden whitespace-nowrap ${topDisSt.chip}`;
     chip.title = 'Click to read full NWS alert text';
   } else {
     chip.textContent = (STATE.countryCode && !['US', 'PR', 'GU', 'VI', 'AS', 'MP'].includes(STATE.countryCode)) ? 'NWS alerts US-only' : 'No active NWS alerts';
-    chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 cursor-default max-w-full min-w-0 truncate';
+    chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 cursor-default max-w-full min-w-0 truncate';
     chip.title = '';
   }
 }
@@ -7831,7 +7824,7 @@ const topAlert = visibleAlerts[0];
 const topSt = getAlertSeverityStyle(topAlert.severity);
 if (chip) {
 chip.innerHTML = `<span class="truncate min-w-0">⚠️ ${visibleAlerts.length} NWS Alert${visibleAlerts.length > 1 ? 's' : ''}: <b>${escapeHtml(topAlert.event || 'Active')}</b></span><span class="underline text-[10px] ml-0.5 shrink-0">Read</span>`;
-chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors max-w-full min-w-0 overflow-hidden whitespace-nowrap ${topSt.chip}`;
+chip.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-md border transition-colors max-w-full min-w-0 overflow-hidden whitespace-nowrap ${topSt.chip}`;
 chip.title = 'Click to read full NWS alert text';
 }
 
@@ -7850,7 +7843,7 @@ const hoverAttrs = isRedAlert(a) ? '' : ` onmouseenter="handleAlertMouseEnter(th
 return `<div data-alert-id="${escapeHtml(a.id)}"${hoverAttrs} onclick="openAlertModal(${idx})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAlertModal(${idx});}" class="rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3 cursor-pointer transition-colors shadow-sm ${st.card}">
 <div class="min-w-0 flex-1">
 <div class="flex flex-wrap items-center gap-2">
-<span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${st.badge}">${escapeHtml(a.severity || 'Alert')}</span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.badge}">${escapeHtml(a.severity || 'Alert')}</span>
 <span class="font-bold text-sm">${escapeHtml(a.event || 'NWS Weather Alert')}</span>
 ${exp ? `<span class="text-[11px] opacity-80 font-mono">· ${escapeHtml(exp)}</span>` : ''}
 </div>
@@ -7902,7 +7895,7 @@ renderHero();
 if (gen !== STATE.fetchGeneration || signal?.aborted) return;
 STATE.lastAlertsFetchTime = Date.now() - CONFIG.ALERTS_TTL_MS + 60 * 1000;
 if (container && !STATE.activeAlerts.length) container.innerHTML = '';
-if (chip && !STATE.activeAlerts.length) { chip.textContent = 'NWS alerts unavailable'; chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600'; }
+if (chip && !STATE.activeAlerts.length) { chip.textContent = 'NWS alerts unavailable'; chip.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600'; }
 }
 }
 
