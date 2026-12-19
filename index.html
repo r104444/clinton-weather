@@ -518,9 +518,9 @@ section{max-width:100%!important}
 <section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 items-stretch">
 <!-- Current Conditions: ~33% (4 of 12 cols on desktop) -->
-<div class="lg:col-span-4 flex flex-col justify-between gap-3 bg-white rounded-lg border border-slate-200 p-3.5 sm:p-4">
+<div class="lg:col-span-4 flex flex-col justify-between gap-2 bg-white rounded-lg border border-slate-200 p-3">
   <!-- Top bar -->
-  <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+  <div class="flex items-center justify-between gap-2">
     <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
       <span id="kfit-status-dot" class="h-2 w-2 rounded-full bg-emerald-500 shrink-0"></span>
       <span>Current · <span id="hero-station-id" class="font-mono text-slate-900">KFIT</span></span>
@@ -529,12 +529,12 @@ section{max-width:100%!important}
   </div>
 
   <!-- Main temp & condition block -->
-  <div class="flex items-center justify-between gap-3 py-1">
-    <div id="hero-temp" class="text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums leading-none shrink-0">--°F</div>
+  <div class="flex items-center gap-3">
+    <div id="hero-temp" class="text-3xl font-bold text-slate-900 tabular-nums leading-none shrink-0">--°F</div>
     <div class="min-w-0 flex-1 border-l border-slate-200 pl-3 flex flex-col justify-center gap-1">
-      <div id="hero-condition" class="font-bold text-base sm:text-lg text-slate-900 truncate leading-tight">Loading observation…</div>
-      <div id="hero-dew-rh" class="font-mono text-xs font-medium text-slate-600 truncate leading-snug">Dew --°F · RH --%</div>
-      <div id="hero-wind" class="font-mono text-xs font-medium text-slate-600 truncate leading-snug">Wind: -- mph</div>
+      <div id="hero-condition" class="font-bold text-sm text-slate-900 truncate leading-tight">Loading observation…</div>
+      <div id="hero-dew-rh" class="font-mono text-[11px] font-medium text-slate-600 truncate leading-snug">Dew --°F · RH --%</div>
+      <div id="hero-wind" class="font-mono text-[11px] font-medium text-slate-600 truncate leading-snug">Wind: -- mph</div>
     </div>
   </div>
 
@@ -542,23 +542,23 @@ section{max-width:100%!important}
   <div id="hero-obs-notice" class="hidden"></div>
 
   <!-- Refined inline metric strip (hairline-divided) -->
-  <div id="hero-station-extra" class="grid grid-cols-3 divide-x divide-slate-200/80 border-y border-slate-100 py-2">
+  <div id="hero-station-extra" class="grid grid-cols-3 divide-x divide-slate-200/80 border-y border-slate-100 py-1.5">
     <div class="pr-2.5 min-w-0 flex flex-col items-center justify-center text-center">
       <span class="text-[11px] font-medium text-slate-500 leading-none">Feels Like</span>
-      <span id="hero-feels-like" class="font-mono font-semibold text-sm text-slate-800 tabular-nums leading-tight mt-1 truncate">--°F</span>
+      <span id="hero-feels-like" class="font-mono font-semibold text-sm text-slate-800 tabular-nums leading-tight mt-0.5 truncate">--°F</span>
     </div>
     <div class="px-2.5 min-w-0 flex flex-col items-center justify-center text-center">
       <span class="text-[11px] font-medium text-slate-500 leading-none">Wet-Bulb</span>
-      <span id="hero-wet-bulb" class="font-mono font-semibold text-sm text-sky-700 tabular-nums leading-tight mt-1 truncate">--°F</span>
+      <span id="hero-wet-bulb" class="font-mono font-semibold text-sm text-sky-700 tabular-nums leading-tight mt-0.5 truncate">--°F</span>
     </div>
     <div class="pl-2.5 min-w-0 flex flex-col items-center justify-center text-center">
       <span class="text-[11px] font-medium text-slate-500 leading-none">Station</span>
-      <span id="hero-station-name" class="font-mono font-semibold text-sm text-slate-700 leading-tight mt-1 truncate">ASOS</span>
+      <span id="hero-station-name" class="font-mono font-semibold text-sm text-slate-700 leading-tight mt-0.5 truncate">ASOS</span>
     </div>
   </div>
 
   <!-- Footer: obs time + NWS alert & AFD chips -->
-  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
+  <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
     <div id="hero-obs-time" class="text-[11px] text-slate-500 truncate min-w-0">Waiting for station report…</div>
     <div class="flex items-center gap-1.5 min-w-0 max-w-full">
       <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 max-w-[155px] truncate">Checking NWS alerts…</button>
@@ -598,12 +598,11 @@ section{max-width:100%!important}
 <div id="hero-outlook-stats" class="grid grid-cols-7 gap-1"></div>
 </div>
 </div>
-<div class="w-full">
+</div>
+<div class="lg:col-span-12 w-full">
 <div id="hero-headline" class="w-full">Loading member probabilities…</div>
 <div id="hero-sub" class="text-xs text-slate-600 mt-0.5 empty:hidden"></div>
 <div id="run-trend-chip" class="hidden mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700"></div>
-</div>
-
 </div>
 </div>
 </section>
@@ -4217,11 +4216,32 @@ const buildHorizonBubbles = (horizonSpan) => {
       : { pct: 0, hits: 0, total: 0, detail: `No ${span}d members` };
   };
 
+  const maxTempAtLeast = (mat, thr) => {
+    const K = mat?.[0]?.length || 0;
+    let hits = 0, validM = 0;
+    for (let j = 0; j < K; j++) {
+      let hi = -Infinity, complete = true;
+      for (let i = 0; i < span; i++) {
+        const v = mat?.[i]?.[j];
+        if (!validNum(v)) { complete = false; break; }
+        const num = Number(v); if (num > hi) hi = num;
+      }
+      if (complete) { validM++; if (hi >= thr) hits++; }
+    }
+    return validM
+      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d complete (${validM}/${K})` }
+      : { pct: 0, hits: 0, total: 0, detail: `No ${span}d members` };
+  };
+
   return [
+    { lbl: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bar: '#34d399', txt: 'text-emerald-600' },
     { lbl: 'Rain ≥0.50"', obj: cumProb(ens.rainM, 0.50, '>='), bar: '#10b981', txt: 'text-emerald-700' },
     { lbl: 'Rain ≥1.0"', obj: cumProb(ens.rainM, 1.0, '>='), bar: '#0d9488', txt: 'text-teal-700' },
     { lbl: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bar: '#2563eb', txt: 'text-blue-700' },
-    { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bar: '#7c3aed', txt: 'text-violet-700' }
+    { lbl: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bar: '#4f46e5', txt: 'text-indigo-700' },
+    { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bar: '#7c3aed', txt: 'text-violet-700' },
+    { lbl: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20), bar: '#0284c7', txt: 'text-sky-700' },
+    { lbl: 'High ≥50°F', obj: maxTempAtLeast(ens.maxM, 50), bar: '#f59e0b', txt: 'text-amber-700' }
   ];
 };
 
@@ -4234,13 +4254,12 @@ const renderFace = (targetHorizon) => {
     const activeTxt = active ? b.txt : 'text-slate-400';
     const accent = active ? b.bar : '#cbd5e1';
     return `<div class="ens-bubble" style="border-top-color:${accent}">
-      <div class="flex items-center justify-between gap-1.5 min-w-0">
+      <div class="min-w-0">
         <span class="text-[11px] font-bold tracking-tight text-slate-700 whitespace-nowrap">${escapeHtml(b.lbl)}</span>
-        <span class="inline-flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold text-slate-700 px-1.5 py-px shrink-0">${b.obj.hits}/${b.obj.total}</span>
       </div>
-      <div class="flex items-baseline justify-between gap-1.5 mt-1.5">
+      <div class="flex items-baseline justify-between gap-1.5 mt-1.5" title="${escapeHtml(b.obj.detail)}">
         <span class="font-mono font-bold text-lg leading-none ${activeTxt}">${b.obj.pct}%</span>
-        <span class="text-[10px] font-mono text-slate-500 whitespace-nowrap">${escapeHtml(b.obj.detail)}</span>
+        <span class="text-[10px] font-mono text-slate-500 whitespace-nowrap">${b.obj.hits}/${b.obj.total}</span>
       </div>
       <div class="ens-meter-track" role="progressbar" aria-valuenow="${b.obj.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(b.lbl)} member share">
         <i class="ens-meter-fill" style="width:${Math.max(active ? 2 : 0, Math.min(100, b.obj.pct))}%;background:${accent}"></i>
@@ -4258,7 +4277,7 @@ const renderFace = (targetHorizon) => {
         <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members · first ${shownSpan} days, every member pooled (bar fill = % share)</p>
       </div>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 mt-3">
       ${tilesHtml}
     </div>
   </div>`;
