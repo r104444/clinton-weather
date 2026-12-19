@@ -1242,7 +1242,8 @@ if (_wxBroadcast) {
     if (msg.type === 'cache_updated' && msg.locationPrefix === WxCache.buildLocationCachePrefix() && !STATE.activeFetch) {
       // Same-dashboard tab: hydrate the exact cache record without another API request.
       hydrateLocationFromCache(msg.locationPrefix).then(hydrated => {
-        if (hydrated.hasDet) { renderDashboard(); updateFreshBadge(); }
+        if (hydrated.hasDet && !document.hidden) { renderDashboard(); updateFreshBadge(); }
+        else if (hydrated.hasDet) { STATE.dataIsStaleBehindMeta = true; }
       });
       return;
     }
@@ -1252,7 +1253,8 @@ if (_wxBroadcast) {
         (!msg.tz || msg.tz === STATE.tz)) {
       // Other dashboard updated this location. Recheck this dashboard's own cache and model metadata.
       hydrateLocationFromCache(WxCache.buildLocationCachePrefix()).then(hydrated => {
-        if (hydrated.hasDet) { renderDashboard(); updateFreshBadge(); }
+        if (hydrated.hasDet && !document.hidden) { renderDashboard(); updateFreshBadge(); }
+        else if (hydrated.hasDet) { STATE.dataIsStaleBehindMeta = true; }
         if (!STATE.activeFetch && !document.hidden) fetchWeatherData(false);
       });
     }
