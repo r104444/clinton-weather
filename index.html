@@ -173,7 +173,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-pv.ssn-ch,#ssn-daily .ssn-pv.ssn-tc{filter:brightness(.94)}
 #ssn-daily .ssn-ytick.m{border-top-color:#bae6fd}
 #ssn-daily .ssn-thr.m{border-top:1.5px dashed #38bdf8}
-#ssn-daily .ssn-thr span{display:none}
+#ssn-daily .ssn-thr span{display:inline-block}
 #ssn-daily .ssn-thr.m span{color:#0369a1;background:#f0f9ff;border-color:#bae6fd}
 #ssn-daily .ssn-day{border-right:1px solid #eef2f7}
 #ssn-daily .ssn-day.dry .ssn-md{opacity:.3}
@@ -235,7 +235,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-tile{border-radius:6px;background:#f8fafc}
 #ssn-daily .ssn-tile b{align-items:center;gap:7px;margin-top:0;letter-spacing:normal;color:#0f172a;font-size:1rem;font-weight:600}
 #ssn-daily .ssn-ch b,#ssn-daily .ssn-tl2 b{font-weight:600}
-#ssn-daily .ssn-ch em{height:3px;border-radius:2px;background:rgba(15,23,42,.14);overflow:hidden;margin-top:3px;display:none}
+#ssn-daily .ssn-ch em{height:3px;border-radius:2px;background:rgba(15,23,42,.14);overflow:hidden;margin-top:3px;display:block}
 #ssn-daily .ssn-md{position:absolute;width:4px;height:4px;border-radius:50%;pointer-events:none;z-index:1;opacity:.4}
 #ssn-daily .ssn-band{position:absolute;left:50%;transform:translateX(-50%);z-index:2;border-radius:2px;border:1px solid rgba(37,99,235,.4);background:rgba(59,130,246,.08)}
 #ssn-daily .ssn-ddot{width:11px;height:11px;z-index:6;box-shadow:0 1px 2px rgba(15,23,42,.25)}
@@ -346,7 +346,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .wg-kpi-k{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
 .wg-kpi-v{font:800 17px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .wg-kpi-s{font:500 10px/1.25 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wg-wrap{position:relative;width:100%;height:282px;border:1px solid #cbd5e1;border-radius:11px;background:#ffffff;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.wg-wrap{position:relative;width:100%;height:282px;border:1px solid #cbd5e1;border-radius:11px;background:#ffffff;overflow:visible;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
 #wg-canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
 .wg-tip{position:absolute;top:12px;pointer-events:none;z-index:10;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px;font:500 11px/1.42 'JetBrains Mono',ui-monospace,monospace;box-shadow:0 12px 26px -8px rgba(15,23,42,.22);min-width:190px;max-width:calc(100% - 16px)}
 .wg-rail-wrap{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding-top:8px}
@@ -390,7 +390,7 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .pens-stat-k{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .pens-stat-v{font:800 18.5px/1.15 'JetBrains Mono',ui-monospace,monospace;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
 .pens-stat-s{font:500 10.5px/1.3 'JetBrains Mono',ui-monospace,monospace;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pens-frame{position:relative;border-radius:14px;overflow:hidden;border:1px solid #dbe4f0;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.03),inset 0 1px 0 rgba(255,255,255,.8)}
+.pens-frame{position:relative;border-radius:14px;overflow:visible;border:1px solid #dbe4f0;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.03),inset 0 1px 0 rgba(255,255,255,.8)}
 .pens-strip-col{transition:background-color .12s,box-shadow .12s,filter .12s}
 .pens-strip-col:hover{filter:brightness(.97)}
 .pens-pbar{height:5px;border-radius:9999px;background:#e2e8f0;overflow:hidden}
@@ -431,9 +431,9 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ens-meter-fill{display:block;height:100%;border-radius:9999px;transition:width .25s ease}
 
 /* Page & Heatmap Scrollbars */
-html,body{overflow-y:auto;overflow-x:hidden;height:auto!important;min-height:100vh;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
+html,body{overflow-y:auto;overflow-x:clip;height:auto!important;min-height:100vh;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
 .overflow-x-auto,.wx-scroll,.ssn-mx-wrap{overflow-x:auto!important;min-width:0}
-.overflow-y-auto,.overflow-auto{overflow-y:auto!important;overflow-x:auto!important}
+.overflow-y-auto,.overflow-auto{overflow-y:auto!important}
 table.ssn-mx,table.ssn-ht{min-width:640px}
 .ssn-scroll{overflow:auto!important;max-height:390px;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
 .ssn-scroll::-webkit-scrollbar{width:8px;height:8px}
@@ -445,7 +445,7 @@ section{max-width:100%!important}
 <!-- wx-shared.js omitted for standalone mode; native IndexedDB fallback is active -->
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
-<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95">
 <div class="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
 <div class="min-w-0 flex-1">
@@ -650,7 +650,7 @@ section{max-width:100%!important}
 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500 ring-2 ring-white shadow"></span> NBM</span>
 </div>
 </div>
-<div class="relative rounded-lg overflow-hidden border border-slate-300 bg-white text-slate-900">
+<div class="relative rounded-lg overflow-visible border border-slate-300 bg-white text-slate-900">
 <div class="relative w-full h-[320px] sm:h-[355px]"><canvas id="ensembleMeteogramCanvas" class="w-full h-full block cursor-crosshair" role="img" aria-label="Ensemble Temperature Box-and-Whisker Meteogram"></canvas></div>
 <div id="ensemble-strip-container" class="border-t border-slate-400 bg-white select-none" role="group" aria-label="Daily Ensemble Mean Strip"></div>
 <div id="ens-tooltip" class="hidden pointer-events-none absolute z-20 w-72 rounded-lg bg-white text-slate-900 border border-slate-300 p-3 shadow-lg text-xs"></div>
@@ -677,8 +677,8 @@ section{max-width:100%!important}
 <span class="pens-icon-pill shrink-0 mt-0.5" aria-hidden="true">🌧️</span>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
-<h2 id="pens-title" class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Blended EPS+AIFS+GEFS+GOOGLE | Daily Rain &amp; Snowfall [in]</h2>
-<span id="pens-layout-badge" class="font-mono text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-sky-50 to-indigo-50 text-sky-800 border border-sky-200/90 shadow-sm">Split Rain / Snow</span>
+<h2 id="pens-title" class="text-base sm:text-lg font-bold text-slate-900">Blended EPS+AIFS+GEFS+GOOGLE | Daily Rain &amp; Snowfall [in]</h2>
+<span id="pens-layout-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">Split Rain / Snow</span>
 </div>
 <p id="pens-sub" class="text-xs text-slate-600 mt-0.5"></p>
 </div>
@@ -732,8 +732,8 @@ section{max-width:100%!important}
 </span>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-1.5">
-<h2 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Tail Radar &amp; Ensemble Extreme Risk</h2>
-<span id="ens-diag-risk-pill" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 hidden">Score —</span>
+<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Tail Radar &amp; Extreme Risk</h2>
+<span id="ens-diag-risk-pill" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap hidden">Score —</span>
 </div>
 <p class="text-[11px] text-slate-500 truncate" title="Heuristic flags: thresholds are not calibrated against CRPS/PIT or other verification scores.">Upper-tail exposure, skewness, P95 / top-10% expected shortfall &amp; day-by-day blowout radar · heuristic</p>
 </div>
@@ -757,8 +757,8 @@ section{max-width:100%!important}
 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-200/80">
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
-<h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Storm Outlook</h2>
-<span id="outlook-count-pill" class="hidden font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200"></span>
+<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Storm Outlook</h2>
+<span id="outlook-count-pill" class="hidden font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap"></span>
 </div>
 <p class="text-[11.5px] text-slate-500 mt-0.5">Pooled ensemble storm windows · heuristic thresholds</p>
 </div>
@@ -780,7 +780,7 @@ section{max-width:100%!important}
 <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-emerald-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">📊</span>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
-<h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Model Forecast Precip Comparison (inches liquid equivalent)</h2>
+<h2 class="text-base sm:text-lg font-bold text-slate-900">ECMWF + GFS + RRFS + NBM | Precip Comparison [in L.E.]</h2>
 <span id="bufr-station-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">BUFR-Style Stacked View</span>
 </div>
 <p id="bufr-subtitle" class="text-xs text-slate-600 mt-0.5">Hourly precipitation rate, totals and phase type across 00z, 06z, 12z, and 18z cycles plus one older run for ECMWF and GFS.</p>
@@ -812,8 +812,8 @@ section{max-width:100%!important}
 <span class="wg-icon-pill shrink-0 mt-0.5" aria-hidden="true">💨</span>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
-<h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Wind &amp; Gust Radar (&gt;25 mph)</h2>
-<span id="wg-summary-note" class="wg-status-pill">Threshold Radar</span>
+<h2 class="text-base sm:text-lg font-bold text-slate-900">Consensus Models | Wind &amp; Gust Radar (&gt;25) [mph]</h2>
+<span id="wg-summary-note" class="wg-status-pill font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">Threshold Radar</span>
 </div>
 <p id="wg-subtitle" class="text-xs text-slate-600 mt-0.5">Consensus hourly sustained wind, gusts, model spread &amp; exceedance alerts · 25 / 40 / 58 mph refs</p>
 </div>
@@ -867,12 +867,12 @@ section{max-width:100%!important}
 <section class="rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
 <div class="px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
 <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
-<h2 class="text-sm font-bold text-slate-900">Day-by-Day Summary</h2>
+<h2 class="text-base sm:text-lg font-bold text-slate-900">ECMWF + GFS + NBM + RRFS | Day-by-Day Summary [°F / in]</h2>
 <p class="text-[11px] text-slate-500 truncate">Hi/Lo (°F) &amp; daily rain / snow (in) · E/G/N/R (per-model dates)</p>
 </div>
 <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono text-slate-500">
 <span class="hidden sm:inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-blue-600"></i>E <i class="w-1.5 h-1.5 rounded-full bg-orange-500"></i>G <i class="w-1.5 h-1.5 rounded-full bg-fuchsia-600"></i>N <i class="w-1.5 h-1.5 rounded-full bg-emerald-600"></i>R</span>
-<span id="table-horizon-tag" class="text-[10.5px] font-mono px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">Showing 15 Days</span>
+<span id="table-horizon-tag" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">Showing 15 Days</span>
 </div>
 </div>
 <div class="overflow-x-auto max-h-[420px] overflow-y-auto wx-scroll">
@@ -5523,7 +5523,7 @@ ${ghostSvg}${dots}${dia}</svg>` };
 
 function stmSwarmCard() {
   const root = document.getElementById('ssn-swarm'); if (!root) return; const M = SSN.S;
-  if (!M) { root.innerHTML = '<h2 class="ssn-h2">Member Snowfall Spread</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
+  if (!M) { root.innerHTML = '<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Member Snowfall Spread [in]</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
   const wins = SSN.wins || [], sc = wins.find(w => w.a + '-' + w.b === SSN.scope);
   if (SSN.scope !== 'all' && !sc) SSN.scope = 'all';
   const a = sc ? sc.a : 0, b = sc ? sc.b : M.span - 1, rows = stmRows(M, a, b), N = rows.length;
@@ -5557,7 +5557,7 @@ function stmSwarmCard() {
     const isPeak = i === pkI && M.pack[i] >= .1, bg = M.pack[i] < .05 ? '#e2e8f0' : (isPeak ? 'linear-gradient(180deg,#0284c7,#38bdf8)' : 'linear-gradient(180deg,#0ea5e9,#7dd3fc)');
     return `<div class="ssn-bcol" title="${escapeHtml(ssnLong(d))}: ${M.pack[i].toFixed(1)} in modeled snowpack"><span class="ssn-mono text-[10px] font-bold ${M.pack[i] < .05 ? 'text-slate-400' : (isPeak ? 'text-sky-800' : 'text-slate-900')}">${M.pack[i] < .05 ? '0.0' : M.pack[i].toFixed(1)}</span><div class="ssn-bar ${isPeak ? 'ssn-bar-peak' : ''}" style="height:${Math.max(4, M.pack[i] / pm * 38)}px;background:${bg}"></div><span class="text-[10px] ${isPeak ? 'font-bold text-sky-800' : 'text-slate-500'}">${ssnWd(d)}</span></div>`;
   }).join('');
-  root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">❄️</span><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Member Snowfall Spread</h2><span class="ssn-chip ssn-chip-sky">${N} members</span>${exChip}</div><p class="ssn-sub">Each dot is one ensemble member's snow total for the period you pick. Shaded zones mark the 1, 3 and 6 in storm-window thresholds, with the share of members reaching each. The axis is square-root scaled so the crowded low end stays readable. Diamonds are deterministic runs.${exNote}</p></div></div><div class="stm-chips" role="group" aria-label="Period">${chips}</div></div>
+  root.innerHTML = `<div class="ssn-head"><div class="flex items-start gap-2.5 min-w-0"><span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-200 text-sm shrink-0 mt-0.5" aria-hidden="true">❄️</span><div><div class="flex flex-wrap items-center gap-2"><h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Member Snowfall Spread [in]</h2><span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">${N} members</span>${exChip}</div><p class="ssn-sub">Each dot is one ensemble member's snow total for the period you pick. Shaded zones mark the 1, 3 and 6 in storm-window thresholds, with the share of members reaching each. The axis is square-root scaled so the crowded low end stays readable. Diamonds are deterministic runs.${exNote}</p></div></div><div class="stm-chips" role="group" aria-label="Period">${chips}</div></div>
 <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1"><div class="flex flex-wrap items-center gap-3 font-semibold">${M.srcs.map(s => exMap.has(s.s) ? `<span><i class="ssn-dotk" style="background:#fff;border:1.5px dashed ${s.col};box-sizing:border-box"></i>${s.s} <span class="font-normal text-slate-500">(${ghosts.some(q => q.m.src === s.s) ? 'partial, not counted' : 'excluded'})</span></span>` : `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${escapeHtml(scopeLbl)} · Max ${ssnF(sw.max)}"</span></div>
 <div class="ssn-swarm">${sw.svg}${ladder}<div class="ssn-note">${fm}</div></div>
 <div class="mt-3">${strip}</div>
@@ -5605,7 +5605,7 @@ function ssnDaily() {
   const root = document.getElementById('ssn-daily'); if (!root) return;
   if (!SSN.M) { try { SSN.M = ssnBuild(); } catch (e) { SSN.M = null; } }
   const M = SSN.M, active = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.day;
-  if (!M) { root.innerHTML = '<h2 class="ssn-h2">Daily New Snowfall [in]</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
+  if (!M) { root.innerHTML = '<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Daily New Snowfall [in]</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
   const days = ssnDayStats(M), N = M.members.length; let pk = 0; days.forEach((x, i) => { if (x.mean > days[pk].mean) pk = i; });
   SSN.dd = { M, days, pk }; SSN.hov = null;
   // square-root scale: trace amounts and big storms both stay readable
@@ -5640,7 +5640,7 @@ function ssnDaily() {
 <div class="ssn-tile"><span>Model agreement</span><b><i class="ssn-cons ssn-cons-${String(w.cons).replace('/', '')}"></i>${w.cons}</b><small>${w.per.filter(p => p.n).map(p => `${p.s} ${ssnF2(p.mean)}"`).concat(w.dets.filter(d => d.v != null).map(d => `${d.nm} ${ssnF2(d.v)}"`)).join(' · ')}</small></div></div>`;
   const legend = `<div class="ssn-key"><span><i class="ssn-key-iqr"></i>Middle 50%</span><span><i class="ssn-key-band"></i>10–90% range</span><span><i class="ssn-key-med"></i>Median</span><span><i class="ssn-dia" style="background:#fff;border:1.75px solid #0b1b3a"></i>Mean</span><span class="ssn-key-sep"></span><span class="ssn-key-grp">Members</span>${M.srcs.map(s => `<span><i class="ssn-dotk sm" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="ssn-key-sep"></span><span class="ssn-key-grp">Models</span>${M.dets.map(d => `<span><i class="ssn-dotk ring" style="background:${d.col}"></i>${d.nm}</span>`).join('')}</div>`;
   const base = SSN.lock != null ? SSN.lock : pk;
-  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Daily New Snowfall [in]</h2><span class="ssn-chip ssn-chip-blue">Pooled blend · ${N} members</span></div><p class="ssn-sub">One dot per ensemble member. Linear scale, 0–4" by default; the axis expands automatically when a bigger storm shows up.</p></div>${legend}</div>
+  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Daily New Snowfall [in]</h2><span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">Pooled blend · ${N} members</span></div><p class="ssn-sub">One dot per ensemble member. Linear scale, 0–4" by default; the axis expands automatically when a bigger storm shows up.</p></div>${legend}</div>
 ${tiles}
 <div class="ssn-plotwrap"><div class="ssn-scroll"><div class="ssn-inner">
 <div class="ssn-tr ssn-th0" style="${g}"><div class="ssn-tl"></div>${head}</div>
@@ -5674,7 +5674,7 @@ function ssnTable(rows, M, interactive) {
 }
 function ssnMatrix() {
   const root = document.getElementById('ssn-matrix'); if (!root) return; const M = SSN.M;
-  if (!M) { root.innerHTML = '<h2 class="ssn-h2">Daily Exceedance Matrix &amp; Cumulative Odds</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
+  if (!M) { root.innerHTML = '<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Daily Exceedance &amp; Cumulative Odds [in]</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
   const completeMembers = M.members.filter(m => m.complete !== false && m.total != null);
   const completeTotals = completeMembers.map(m => m.total), N = completeTotals.length || M.members.length;
   const cum = [1, 3, 6, 12, 18].map(t => {
@@ -5686,7 +5686,7 @@ function ssnMatrix() {
   const pick = m => isT ? (m.complete !== false ? m.total : null) : m.daily[c.day], all = M.members.map(pick).filter(x => x != null), k = ssnGE(all, c.thr);
   const per = M.srcs.map(s => { const v = M.members.filter(m => m.src === s.s).map(pick).filter(x => x != null); return { name: s.name, col: s.col, n: v.length, k: ssnGE(v, c.thr) }; }).filter(p => p.n);
   const wtd = all.length ? k / all.length : 0, sv = all.slice().sort((a, b) => a - b);
-  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="ssn-h2">Daily Exceedance Matrix &amp; Cumulative Odds</h2><span class="ssn-chip ssn-chip-blue">Blended · ${N} members (pooled)</span></div><p class="ssn-sub">Pooled-member probability of reaching each depth threshold per day (systems that end early drop out of later days). Click any card or cell to inspect member counts &amp; EPS / AIFS / GEFS split.</p></div></div>
+  root.innerHTML = `<div class="ssn-head"><div><div class="flex flex-wrap items-center gap-2"><h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Daily Exceedance &amp; Cumulative Odds [in]</h2><span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">Blended · ${N} members (pooled)</span></div><p class="ssn-sub">Pooled-member probability of reaching each depth threshold per day (systems that end early drop out of later days). Click any card or cell to inspect member counts &amp; EPS / AIFS / GEFS split.</p></div></div>
 <div class="ssn-cap mb-2">Cumulative period total odds (${M.span}-day member sum · every member pooled)</div><div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">${cum}</div>${ssnTable(M.members, M, true)}
 <div class="ssn-detail"><b class="text-slate-900">${ttl}</b><span class="ssn-chip ssn-chip-blue">Pooled: ${Math.round(wtd * 100)}% (${k}/${all.length} members)</span>${per.map(p => `<span class="ssn-chip" style="border-color:${p.col};color:${p.col};background:#fff"><i class="w-1.5 h-1.5 rounded-full" style="background:${p.col}"></i>${p.name}: ${Math.round(p.k / p.n * 100)}% (${p.k}/${p.n})</span>`).join('')}<span class="ssn-mono text-[11px] text-slate-600 ml-auto">Mean <b>${ssnF(ssnMean(all))}"</b> · P90 <b>${ssnF(ssnQ(sv, .9))}"</b></span></div>`;
 }
