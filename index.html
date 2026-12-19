@@ -742,7 +742,11 @@ section{max-width:100%!important}
 <button type="button" data-diag-metric="snow" onclick="setMemberDiagMetric('snow')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Snow</button>
 <button type="button" data-diag-metric="rain" onclick="setMemberDiagMetric('rain')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Rain</button>
 </div>
-<span id="ens-diag-horizon-tag" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">10d</span>
+<div id="ens-diag-horizon-seg" class="inline-flex rounded-md bg-slate-100 border border-slate-200 p-0.5 text-[10.5px] font-semibold" role="group" aria-label="Member diagnostic horizon">
+<button type="button" data-diag-horizon="7" onclick="setMemberDiagHorizon(7)" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">7d</button>
+<button type="button" data-diag-horizon="15" onclick="setMemberDiagHorizon(15)" class="px-2 py-0.5 rounded bg-slate-900 text-white">15d</button>
+</div>
+<span id="ens-diag-horizon-tag" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">15d</span>
 </div>
 </div>
 <div id="ens-diag-body" class="space-y-3" aria-live="polite">
@@ -956,7 +960,7 @@ Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener 
 const CONFIG = {
   CACHE_SCHEMA_VERSION: 'v4',
   LEGACY_SCHEMA_VERSION: 'v3',
-  GEFS_FORECAST_DAYS: 10,            // GFS 0.25 ensemble only reaches 10 days; asking for 15 doubled the cost for empty days.
+  GEFS_FORECAST_DAYS: 15,            // gfs_seamless pairs 0.25° (d1–10) with 0.5° (d11–15) so GEFS matches the 15-day horizon.
   FORECAST_DAYS: 15,                 // Optional: setting to 14 halves Open-Meteo's >2-week horizon multiplier
   METADATA_TTL_MS: 10 * 60 * 1000,   // Cache Open-Meteo meta.json for 10 minutes
   PROPAGATION_BUFFER_SEC: 120,    // Wait 2 minutes for automatic polling (manual refresh bypasses instantly)
@@ -1784,7 +1788,7 @@ rrfsSeamless: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&long
 nbm: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_nbm_conus&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=11`,
 eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=ecmwf_ifs025&forecast_days=${CONFIG.FORECAST_DAYS}`,
 aifs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=ecmwf_aifs025_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`,
-gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=gfs025&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`,
+gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=gfs_seamless&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`,
 wn2: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=google_weathernext2_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`
 };
 }
@@ -2251,7 +2255,7 @@ res.blendMode = mode;
 return res;
 }
 // ---- GEFS-aware depth helpers ------------------------------------------------------------------------------
-// GEFS only reaches 10 days while EPS/AIFS/GOOGLE reach 15. Rule used everywhere:
+// GEFS now reaches 15 days via gfs_seamless (0.25° d1–10, 0.5° d11–15); these helpers still guard any partial/cached feed:
 //  * per-day views (meteogram, daily bars, per-day odds) pool every member that has data that day (197 -> ~166 after d10)
 //  * anything that SUMS across days (window totals, running totals, "any day" odds) is built over the "full span":
 //    the leading days on which every member exists, so all members are pooled and none is silently dropped.
@@ -2594,6 +2598,21 @@ function setMemberDiagMetric(metric) {
   }
   renderRunShiftCard();
 }
+STATE.memberDiagHorizon = STATE.memberDiagHorizon === 7 ? 7 : 15;
+function setMemberDiagHorizon(days) {
+  const d = Number(days) === 7 ? 7 : 15;
+  STATE.memberDiagHorizon = d;
+  const seg = document.getElementById('ens-diag-horizon-seg');
+  if (seg) {
+    seg.querySelectorAll('button[data-diag-horizon]').forEach(btn => {
+      const on = Number(btn.getAttribute('data-diag-horizon')) === d;
+      btn.className = on
+        ? 'px-2 py-0.5 rounded bg-slate-900 text-white'
+        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
+    });
+  }
+  renderRunShiftCard();
+}
 function computeStdDev(vals) {
   if (!vals || vals.length < 2) return 0;
   const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -2695,7 +2714,8 @@ function renderRunShiftCard() {
   const metricLabel = metric === 'snow' ? 'Snow' : (metric === 'rain' ? 'Rain' : 'Liquid Eq.');
   const dec = metric === 'snow' ? 1 : 2;
   const thrHit = metric === 'snow' ? 1.0 : 0.25;
-  const wd = Math.min(10, STATE.horizon, (E.blended?.days?.length || STATE.horizon));
+  const diagHorizon = STATE.memberDiagHorizon === 7 ? 7 : 15;
+  const wd = Math.min(ensCommonSpan(), diagHorizon, STATE.horizon, (E.blended?.days?.length || STATE.horizon));
   const num = v => v != null && Number.isFinite(Number(v));
   const sysColors = { EPS: '#38bdf8', AIFS: '#818cf8', GEFS: '#fbbf24', GOOGLE: '#2dd4bf' };
   const sysDarkColors = { EPS: '#0284c7', AIFS: '#6366f1', GEFS: '#d97706', GOOGLE: '#0d9488' };
@@ -5080,7 +5100,7 @@ el.classList.toggle('bg-slate-50', i % 2 === 1);
 }
 
 /* ===== STORM OUTLOOK ENGINE: windows, confidence, run shift (shares the snowfall-suite member model) ===== */
-// Thresholds come from the old Storm Windows logic. A day is "active" when enough of each ensemble agrees (every member counts equally; members that run out of data, like GEFS after day 10, drop out of longer windows).
+// Thresholds come from the old Storm Windows logic. A day is "active" when enough of each ensemble agrees (every member counts equally; GEFS uses gfs_seamless through 15d, and any incomplete member still drops out).
 const STM = {
   SNOW: [{ amt: 1, pct: .35 }, { amt: 3, pct: .25 }, { amt: 6, pct: .15 }], // balanced ensemble share for snow signals
   RAIN: { amt: .25, pct: .45 },                                             // meaningful daily rain across ensembles
