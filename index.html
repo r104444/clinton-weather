@@ -275,40 +275,63 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 .ssn-ht tbody tr[data-mid]:hover td.ssn-ml2{background:#eff6ff}
 .ssn-foc td.ssn-ml2{background:#dbeafe!important;box-shadow:inset 3px 0 0 #2563eb,2px 0 6px -2px rgba(15,23,42,.12)}
 .ssn-foc td{filter:saturate(1.22);outline:1px solid rgba(37,99,235,.22)}
-/* ===== Storm Outlook (redesigned: clean, calm, responsive) ===== */
-.stm-lead{display:flex;align-items:flex-start;gap:10px;border:1px solid #e2e8f0;border-left:3px solid #0284c7;border-radius:8px;background:#f8fafc;padding:11px 14px;font-size:13px;line-height:1.5;color:#334155}
-.stm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+/* ===== Storm Outlook (3-slot balanced grid) ===== */
+.stm-lead{display:flex;align-items:flex-start;gap:11px;border:1px solid #e2e8f0;border-left:3px solid #0284c7;border-radius:10px;background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%);padding:11px 14px;font-size:13px;line-height:1.5;color:#334155}
+.stm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
 @media(max-width:1100px){.stm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.stm-grid{grid-template-columns:minmax(0,1fr)}}
-.ol-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;min-width:0;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:15px 16px 13px}
+.ol-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:11px;min-width:0;min-height:248px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:15px 16px 13px;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:border-color .15s,box-shadow .15s}
 .ol-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:#cbd5e1}
-.ol-card.is-snow::before{background:#2563eb}
-.ol-card.is-rain::before{background:#059669}
-.ol-card.is-mix::before{background:#db2777}
-.ol-card:hover{border-color:#cbd5e1}
-.ol-card-top{border-color:#93c5fd}
-.stm-amt{font:700 1.125rem/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:0;color:#0f172a;font-variant-numeric:tabular-nums}
-.stm-amt span{font-size:11.5px;font-weight:600;color:#64748b;margin-left:2px;letter-spacing:0}
+.ol-card.is-snow::before{background:linear-gradient(90deg,#2563eb,#38bdf8)}
+.ol-card.is-rain::before{background:linear-gradient(90deg,#059669,#34d399)}
+.ol-card.is-mix::before{background:linear-gradient(90deg,#db2777,#f472b6)}
+.ol-card:hover{border-color:#cbd5e1;box-shadow:0 4px 12px -4px rgba(15,23,42,.08)}
+.ol-card-top{border-color:#93c5fd;box-shadow:0 2px 10px -4px rgba(37,99,235,.16)}
+.ol-card-empty{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:248px;border:1px dashed #cbd5e1;border-radius:10px;background:repeating-linear-gradient(-45deg,#f8fafc,#f8fafc 8px,#f1f5f9 8px,#f1f5f9 9px);padding:22px 18px;text-align:center;color:#64748b}
+.ol-card-empty .ol-empty-ring{width:34px;height:34px;border-radius:9999px;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;font-family:'JetBrains Mono',ui-monospace,monospace;color:#94a3b8}
+.ol-card-empty .ol-empty-title{font-size:12.5px;font-weight:600;color:#475569;letter-spacing:-.01em}
+.ol-card-empty .ol-empty-sub{font-size:11px;line-height:1.45;color:#64748b;max-width:220px}
+.stm-slot-tag{font:600 9.5px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;padding:3px 6px;border-radius:4px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.stm-amt{font:700 1.2rem/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em;color:#0f172a;font-variant-numeric:tabular-nums}
+.stm-amt span{font-size:11.5px;font-weight:600;color:#64748b;margin-left:1px;letter-spacing:0}
 .stm-odds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .stm-odd{border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;padding:6px 4px;text-align:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .stm-odd.hi{background:#eff6ff;border-color:#bfdbfe}
+.ol-card.is-rain .stm-odd.hi{background:#ecfdf5;border-color:#a7f3d0}
+.ol-card.is-mix .stm-odd.hi{background:#fdf2f8;border-color:#fbcfe8}
 .stm-odd-t{font-size:9.5px;font-weight:600;color:#64748b;line-height:1.1}
 .stm-odd-p{display:block;font-size:13px;font-weight:800;color:#0f172a;line-height:1.25;margin-top:2px}
 .stm-odd.hi .stm-odd-p{color:#1d4ed8}
+.ol-card.is-rain .stm-odd.hi .stm-odd-p{color:#047857}
+.ol-card.is-mix .stm-odd.hi .stm-odd-p{color:#be185d}
 .stm-odd-c{font-size:9px;color:#94a3b8;line-height:1.1}
-.stm-days{display:flex;align-items:flex-end;gap:4px;min-height:46px;padding:6px 8px 5px;border:1px solid #f1f5f9;border-radius:6px;background:#fbfdff}
+.stm-days{display:flex;align-items:flex-end;gap:4px;min-height:48px;padding:6px 8px 5px;border:1px solid #f1f5f9;border-radius:6px;background:#fbfdff}
 .stm-day{flex:1 1 0;max-width:52px;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:flex-end}
 .stm-day i{display:block;width:100%;max-width:22px;border-radius:3px 3px 1px 1px;background:#cbd5e1}
 .stm-day.core i{background:#60a5fa}
 .stm-day.peak i{background:#0284c7}
+.ol-card.is-rain .stm-day.core i{background:#34d399}
+.ol-card.is-rain .stm-day.peak i{background:#059669}
+.ol-card.is-mix .stm-day.core i{background:#f472b6}
+.ol-card.is-mix .stm-day.peak i{background:#db2777}
 .stm-dv{font:600 9.5px/1 'JetBrains Mono',ui-monospace,monospace;color:#475569;font-variant-numeric:tabular-nums}
 .stm-dl{font-size:9.5px;line-height:1;color:#64748b}
 .stm-day.peak .stm-dl{font-weight:700;color:#0369a1}
+.ol-card.is-rain .stm-day.peak .stm-dl{color:#047857}
+.ol-card.is-mix .stm-day.peak .stm-dl{color:#be185d}
 .stm-models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding-top:8px;border-top:1px solid #f1f5f9;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10.5px;font-variant-numeric:tabular-nums}
 .stm-model{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#475569;min-width:0}
 .stm-model b{color:#0f172a;font-weight:700}
 .stm-shift{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #f1f5f9;padding-top:8px;font-size:10.5px}
-.stm-note{font-size:11px;line-height:1.4;color:#475569;background:#f8fafc;border-left:2.5px solid #f59e0b;border-radius:0 6px 6px 0;padding:5px 9px}
+.stm-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:9999px;border:1px solid #e2e8f0;font-size:10px;font-weight:600;letter-spacing:.01em;line-height:1.15;white-space:nowrap}
+.stm-pill i{width:6px;height:6px;border-radius:9999px;background:currentColor;opacity:.85;flex-shrink:0}
+.stm-notes{display:flex;flex-direction:column;gap:5px;margin-top:auto}
+.stm-note{display:flex;align-items:baseline;gap:6px;font-size:11px;line-height:1.4;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-left:3px solid #94a3b8;border-radius:0 6px 6px 0;padding:5px 9px}
+.stm-note b{font-weight:700;font-size:10px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.stm-note.is-alert{background:#fef2f2;border-color:#fecaca;border-left-color:#dc2626;color:#7f1d1d}
+.stm-note.is-warn{background:#fffbeb;border-color:#fde68a;border-left-color:#d97706;color:#78350f}
+.stm-note.is-info{background:#f0f9ff;border-color:#bae6fd;border-left-color:#0284c7;color:#0c4a6e}
+.stm-note.is-cold{background:#eff6ff;border-color:#bfdbfe;border-left-color:#2563eb;color:#1e3a8a}
 .stm-link{font-size:11.5px;font-weight:600;color:#0369a1;background:none;border:0;padding:2px 0;cursor:pointer}
 .stm-link:hover{text-decoration:underline}
 .stm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -2304,7 +2327,7 @@ function buildEnsembleRunStamp() {
 const eps = formatEnsembleFallbackStamp('EPS', 'ecmwf_eps');
 const aifs = formatEnsembleFallbackStamp('AIFS', 'aifs_ens');
 const gefs = formatEnsembleFallbackStamp('GEFS', 'gefs');
-const wn2 = formatEnsembleFallbackStamp('WN2', 'weathernext2');
+const wn2 = formatEnsembleFallbackStamp('GOOGLE', 'weathernext2');
 if (STATE.ensembleModel === 'ecmwf_eps') return eps !== '—' ? `Data from EPS ${eps} run` : 'EPS run time unavailable';
 if (STATE.ensembleModel === 'aifs_ens') return aifs !== '—' ? `Data from AIFS ${aifs} run` : 'AIFS run time unavailable';
 if (STATE.ensembleModel === 'gefs') return gefs !== '—' ? `Data from GEFS ${gefs} run` : 'GEFS run time unavailable';
@@ -3447,7 +3470,7 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
   const epsCheck = isModelUpdateReady(runsMeta.EPS, cacheSnapshot.epsEntry?.runSig, isManualRefresh, 'eps');
   const aifsCheck = isModelUpdateReady(runsMeta.AIFS, cacheSnapshot.aifsEntry?.runSig, isManualRefresh, 'aifs');
   const gefsCheck = isModelUpdateReady(runsMeta.GEFS, cacheSnapshot.gefsEntry?.runSig, isManualRefresh, 'gefs');
-  const wn2Check = isModelUpdateReady(runsMeta.WN2, cacheSnapshot.wn2Entry?.runSig, isManualRefresh, 'wn2');
+  const wn2Check = isModelUpdateReady(runsMeta.GOOGLE, cacheSnapshot.wn2Entry?.runSig, isManualRefresh, 'wn2');
 
   const canRetryMissing = feed => isManualRefresh || missingFeedRetryOk(feed);
   const needDet = !cacheSnapshot.hasDet || ecmwfCheck.shouldFetch || gfsCheck.shouldFetch;
@@ -3471,7 +3494,7 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
     (runsMeta.EPS && getRunSignature(runsMeta.EPS) !== cacheSnapshot.epsEntry?.runSig) ||
     (runsMeta.AIFS && getRunSignature(runsMeta.AIFS) !== cacheSnapshot.aifsEntry?.runSig) ||
     (runsMeta.GEFS && getRunSignature(runsMeta.GEFS) !== cacheSnapshot.gefsEntry?.runSig) ||
-    (runsMeta.WN2 && getRunSignature(runsMeta.WN2) !== cacheSnapshot.wn2Entry?.runSig)
+    (runsMeta.GOOGLE && getRunSignature(runsMeta.GOOGLE) !== cacheSnapshot.wn2Entry?.runSig)
   );
 
   return {
@@ -3781,7 +3804,7 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
-              const wn2Sig = getRunSignature(runsMeta?.WN2);
+              const wn2Sig = getRunSignature(runsMeta?.GOOGLE);
               if (!sameEnsembleContent(wn2Parsed, parsed)) {
                 changedFeeds.push('GOOGLE');
                 markFeedUpdated(locPrefix, 'wn2');
@@ -3791,7 +3814,7 @@ try {
               }
               wn2Parsed = parsed;
               STATE.ensembleSavedAt.weathernext2 = Date.now();
-              await saveEnsembleCache(null, null, null, { wn2: wn2Sig }, {}, { wn2: runsMeta?.WN2?.init || null }, wn2Parsed);
+              await saveEnsembleCache(null, null, null, { wn2: wn2Sig }, {}, { wn2: runsMeta?.GOOGLE?.init || null }, wn2Parsed);
             }
           }
         } catch (e) {
@@ -5212,17 +5235,32 @@ function stmWindow(M, ds, a, b) {
     mS, mR, liq: mL, tavg: tv.length ? stmAvg(tv) : null, tmin: nv.length ? stmAvg(nv) : null, tone, icon: tone.icon };
 }
 function stmNotes(w) {
-  const n = [];
-  if (w.snowy && w.q.med >= 6) n.push('🚨 Heavy snow likely (median 6 in or more). Expect travel impacts.');
-  if (!w.snowy && w.q.med >= 1.5) n.push('🌊 Heavy rain likely. Watch for ponding and flooding.');
-  if (w.type !== 'Snow' && w.type !== 'Rain' && w.tmin != null && w.tmin <= 32 && w.mR >= .1) n.push('🧊 Lows at or below freezing with rain in the mix. Watch for ice.');
-  if (w.snowy && w.tavg != null && w.tavg >= 36) n.push(`🌡️ Warm: highs average ${Math.round(w.tavg)}°F, so snow may turn to rain or slush and totals could run low.`);
-  if (w.snowy && w.type === 'Snow' && w.mR >= .1) n.push(`🌧️ Some rain is also in the forecast (avg ${w.mR.toFixed(2)} in), which can wash out or compact the snow.`);
-  if (w.cons === 'Low') n.push('🔀 Models disagree a lot. Treat these totals as uncertain.');
-  if (w.q.med > 0 && w.q.p90 >= 2 * w.q.med && w.q.p90 - w.q.med >= (w.snowy ? 2 : .5)) n.push(`📈 Wide range: most members show about ${w.q.med.toFixed(w.dec)} in, but the top 10% show ${w.q.p90.toFixed(w.dec)} in or more.`);
-  return n.slice(0, 2).map(t => `<div class="stm-note">${t}</div>`).join('');
+  const notes = [];
+  if (w.snowy && w.q.med >= 6) {
+    notes.push({ tone: 'is-alert', tag: 'High Impact', text: 'Median snowfall reaches 6″+; prepare for major travel delays.' });
+  }
+  if (!w.snowy && w.q.med >= 1.5) {
+    notes.push({ tone: 'is-info', tag: 'Flood Watch', text: 'Elevated rainfall totals could cause ponding and localized runoff.' });
+  }
+  if (w.type !== 'Snow' && w.type !== 'Rain' && w.tmin != null && w.tmin <= 32 && w.mR >= 0.1) {
+    notes.push({ tone: 'is-cold', tag: 'Ice Risk', text: 'Sub-freezing lows with liquid precip signal freezing rain or slick spots.' });
+  }
+  if (w.snowy && w.tavg != null && w.tavg >= 36) {
+    notes.push({ tone: 'is-warn', tag: 'Boundary Layer', text: `Mild highs (~${Math.round(w.tavg)}°F) favor wet, compacting snow or changeover.` });
+  }
+  if (w.snowy && w.type === 'Snow' && w.mR >= 0.1) {
+    notes.push({ tone: 'is-info', tag: 'Rain Washout', text: `Mixed rain (~${w.mR.toFixed(2)}″) may erode or limit net snow accumulation.` });
+  }
+  if (w.cons === 'Low') {
+    notes.push({ tone: 'is-warn', tag: 'Low Agreement', text: 'Wide model disagreement; focus on trend rather than exact totals.' });
+  }
+  if (w.q.med > 0 && w.q.p90 >= 2 * w.q.med && w.q.p90 - w.q.med >= (w.snowy ? 2 : 0.5)) {
+    notes.push({ tone: 'is-warn', tag: 'Upside Tail', text: `Typical ${w.q.med.toFixed(w.dec)}″, but top 10% of members reach ${w.q.p90.toFixed(w.dec)}″+.` });
+  }
+  if (!notes.length) return '';
+  return `<div class="stm-notes">${notes.slice(0, 2).map(n => `<div class="stm-note ${n.tone}"><b>${n.tag}</b><span>${n.text}</span></div>`).join('')}</div>`;
 }
-// window tail-risk & cross-system dispersion profile (replaces run-to-run shift)
+// window tail-risk & cross-system dispersion profile
 function stmSpreadProfile(w, M) {
   const rows = stmRows(M, w.a, w.b);
   if (!rows.length) return null;
@@ -5245,8 +5283,15 @@ function stmSpreadProfile(w, M) {
     return cnt ? { nm: lbl, v: sum } : null;
   }).filter(Boolean);
   const spread = bySrc.length > 1 ? Math.max(...bySrc.map(x => x.v)) - Math.min(...bySrc.map(x => x.v)) : 0;
-  const label = skewRatio >= 2.0 ? 'Boom/Bust Skew' : (spread >= (w.snowy ? 2.0 : 0.5) ? 'System Split' : 'Cohesive Plume');
-  const cls = skewRatio >= 2.0 ? 'bg-amber-50 text-amber-800 border-amber-200' : (spread >= (w.snowy ? 2.0 : 0.5) ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200');
+  const splitThr = w.snowy ? 2.0 : 0.5;
+  const hasSkew = skewRatio >= 2.0;
+  const hasSplit = spread >= splitThr;
+  const label = hasSkew && hasSplit ? 'Skew + Divergence'
+    : (hasSkew ? 'High Upside Tail'
+    : (hasSplit ? 'Model Divergence' : 'Strong Consensus'));
+  const cls = hasSkew && hasSplit ? 'bg-rose-50 text-rose-800 border-rose-200'
+    : (hasSkew ? 'bg-amber-50 text-amber-800 border-amber-200'
+    : (hasSplit ? 'bg-violet-50 text-violet-800 border-violet-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'));
   return { label, cls, skewRatio, spread, p90, mx, bySrc };
 }
 
@@ -5265,8 +5310,13 @@ function renderOutlook() {
   wins.forEach(w => {
     w.spreadProfile = stmSpreadProfile(w, M);
   });
+  const SLOT_COUNT = 3;
+  const shownWins = wins.slice(0, SLOT_COUNT);
+  const emptyCount = Math.max(0, SLOT_COUNT - shownWins.length);
   if (pill) {
-    pill.textContent = wins.length ? `${wins.length} window${wins.length === 1 ? '' : 's'} · ${M.members.length} members` : `Dry · ${M.members.length} members`;
+    pill.textContent = wins.length
+      ? `${wins.length} window${wins.length === 1 ? '' : 's'} · ${M.members.length} members`
+      : `0 active · ${M.members.length} members`;
     pill.classList.remove('hidden');
   }
 
@@ -5275,19 +5325,23 @@ function renderOutlook() {
   const line = (w, tag) => `<span class="font-semibold text-slate-900">${tag}</span> ${escapeHtml(w.type)} ${escapeHtml(when(w))} · ${amt(w)} · <b class="font-semibold text-slate-900">${Math.round(w.chance * 100)}%</b>`;
   const top = wins.slice().sort((x, y) => (y.liq * y.chance) - (x.liq * x.chance))[0];
   let leadHtml;
-  if (!wins.length) leadHtml = `<span class="text-base leading-none mt-0.5">☀️</span><div><span class="font-semibold text-slate-900">Mostly dry</span> for the next ${M.n} days. No day reaches the snow, rain or mix thresholds.</div>`;
+  if (!wins.length) leadHtml = `<span class="text-base leading-none mt-0.5">☀️</span><div><span class="font-semibold text-slate-900">Quiet pattern</span> across the next ${M.n} days. All three outlook slots are open—no snow, rain, or mix window currently crosses threshold.</div>`;
   else if (wins.length === 1) leadHtml = `<span class="text-base leading-none mt-0.5">${wins[0].icon}</span><div>${line(wins[0], 'Main event:')}</div>`;
-  else leadHtml = `<span class="text-base leading-none mt-0.5">${wins[0].icon}</span><div class="space-y-0.5"><div>${line(wins[0], 'Next up:')}</div>${top !== wins[0] ? `<div class="text-xs text-slate-600">${line(top, 'Strongest:')}</div>` : `<div class="text-xs text-slate-500">Also the strongest signal of the ${wins.length} windows.</div>`}</div>`;
+  else leadHtml = `<span class="text-base leading-none mt-0.5">${wins[0].icon}</span><div class="space-y-0.5"><div>${line(wins[0], 'Next up:')}</div>${top !== wins[0] ? `<div class="text-xs text-slate-600">${line(top, 'Strongest:')}</div>` : `<div class="text-xs text-slate-500">Also the strongest signal of the ${wins.length} tracked windows.</div>`}</div>`;
 
   const shiftRow = w => {
     const sp = w.spreadProfile;
     if (!sp) return '';
     const u = w.snowy ? 1 : 2;
     const tip = sp.bySrc.map(x => `${x.nm} ${x.v.toFixed(u)}″`).join(' · ');
-    return `<div class="stm-shift" title="${escapeHtml(tip || 'Heuristic tail radar (uncalibrated thresholds)')}"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold ${sp.cls}">${escapeHtml(sp.label)}</span><span class="ssn-mono text-slate-500">P90 <b class="text-slate-800">${sp.p90.toFixed(u)}″</b> · Max <b class="text-slate-800">${sp.mx.toFixed(u)}″</b></span></div>`;
+    const spreadTxt = sp.bySrc.length > 1 ? ` · Δ${sp.spread.toFixed(u)}″` : '';
+    return `<div class="stm-shift" title="${escapeHtml(tip || 'Heuristic cross-system agreement')}">
+      <span class="stm-pill ${sp.cls}"><i></i>${escapeHtml(sp.label)}</span>
+      <span class="ssn-mono text-[10px] text-slate-500">P90 <b class="text-slate-800">${sp.p90.toFixed(u)}″</b> · Max <b class="text-slate-800">${sp.mx.toFixed(u)}″</b>${spreadTxt}</span>
+    </div>`;
   };
 
-  const card = (w) => {
+  const card = (w, idx) => {
     const pct = Math.round(w.chance * 100), isTop = wins.length > 1 && w === top;
     const typeCls = w.type === 'Snow' ? 'is-snow' : (w.type === 'Rain' ? 'is-rain' : 'is-mix');
     const vmax = Math.max(.01, ...ds.slice(w.a, w.b + 1).map(d => w.snowy ? d.mS : d.mR));
@@ -5301,9 +5355,10 @@ function renderOutlook() {
     return `<article class="ol-card ${typeCls} ${isTop ? 'ol-card-top' : ''}">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5"><span class="text-sm leading-none">${w.icon}</span><span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(when(w))}</span></div>
-          <div class="flex flex-wrap items-center gap-1.5 mt-1">
+          <div class="flex items-center gap-1.5"><span class="stm-slot-tag">W${idx + 1}</span><span class="text-sm leading-none">${w.icon}</span><span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(when(w))}</span></div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
             <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold ${w.tone.chip}">${escapeHtml(w.cls)}</span>
+            ${isTop ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[9.5px] font-bold uppercase tracking-wide">Top</span>' : ''}
             <span class="text-[10.5px] font-mono text-slate-500">${w.dur}d · ~${w.liq.toFixed(2)}″ liq${sec}</span>
           </div>
         </div>
@@ -5329,12 +5384,24 @@ function renderOutlook() {
     </article>`;
   };
 
+  const emptyCard = slotNum => `<article class="ol-card-empty" aria-label="Empty storm outlook slot ${slotNum}">
+    <div class="ol-empty-ring">W${slotNum}</div>
+    <div class="ol-empty-title">No storm signal</div>
+    <div class="ol-empty-sub">Open slot across the next ${M.n} days. No system currently clears snow, rain, or mix thresholds.</div>
+  </article>`;
+
+  const slotsHtml = [
+    ...shownWins.map((w, i) => card(w, i)),
+    ...Array.from({ length: emptyCount }, (_, k) => emptyCard(shownWins.length + k + 1))
+  ].join('');
+
   const dryDays = M.n - wins.reduce((s, w) => s + w.dur, 0);
+  const extraNote = wins.length > SLOT_COUNT ? ` · +${wins.length - SLOT_COUNT} additional window${wins.length - SLOT_COUNT === 1 ? '' : 's'} not shown` : '';
   box.innerHTML = `
     <div class="stm-lead">${leadHtml}</div>
-    ${wins.length ? `<div class="stm-grid">${wins.map(card).join('')}</div>` : ''}
+    <div class="stm-grid">${slotsHtml}</div>
     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
-      <span><b class="font-semibold text-slate-700">${dryDays}</b> of ${M.n} days outside any storm window</span>
+      <span><b class="font-semibold text-slate-700">${dryDays}</b> of ${M.n} days outside any storm window${extraNote}</span>
       <span class="text-[10.5px] text-slate-400">Thresholds (heuristic): snow ≥1″/3″/6″ · rain ≥0.25″ · mix ≥0.20″ liq</span>
     </div>`;
   stmSwarmCard();
@@ -6175,7 +6242,7 @@ const CacheHub = (() => {
         }
       } else if (feedKey === 'eps' || feedKey === 'aifs' || feedKey === 'gefs' || feedKey === 'wn2') {
         const urlMap = { eps: urls.eps, aifs: urls.aifs, gefs: urls.gefs, wn2: urls.wn2 };
-        const metaMap = { eps: runsMeta?.EPS, aifs: runsMeta?.AIFS, gefs: runsMeta?.GEFS, wn2: runsMeta?.WN2 };
+        const metaMap = { eps: runsMeta?.EPS, aifs: runsMeta?.AIFS, gefs: runsMeta?.GEFS, wn2: runsMeta?.GOOGLE };
         const stateKeyMap = { eps: 'ecmwf_eps', aifs: 'aifs_ens', gefs: 'gefs', wn2: 'weathernext2' };
         const j = await fetchEnsembleWithRetry(urlMap[feedKey], {}, 0);
         if (j?.daily?.time?.length) {
@@ -6235,7 +6302,7 @@ const CacheHub = (() => {
       { key: 'eps', group: 'ens', label: 'EPS', sub: '51 mbr', dot: 'bg-cyan-400', meta: meta.EPS, cachedSig: snap.epsEntry?.runSig, cachedInit: snap.epsEntry?.init || parseSigInit(snap.epsEntry?.runSig), updatedAt: fu.eps || snap.epsEntry?.savedAt },
       { key: 'aifs', group: 'ens', label: 'AIFS', sub: '51 mbr', dot: 'bg-indigo-500', meta: meta.AIFS, cachedSig: snap.aifsEntry?.runSig, cachedInit: snap.aifsEntry?.init || parseSigInit(snap.aifsEntry?.runSig), updatedAt: fu.aifs || snap.aifsEntry?.savedAt },
       { key: 'gefs', group: 'ens', label: 'GEFS', sub: '31 mbr · 10d', dot: 'bg-amber-400', meta: meta.GEFS, cachedSig: snap.gefsEntry?.runSig, cachedInit: snap.gefsEntry?.init || parseSigInit(snap.gefsEntry?.runSig), updatedAt: fu.gefs || snap.gefsEntry?.savedAt },
-      { key: 'wn2', group: 'ens', label: 'GOOGLE', sub: '64 mbr · 15d', dot: 'bg-rose-500', meta: meta.WN2, cachedSig: snap.wn2Entry?.runSig || (snap.wn2Entry?.parsed ? (snap.wn2Entry?.init ? `${snap.wn2Entry.init}_0` : 'cached') : null), cachedInit: snap.wn2Entry?.init || parseSigInit(snap.wn2Entry?.runSig) || (meta.WN2?.init && STATE.ensembleData?.weathernext2 ? meta.WN2.init : null), updatedAt: fu.wn2 || snap.wn2Entry?.savedAt || STATE.ensembleSavedAt?.weathernext2 },
+      { key: 'wn2', group: 'ens', label: 'GOOGLE', sub: '64 mbr · 15d', dot: 'bg-rose-500', meta: meta.GOOGLE, cachedSig: snap.wn2Entry?.runSig || (snap.wn2Entry?.parsed ? (snap.wn2Entry?.init ? `${snap.wn2Entry.init}_0` : 'cached') : null), cachedInit: snap.wn2Entry?.init || parseSigInit(snap.wn2Entry?.runSig) || (meta.GOOGLE?.init && STATE.ensembleData?.weathernext2 ? meta.GOOGLE.init : null), updatedAt: fu.wn2 || snap.wn2Entry?.savedAt || STATE.ensembleSavedAt?.weathernext2 },
     ];
   }
 
