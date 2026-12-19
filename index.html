@@ -578,11 +578,11 @@ section{max-width:100%!important}
     </div>
   </div>
 
-  <!-- Footer: obs time + NWS alert & AFD chips -->
-  <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
-    <div id="hero-obs-time" class="text-[11px] text-slate-500 truncate min-w-0">Waiting for station report…</div>
-    <div class="flex items-center gap-1.5 min-w-0 max-w-full">
-      <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 max-w-[155px] truncate">Checking NWS alerts…</button>
+  <!-- Footer: obs time/airport on its own line + NWS alert & AFD chips on their own line -->
+  <div class="pt-2 border-t border-slate-100 flex flex-col gap-1.5 min-w-0">
+    <div id="hero-obs-time" class="text-[11px] text-slate-500 truncate w-full">Waiting for station report…</div>
+    <div class="flex items-center justify-between gap-1.5 w-full min-w-0">
+      <button id="nws-chip" type="button" onclick="handleAlertChipClick()" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors min-w-0 truncate">Checking NWS alerts…</button>
       <button id="nws-afd-chip" type="button" onclick="openNwsAfdModal()" title="Read latest local NWS Area Forecast Discussion" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-md bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 transition-colors shrink-0 whitespace-nowrap">AFD</button>
     </div>
   </div>
@@ -642,8 +642,8 @@ section{max-width:100%!important}
 <button id="btn-ens-blended" type="button" onclick="setEnsembleModel('blended')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-slate-900 text-white">Blended (197)</button>
 <button id="btn-ens-ecmwf" type="button" onclick="setEnsembleModel('ecmwf_eps')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">EPS (51)</button>
 <button id="btn-ens-aifs" type="button" onclick="setEnsembleModel('aifs_ens')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">AIFS (51)</button>
-<button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">GEFS (31)</button>
 <button id="btn-ens-wn2" type="button" onclick="setEnsembleModel('weathernext2')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">GOOGLE (64)</button>
+<button id="btn-ens-gefs" type="button" onclick="setEnsembleModel('gefs')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900">GEFS (31)</button>
 </div>
 <div class="flex flex-wrap items-center gap-2">
 <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Ensemble Meteogram Mode">
@@ -746,26 +746,12 @@ section{max-width:100%!important}
 <button type="button" data-diag-metric="snow" onclick="setMemberDiagMetric('snow')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Snow</button>
 <button type="button" data-diag-metric="rain" onclick="setMemberDiagMetric('rain')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Rain</button>
 </div>
-<span id="ens-diag-horizon-tag" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">15d</span>
+<span id="ens-diag-horizon-tag" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">10d</span>
 </div>
 </div>
 <div id="ens-diag-body" class="space-y-3" aria-live="polite">
 <p class="text-xs text-slate-500">Waiting for ensemble member plumes…</p>
 </div>
-</section>
-
-<!-- Storm Outlook: windows, confidence, tail radar (filled by renderOutlook() into #outlook-body) -->
-<section id="storm-outlook-card" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Storm outlook">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-200">
-<div class="min-w-0">
-<div class="flex flex-wrap items-center gap-2">
-<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Storm Outlook</h2>
-<span id="outlook-count-pill" class="hidden font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap"></span>
-</div>
-<p class="text-[11.5px] text-slate-500 mt-0.5">Pooled ensemble storm windows · heuristic thresholds</p>
-</div>
-</div>
-<div id="outlook-body" class="space-y-3.5" aria-live="polite"><p class="text-xs text-slate-500">Waiting for ensemble member data…</p></div>
 </section>
 
 <!-- Beeswarm: member snowfall spread (its own element) -->
@@ -903,6 +889,20 @@ section{max-width:100%!important}
 <tbody id="comparison-table-body" class="divide-y divide-slate-100 text-[11px] font-mono tabular-nums text-slate-800"></tbody>
 </table>
 </div>
+</section>
+
+<!-- Storm Outlook: windows, confidence, tail radar (filled by renderOutlook() into #outlook-body) -->
+<section id="storm-outlook-card" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Storm outlook">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-200">
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2">
+<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Storm Outlook</h2>
+<span id="outlook-count-pill" class="hidden font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap"></span>
+</div>
+<p class="text-[11.5px] text-slate-500 mt-0.5">Pooled ensemble storm windows · heuristic thresholds</p>
+</div>
+</div>
+<div id="outlook-body" class="space-y-3.5" aria-live="polite"><p class="text-xs text-slate-500">Waiting for ensemble member data…</p></div>
 </section>
 
 <footer id="dashboard-footer" class="text-center text-xs text-slate-500 pb-6">
@@ -2674,7 +2674,7 @@ function renderRunShiftCard() {
   const metricLabel = metric === 'snow' ? 'Snow' : (metric === 'rain' ? 'Rain' : 'Liquid Eq.');
   const dec = metric === 'snow' ? 1 : 2;
   const thrHit = metric === 'snow' ? 1.0 : 0.25;
-  const wd = Math.min(STATE.horizon, (E.blended?.days?.length || STATE.horizon));
+  const wd = Math.min(10, STATE.horizon, (E.blended?.days?.length || STATE.horizon));
   const num = v => v != null && Number.isFinite(Number(v));
   const sysColors = { EPS: '#38bdf8', AIFS: '#818cf8', GEFS: '#fbbf24', GOOGLE: '#2dd4bf' };
   const sysDarkColors = { EPS: '#0284c7', AIFS: '#6366f1', GEFS: '#d97706', GOOGLE: '#0d9488' };
@@ -2849,8 +2849,8 @@ function renderRunShiftCard() {
   const midX = rx(spreadRef), midY = ry(TAIL_CFG.skewRatio);
   const allCx = rx(gEnv), allCy = ry(skewRatio);
   const radarPoints = [
-    ...sysStats.map(s => ({ lbl: s.lbl, env: s.env, skew: s.skew, col: sysDarkColors[s.lbl] || '#475569', r: 5.5, stroke: '#ffffff', tip: `${s.lbl}: P10–P90 ${s.env.toFixed(dec)}″ · P90/Med ${s.skew.toFixed(2)}× · P95 ${s.p95.toFixed(dec)}″ · ES₉₀ ${s.es90.toFixed(dec)}″` })),
-    { lbl: 'ALL', env: gEnv, skew: skewRatio, col: '#0f172a', r: 7, stroke: '#f59e0b', tip: `Blended (${totalMembers}m): P10–P90 ${gEnv.toFixed(dec)}″ · P90/Med ${skewRatio.toFixed(2)}× · P95 ${gP95.toFixed(dec)}″ · ES₉₀ ${gES90.toFixed(dec)}″` }
+    ...sysStats.map(s => ({ lbl: s.lbl, env: s.env, skew: s.skew, col: sysDarkColors[s.lbl] || '#475569', r: 3.8, stroke: '#ffffff', tip: `${s.lbl}: P10–P90 ${s.env.toFixed(dec)}″ · P90/Med ${s.skew.toFixed(2)}× · P95 ${s.p95.toFixed(dec)}″ · ES₉₀ ${s.es90.toFixed(dec)}″` })),
+    { lbl: 'ALL', env: gEnv, skew: skewRatio, col: '#0f172a', r: 4.8, stroke: '#f59e0b', tip: `Blended (${totalMembers}m): P10–P90 ${gEnv.toFixed(dec)}″ · P90/Med ${skewRatio.toFixed(2)}× · P95 ${gP95.toFixed(dec)}″ · ES₉₀ ${gES90.toFixed(dec)}″` }
   ];
   const radarRings = [0.25, 0.50, 0.75, 1.00, 1.22].map(f => {
     const rr = Math.min(rpW, rpH) * f;
@@ -2877,10 +2877,10 @@ function renderRunShiftCard() {
   }).join('');
   const radarDots = radarPoints.map(p => {
     const cx = rx(p.env), cy = ry(p.skew);
-    const lx = cx > rW - 56 ? cx - 10 : cx + 10;
+    const lx = cx > rW - 56 ? cx - 8 : cx + 8;
     const anchor = cx > rW - 56 ? 'end' : 'start';
     const isAll = p.lbl === 'ALL';
-    return `<g><title>${escapeHtml(p.tip)}</title><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 7).toFixed(1)}" fill="${isAll ? '#f59e0b' : p.col}" fill-opacity="${isAll ? '0.18' : '0.12'}" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 2.8).toFixed(1)}" fill="none" stroke="${isAll ? '#f59e0b' : p.col}" stroke-opacity="0.45" stroke-width="1.1" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${p.r}" fill="${p.col}" stroke="${p.stroke}" stroke-width="${isAll ? '2.2' : '1.8'}" /><text x="${lx.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="${anchor}" font-size="9.5" font-weight="800" fill="${isAll ? '#0f172a' : p.col}" font-family="JetBrains Mono, monospace" style="paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round">${p.lbl}</text></g>`;
+    return `<g><title>${escapeHtml(p.tip)}</title><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 3.4).toFixed(1)}" fill="${isAll ? '#f59e0b' : p.col}" fill-opacity="${isAll ? '0.16' : '0.10'}" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 1.4).toFixed(1)}" fill="none" stroke="${isAll ? '#f59e0b' : p.col}" stroke-opacity="0.42" stroke-width="0.9" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${p.r}" fill="${p.col}" stroke="${p.stroke}" stroke-width="${isAll ? '1.6' : '1.3'}" /><text x="${lx.toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="${anchor}" font-size="8.8" font-weight="800" fill="${isAll ? '#0f172a' : p.col}" font-family="JetBrains Mono, monospace" style="paint-order:stroke;stroke:#ffffff;stroke-width:2.6px;stroke-linejoin:round">${p.lbl}</text></g>`;
   }).join('');
   const radarSvg = `<svg viewBox="0 0 ${rW} ${rH}" class="w-full h-auto block rounded-lg border border-slate-200" role="img" aria-label="Tail Radar scope: P10-P90 spread versus P90/Median skew">
     <defs>
@@ -3062,8 +3062,7 @@ function renderRunShiftCard() {
     hTag.textContent = `${wd}d · ${totalMembers}m · ${excl ? `${excl} excluded` : 'all pooled'}`;
   }
   if (chip) {
-    if (skewedDays[0]) { chip.textContent = `Tail skew: ${formatWeekdayShort(skewedDays[0].date)} up to ${skewedDays[0].max.toFixed(dec)}"`; chip.classList.remove('hidden'); }
-    else chip.classList.add('hidden');
+    chip.classList.add('hidden');
   }
 }
 
@@ -6705,9 +6704,18 @@ ctx.fillStyle = 'rgba(2,132,199,0.10)'; ctx.fillRect(margin.left + STATE.hoverDa
 }
 ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
 for (let t = yMin; t <= yMax; t += step) {
-const y = yToPx(t); ctx.strokeStyle = t === 32 ? '#0f172a' : '#cbd5e1'; ctx.lineWidth = t === 32 ? 1.15 : 1; ctx.setLineDash(t === 32 ? [5, 4] : [2, 3]);
+const y = yToPx(t); ctx.strokeStyle = t === 32 ? '#64748b' : '#cbd5e1'; ctx.lineWidth = t === 32 ? 1.3 : 1; ctx.setLineDash(t === 32 ? [5, 4] : [2, 3]);
 ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(margin.left + plotW, y); ctx.stroke(); ctx.setLineDash([]);
 ctx.fillStyle = t === 32 ? '#0284c7' : '#1e293b'; ctx.fillText(`${t}°`, margin.left - 7, y);
+}
+if (32 >= yMin && 32 <= yMax) {
+const y32 = yToPx(32);
+ctx.save(); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]);
+ctx.beginPath(); ctx.moveTo(margin.left, y32); ctx.lineTo(margin.left + plotW, y32); ctx.stroke();
+ctx.setLineDash([]); ctx.restore();
+if ((32 - yMin) % step !== 0) {
+ctx.fillStyle = '#0284c7'; ctx.fillText('32°', margin.left - 7, y32);
+}
 }
 const drawHistAvg = (arr, label, color, labelSlot) => {
 const pts = arr.map((v, i) => v == null ? null : [margin.left + (i + 0.5) * colW, yToPx(v)]);
