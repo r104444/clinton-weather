@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="description" content="Local ensemble temperature, rain and snow forecast dashboard with live ASOS observations, model agreement, and precipitation type diagnostics" />
 <meta name="theme-color" content="#f8fafc" />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22bg%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%%22%20stop-color=%22%2338bdf8%22/%3E%3Cstop%20offset=%22100%%22%20stop-color=%22%232563eb%22/%3E%3C/linearGradient%3E%3CradialGradient%20id=%22sun%22%20cx=%2250%%22%20cy=%2250%%22%20r=%2250%%22%3E%3Cstop%20offset=%220%%22%20stop-color=%22%23fef08a%22/%3E%3Cstop%20offset=%2265%%22%20stop-color=%22%23facc15%22/%3E%3Cstop%20offset=%22100%%22%20stop-color=%22%23f59e0b%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%22100%22%20height=%22100%22%20rx=%2222%22%20fill=%22url(%23bg)%22/%3E%3Ccircle%20cx=%2264%22%20cy=%2236%22%20r=%2217%22%20fill=%22url(%23sun)%22/%3E%3Cpath%20d=%22M26%2070h42a13%2013%200%200%200%201.5-25.9A18%2018%200%200%200%2034%2038a14%2014%200%200%200-8%2025.5V70z%22%20fill=%22%23ffffff%22/%3E%3Cpath%20d=%22M36%2078l-3%207M50%2078l-3%207M64%2078l-3%207%22%20stroke=%22%2367e8f9%22%20stroke-width=%224.5%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22bg%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%%22%20stop-color=%22#a855f7%22/%3E%3Cstop%20offset=%22100%%22%20stop-color=%22#5b21b6%22/%3E%3C/linearGradient%3E%3CradialGradient%20id=%22sun%22%20cx=%2250%%22%20cy=%2250%%22%20r=%2250%%22%3E%3Cstop%20offset=%220%%22%20stop-color=%22#fef08a%22/%3E%3Cstop%20offset=%2265%%22%20stop-color=%22#facc15%22/%3E%3Cstop%20offset=%22100%%22%20stop-color=%22#f59e0b%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%22100%22%20height=%22100%22%20rx=%2222%22%20fill=%22url%28#bg%29%22/%3E%3Ccircle%20cx=%2264%22%20cy=%2236%22%20r=%2217%22%20fill=%22url%28#sun%29%22/%3E%3Cpath%20d=%22M26%2070h42a13%2013%200%200%200%201.5-25.9A18%2018%200%200%200%2034%2038a14%2014%200%200%200-8%2025.5V70z%22%20fill=%22#ffffff%22/%3E%3Cpath%20d=%22M36%2078l-3%207M50%2078l-3%207M64%2078l-3%207%22%20stroke=%22#d8b4fe%22%20stroke-width=%224.5%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E" />
 <title>Clinton, MA — Temp, Rain &amp; Snow Model &amp; Ensemble View</title>
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -447,26 +447,6 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 @keyframes cacheSpin{to{transform:rotate(360deg)}}
 .cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 14px;display:flex;align-items:center;justify-content:space-between}
 
-/* Slim Ensemble Probability Pulse Rail */
-.ens-rail{display:flex;align-items:stretch;gap:0;border:1px solid #cbd5e1;border-radius:10px;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.05)}
-.ens-rail-head{display:flex;align-items:center;gap:7px;padding:6px 11px;background:#0f172a;color:#f8fafc;flex-shrink:0;white-space:nowrap}
-.ens-rail-dot{width:6px;height:6px;border-radius:9999px;background:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.22);animation:ensRailPulse 2.4s ease-in-out infinite}
-@keyframes ensRailPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
-.ens-rail-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));flex:1 1 0;min-width:0}
-.ens-rail-cell{position:relative;display:flex;align-items:center;gap:6px;padding:5px 8px 7px;min-width:0;border-left:1px solid #e2e8f0;transition:background-color .15s ease,transform .15s ease}
-.ens-rail-cell:hover{background:#f1f5f9!important;z-index:1}
-.ens-rail-cell.is-zero{opacity:.52}
-.ens-rail-ring{width:22px;height:22px;flex-shrink:0;transform:rotate(-90deg)}
-.ens-rail-meta{display:flex;flex-direction:column;min-width:0;line-height:1.12}
-.ens-rail-lbl{font-size:9.5px;font-weight:700;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
-.ens-rail-val{display:flex;align-items:baseline;gap:3px;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;margin-top:1px}
-.ens-rail-pct{font-size:12.5px;font-weight:800;line-height:1}
-.ens-rail-cnt{font-size:8.5px;color:#64748b;font-weight:500;white-space:nowrap}
-.ens-rail-bar{position:absolute;left:0;right:0;bottom:0;height:2.5px;background:rgba(148,163,184,.18)}
-.ens-rail-bar i{display:block;height:100%;transition:width .35s cubic-bezier(.22,1,.36,1)}
-@media(max-width:1100px){.ens-rail-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ens-rail-cell:nth-child(n+5){border-top:1px solid #e2e8f0}}
-@media(max-width:640px){.ens-rail{flex-direction:column}.ens-rail-head{justify-content:space-between}.ens-rail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ens-rail-cell:nth-child(odd){border-left:none}.ens-rail-cell:nth-child(n+3){border-top:1px solid #e2e8f0}}
-
 /* Page & Heatmap Scrollbars */
 html,body{overflow-y:auto;overflow-x:clip;height:auto!important;min-height:100vh;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
 .overflow-x-auto,.wx-scroll,.ssn-mx-wrap{overflow-x:auto!important;min-width:0}
@@ -658,7 +638,7 @@ section{max-width:100%!important}
 </div>
 </div>
 <div class="lg:col-span-12 w-full">
-<div id="hero-headline" class="w-full">Loading member probabilities…</div>
+<div id="hero-headline" class="w-full empty:hidden"></div>
 <div id="hero-sub" class="text-xs text-slate-600 mt-0.5 empty:hidden"></div>
 <div id="run-trend-chip" class="hidden mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700"></div>
 </div>
@@ -4205,111 +4185,7 @@ if (!ens || !ens.days[0]?.probs) { hd.textContent = severe ? `⚠️ ${severe.ev
 const days = ens.days.slice(0, STATE.horizon), n = days.length;
 if (severe) { hd.textContent = `⚠️ ${severe.event || 'Severe Weather Alert'}`; const h = severe.headline || ''; sub.textContent = h.length > 130 ? h.substring(0, 127) + '...' : h; }
 else {
-const validNum = v => v !== null && v !== undefined && Number.isFinite(Number(v));
-const memberCount = ens.memberCount || 0;
-const buildHorizonBubbles = (horizonSpan) => {
-  const span = Math.max(1, Math.min(horizonSpan, ens.days.length));
-  const cumProb = (mat, thr, cmp = '>=') => {
-    const K = mat?.[0]?.length || 0;
-    let hits = 0, validM = 0;
-    for (let j = 0; j < K; j++) {
-      let sum = 0, complete = true;
-      for (let i = 0; i < span; i++) {
-        const v = mat?.[i]?.[j];
-        if (!validNum(v)) { complete = false; break; }
-        sum += Number(v);
-      }
-      if (complete) { validM++; if (cmp === '<=' ? sum <= thr : sum >= thr) hits++; }
-    }
-    return validM
-      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d complete (${validM}/${K})` }
-      : { pct: 0, hits: 0, total: 0, detail: `No ${span}d members` };
-  };
-  const minTempAtMost = (mat, thr) => {
-    const K = mat?.[0]?.length || 0;
-    let hits = 0, validM = 0;
-    for (let j = 0; j < K; j++) {
-      let lo = Infinity, complete = true;
-      for (let i = 0; i < span; i++) {
-        const v = mat?.[i]?.[j];
-        if (!validNum(v)) { complete = false; break; }
-        const num = Number(v); if (num < lo) lo = num;
-      }
-      if (complete) { validM++; if (lo <= thr) hits++; }
-    }
-    return validM
-      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d complete (${validM}/${K})` }
-      : { pct: 0, hits: 0, total: 0, detail: `No ${span}d members` };
-  };
-
-  const maxTempAtLeast = (mat, thr) => {
-    const K = mat?.[0]?.length || 0;
-    let hits = 0, validM = 0;
-    for (let j = 0; j < K; j++) {
-      let hi = -Infinity, complete = true;
-      for (let i = 0; i < span; i++) {
-        const v = mat?.[i]?.[j];
-        if (!validNum(v)) { complete = false; break; }
-        const num = Number(v); if (num > hi) hi = num;
-      }
-      if (complete) { validM++; if (hi >= thr) hits++; }
-    }
-    return validM
-      ? { pct: Math.round((hits / validM) * 100), hits, total: validM, detail: `${span}d complete (${validM}/${K})` }
-      : { pct: 0, hits: 0, total: 0, detail: `No ${span}d members` };
-  };
-
-  return [
-    { lbl: 'RN ≥.25"', full: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bar: '#10b981', glow: 'rgba(16,185,129,.09)', txt: 'text-emerald-600' },
-    { lbl: 'RN ≥.50"', full: 'Rain ≥0.50"', obj: cumProb(ens.rainM, 0.50, '>='), bar: '#059669', glow: 'rgba(5,150,105,.10)', txt: 'text-emerald-700' },
-    { lbl: 'RN ≥1.0"', full: 'Rain ≥1.00"', obj: cumProb(ens.rainM, 1.0, '>='), bar: '#0d9488', glow: 'rgba(13,148,136,.10)', txt: 'text-teal-700' },
-    { lbl: 'SN ≥1"', full: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bar: '#2563eb', glow: 'rgba(37,99,235,.09)', txt: 'text-blue-700' },
-    { lbl: 'SN ≥3"', full: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bar: '#4f46e5', glow: 'rgba(79,70,229,.10)', txt: 'text-indigo-700' },
-    { lbl: 'SN ≥6"', full: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bar: '#7c3aed', glow: 'rgba(124,58,237,.10)', txt: 'text-violet-700' },
-    { lbl: 'LO ≤20°', full: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20), bar: '#0284c7', glow: 'rgba(2,132,199,.09)', txt: 'text-sky-700' },
-    { lbl: 'HI ≥50°', full: 'High ≥50°F', obj: maxTempAtLeast(ens.maxM, 50), bar: '#d97706', glow: 'rgba(217,119,6,.09)', txt: 'text-amber-700' }
-  ];
-};
-
-const renderRail = (targetHorizon) => {
-  // Window = leading days where EVERY member has data (10d while GEFS is active), so all members are pooled.
-  const span = Math.max(1, Math.min(targetHorizon, ens.days.length, ensFullSpan(ens) || ens.days.length));
-  const items = buildHorizonBubbles(span);
-  const circ = 2 * Math.PI * 8.5;
-  const cellsHtml = items.map(b => {
-    const pct = Math.max(0, Math.min(100, b.obj.pct));
-    const active = pct > 0;
-    const strokeCol = active ? b.bar : '#cbd5e1';
-    const dashOff = (circ * (1 - pct / 100)).toFixed(2);
-    const bgTint = active ? `background:linear-gradient(180deg,#ffffff 25%,${b.glow} 100%)` : '';
-    const tip = `${b.full} over next ${span}d: ${pct}% (${b.obj.hits}/${b.obj.total} members · ${b.obj.detail})`;
-    return `<div class="ens-rail-cell${active ? '' : ' is-zero'}" style="${bgTint}" title="${escapeHtml(tip)}" role="meter" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(b.full)} probability">
-      <svg class="ens-rail-ring" viewBox="0 0 22 22" aria-hidden="true">
-        <circle cx="11" cy="11" r="8.5" fill="none" stroke="#e2e8f0" stroke-width="2.6"/>
-        <circle cx="11" cy="11" r="8.5" fill="none" stroke="${strokeCol}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dashOff}"/>
-      </svg>
-      <div class="ens-rail-meta">
-        <span class="ens-rail-lbl">${escapeHtml(b.lbl)}</span>
-        <span class="ens-rail-val">
-          <b class="ens-rail-pct ${active ? b.txt : 'text-slate-400'}">${pct}%</b>
-          <span class="ens-rail-cnt">${b.obj.hits}/${b.obj.total}</span>
-        </span>
-      </div>
-      <span class="ens-rail-bar"><i style="width:${active ? Math.max(3, pct) : 0}%;background:${strokeCol}"></i></span>
-    </div>`;
-  }).join('');
-
-  return `<div class="ens-rail" aria-label="Ensemble probability pulse rail">
-    <div class="ens-rail-head" title="Pooled member exceedance odds over the first ${span} days (${memberCount} active members)">
-      <span class="ens-rail-dot" aria-hidden="true"></span>
-      <span class="text-[11px] font-bold tracking-tight">Odds · ${span}d</span>
-      <span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-white/10 text-sky-200">${memberCount}m</span>
-    </div>
-    <div class="ens-rail-grid">${cellsHtml}</div>
-  </div>`;
-};
-
-hd.innerHTML = renderRail(STATE.horizon);
+hd.innerHTML = '';
 sub.innerHTML = '';
 }
 
