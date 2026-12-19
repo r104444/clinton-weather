@@ -2655,7 +2655,6 @@ function renderRunShiftCard() {
   const sysColors = { EPS: '#38bdf8', AIFS: '#818cf8', GEFS: '#fbbf24', GOOGLE: '#2dd4bf' };
   const sysDarkColors = { EPS: '#0284c7', AIFS: '#6366f1', GEFS: '#d97706', GOOGLE: '#0d9488' };
   const spreadRef = metric === 'snow' ? 3.5 : 0.9;
-  const ladderThrs = metric === 'snow' ? [1.0, 3.0, 6.0, 12.0] : [0.25, 0.50, 1.00, 2.00];
 
   const calcES = (sorted, q = 0.90) => {
     if (!sorted.length) return 0;
@@ -2859,7 +2858,7 @@ function renderRunShiftCard() {
     const isAll = p.lbl === 'ALL';
     return `<g><title>${escapeHtml(p.tip)}</title><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 7).toFixed(1)}" fill="${isAll ? '#f59e0b' : p.col}" fill-opacity="${isAll ? '0.18' : '0.12'}" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.r + 2.8).toFixed(1)}" fill="none" stroke="${isAll ? '#f59e0b' : p.col}" stroke-opacity="0.45" stroke-width="1.1" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${p.r}" fill="${p.col}" stroke="${p.stroke}" stroke-width="${isAll ? '2.2' : '1.8'}" /><text x="${lx.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="${anchor}" font-size="9.5" font-weight="800" fill="${isAll ? '#0f172a' : p.col}" font-family="JetBrains Mono, monospace" style="paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round">${p.lbl}</text></g>`;
   }).join('');
-  const radarSvg = `<svg viewBox="0 0 ${rW} ${rH}" class="w-full flex-1 min-h-[240px] block rounded-xl border border-slate-200 shadow-inner" role="img" aria-label="Tail Radar scope: P10-P90 spread versus P90/Median skew">
+  const radarSvg = `<svg viewBox="0 0 ${rW} ${rH}" class="w-full h-auto block rounded-lg border border-slate-200" role="img" aria-label="Tail Radar scope: P10-P90 spread versus P90/Median skew">
     <defs>
       <linearGradient id="tr-bg" x1="0" y1="1" x2="1" y2="0">
         <stop offset="0%" stop-color="#f8fafc"/>
@@ -2898,90 +2897,38 @@ function renderRunShiftCard() {
     <text x="12" y="${(rT + rpH / 2).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#334155" font-family="JetBrains Mono, monospace" transform="rotate(-90 12 ${(rT + rpH / 2).toFixed(1)})">P90 / Med Skew →</text>
   </svg>`;
 
-  // --- SVG 2: Member Distribution Histogram with P90-Max Tail Highlight & P95 Marker ---
   const scaleMax = Math.max(0.01, gMax);
-  const nBins = Math.min(20, Math.max(10, Math.round(Math.sqrt(totalMembers) * 1.45)));
-  const binW = scaleMax / nBins;
-  const bins = new Array(nBins).fill(0);
-  allTotals.forEach(v => {
-    const bi = Math.min(nBins - 1, Math.max(0, Math.floor(v / binW)));
-    bins[bi]++;
-  });
-  const maxBin = Math.max(1, ...bins);
-  const hW = 380, hH = 150, hPadL = 10, hPadR = 10, hPadT = 18, hPadB = 20;
-  const hpW = hW - hPadL - hPadR, hpH = hH - hPadT - hPadB;
-  const hx = v => hPadL + (Math.min(scaleMax, Math.max(0, v)) / scaleMax) * hpW;
-  const histBars = bins.map((c, bi) => {
-    const lo = bi * binW, hi = (bi + 1) * binW, mid = (lo + hi) / 2;
-    const bx = hPadL + (bi / nBins) * hpW + 1;
-    const bw = Math.max(2, (hpW / nBins) - 2);
-    const bh = c ? Math.max(3, (c / maxBin) * hpH) : 0;
-    const by = hPadT + hpH - bh;
-    const isExtreme = mid >= gP95 && mid >= thrHit;
-    const isTail = mid >= tailCut && mid >= thrHit;
-    const isGap = globalMode.bimodal && mid >= globalMode.lowVal && mid <= globalMode.highVal;
-    const fill = isExtreme ? '#e11d48' : (isTail ? '#f59e0b' : (isGap ? '#a78bfa' : '#0ea5e9'));
-    return `<g><title>${lo.toFixed(dec)}–${hi.toFixed(dec)}″: ${c} member${c === 1 ? '' : 's'} (${Math.round((c / totalMembers) * 100)}%)</title>${c ? `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${fill}" fill-opacity="${isTail ? '0.92' : '0.78'}" />` : `<rect x="${bx.toFixed(1)}" y="${(hPadT + hpH - 1.5).toFixed(1)}" width="${bw.toFixed(1)}" height="1.5" fill="${isGap ? '#a78bfa' : '#e2e8f0'}" />`}</g>`;
-  }).join('');
-  const histBandX1 = hx(gP10), histBandX2 = hx(gP90), histP95X = hx(gP95);
-  const histMeanX = hx(gMean), histMedX = hx(gMed);
-  const histSvg = `<svg viewBox="0 0 ${hW} ${hH}" class="w-full h-auto block" role="img" aria-label="${metricLabel} member distribution histogram with upper tail highlighted">
-    <rect x="${histBandX1.toFixed(1)}" y="${hPadT}" width="${Math.max(2, histBandX2 - histBandX1).toFixed(1)}" height="${hpH}" fill="#e0f2fe" fill-opacity="0.5" rx="2" />
-    <rect x="${histBandX2.toFixed(1)}" y="${hPadT}" width="${Math.max(0, (hW - hPadR) - histBandX2).toFixed(1)}" height="${hpH}" fill="#fef3c7" fill-opacity="0.38" rx="2" />
-    <line x1="${hPadL}" y1="${hPadT + hpH}" x2="${hW - hPadR}" y2="${hPadT + hpH}" stroke="#cbd5e1" stroke-width="1" />
-    ${histBars}
-    <line x1="${histMedX.toFixed(1)}" y1="${hPadT - 3}" x2="${histMedX.toFixed(1)}" y2="${hPadT + hpH}" stroke="#475569" stroke-width="1.3" stroke-dasharray="2.5 2" />
-    <line x1="${histMeanX.toFixed(1)}" y1="${hPadT - 5}" x2="${histMeanX.toFixed(1)}" y2="${hPadT + hpH}" stroke="#0f172a" stroke-width="1.8" />
-    <line x1="${histP95X.toFixed(1)}" y1="${hPadT - 3}" x2="${histP95X.toFixed(1)}" y2="${hPadT + hpH}" stroke="#e11d48" stroke-width="1.4" stroke-dasharray="2 1.5" />
-    <text x="${Math.min(hW - 36, Math.max(hPadL, histMeanX + 3)).toFixed(1)}" y="${hPadT - 5}" font-size="8" font-weight="700" fill="#0f172a" font-family="JetBrains Mono, monospace">μ ${gMean.toFixed(dec)}</text>
-    <text x="${Math.max(hPadL + 28, Math.min(hW - hPadR, histP95X - 2)).toFixed(1)}" y="${hPadT - 5}" text-anchor="end" font-size="8" font-weight="700" fill="#e11d48" font-family="JetBrains Mono, monospace">P95 ${gP95.toFixed(dec)}</text>
-    <text x="${hPadL}" y="${hH - 5}" font-size="8" fill="#64748b" font-family="JetBrains Mono, monospace">0″</text>
-    <text x="${(hW / 2).toFixed(1)}" y="${hH - 5}" text-anchor="middle" font-size="8" fill="#64748b" font-family="JetBrains Mono, monospace">${(scaleMax / 2).toFixed(dec)}″</text>
-    <text x="${hW - hPadR}" y="${hH - 5}" text-anchor="end" font-size="8" fill="#64748b" font-family="JetBrains Mono, monospace">${scaleMax.toFixed(dec)}″</text>
-  </svg>`;
 
-  // --- SVG 3: Daily Tail Risk Timeline (Median bar + P90 cap + Max spike) ---
-  const dMaxVal = Math.max(0.1, ...dailyProfile.map(d => d.max));
-  const tW = 380, tH = 120, tL = 10, tR = 10, tT = 12, tB = 18;
-  const tpW = tW - tL - tR, tpH = tH - tT - tB;
-  const ty = v => tT + tpH - (Math.min(dMaxVal, Math.max(0, v)) / dMaxVal) * tpH;
-  const stepX = dailyProfile.length ? tpW / dailyProfile.length : tpW;
-  const dailyCols = dailyProfile.map((d, i) => {
-    const cx = tL + i * stepX + stepX / 2;
-    const bw = Math.max(4, Math.min(16, stepX * 0.56));
-    const yMed = ty(d.med), yP90 = ty(d.p90), yMax = ty(d.max), y0 = tT + tpH;
-    const col = d.isSkewed ? '#f59e0b' : '#0284c7';
-    return `<g><title>${escapeHtml(formatDayLabel(d.date))}: Med ${d.med.toFixed(dec)}″ · P90 ${d.p90.toFixed(dec)}″ · Max ${d.max.toFixed(dec)}″${d.isSkewed ? ` (${d.ratio.toFixed(1)}× tail skew)` : ''}</title>
-      <line x1="${cx.toFixed(1)}" y1="${yMax.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${y0}" stroke="${d.isSkewed ? '#fb7185' : '#cbd5e1'}" stroke-width="${d.isSkewed ? '1.8' : '1.2'}" stroke-dasharray="${d.isSkewed ? '' : '1.5 1.5'}" />
-      <rect x="${(cx - bw / 2).toFixed(1)}" y="${yP90.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.5, y0 - yP90).toFixed(1)}" rx="1.5" fill="${col}" fill-opacity="0.22" />
-      <rect x="${(cx - bw / 2).toFixed(1)}" y="${yMed.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, y0 - yMed).toFixed(1)}" rx="1.5" fill="${col}" fill-opacity="0.72" />
-      <circle cx="${cx.toFixed(1)}" cy="${yMax.toFixed(1)}" r="${d.isSkewed ? '2.8' : '2'}" fill="${d.isSkewed ? '#e11d48' : '#64748b'}" />
-      ${(i % Math.max(1, Math.ceil(dailyProfile.length / 8)) === 0) ? `<text x="${cx.toFixed(1)}" y="${tH - 4}" text-anchor="middle" font-size="7.5" fill="#64748b" font-family="JetBrains Mono, monospace">${escapeHtml(d.lbl.slice(0, 3))}</text>` : ''}
-    </g>`;
-  }).join('');
-  const tailDaySvg = `<svg viewBox="0 0 ${tW} ${tH}" class="w-full h-auto block" role="img" aria-label="Daily tail risk timeline showing median, P90, and max member">
-    <line x1="${tL}" y1="${tT + tpH}" x2="${tW - tR}" y2="${tT + tpH}" stroke="#cbd5e1" stroke-width="1" />
-    ${dailyCols}
-    <text x="${tL}" y="9" font-size="7.5" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">DAILY TAIL ENVELOPE (MED · P90 · MAX)</text>
-    <text x="${tW - tR}" y="9" text-anchor="end" font-size="7.5" fill="#64748b" font-family="JetBrains Mono, monospace">peak ${dMaxVal.toFixed(dec)}″</text>
-  </svg>`;
-
-  // Exceedance Odds Ladder
-  const ladderHtml = ladderThrs.map(t => {
-    const cnt = allTotals.filter(v => v >= t).length;
-    const pct = Math.round((cnt / totalMembers) * 100);
-    const barCol = pct >= 60 ? '#0284c7' : (pct >= 25 ? '#f59e0b' : (pct > 0 ? '#e11d48' : '#cbd5e1'));
-    return `<div class="rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5">
-      <div class="flex items-center justify-between text-[10px] font-mono">
-        <span class="font-bold text-slate-700">≥${t.toFixed(metric === 'snow' ? 0 : 2)}″</span>
-        <span class="font-bold" style="color:${pct > 0 ? barCol : '#94a3b8'}">${pct}%</span>
+  // --- Plain-English explainer for the Tail Radar ---
+  const fmt = v => v.toFixed(dec);
+  const lowMed = gMed <= (metric === 'snow' ? 0.2 : 0.05);
+  const tailPct = Math.round(tailProb * 100);
+  const thrTxt = thrHit.toFixed(metric === 'snow' ? 1 : 2);
+  const zoneKey = !highSpread && activeTail ? 'cliff' : (highSpread && activeTail ? 'risk' : (highSpread ? 'broad' : 'tight'));
+  const zoneTile = (key, name, text, c) => {
+    const here = key === zoneKey;
+    return `<div class="rounded-lg border p-2 ${here ? c.on : 'border-slate-200 bg-white'}">
+      <div class="flex items-center justify-between gap-1">
+        <span class="text-[11px] font-bold ${c.txt}">${name}</span>
+        ${here ? '<span class="text-[9.5px] font-mono font-bold px-1.5 py-px rounded bg-slate-900 text-white shrink-0">ALL is here</span>' : ''}
       </div>
-      <div class="h-1.5 rounded-full bg-slate-200/80 overflow-hidden mt-1">
-        <div class="h-full rounded-full" style="width:${Math.max(pct > 0 ? 3 : 0, pct)}%;background:${barCol}"></div>
-      </div>
-      <div class="text-[9.5px] font-mono text-slate-500 mt-0.5">${cnt}/${totalMembers}m</div>
+      <p class="text-[10.5px] text-slate-600 leading-snug mt-0.5">${text}</p>
     </div>`;
-  }).join('');
+  };
+  const zoneHtml = [
+    zoneTile('cliff', 'Cliff / tail', 'Most members agree on a modest total, but a minority is calling for something much bigger. Likely outcome is small; the “what if” is large.', { on: 'border-amber-300 bg-amber-50', txt: 'text-amber-800' }),
+    zoneTile('risk', 'High risk', 'Members disagree and a few are far above the pack. Widest range of outcomes with a heavy upside: the least certain corner.', { on: 'border-rose-300 bg-rose-50', txt: 'text-rose-800' }),
+    zoneTile('tight', 'Tight core', 'Members agree and nobody is far out on a limb. This is where confidence in the total is highest.', { on: 'border-emerald-300 bg-emerald-50', txt: 'text-emerald-800' }),
+    zoneTile('broad', 'Broad spread', 'Members disagree on the amount, but evenly, with no runaway outliers. Expect a wide, balanced range rather than a surprise.', { on: 'border-sky-300 bg-sky-50', txt: 'text-sky-800' })
+  ].join('');
+  const uncertText = uncertainDim === 'Timing / Position'
+    ? 'One day’s disagreement is much bigger than on the other days. That usually means the members disagree about <b>when</b> (or where) a system arrives, not just how strong it is.'
+    : uncertainDim === 'Amplitude / Magnitude'
+    ? 'The members broadly agree on which days are active but not on <b>how much</b> falls. The amount is the shaky part.'
+    : 'No single day or amount stands out as the main source of disagreement.';
+  const shortTxt = shortSys.length ? ` ${shortSys.map(s => s.lbl).join(', ')} only reaches ${shortSys.map(s => s.dn + ' days').join(' / ')}, so ${shortSys.length > 1 ? 'they are' : 'it is'} drawn as a dot but left out of ALL.` : '';
+  const peakTxt = bDays[peakDayIdx] ? ` The heaviest day on average is ${escapeHtml(formatWeekdayShort(bDays[peakDayIdx].date))}.` : '';
+
 
   const sysCards = (fullSys.length ? fullSys : sysStats).map(s => {
     const p10P = Math.min(100, Math.max(0, (s.p10 / scaleMax) * 100));
@@ -3046,20 +2993,39 @@ function renderRunShiftCard() {
           <div class="rounded-lg bg-white border border-rose-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 ">ES₉₀ Avg</div><div class="text-xs font-bold text-rose-700">${gES90.toFixed(dec)}″</div></div>
           <div class="rounded-lg bg-white border border-slate-200 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 ">Max Mbr</div><div class="text-xs font-bold text-slate-900">${gMax.toFixed(dec)}″</div></div>
         </div>
-        <p class="text-[11px] text-slate-600 leading-snug">${escapeHtml(regimeGuidance)}</p>
+        <div class="space-y-1 text-[10.5px] text-slate-600 leading-snug">
+          <p><b class="text-slate-800">P90/Med:</b> the total that 9 in 10 members stay under, divided by the typical (median) total. 1× means the wet end is no bigger than typical.</p>
+          <p><b class="text-slate-800">Tail %:</b> share of members at or above ${fmt(tailCut)}″ (the bigger of P90 or twice the median, and at least ${thrTxt}″). Over ${Math.round(TAIL_CFG.tailProb * 100)}% flags an active tail.</p>
+          <p><b class="text-slate-800">ES₉₀ Avg:</b> the average of the heaviest 10% of members. It shows what the wet end looks like on average, and it is steadier than a single max.</p>
+          <p><b class="text-slate-800">Max Mbr:</b> the single biggest member out of ${totalMembers}. Treat it as the ceiling of what the ensemble can imagine, not a forecast.</p>
+        </div>
       </div>
-      <div class="lg:col-span-7 rounded-lg border border-slate-200 bg-white p-3 flex flex-col justify-between gap-2">
+      <div class="lg:col-span-7 rounded-lg border border-slate-200 bg-white p-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-slate-700">Upper-Tail Distribution &amp; Daily Timing</span>
-          <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${uncertainDim}</span>
+          <span class="text-[11px] font-bold text-slate-700">How to read the Tail Radar</span>
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Main uncertainty: ${uncertainDim}</span>
         </div>
-        <div class="rounded-lg border border-slate-100 bg-slate-50/50 px-1.5 pt-1">${histSvg}</div>
-        <div class="rounded-lg border border-slate-100 bg-slate-50/50 px-1.5 pt-1">${tailDaySvg}</div>
-        <div class="grid grid-cols-4 gap-1.5">${ladderHtml}</div>
-        <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px] text-slate-600">
-          <span>μ <b>${gMean.toFixed(dec)}″</b> · Med <b>${gMed.toFixed(dec)}″</b> · P95 <b>${gP95.toFixed(dec)}″</b> (${skew95.toFixed(1)}×) · Peak spread: <b>${bDays[peakDayIdx] ? formatWeekdayShort(bDays[peakDayIdx].date) : '—'}</b></span>
-          <span class="inline-flex items-center gap-2 text-[9.5px] font-mono text-slate-500"><i class="inline-block w-2 h-2 rounded-sm bg-sky-500"></i>Core <i class="inline-block w-2 h-2 rounded-sm bg-amber-500"></i>Tail <i class="inline-block w-2 h-2 rounded-sm bg-rose-600"></i>P95+</span>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 leading-snug">
+          <b class="text-slate-900">Right now:</b> the blend (ALL) sits at <b>${fmt(gEnv)}″</b> of spread and <b>${skewRatio.toFixed(2)}×</b> skew, so the badge reads <b>${escapeHtml(regimeLabel)}</b>. ${escapeHtml(regimeGuidance)} ${tailCount} of ${totalMembers} members (${tailPct}%) land in the tail.${lowMed ? ' Most members are close to dry, so the skew number is a stand-in value rather than a true ratio.' : ''}
         </div>
+        <p class="text-[11.5px] text-slate-600 leading-snug"><b class="text-slate-800">What the dots are.</b> Each dot is one forecast system (EPS, AIFS, GEFS, GOOGLE). For every member we add up ${escapeHtml(metricLabel.toLowerCase())} over the next ${wd} days, then ask how much those totals agree. The gold-ringed <b>ALL</b> dot pools every member together, and the dashed lines tie each system back to it. A long line means that system sees things differently from the rest.${shortTxt}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="rounded-lg border border-slate-200 p-2.5">
+            <div class="text-[11px] font-bold text-slate-700">Left to right: spread</div>
+            <p class="text-[11px] text-slate-600 leading-snug mt-1">Line up all ${totalMembers} member totals from smallest to largest. P10 is the total that 1 in 10 members falls below, and P90 is the total that 9 in 10 stay under. The gap between them (${fmt(gP10)}″ to ${fmt(gP90)}″, so ${fmt(gEnv)}″) is the spread, the width of the “reasonable range.” Wide means the models disagree on the amount. The vertical dashed line is at ${fmt(spreadRef)}″.</p>
+          </div>
+          <div class="rounded-lg border border-slate-200 p-2.5">
+            <div class="text-[11px] font-bold text-slate-700">Bottom to top: skew</div>
+            <p class="text-[11px] text-slate-600 leading-snug mt-1">The median (${fmt(gMed)}″) is the typical member. Skew is P90 ÷ median, or ${fmt(gP90)}″ ÷ ${fmt(gMed)}″ = ${skewRatio.toFixed(2)}×. At 1× the high end is no bigger than typical. Higher means a stretched-out upper tail: a minority of members showing a much bigger event. The horizontal dashed line is at ${TAIL_CFG.skewRatio.toFixed(2)}×.${lowMed ? ' When the median is near zero the ratio breaks down, so the radar uses a fixed 2.5× if some members still show a real event, or 1× if none do.' : ''}</p>
+          </div>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-slate-700 mb-1">The four corners (same layout as the scope)</div>
+          <div class="grid grid-cols-2 gap-2">${zoneHtml}</div>
+        </div>
+        <p class="text-[11.5px] text-slate-600 leading-snug"><b class="text-slate-800">What’s driving it.</b> ${uncertText}${peakTxt} Averages for context: mean ${fmt(gMean)}″, median ${fmt(gMed)}″, P95 ${fmt(gP95)}″ (${skew95.toFixed(1)}× the median).</p>
+        <p class="text-[11.5px] text-slate-600 leading-snug"><b class="text-slate-800">Tail Index.</b> The score in the card header (${riskScore}, ${riskLevel}) rolls skew, tail share, spread, two-cluster splits and “tight but the systems disagree” into one 0–100 number. Use it as a quick heads-up gauge, not as a probability.</p>
+        <p class="text-[10.5px] text-slate-500 leading-snug border-t border-slate-200 pt-2">Fine print: the faint rings, rays and the blue sweep from the corner are only distance guides (farther from the bottom-left corner means less certain). Hover a dot for its exact numbers. The zone lines and Tail Index are rule-of-thumb thresholds, not verified against past storms. The corner badge also checks the interquartile range and the tail share, so it can occasionally land in a different corner than the dot’s exact position. Switch Liquid, Snow or Rain above and everything here recalculates.</p>
       </div>
     </div>
     ${tailChips ? `<div class="flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-600"><span class="font-bold text-[10px] text-slate-500 mr-0.5">Tail Trigger Days:</span>${tailChips}</div>` : ''}
