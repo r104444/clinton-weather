@@ -1024,10 +1024,9 @@ dataIsStaleBehindMeta: false
 };
 
 /* Ensemble daily variables requested from the ensemble endpoints. */
-const ENS_SHARED_DAILY = 'temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,precipitation_sum';
-const ENS_SHARED_HOURLY = 'temperature_2m,precipitation,rain,snowfall,wind_speed_10m';
+const ENS_SHARED_DAILY = 'temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum';
 const BASE_DAILY = 'temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum';
-const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowfall,wind_speed_10m,wind_gusts_10m,pressure_msl,temperature_925hPa,temperature_850hPa,temperature_700hPa,relative_humidity_700hPa,freezing_level_height';
+const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowfall,wind_speed_10m,wind_gusts_10m,pressure_msl,temperature_925hPa,temperature_850hPa,temperature_700hPa';
 
 /* ======================== TWO-TIER PERSISTENT CACHE (INDEXEDDB + LOCALSTORAGE) ======================== */
 const WxCache = (() => {
@@ -1786,10 +1785,10 @@ return {
 combined: `https://api.open-meteo.com/v1/forecast?${q}&models=ecmwf_ifs025,gfs_seamless`,
 rrfsSeamless: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_rrfs_conus&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=4`,
 nbm: `https://api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&daily=${BASE_DAILY}&hourly=${BASE_HOURLY}&models=ncep_nbm_conus&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&forecast_days=11`,
-eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=ecmwf_ifs025&forecast_days=${CONFIG.FORECAST_DAYS}`,
-aifs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=ecmwf_aifs025_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`,
-gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=gfs_seamless&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`,
-wn2: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&hourly=${ENS_SHARED_HOURLY}&models=google_weathernext2_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`
+eps: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=ecmwf_ifs025&forecast_days=${CONFIG.FORECAST_DAYS}`,
+aifs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=ecmwf_aifs025_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`,
+gefs: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=gfs_seamless&forecast_days=${CONFIG.GEFS_FORECAST_DAYS}`,
+wn2: `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${STATE.lat}&longitude=${STATE.lon}&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=${tzEnc}&daily=${ENS_SHARED_DAILY}&models=google_weathernext2_ensemble&forecast_days=${CONFIG.FORECAST_DAYS}`
 };
 }
 
@@ -2165,8 +2164,6 @@ const snowM = dates.map((_, i) => mapByMember(snowKeys, i, v => r3(v * snowIn)))
 const summary = summarizeEnsembleMatrices(dates, maxM, minM, rainM, snowM, 'inch');
 summary.memberKeys = memberIds;
 summary._hash = hashEnsembleParsed(summary);
-summary.subDayWindows = buildSubDayEnsembleWindows(json, snowIn, 6);
-summary.hourlyWindows = buildSubDayEnsembleWindows(json, snowIn, 1);
 return summary;
 }
 function buildSubDayEnsembleWindows(json, snowIn, windowHours = 6) {
@@ -3254,9 +3251,7 @@ async function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}
     minM: p.minM,
     rainM: p.rainM,
     snowM: p.snowM,
-    memberKeys: p.memberKeys || null,
-    subDayWindows: p.subDayWindows || null,
-    hourlyWindows: p.hourlyWindows || null
+    memberKeys: p.memberKeys || null
   }) : null;
   const writes = [];
   if (epsParsed) {
@@ -3292,8 +3287,6 @@ entry.parsed.snowM || [],
 entry.parsed.snowUnit || 'inch'
 );
 res.memberKeys = entry.parsed.memberKeys || null;
-res.subDayWindows = entry.parsed.subDayWindows || null;
-res.hourlyWindows = entry.parsed.hourlyWindows || null;
 return res;
 }
 if (entry.data?.daily?.time) return parseEnsemblePayload(entry.data);
@@ -4101,21 +4094,6 @@ dailyTimes.forEach((ds, i) => { const hrs = valid[ds] || 0; clean.validHours.pus
 if (dMax[i] !== null && dMax[i] !== undefined) { clean.max.push(dMax[i]); clean.min.push(dMin[i] ?? null); clean.rain.push(dRain[i] ?? null); clean.snow.push(dSnow[i] ?? null); }
 else { clean.max.push(null); clean.min.push(null); clean.rain.push(null); clean.snow.push(null); } });
 return clean;
-}
-/* NWS Grid Forecast fetcher (US locations only; fails silently outside NWS coverage) */
-function nwsParseIsoDurHrs(d) {
-  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(d || '');
-  return m ? (+m[1] || 0) * 24 + (+m[2] || 0) + (+m[3] || 0) / 60 : 1;
-}
-function nwsToF(val, uom) {
-  if (val == null || !Number.isFinite(val)) return null;
-  return /degC/i.test(uom || '') ? (val * 9 / 5) + 32 : val;
-}
-function nwsToIn(val, uom) {
-  if (val == null || !Number.isFinite(val)) return null;
-  if (/cm/i.test(uom || '')) return val / 2.54;
-  if (/mm/i.test(uom || '')) return val / 25.4;
-  return val;
 }
 function ensureModelArrays(data) {
 const dLen = data.daily.time.length, hLen = data.hourly.time.length;
