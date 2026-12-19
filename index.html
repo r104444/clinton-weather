@@ -190,7 +190,6 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-mrow span:first-child{display:inline-flex;align-items:center;gap:6px}
 #ssn-daily .ssn-det em{font:600 11px Inter,sans-serif;color:#64748b;font-style:normal}
 #ssn-daily .ssn-det span{display:inline-flex;align-items:center;gap:5px}
-#ssn-daily .ssn-scroll{overflow-x:auto;overflow:visible}
 #ssn-daily .ssn-inner{min-width:0}
 #ssn-daily .ssn-head{padding-bottom:8px;margin-bottom:10px}
 #ssn-daily .ssn-d-tiles{gap:8px;margin-bottom:10px}
@@ -1122,7 +1121,7 @@ const WxCache = (() => {
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
-          if (k && (k.startsWith('wx_geo_') || k.startsWith('wx_ens_cache_v1_') || k.startsWith('wx_rep_'))) {
+          if (k && (k.startsWith('wx_geo_') || k.startsWith('wx_ens_cache_v1_') || k.startsWith('wx_rep_') || k.startsWith('wx_obs_fb_') || k.startsWith('wx_run_snapshot_'))) {
             localStorage.removeItem(k);
           }
         }
@@ -1612,7 +1611,7 @@ ${r.postcodes?.[0] ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded b
   if (saved.length) {
     html += saved.map((s, i) => {
       const active = Math.abs(STATE.lat - s.lat) < 0.01 && Math.abs(STATE.lon - s.lon) < 0.01;
-      return `<div onclick="applySavedLocation(${i})" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 cursor-pointer transition-colors ${active ? 'bg-sky-50/70' : ''}">
+      return `<div role="button" tabindex="0" onclick="applySavedLocation(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applySavedLocation(${i});}" class="w-full text-left px-3.5 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 cursor-pointer transition-colors ${active ? 'bg-sky-50/70' : ''}">
 <div class="min-w-0 truncate font-medium text-slate-800">${escapeHtml(s.name)}</div>
 <button type="button" onclick="removeRecentLocation(${i}, event)" title="Remove from recent" class="text-slate-400 hover:text-rose-600 px-1 rounded text-[11px]">✕</button>
 </div>`;
@@ -1873,7 +1872,6 @@ p.set('lon', STATE.lon.toFixed(4));
 p.set('tz', STATE.tz);
 if (STATE.countryCode) p.set('cc', STATE.countryCode);
 }
-if (STATE.horizon !== 15) p.set('h', String(STATE.horizon));
 if (STATE.ensembleModel !== 'blended') p.set('ens', STATE.ensembleModel);
 if (STATE.ensembleTempMode !== 'high') p.set('emode', STATE.ensembleTempMode);
 if (STATE.precipMode !== 'both') p.set('pmode', STATE.precipMode);
@@ -1945,8 +1943,6 @@ const _heroSid = document.getElementById('hero-station-id'); if (_heroSid) _hero
 const footerLoc = document.getElementById('footer-location-label');
 if (footerLoc) footerLoc.textContent = `${STATE.locationName} (${formatCoords(STATE.lat, STATE.lon, 4)})`;
 updateModelToggleButtons(); updateEnsembleButtons();
-const _h10 = document.getElementById('btn-horizon-10'); if (_h10) _h10.className = STATE.horizon === 10 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
-const _h15 = document.getElementById('btn-horizon-15'); if (_h15) _h15.className = STATE.horizon === 15 ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
 ['high', 'low', 'both'].forEach(m => { const b = document.getElementById(`btn-ens-mode-${m}`); if (b) b.className = (m === STATE.ensembleTempMode) ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 border border-slate-300' : 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900'; });
 const detBtn = document.getElementById('btn-ens-det-overlay'), detLeg = document.getElementById('ens-det-legend');
 if (STATE.showDetOverlay) { if (detBtn) { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50'; const _s = detBtn.querySelector('span:last-child'); if (_s) _s.textContent = 'Det. Overlay: ON'; } if (detLeg) detLeg.classList.remove('hidden'); }
@@ -2083,6 +2079,7 @@ const minM = dates.map((_, i) => minKeys.map(k => valid(json.daily[k]?.[i]) ? r1
 const rainM = dates.map((_, i) => rainKeys.map(k => valid(json.daily[k]?.[i]) ? r3(Number(json.daily[k][i])) : null));
 const snowM = dates.map((_, i) => snowKeys.map(k => valid(json.daily[k]?.[i]) ? r3(Number(json.daily[k][i]) * snowIn) : null));
 const summary = summarizeEnsembleMatrices(dates, maxM, minM, rainM, snowM, 'inch');
+summary._hash = hashEnsembleParsed(summary);
 summary.subDayWindows = buildSubDayEnsembleWindows(json, snowIn, 6);
 summary.hourlyWindows = buildSubDayEnsembleWindows(json, snowIn, 1);
 return summary;
@@ -2463,13 +2460,17 @@ function ensAgree(items, tol, words) {
   if (!it.length) return ['No ensemble data', N];
   if (it.length === 1) return [`${it[0].nm} only`, N];
   const s = [...it].sort((x, y) => x.v - y.v), spread = s[s.length - 1].v - s[0].v;
-  if (spread <= tol) return [it.length === 3 ? 'All 3 agree' : 'Both agree', G];
+  if (spread <= tol) return [it.length > 2 ? `All ${it.length} agree` : 'Both agree', G];
   if (it.length === 2) return [`${s[0].nm} vs ${s[1].nm} split`, R];
-  const g1 = s[1].v - s[0].v, g2 = s[2].v - s[1].v;
-  if (g1 <= tol && g2 > tol) return [`${s[0].nm} + ${s[1].nm} agree · ${s[2].nm} outlier ${W[1]}`, A];
-  if (g2 <= tol && g1 > tol) return [`${s[1].nm} + ${s[2].nm} agree · ${s[0].nm} outlier ${W[0]}`, A];
-  if (g1 <= tol && g2 <= tol) return ['Gradual spread across 3', A];
-  return ['All 3 differ', R];
+  const n = s.length, gaps = s.slice(1).map((x, i) => x.v - s[i].v);
+  if (gaps.every(g => g <= tol)) return [`Gradual spread across ${n}`, A];
+  if (n === 3) {
+    if (gaps[0] <= tol && gaps[1] > tol) return [`${s[0].nm} + ${s[1].nm} agree · ${s[2].nm} outlier ${W[1]}`, A];
+    if (gaps[1] <= tol && gaps[0] > tol) return [`${s[1].nm} + ${s[2].nm} agree · ${s[0].nm} outlier ${W[0]}`, A];
+  }
+  if (gaps.slice(0, -1).every(g => g <= tol) && gaps[n - 2] > tol) return [`${s.slice(0, -1).map(x => x.nm).join(' + ')} agree · ${s[n - 1].nm} outlier ${W[1]}`, A];
+  if (gaps.slice(1).every(g => g <= tol) && gaps[0] > tol) return [`${s.slice(1).map(x => x.nm).join(' + ')} agree · ${s[0].nm} outlier ${W[0]}`, A];
+  return [`All ${n} differ`, R];
 }
 function ensSnapshotUpdate() {
   const E = STATE.ensembleData || {}, meta = STATE.modelRunsMeta || {}, key = `wx_ens_run_snap_v1_${getLocationSlug()}`;
@@ -2826,7 +2827,7 @@ function renderRunShiftCard() {
         ${tailChips ? `<div class="flex flex-wrap items-center gap-1 pt-0.5">${tailChips}</div>` : ''}
       </div>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${sysCards}</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">${sysCards}</div>
     ${flags.length ? `<div class="space-y-1.5">${flags.join('')}</div>` : ''}
   `;
 
@@ -3787,10 +3788,10 @@ const fmtC = ts => { const d = new Date(ts * 1000), same = d.toLocaleDateString(
 const stamp = r => r.j ? (r.j.last_run_availability_time || r.j.last_run_modification_time || r.j.last_run_initialisation_time) : -1;
 const sorted = [...results].sort((x, y) => stamp(y) - stamp(x));
 box.innerHTML = '<span class="text-slate-400 font-sans font-semibold">Runs</span>' + sorted.map(({ m, j }) => {
-if (!j) return `<span class="inline-flex items-center gap-0.5 shrink-0"><span class="w-1 h-1 rounded-full shrink-0 ${m.dot}"></span>${m.label}—</span>`;
+if (!j) return `<span class="inline-flex items-center gap-0.5 shrink-0"><span class="w-1 h-1 rounded-full shrink-0 ${m.dot}"></span>${escapeHtml(m.label)}—</span>`;
 const z = String(new Date(j.last_run_initialisation_time * 1000).getUTCHours()).padStart(2, '0');
 const avail = j.last_run_availability_time || j.last_run_modification_time;
-return `<span class="inline-flex items-center gap-0.5 shrink-0"><span class="w-1 h-1 rounded-full shrink-0 ${m.dot}"></span><b class="text-slate-800">${m.label}</b>${z}Z<span class="text-slate-400">${avail ? fmtC(avail) : '—'}</span></span>`;
+return `<span class="inline-flex items-center gap-0.5 shrink-0"><span class="w-1 h-1 rounded-full shrink-0 ${m.dot}"></span><b class="text-slate-800">${escapeHtml(m.label)}</b>${z}Z<span class="text-slate-400">${avail ? fmtC(avail) : '—'}</span></span>`;
 }).join('');
 }
 
@@ -4313,7 +4314,7 @@ days.forEach((d, i) => {
   if (rm > pkRV) { pkRV = rm; pkR = i; }
   if (sm > pkSV) { pkSV = sm; pkS = i; }
 });
-const stat = (cls, label, badge, val, sub) => `<div class="pens-stat ${cls}"><div class="pens-stat-k"><span>${label}</span><span class="font-mono text-[9.5px] font-semibold opacity-80">${badge}</span></div><div class="pens-stat-v">${val}</div><div class="pens-stat-s">${sub}</div></div>`;
+const stat = (cls, label, badge, val, sub) => `<div class="pens-stat ${cls}"><div class="pens-stat-k"><span>${label}</span><span class="font-mono text-[9.5px] font-semibold opacity-80">${badge}</span></div><div class="pens-stat-v">${val}</div><div class="pens-stat-s">${escapeHtml(sub)}</div></div>`;
 const pkLabel = (idx, v, dec) => v >= (dec === 1 ? 0.1 : 0.02) ? `${formatWeekdayShort(days[idx].date)} · ${v.toFixed(dec)}"` : 'Minimal';
 el.innerHTML =
   stat('pens-stat-rain', `${n}d Rain Mean`, 'Liquid', `${mean(rSums).toFixed(2)}"`, `IQR ${q(rSums, .25).toFixed(2)}–${q(rSums, .75).toFixed(2)}" · P90 ${q(rSums, .90).toFixed(2)}"`) +
@@ -4379,7 +4380,7 @@ function renderEnsembleModelComparison(n) {
       return `<div class="rounded-lg border border-slate-200 bg-white/70 p-2.5 opacity-65"><div class="flex items-center justify-between text-xs font-bold text-slate-600"><span class="inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-slate-300"></i>${r.name}</span><span class="font-mono text-[10px] text-slate-400">Unavailable</span></div><p class="text-[11px] text-slate-400 mt-1">No member data cached for this system.</p></div>`;
     }
     const sel = STATE.ensembleModel === r.key;
-    return `<div onclick="setEnsembleModel('${r.key}')" class="cursor-pointer rounded-lg border ${sel ? 'border-slate-900 bg-white ring-1 ring-slate-900/15' : `${r.border} bg-white hover:border-slate-300`} p-2.5 transition-all">
+    return `<div role="button" tabindex="0" onclick="setEnsembleModel('${r.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setEnsembleModel('${r.key}');}" class="cursor-pointer rounded-lg border ${sel ? 'border-slate-900 bg-white ring-1 ring-slate-900/15' : `${r.border} bg-white hover:border-slate-300`} p-2.5 transition-all">
       <div class="flex items-center justify-between gap-1.5">
         <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900"><i class="w-2 h-2 rounded-full shrink-0" style="background:${r.dot}"></i>${r.name}</span>
         <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${r.count} mbrs · ${r.daysN}d</span>
