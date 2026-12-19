@@ -227,8 +227,8 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-day:hover,#ssn-daily .ssn-day.ssn-pv,#ssn-daily .ssn-day.ssn-lock{background:rgba(148,163,184,.16)!important}
 #ssn-daily .ssn-day.ssn-lock{box-shadow:inset 0 0 0 2px #0f172a}
 #ssn-daily .ssn-ch.pk{box-shadow:inset 0 3px 0 #0f172a}
-#ssn-daily .ssn-ch.ssn-lock,#ssn-daily .ssn-tc.ssn-lock{outline:2px solid #1d4ed8;outline-offset:-2px;position:relative;z-index:1;outline-color:#0f172a}
-#ssn-daily .ssn-dd-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #dbeafe;padding-bottom:6px;margin-bottom:6px;border-bottom-color:#e2e8f0}
+#ssn-daily .ssn-ch.ssn-lock,#ssn-daily .ssn-tc.ssn-lock{outline:2px solid #0f172a;outline-offset:-2px;position:relative;z-index:1}
+#ssn-daily .ssn-dd-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:6px}
 #ssn-daily .ssn-tag{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;border-radius:4px;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:400;font-size:11px}
 #ssn-daily .ssn-lad-bar{background:#e2e8f0;overflow:hidden;height:6px;border-radius:2px}
 #ssn-daily .ssn-lad-bar i{display:block;height:100%;border-radius:2px;background:#2563eb}
@@ -237,11 +237,11 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 #ssn-daily .ssn-ch b,#ssn-daily .ssn-tl2 b{font-weight:600}
 #ssn-daily .ssn-ch em{height:3px;border-radius:2px;background:rgba(15,23,42,.14);overflow:hidden;margin-top:3px;display:none}
 #ssn-daily .ssn-md{position:absolute;width:4px;height:4px;border-radius:50%;pointer-events:none;z-index:1;opacity:.4}
-#ssn-daily .ssn-band{position:absolute;left:50%;transform:translateX(-50%);z-index:2;border-radius:2px;border:1px solid rgba(37,99,235,.55);background:rgba(59,130,246,.08);border-color:rgba(37,99,235,.4)}
+#ssn-daily .ssn-band{position:absolute;left:50%;transform:translateX(-50%);z-index:2;border-radius:2px;border:1px solid rgba(37,99,235,.4);background:rgba(59,130,246,.08)}
 #ssn-daily .ssn-ddot{width:11px;height:11px;z-index:6;box-shadow:0 1px 2px rgba(15,23,42,.25)}
-#ssn-daily .ssn-dd{border:1px solid #e2e8f0;box-shadow:none;margin-top:10px;padding:8px 12px;border-color:#e2e8f0;background:#fff;border-radius:8px;min-height:0}
+#ssn-daily .ssn-dd{border:1px solid #e2e8f0;box-shadow:none;margin-top:10px;padding:8px 12px;background:#fff;border-radius:8px;min-height:0}
 #ssn-daily .ssn-dd h4{font-size:11px;color:#475569;margin:0 0 5px;font-weight:600}
-#ssn-daily .ssn-det{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-top:1px solid #e2e8f0;font:700 11.5px 'JetBrains Mono',monospace;margin-top:3px;padding-top:5px;font-weight:600}
+#ssn-daily .ssn-det{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-top:1px solid #e2e8f0;font:600 11.5px 'JetBrains Mono',monospace;margin-top:3px;padding-top:5px}
 #ssn-daily .ssn-lad,#ssn-daily .ssn-mrow{font-weight:500}
 .ssn-mx td{text-align:center;padding:10px 4px;border-bottom:1px solid #e2e8f0;border-right:1px solid rgba(255,255,255,.65);font:600 12px 'JetBrains Mono',monospace;cursor:pointer;transition:filter .1s}
 .ssn-mx td:hover{filter:brightness(.95)}
@@ -631,7 +631,7 @@ section{max-width:100%!important}
 <button id="btn-ens-mode-low" type="button" onclick="setEnsembleTempMode('low')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">Daily Low</button>
 <button id="btn-ens-mode-both" type="button" onclick="setEnsembleTempMode('both')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">High + Low</button>
 </div>
-<button id="btn-ens-det-overlay" type="button" onclick="toggleEnsembleDetOverlay()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Det. Overlay: ON</span></button>
+<div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Ensemble Weighting Mode"><button id="btn-ens-weight-pooled" type="button" onclick="setEnsembleWeightMode('pooled')" class="px-2 py-1 text-[11px] font-semibold rounded-md transition-colors bg-slate-900 text-white" title="Equal weight per ensemble member">Pooled 197</button><button id="btn-ens-weight-equal" type="button" onclick="setEnsembleWeightMode('equal_system')" class="px-2 py-1 text-[11px] font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900" title="Equal 25% weight per model family (EPS/AIFS/GEFS/GOOGLE)">System-Balanced</button></div><button id="btn-export-briefing" type="button" onclick="exportForecastBriefing()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors" title="Download 72h Markdown Forecast Briefing">Export Briefing</button><button id="btn-ens-det-overlay" type="button" onclick="toggleEnsembleDetOverlay()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Det. Overlay: ON</span></button>
 </div>
 </div>
 </div>
@@ -1027,7 +1027,7 @@ dataIsStaleBehindMeta: false
 const ENS_SHARED_DAILY = 'temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,precipitation_sum';
 const ENS_SHARED_HOURLY = 'temperature_2m,precipitation,rain,snowfall,wind_speed_10m';
 const BASE_DAILY = 'temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum';
-const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowfall,wind_speed_10m,wind_gusts_10m';
+const BASE_HOURLY = 'temperature_2m,dewpoint_2m,precipitation,rain,showers,snowfall,wind_speed_10m,wind_gusts_10m,pressure_msl,temperature_925hPa,temperature_850hPa,temperature_700hPa,relative_humidity_700hPa,freezing_level_height';
 
 /* ======================== TWO-TIER PERSISTENT CACHE (INDEXEDDB + LOCALSTORAGE) ======================== */
 const WxCache = (() => {
@@ -1036,6 +1036,7 @@ const WxCache = (() => {
   const STORE_NAME = 'payloads';
   const memFallback = new Map();
   let dbPromise = null;
+  const _sharedHealth = (typeof window !== 'undefined' && window.WxSharedCacheHealth) ? window.WxSharedCacheHealth : null;
 
   function openDb() {
     if (dbPromise) return dbPromise;
@@ -1079,8 +1080,8 @@ const WxCache = (() => {
   }
 
   async function idbGet(key) {
-    if (window.WxSharedCacheHealth) {
-      const rec = await window.WxSharedCacheHealth.getRecord(key);
+    if (_sharedHealth) {
+      const rec = await _sharedHealth.getRecord(key);
       return (rec && rec._deleted) ? null : rec;
     }
     const db = await openDb();
@@ -1112,7 +1113,7 @@ const WxCache = (() => {
   async function idbSet(key, record) {
     const wrapped = { key, savedAt: Date.now(), ...record };
     memFallback.set(key, wrapped);
-    if (window.WxSharedCacheHealth) return window.WxSharedCacheHealth.putRecord(key, wrapped, 'wx_');
+    if (_sharedHealth) return _sharedHealth.putRecord(key, wrapped, 'wx_');
     const db = await openDb();
     if (!db) return false;
     return new Promise(resolve => {
@@ -1137,7 +1138,7 @@ const WxCache = (() => {
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       try { localStorage.removeItem(key); } catch (_) {}
-      if (window.WxSharedCacheHealth) window.WxSharedCacheHealth.log('localstorage-corrupt-record-removed', { key });
+      if (_sharedHealth) _sharedHealth.log('localstorage-corrupt-record-removed', { key });
       return null;
     }
   }
@@ -1165,12 +1166,11 @@ const WxCache = (() => {
 
   async function idbDelete(key) {
     memFallback.delete(key);
-    if (window.WxSharedCacheHealth) {
-      if (typeof window.WxSharedCacheHealth.deleteRecord === 'function') {
-        return window.WxSharedCacheHealth.deleteRecord(key);
+    if (_sharedHealth) {
+      if (typeof _sharedHealth.deleteRecord === 'function') {
+        return _sharedHealth.deleteRecord(key);
       }
-      // Tombstone fallback when wx-shared.js wraps IndexedDB without deleteRecord
-      return window.WxSharedCacheHealth.putRecord(key, { key, savedAt: 0, _deleted: true }, 'wx_');
+      return _sharedHealth.putRecord(key, { key, savedAt: 0, _deleted: true }, 'wx_');
     }
     const db = await openDb();
     if (!db) return false;
@@ -1990,9 +1990,30 @@ function nwsTempToF(p) { if (!p || p.value === null || p.value === undefined || 
 function nwsWindToMph(p) { if (!p || p.value === null || p.value === undefined || !Number.isFinite(Number(p.value))) return null; const v = Number(p.value); const u = String(p.unitCode || ''); if (u.includes('mi_h-1') || u.includes('mph')) return Math.round(v); if (u.includes('m_s-1')) return Math.round(v * 2.23694); if (u.includes('kt') || u.includes('kn')) return Math.round(v * 1.15078); return Math.round(v * 0.621371); }
 function degreesToCardinal(deg) { if (deg === null || deg === undefined || !Number.isFinite(Number(deg))) return ''; const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; const normDeg = ((Number(deg) % 360) + 360) % 360; return dirs[Math.round(normDeg / 22.5) % 16]; }
 // Heuristic snow-to-liquid ratio (NOT calibrated): warm/wet snow is denser, cold snow fluffier. Clamped 6–18; 10:1 when temperature is unknown.
-function snowLiquidRatio(tempF) {
+function snowLiquidRatio(tempF, t700C = null, t850C = null, rh700 = null) {
 if (tempF == null || !Number.isFinite(Number(tempF))) return 10;
-return Math.max(6, Math.min(18, 10 + (30 - Number(tempF)) * 0.35));
+const t = Number(tempF);
+let slr = 10 + (30 - t) * 0.35;
+const aloft = [];
+if (t700C != null && Number.isFinite(Number(t700C))) aloft.push({ tc: Number(t700C), w: rh700 != null ? Math.max(0.4, Math.min(1.5, Number(rh700) / 70)) : 1.0 });
+if (t850C != null && Number.isFinite(Number(t850C))) aloft.push({ tc: Number(t850C), w: 0.9 });
+if (aloft.length) {
+  let dgzBonus = 0, wSum = 0;
+  aloft.forEach(({ tc, w }) => {
+    if (tc >= -18 && tc <= -12) dgzBonus += 4.5 * w;
+    else if (tc > -12 && tc <= -8) dgzBonus += 1.5 * w;
+    else if (tc > -4 && tc <= 0) dgzBonus -= 2.0 * w;
+    wSum += w;
+  });
+  slr += wSum > 0 ? dgzBonus / wSum : 0;
+}
+if (t > 33) slr -= (t - 33) * 1.4;
+return Math.max(4, Math.min(22, slr));
+}
+function liquidEqIn(rainIn, snowIn, tempF) {
+  const r = (rainIn != null && Number.isFinite(Number(rainIn))) ? Number(rainIn) : 0;
+  const s = (snowIn != null && Number.isFinite(Number(snowIn))) ? Number(snowIn) : 0;
+  return r + s / snowLiquidRatio(tempF);
 }
 function computeWetBulbF(tempF, dewF) {
 if (tempF == null || dewF == null || !Number.isFinite(Number(tempF)) || !Number.isFinite(Number(dewF))) return null;
@@ -2017,11 +2038,28 @@ if (rh < 13 && t >= 80 && t <= 112) hi -= ((13 - rh) / 4) * Math.sqrt((17 - Math
 else if (rh > 85 && t >= 80 && t <= 87) hi += ((rh - 85) / 10) * ((87 - t) / 5);
 return hi;
 }
+if (dewF != null && Number.isFinite(Number(dewF))) {
+  const tC = (t - 32) * 5 / 9, tdC = (Number(dewF) - 32) * 5 / 9;
+  const e = 6.105 * Math.exp((17.27 * tdC) / (237.7 + tdC));
+  const wsMs = w * 0.44704;
+  const atC = tC + 0.33 * e - 0.70 * wsMs - 4.00;
+  return atC * 9 / 5 + 32;
+}
 return t;
 }
-// NOTE: surface wet-bulb heuristic only. It cannot see warm layers aloft, so sleet / freezing rain are not diagnosed;
+// Top-Down / Bourgouin-aware P-type diagnostic (uses 850/925/700 hPa aloft temps when available). It cannot see warm layers aloft, so sleet / freezing rain are not diagnosed;
 // the marginal-Tw band just flags 'mix'. Treat the phase as a guide, not a verified p-type.
-function classifyHourlyPrecipPhase(q, rainRaw, showersRaw, snowIn, tempF, dewF) {
+function classifyHourlyPrecipPhase(q, rainRaw, showersRaw, snowIn, tempF, dewF, aloft = null) {
+if (aloft && tempF != null && q != null && q >= 0.004) {
+  const tw0 = computeWetBulbF(tempF, dewF);
+  const maxAloftC = Math.max(...[aloft.t850C, aloft.t925C, aloft.t700C].filter(v => v != null && Number.isFinite(Number(v))));
+  if (Number.isFinite(maxAloftC) && maxAloftC > 1.0 && tw0 != null && tw0 <= 32.0) {
+    return { phase: 'mix', label: `Freezing Rain / Sleet (Warm nose ${maxAloftC.toFixed(1)}°C)`, color: '#ec4899', twF: tw0 };
+  }
+  if (Number.isFinite(maxAloftC) && maxAloftC > 0.2 && tw0 != null && tw0 <= 33.5 && Number(tempF) <= 35.0) {
+    return { phase: 'mix', label: `Sleet / Mix (Aloft ${maxAloftC.toFixed(1)}°C)`, color: '#ec4899', twF: tw0 };
+  }
+}
 const twF = computeWetBulbF(tempF, dewF);
 if (q == null || q < 0.004) return { phase: null, label: 'Dry', color: '#e2e8f0', twF };
 if (twF != null ? twF > 36 : (tempF != null && tempF > 42)) {
@@ -2068,7 +2106,10 @@ const qpfVals = [];
 for (let j = 0; j < kLen; j++) {
 const rv = valid(rRaw[j]) ? Number(rRaw[j]) : null;
 const sv = valid(sRaw[j]) ? Number(sRaw[j]) : null;
-if (rv !== null || sv !== null) qpfVals.push((rv || 0) + (sv || 0) / 10);
+const tMaxV = valid(maxM[di]?.[j]) ? Number(maxM[di][j]) : null;
+const tMinV = valid(minM[di]?.[j]) ? Number(minM[di][j]) : null;
+const tDayMean = (tMaxV !== null && tMinV !== null) ? (tMaxV + tMinV) / 2 : (tMaxV ?? tMinV);
+if (rv !== null || sv !== null) qpfVals.push(liquidEqIn(rv, sv, tDayMean));
 }
 return {
 date: dateStr,
@@ -2104,11 +2145,18 @@ const snowIn = snowUnit.toLowerCase().includes('inch') || snowUnit.toLowerCase()
 const valid = v => v !== null && v !== undefined && Number.isFinite(Number(v));
 const r1 = v => Math.round(v * 10) / 10;
 const r3 = v => Math.round(v * 1000) / 1000;
-const maxM = dates.map((_, i) => maxKeys.map(k => valid(json.daily[k]?.[i]) ? r1(Number(json.daily[k][i])) : null));
-const minM = dates.map((_, i) => minKeys.map(k => valid(json.daily[k]?.[i]) ? r1(Number(json.daily[k][i])) : null));
-const rainM = dates.map((_, i) => rainKeys.map(k => valid(json.daily[k]?.[i]) ? r3(Number(json.daily[k][i])) : null));
-const snowM = dates.map((_, i) => snowKeys.map(k => valid(json.daily[k]?.[i]) ? r3(Number(json.daily[k][i]) * snowIn) : null));
+const memSuffix = k => { const m = k.match(/_(member\d+)$/); return m ? m[1] : 'control'; };
+const memberIds = Array.from(new Set([...maxKeys, ...minKeys, ...rainKeys, ...snowKeys].map(memSuffix))).sort();
+const mapByMember = (keys, i, fn) => {
+  const byId = new Map(keys.map(k => [memSuffix(k), k]));
+  return memberIds.map(id => { const k = byId.get(id); return (k && valid(json.daily[k]?.[i])) ? fn(Number(json.daily[k][i])) : null; });
+};
+const maxM = dates.map((_, i) => mapByMember(maxKeys, i, r1));
+const minM = dates.map((_, i) => mapByMember(minKeys, i, r1));
+const rainM = dates.map((_, i) => mapByMember(rainKeys, i, r3));
+const snowM = dates.map((_, i) => mapByMember(snowKeys, i, v => r3(v * snowIn)));
 const summary = summarizeEnsembleMatrices(dates, maxM, minM, rainM, snowM, 'inch');
+summary.memberKeys = memberIds;
 summary._hash = hashEnsembleParsed(summary);
 summary.subDayWindows = buildSubDayEnsembleWindows(json, snowIn, 6);
 summary.hourlyWindows = buildSubDayEnsembleWindows(json, snowIn, 1);
@@ -2542,23 +2590,67 @@ function computeStdDev(vals) {
 }
 // Tail Radar thresholds. UNCALIBRATED heuristics: no CRPS / PIT / out-of-sample verification behind them. Tune here, in one place.
 const TAIL_CFG = { skewRatio: 1.85, tailProb: 0.12, bimodalMinShare: 0.18, bimodalGapRatio: 0.28, peakSpreadFactor: 1.85 };
+function computeBowleySkew(p25, p50, p75) {
+  const iqr = p75 - p25;
+  return iqr > 1e-6 ? Math.max(-1, Math.min(1, (p75 + p25 - 2 * p50) / iqr)) : 0;
+}
+function computeKellySkew(p10, p50, p90) {
+  const span = p90 - p10;
+  return span > 1e-6 ? Math.max(-1, Math.min(1, (p90 + p10 - 2 * p50) / span)) : 0;
+}
+function computeEmpiricalExceedance(sortedVals, thr) {
+  if (!sortedVals || !sortedVals.length) return 0;
+  let cnt = 0;
+  for (let i = sortedVals.length - 1; i >= 0; i--) { if (sortedVals[i] >= thr) cnt++; else break; }
+  return cnt / sortedVals.length;
+}
+function computeHarrellDavisQuantile(sortedVals, q) {
+  if (!sortedVals || !sortedVals.length) return null;
+  if (sortedVals.length === 1) return sortedVals[0];
+  const n = sortedVals.length;
+  if (n > 45) return computeQuantile(sortedVals, q);
+  const a = (n + 1) * q, b = (n + 1) * (1 - q);
+  let wSum = 0, est = 0;
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n;
+    const w = Math.pow(Math.max(1e-6, u), Math.max(0.01, a - 1)) * Math.pow(Math.max(1e-6, 1 - u), Math.max(0.01, b - 1));
+    wSum += w; est += w * sortedVals[i];
+  }
+  return wSum > 0 ? est / wSum : computeQuantile(sortedVals, q);
+}
 function detectBimodality(sortedVals) {
-  if (!sortedVals || sortedVals.length < 8) return { bimodal: false, splitRatio: 0, lowCluster: 0, highCluster: 0 };
+  if (!sortedVals || sortedVals.length < 8) return { bimodal: false, bc: 0, modes: [], splitRatio: 0, lowCluster: 0, highCluster: 0 };
   const n = sortedVals.length;
   const span = sortedVals[n - 1] - sortedVals[0];
-  if (span <= 0.15) return { bimodal: false, splitRatio: 0, lowCluster: 0, highCluster: 0 };
-  let maxGap = 0, gapIdx = -1;
-  for (let i = 1; i < n; i++) {
-    const gap = sortedVals[i] - sortedVals[i - 1];
-    if (gap > maxGap) { maxGap = gap; gapIdx = i; }
+  if (span <= 0.15) return { bimodal: false, bc: 0, modes: [], splitRatio: 0, lowCluster: 0, highCluster: 0 };
+  const mean = sortedVals.reduce((a, b) => a + b, 0) / n;
+  let m2 = 0, m3 = 0, m4 = 0;
+  for (let i = 0; i < n; i++) { const d = sortedVals[i] - mean; const d2 = d * d; m2 += d2; m3 += d2 * d; m4 += d2 * d2; }
+  m2 /= n; m3 /= n; m4 /= n;
+  const std = Math.sqrt(m2);
+  const g = std > 1e-6 ? m3 / (std * m2) : 0;
+  const k = m2 > 1e-6 ? (m4 / (m2 * m2)) - 3 : 0;
+  const bc = (g * g + 1) / (k + (3 * (n - 1) * (n - 1)) / ((n - 2) * (n - 3)));
+  const iqr = (computeQuantile(sortedVals, 0.75) || 0) - (computeQuantile(sortedVals, 0.25) || 0);
+  const h = Math.max(0.08, 0.9 * Math.min(std, iqr > 0 ? iqr / 1.34 : std) * Math.pow(n, -0.2));
+  const gridN = 32, dens = new Array(gridN).fill(0), xs = new Array(gridN);
+  const lo = sortedVals[0], step = span / (gridN - 1);
+  for (let gi = 0; gi < gridN; gi++) {
+    const x = lo + gi * step; xs[gi] = x;
+    let s = 0;
+    for (let i = 0; i < n; i++) { const z = (x - sortedVals[i]) / h; s += Math.exp(-0.5 * z * z); }
+    dens[gi] = s / (n * h * Math.sqrt(2 * Math.PI));
   }
-  const lowSide = sortedVals.slice(0, gapIdx);
-  const highSide = sortedVals.slice(gapIdx);
-  const lowShare = lowSide.length / n;
-  const highShare = highSide.length / n;
-  const gapRatio = maxGap / span;
-  const bimodal = lowShare >= TAIL_CFG.bimodalMinShare && highShare >= TAIL_CFG.bimodalMinShare && gapRatio >= TAIL_CFG.bimodalGapRatio;
-  return { bimodal, splitRatio: gapRatio, lowCluster: lowShare, highCluster: highShare, lowVal: lowSide[lowSide.length - 1], highVal: highSide[0] };
+  const maxD = Math.max(...dens, 1e-9), modes = [];
+  for (let gi = 1; gi < gridN - 1; gi++) {
+    if (dens[gi] > dens[gi - 1] && dens[gi] >= dens[gi + 1] && dens[gi] >= maxD * 0.18) modes.push(xs[gi]);
+  }
+  const bimodal = bc > 0.555 && modes.length >= 2;
+  const lowVal = modes[0] ?? sortedVals[Math.floor(n * 0.25)];
+  const highVal = modes[modes.length - 1] ?? sortedVals[Math.floor(n * 0.75)];
+  const split = (lowVal + highVal) / 2;
+  const lowCluster = sortedVals.filter(v => v <= split).length / n;
+  return { bimodal, bc, modes, splitRatio: Math.min(1, bc), lowCluster, highCluster: 1 - lowCluster, lowVal, highVal };
 }
 function renderRunShiftCard() {
   const body = document.getElementById('ens-diag-body');
@@ -2707,7 +2799,9 @@ function renderRunShiftCard() {
       const vals = [];
       for (let j = 0; j < kLen; j++) {
         const rv = rRow[j], sv = sRow[j];
-        if (num(rv) || num(sv)) vals.push((num(rv) ? Number(rv) : 0) + (num(sv) ? Number(sv) : 0) / 10);
+        const tMx = E.blended?.maxM?.[idx]?.[j], tMn = E.blended?.minM?.[idx]?.[j];
+        const tAvg = (num(tMx) && num(tMn)) ? (Number(tMx) + Number(tMn)) / 2 : null;
+        if (num(rv) || num(sv)) vals.push(liquidEqIn(rv, sv, tAvg));
       }
       vals.sort((a, b) => a - b);
       if (vals.length) {
@@ -3006,19 +3100,48 @@ function fnv1aHash(str) {
   }
   return (h >>> 0).toString(36);
 }
+function fnv1aStreamUpdate(h, val) {
+  if (val === null || val === undefined) return Math.imul(h ^ 0x7f, 0x01000193);
+  if (typeof val === 'number') {
+    const n = Number.isFinite(val) ? Math.round(val * 1000) : 0x7fffffff;
+    h ^= (n & 0xff); h = Math.imul(h, 0x01000193);
+    h ^= ((n >>> 8) & 0xff); h = Math.imul(h, 0x01000193);
+    h ^= ((n >>> 16) & 0xff); h = Math.imul(h, 0x01000193);
+    return Math.imul(h ^ ((n >>> 24) & 0xff), 0x01000193);
+  }
+  const s = String(val);
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h;
+}
 function hashDetModelPayload(payload, modelId) {
   if (!payload) return null;
-  try {
-    const d = {}, h = {};
-    Object.keys(payload.daily || {}).forEach(k => { if (k === 'time' || k.endsWith(`_${modelId}`)) d[k] = payload.daily[k]; });
-    Object.keys(payload.hourly || {}).forEach(k => { if (k === 'time' || k.endsWith(`_${modelId}`)) h[k] = payload.hourly[k]; });
-    return fnv1aHash(JSON.stringify({ d, h }));
-  } catch (e) { return null; }
+  let h = 0x811c9dc5;
+  const suf = `_${modelId}`;
+  for (const sec of [payload.daily, payload.hourly]) {
+    if (!sec) continue;
+    const keys = Object.keys(sec).filter(k => k === 'time' || k.endsWith(suf)).sort();
+    for (const k of keys) {
+      h = fnv1aStreamUpdate(h, k);
+      const arr = sec[k];
+      if (Array.isArray(arr)) { for (let i = 0; i < arr.length; i++) h = fnv1aStreamUpdate(h, arr[i]); }
+    }
+  }
+  return (h >>> 0).toString(36);
 }
 function hashEnsembleParsed(p) {
   if (!p) return null;
-  try { return fnv1aHash(JSON.stringify([p.dates, p.maxM, p.minM, p.rainM, p.snowM])); }
-  catch (e) { return null; }
+  let h = 0x811c9dc5;
+  const d = p.dates || [];
+  for (let i = 0; i < d.length; i++) h = fnv1aStreamUpdate(h, d[i]);
+  for (const m of [p.maxM, p.minM, p.rainM, p.snowM]) {
+    if (!Array.isArray(m)) continue;
+    for (let r = 0; r < m.length; r++) {
+      const row = m[r];
+      if (!Array.isArray(row)) continue;
+      for (let c = 0; c < row.length; c++) h = fnv1aStreamUpdate(h, row[c]);
+    }
+  }
+  return (h >>> 0).toString(36);
 }
 function getRrfsSynopticInitSec(rrfsMetaEntry) {
   if (rrfsMetaEntry && rrfsMetaEntry.init) {
@@ -3063,7 +3186,10 @@ async function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}
     maxM: p.maxM,
     minM: p.minM,
     rainM: p.rainM,
-    snowM: p.snowM
+    snowM: p.snowM,
+    memberKeys: p.memberKeys || null,
+    subDayWindows: p.subDayWindows || null,
+    hourlyWindows: p.hourlyWindows || null
   }) : null;
   const writes = [];
   if (epsParsed) {
@@ -3090,7 +3216,7 @@ async function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}
 function hydrateCachedEnsemble(entry) {
 if (!entry) return null;
 if (entry.parsed?.dates && entry.parsed?.maxM && entry.parsed?.minM) {
-return summarizeEnsembleMatrices(
+const res = summarizeEnsembleMatrices(
 entry.parsed.dates,
 entry.parsed.maxM,
 entry.parsed.minM,
@@ -3098,6 +3224,10 @@ entry.parsed.rainM || [],
 entry.parsed.snowM || [],
 entry.parsed.snowUnit || 'inch'
 );
+res.memberKeys = entry.parsed.memberKeys || null;
+res.subDayWindows = entry.parsed.subDayWindows || null;
+res.hourlyWindows = entry.parsed.hourlyWindows || null;
+return res;
 }
 if (entry.data?.daily?.time) return parseEnsemblePayload(entry.data);
 return null;
@@ -3943,7 +4073,10 @@ const results = await Promise.all(MODEL_RUNS.map(async m => {
         : `https://api.open-meteo.com/data/${dom}/static/meta.json`;
       const j = await dedupedFetchJson(metaUrl, { signal, cache: 'no-store' }, 5000);
       if (j && j.last_run_initialisation_time) return { m, j };
-    } catch (e) {}
+    } catch (e) {
+      if (e && e.name === 'AbortError' && signal?.aborted) throw e;
+      console.warn('[fetchModelRuns]', m.label, dom, e?.message || e);
+    }
   }
   return { m, j: null };
 }));
@@ -4248,7 +4381,8 @@ for (let i = 0; i < n; i++) {
 const v = [];
 for (let j = 0; j < K; j++) {
 const s0 = ens.snowM[i]?.[j], r0 = ens.rainM[i]?.[j];
-let x = mode === 'snow' ? s0 : mode === 'rain' ? r0 : (s0 == null || r0 == null ? null : r0 + s0 / 10);
+const tM0 = (ens.maxM?.[i]?.[j] != null && ens.minM?.[i]?.[j] != null) ? (Number(ens.maxM[i][j]) + Number(ens.minM[i][j])) / 2 : null;
+let x = mode === 'snow' ? s0 : mode === 'rain' ? r0 : (s0 == null && r0 == null ? null : liquidEqIn(r0, s0, tM0));
 if (x == null) continue;
 if (cum) { run[j] += x; x = run[j]; }
 v.push(x);
@@ -4278,7 +4412,7 @@ return {
 nm, col,
 v: Array.from({ length: n }, (_, i) => {
 const r1 = Rr?.[i], s1 = Ss?.[i] == null ? null : snowValueToInches(Ss[i], u);
-let x = mode === 'snow' ? s1 : mode === 'rain' ? (r1 == null ? null : +r1) : (r1 == null || s1 == null ? null : +r1 + s1 / 10);
+let x = mode === 'snow' ? s1 : mode === 'rain' ? (r1 == null ? null : +r1) : (r1 == null && s1 == null ? null : liquidEqIn(r1, s1, null));
 if (x == null || dead) { dead = true; return null; }
 if (cum) { rn += x; x = rn; }
 return x;
@@ -4432,7 +4566,9 @@ const lSums = (() => {
     for (let i = 0; i < n; i++) {
       const rv = rm?.[i]?.[j], sv = sm?.[i]?.[j];
       if ((rv != null && Number.isFinite(Number(rv))) || (sv != null && Number.isFinite(Number(sv)))) {
-        s += (Number(rv) || 0) + (Number(sv) || 0) / 10; c++;
+        const tMx = ens.maxM?.[i]?.[j], tMn = ens.minM?.[i]?.[j];
+        const tAvg = (tMx != null && tMn != null) ? (Number(tMx) + Number(tMn)) / 2 : null;
+        s += liquidEqIn(rv, sv, tAvg); c++;
       }
     }
     if (c > 0 && c === need) out.push(s);
@@ -8474,6 +8610,194 @@ if (document.readyState === 'loading') {
 } else {
   hydrateBufrFromSnapshot();
 }
+
+
+/* ======================== UPGRADE SUITE: WxStore, WxWorker, Weighting, Flash-Freeze, Pressure, Verification, A11y, Export ======================== */
+const WxStore = (() => {
+  const listeners = new Map();
+  function subscribe(evt, fn) {
+    if (!listeners.has(evt)) listeners.set(evt, new Set());
+    listeners.get(evt).add(fn);
+    return () => listeners.get(evt)?.delete(fn);
+  }
+  function dispatch(evt, payload) {
+    if (evt === 'ENS_MODEL_CHANGE') { STATE.ensembleModel = payload; renderEnsembleMeteogram(); renderPrecipEns(); renderHero(); updateFreshBadge(); }
+    if (evt === 'WEIGHTING_MODE_CHANGE') {
+      STATE.ensembleWeightMode = payload === 'equal_system' ? 'equal_system' : 'pooled';
+      const bp = document.getElementById('btn-ens-weight-pooled'), be = document.getElementById('btn-ens-weight-equal');
+      if (bp) bp.className = STATE.ensembleWeightMode === 'pooled' ? 'px-2 py-1 text-[11px] font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2 py-1 text-[11px] font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+      if (be) be.className = STATE.ensembleWeightMode === 'equal_system' ? 'px-2 py-1 text-[11px] font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2 py-1 text-[11px] font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+      if (STATE.ensembleData) {
+        STATE.ensembleData.blended = combineParsedEnsembles(STATE.ensembleData.ecmwf_eps, STATE.ensembleData.aifs_ens, STATE.ensembleData.gefs, STATE.ensembleData.weathernext2);
+      }
+      renderEnsembleMeteogram(); renderPrecipEns(); renderRunShiftCard(); renderHero();
+    }
+    const set = listeners.get(evt);
+    if (set) set.forEach(fn => { try { fn(payload); } catch (e) { console.warn('[WxStore]', evt, e); } });
+  }
+  return { subscribe, dispatch };
+})();
+function setEnsembleWeightMode(mode) { WxStore.dispatch('WEIGHTING_MODE_CHANGE', mode); }
+
+const WxWorker = (() => {
+  let worker = null, seq = 0;
+  const pending = new Map();
+  function init() {
+    if (worker || typeof Worker === 'undefined' || typeof Blob === 'undefined') return worker;
+    try {
+      const code = `self.onmessage = function(e){
+        const {id, op, vals, q} = e.data;
+        if (op === 'quantileSort') {
+          const s = vals.slice().sort((a,b)=>a-b);
+          const pos = (s.length-1)*q, b = Math.floor(pos), r = pos-b;
+          const res = s[b+1]!==undefined ? s[b]+r*(s[b+1]-s[b]) : s[b];
+          self.postMessage({id, res});
+        }
+      };`;
+      worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+      worker.onmessage = ev => {
+        const p = pending.get(ev.data.id);
+        if (p) { pending.delete(ev.data.id); p.resolve(ev.data.res); }
+      };
+    } catch (e) { worker = null; }
+    return worker;
+  }
+  function quantileAsync(vals, q) {
+    const w = init();
+    if (!w || !vals || vals.length < 150) {
+      const s = (vals || []).slice().sort((a, b) => a - b);
+      return Promise.resolve(computeQuantile(s, q));
+    }
+    return new Promise((resolve) => {
+      const id = ++seq;
+      pending.set(id, { resolve });
+      w.postMessage({ id, op: 'quantileSort', vals, q });
+    });
+  }
+  return { quantileAsync };
+})();
+
+const WxVerify = (() => {
+  function brierScore(probs, obs) {
+    if (!probs?.length || probs.length !== obs?.length) return null;
+    let s = 0;
+    for (let i = 0; i < probs.length; i++) s += (probs[i] - obs[i]) ** 2;
+    return s / probs.length;
+  }
+  function crpsEmpirical(members, obs) {
+    if (!members?.length || !Number.isFinite(obs)) return null;
+    const n = members.length;
+    let term1 = 0, term2 = 0;
+    for (let i = 0; i < n; i++) {
+      term1 += Math.abs(members[i] - obs);
+      for (let j = 0; j < n; j++) term2 += Math.abs(members[i] - members[j]);
+    }
+    return term1 / n - term2 / (2 * n * n);
+  }
+  function rankHistogramBin(members, obs) {
+    if (!members?.length || !Number.isFinite(obs)) return null;
+    let rank = 0;
+    for (let i = 0; i < members.length; i++) if (members[i] < obs) rank++;
+    return rank;
+  }
+  return { brierScore, crpsEmpirical, rankHistogramBin };
+})();
+
+function detectFlashFreeze48h() {
+  const h = STATE.rawData?.hourly;
+  if (!h?.time?.length) return null;
+  const tArr = h.temperature_2m_ecmwf_ifs025 || h.temperature_2m_gfs_seamless || [];
+  const pArr = h.precipitation_ecmwf_ifs025 || h.precipitation_gfs_seamless || [];
+  const now0 = getLocationNowIsoHour();
+  let start = h.time.findIndex(t => t >= now0);
+  if (start < 0) start = 0;
+  const end = Math.min(h.time.length, start + 48);
+  let lastWet = -1;
+  for (let i = start; i < end; i++) {
+    const p = Number(pArr[i] || 0), t = Number(tArr[i]);
+    if (p >= 0.02) lastWet = i;
+    if (lastWet >= 0 && (i - lastWet) <= 3 && Number.isFinite(t) && t <= 32) {
+      return { time: h.time[i], tempF: t, hoursAfterPrecip: i - lastWet };
+    }
+  }
+  return null;
+}
+
+function computePressureTendency3h() {
+  const h = STATE.rawData?.hourly;
+  if (!h?.time?.length) return null;
+  const pArr = h.pressure_msl_ecmwf_ifs025 || h.pressure_msl_gfs_seamless || [];
+  const now0 = getLocationNowIsoHour();
+  let i = h.time.findIndex(t => t >= now0);
+  if (i < 0) i = 0;
+  if (i + 3 >= pArr.length || pArr[i] == null || pArr[i + 3] == null) return null;
+  return Number(pArr[i + 3]) - Number(pArr[i]);
+}
+
+function exportForecastBriefing() {
+  const ens = STATE.ensembleData?.[STATE.ensembleModel];
+  const lines = [
+    `# Forecast Briefing — ${STATE.locationName}`,
+    `Generated: ${new Date().toLocaleString('en-US', { timeZone: STATE.tz })}`,
+    `Ensemble Mode: ${STATE.ensembleWeightMode === 'equal_system' ? 'System-Balanced (25% each)' : 'Pooled Raw Members'}`,
+    ''
+  ];
+  const ff = detectFlashFreeze48h();
+  if (ff) lines.push(`> **Flash-Freeze / Black Ice Risk:** Temp drops to ${Math.round(ff.tempF)}°F at ${formatHourlyLabel(ff.time)} (${ff.hoursAfterPrecip}h after precip).`, '');
+  const dp = computePressureTendency3h();
+  if (dp != null) lines.push(`**3h Pressure Tendency:** ${dp >= 0 ? '+' : ''}${dp.toFixed(1)} hPa/3h`, '');
+  if (ens?.days?.length) {
+    lines.push('## Next 7 Days (Ensemble IQR)', '| Day | High (°F) | Low (°F) | Rain (in) | Snow (in) |', '|---|---|---|---|---|');
+    ens.days.slice(0, 7).forEach(d => {
+      const hi = d.max ? `${Math.round(d.max.p25)}–${Math.round(d.max.p75)}` : '—';
+      const lo = d.min ? `${Math.round(d.min.p25)}–${Math.round(d.min.p75)}` : '—';
+      const rn = d.rain ? `${d.rain.p25.toFixed(2)}–${d.rain.p75.toFixed(2)}` : '—';
+      const sn = d.snow ? `${d.snow.p25.toFixed(1)}–${d.snow.p75.toFixed(1)}` : '—';
+      lines.push(`| ${formatDayLabel(d.date)} | ${hi} | ${lo} | ${rn} | ${sn} |`);
+    });
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `forecast-briefing-${getLocationSlug()}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function initCanvasKeyboardNav() {
+  const specs = [
+    ['ensembleMeteogramCanvas', () => STATE.meteogramGeometry?.count || 15, i => { if (typeof setHoveredDay === 'function') setHoveredDay(i); }],
+    ['precipEnsCanvas', () => STATE.precipGeometry?.count || 15, i => { if (typeof setHoveredPrecipDay === 'function') setHoveredPrecipDay(i); }],
+    ['wg-canvas', () => STATE.hourlyZoomHours || 48, i => { STATE.hourlyHoverIdx = i; if (typeof renderHourlySection === 'function') renderHourlySection(); }],
+    ['bufrComparisonCanvas', () => 48, () => {}]
+  ];
+  specs.forEach(([id, getLen, onStep]) => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.kbBound === '1') return;
+    el.dataset.kbBound = '1';
+    el.setAttribute('tabindex', '0');
+    el.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const max = Math.max(0, getLen() - 1);
+      const cur = Number(el.dataset.kbIdx || 0);
+      const next = e.key === 'ArrowRight' ? Math.min(max, cur + 1) : Math.max(0, cur - 1);
+      el.dataset.kbIdx = String(next);
+      onStep(next);
+    });
+  });
+}
+
+(function registerOfflineSwStub() {
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol === 'https:') {
+    // Stale-while-revalidate shell hook (safe no-op when served standalone without sw.js)
+    window.addEventListener('load', () => {
+      fetch('./sw.js', { method: 'HEAD' }).then(r => { if (r.ok) navigator.serviceWorker.register('./sw.js').catch(() => {}); }).catch(() => {});
+    });
+  }
+})();
+
+document.addEventListener('DOMContentLoaded', initCanvasKeyboardNav);
 
 </script>
 </body>
