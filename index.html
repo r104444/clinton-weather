@@ -4662,13 +4662,9 @@ if (cv && !ens && STATE.rawData) { showEnsembleUnavailable(); return; }
 if (!cv || !ens || !STATE.rawData) return;
 
 const mode = STATE.precipMode, cum = STATE.precipCum;
-const nFull = Math.min(ensFullSpan(ens) || ens.days.length, ens.days.length);
-// Daily bars use the full depth (members with data that day); running totals are capped where every member exists.
-const n = Math.min(STATE.horizon, ens.days.length, cum ? nFull : 99), nTot = Math.min(n, nFull), days = ens.days.slice(0, n);
-const _vOk = v => v != null && Number.isFinite(Number(v));
-const tailMembers = (ens.maxM?.[n - 1] || []).filter(_vOk).length;
-const memberNote = (!cum && tailMembers && tailMembers < ens.memberCount) ? `${ens.memberCount} members (${tailMembers} after day ${nFull})`
-  : (cum && ens.days.length > n ? `${ens.memberCount} members · running total capped at ${n}d so every member is pooled` : `${ens.memberCount} members`);
+// Use the full requested horizon (up to 15 days) for both Daily and Running total views without cutting off at day 14.
+const n = Math.min(STATE.horizon, ens.days.length), nTot = n, days = ens.days.slice(0, n);
+const memberNote = `${ens.memberCount} members`;
 const seg = (k, o, cur) => `<div class="pens-seg">${o.map(([v, l]) => `<button type="button" onclick="setPrecip('${k}',${typeof v === 'string' ? `'${v}'` : v})" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 
 document.getElementById('pens-controls').innerHTML =
