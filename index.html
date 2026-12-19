@@ -569,15 +569,9 @@ section{max-width:100%!important}
 
 <!-- Outlook + Next 24h + 7-Day Ensemble Strip: ~67% (8 of 12 cols on desktop) -->
 <div class="lg:col-span-8 flex flex-col justify-between gap-2.5">
-<div class="w-full">
-<div id="hero-headline" class="w-full">Loading member probabilities…</div>
-<div id="hero-sub" class="text-xs text-slate-600 mt-0.5 empty:hidden"></div>
-<div id="run-trend-chip" class="hidden mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700"></div>
-</div>
-
-<div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch">
+<div class="grid grid-cols-1 gap-2.5 items-stretch">
 <!-- Compact Next 24h Trace -->
-<div class="xl:col-span-4 bg-white/80 rounded-xl border border-slate-200/80 px-2.5 py-2 flex flex-col justify-between">
+<div class="bg-white/80 rounded-xl border border-slate-200/80 px-2.5 py-2 flex flex-col justify-between">
 <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
 <span>Next 24h</span>
 <span id="hero-24h-note" class="normal-case font-mono font-medium text-slate-600"></span>
@@ -592,7 +586,7 @@ section{max-width:100%!important}
 </div>
 
 <!-- Reimagined 7-Day Ensemble Strip -->
-<div class="xl:col-span-8 flex flex-col justify-between">
+<div class="flex flex-col justify-between">
 <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
 <span>Next 7 Days · Ensemble Avg</span>
 <span class="normal-case font-normal text-[9px] text-slate-400 flex items-center gap-2">
@@ -604,6 +598,12 @@ section{max-width:100%!important}
 <div id="hero-outlook-stats" class="grid grid-cols-7 gap-1"></div>
 </div>
 </div>
+<div class="w-full">
+<div id="hero-headline" class="w-full">Loading member probabilities…</div>
+<div id="hero-sub" class="text-xs text-slate-600 mt-0.5 empty:hidden"></div>
+<div id="run-trend-chip" class="hidden mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700"></div>
+</div>
+
 </div>
 </div>
 </section>
@@ -657,19 +657,6 @@ section{max-width:100%!important}
 </div>
 </section>
 
-<!-- Ensemble Mean Forecast Trends (run-to-run high/low grid) -->
-<section id="ens-trend-section" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-<div class="flex flex-wrap items-start justify-between gap-2 mb-3">
-<div>
-<h2 class="text-base sm:text-lg font-bold text-slate-900">ECMWF + GFS Mean | Daily High &amp; Low Forecast Trends [°F]</h2>
-<p class="text-xs text-slate-600 mt-0.5">Each row is a forecast issued up to 7 days ago (top) through the current run (bottom); columns are target dates from 7 days back to 10 days ahead, with today marked on the date axis. Shows how the forecast for a day has drifted.</p>
-</div>
-<span id="ens-trend-badge" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200">0 runs</span>
-</div>
-<div id="ens-trend-grid" class="flex flex-wrap items-stretch gap-3"></div>
-<p class="text-[11px] text-slate-500 mt-3">Average of the ECMWF IFS and GFS deterministic runs from Open-Meteo&#8217;s Previous Runs API (up to 7 days of lead time). Loads automatically; no saved history needed.</p>
-</section>
-
 <!-- Improved Ensemble Precipitation Section (Refreshed & Upgraded) -->
 <section class="pens-card rounded-2xl p-4 sm:p-5">
 <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-200/80">
@@ -686,7 +673,7 @@ section{max-width:100%!important}
 <div id="pens-controls" class="flex flex-wrap items-center gap-2 shrink-0"></div>
 </div>
 <div id="pens-sys-summary" class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-mono" aria-label="Ensemble system breakdown"></div>
-<div id="pens-summary" class="pens-summary" aria-label="Precipitation ensemble summary"></div>
+<div id="pens-summary" class="pens-summary hidden" aria-label="Precipitation ensemble summary"></div>
 <div id="pens-legend" class="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[11.5px] text-slate-600">
 <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-medium">
 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3.5 rounded-[3px] bg-slate-300/65 border border-slate-800 inline-block"></span>25–75% IQR</span>
@@ -876,15 +863,15 @@ section{max-width:100%!important}
 </div>
 </div>
 <div class="overflow-x-auto max-h-[420px] overflow-y-auto wx-scroll">
-<table class="w-full min-w-[780px] text-left border-collapse table-fixed">
+<table class="w-full min-w-[850px] text-left border-collapse table-fixed">
 <colgroup>
 <col class="w-[148px]">
 <col class="w-[96px]">
 <col class="w-[96px]">
 <col class="w-[96px]">
 <col class="w-[96px]">
-<col class="w-[124px]">
-<col class="w-[124px]">
+<col class="w-[160px]">
+<col class="w-[160px]">
 </colgroup>
 <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
 <tr class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -2929,7 +2916,7 @@ function renderRunShiftCard() {
     bins[bi]++;
   });
   const maxBin = Math.max(1, ...bins);
-  const hW = 380, hH = 104, hPadL = 10, hPadR = 10, hPadT = 18, hPadB = 20;
+  const hW = 380, hH = 150, hPadL = 10, hPadR = 10, hPadT = 18, hPadB = 20;
   const hpW = hW - hPadL - hPadR, hpH = hH - hPadT - hPadB;
   const hx = v => hPadL + (Math.min(scaleMax, Math.max(0, v)) / scaleMax) * hpW;
   const histBars = bins.map((c, bi) => {
@@ -2946,7 +2933,7 @@ function renderRunShiftCard() {
   }).join('');
   const histBandX1 = hx(gP10), histBandX2 = hx(gP90), histP95X = hx(gP95);
   const histMeanX = hx(gMean), histMedX = hx(gMed);
-  const histSvg = `<svg viewBox="0 0 ${hW} ${hH}" class="w-full h-[104px] block" role="img" aria-label="${metricLabel} member distribution histogram with upper tail highlighted">
+  const histSvg = `<svg viewBox="0 0 ${hW} ${hH}" class="w-full h-auto block" role="img" aria-label="${metricLabel} member distribution histogram with upper tail highlighted">
     <rect x="${histBandX1.toFixed(1)}" y="${hPadT}" width="${Math.max(2, histBandX2 - histBandX1).toFixed(1)}" height="${hpH}" fill="#e0f2fe" fill-opacity="0.5" rx="2" />
     <rect x="${histBandX2.toFixed(1)}" y="${hPadT}" width="${Math.max(0, (hW - hPadR) - histBandX2).toFixed(1)}" height="${hpH}" fill="#fef3c7" fill-opacity="0.38" rx="2" />
     <line x1="${hPadL}" y1="${hPadT + hpH}" x2="${hW - hPadR}" y2="${hPadT + hpH}" stroke="#cbd5e1" stroke-width="1" />
@@ -2963,7 +2950,7 @@ function renderRunShiftCard() {
 
   // --- SVG 3: Daily Tail Risk Timeline (Median bar + P90 cap + Max spike) ---
   const dMaxVal = Math.max(0.1, ...dailyProfile.map(d => d.max));
-  const tW = 380, tH = 84, tL = 10, tR = 10, tT = 12, tB = 18;
+  const tW = 380, tH = 120, tL = 10, tR = 10, tT = 12, tB = 18;
   const tpW = tW - tL - tR, tpH = tH - tT - tB;
   const ty = v => tT + tpH - (Math.min(dMaxVal, Math.max(0, v)) / dMaxVal) * tpH;
   const stepX = dailyProfile.length ? tpW / dailyProfile.length : tpW;
@@ -2980,7 +2967,7 @@ function renderRunShiftCard() {
       ${(i % Math.max(1, Math.ceil(dailyProfile.length / 8)) === 0) ? `<text x="${cx.toFixed(1)}" y="${tH - 4}" text-anchor="middle" font-size="7.5" fill="#64748b" font-family="JetBrains Mono, monospace">${escapeHtml(d.lbl.slice(0, 3))}</text>` : ''}
     </g>`;
   }).join('');
-  const tailDaySvg = `<svg viewBox="0 0 ${tW} ${tH}" class="w-full h-[84px] block" role="img" aria-label="Daily tail risk timeline showing median, P90, and max member">
+  const tailDaySvg = `<svg viewBox="0 0 ${tW} ${tH}" class="w-full h-auto block" role="img" aria-label="Daily tail risk timeline showing median, P90, and max member">
     <line x1="${tL}" y1="${tT + tpH}" x2="${tW - tR}" y2="${tT + tpH}" stroke="#cbd5e1" stroke-width="1" />
     ${dailyCols}
     <text x="${tL}" y="9" font-size="7.5" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">DAILY TAIL ENVELOPE (MED · P90 · MAX)</text>
@@ -3060,6 +3047,7 @@ function renderRunShiftCard() {
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${regimeTone}">${escapeHtml(regimeLabel)}</span>
         </div>
         ${radarSvg}
+        <p class="text-[10px] text-slate-500 leading-snug"><b class="text-slate-700">ALL</b> (gold ring) = every pooled member combined; the coloured dots are the individual systems, joined to it by dashed lines.</p>
         <div class="grid grid-cols-4 gap-1.5 font-mono text-center">
           <div class="rounded-lg bg-white border border-amber-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 uppercase">P90/Med</div><div class="text-xs font-bold text-amber-700">${skewRatio.toFixed(2)}×</div></div>
           <div class="rounded-lg bg-white border border-sky-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 uppercase">Tail %</div><div class="text-xs font-bold text-sky-700">${Math.round(tailProb * 100)}%</div></div>
@@ -4237,12 +4225,10 @@ const buildHorizonBubbles = (horizonSpan) => {
   };
 
   return [
-    { lbl: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bar: '#10b981', txt: 'text-emerald-700' },
-    { lbl: 'Rain ≥0.75"', obj: cumProb(ens.rainM, 0.75, '>='), bar: '#0d9488', txt: 'text-teal-700' },
+    { lbl: 'Rain ≥0.50"', obj: cumProb(ens.rainM, 0.50, '>='), bar: '#10b981', txt: 'text-emerald-700' },
+    { lbl: 'Rain ≥1.0"', obj: cumProb(ens.rainM, 1.0, '>='), bar: '#0d9488', txt: 'text-teal-700' },
     { lbl: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bar: '#2563eb', txt: 'text-blue-700' },
-    { lbl: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bar: '#4f46e5', txt: 'text-indigo-700' },
-    { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bar: '#7c3aed', txt: 'text-violet-700' },
-    { lbl: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20.0), bar: '#0891b2', txt: 'text-cyan-700' }
+    { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bar: '#7c3aed', txt: 'text-violet-700' }
   ];
 };
 
@@ -4279,7 +4265,7 @@ const renderFace = (targetHorizon) => {
         <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members · first ${shownSpan} days, every member pooled (bar fill = % share)</p>
       </div>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-3">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
       ${tilesHtml}
     </div>
   </div>`;
@@ -4617,11 +4603,7 @@ days.forEach((d, i) => {
 });
 const stat = (cls, label, badge, val, sub) => `<div class="pens-stat ${cls}"><div class="pens-stat-k"><span>${label}</span><span class="font-mono text-[9.5px] font-semibold opacity-80">${badge}</span></div><div class="pens-stat-v">${val}</div><div class="pens-stat-s">${escapeHtml(sub)}</div></div>`;
 const pkLabel = (idx, v, dec) => v >= (dec === 1 ? 0.1 : 0.02) ? `${formatWeekdayShort(days[idx].date)} · ${v.toFixed(dec)}"` : 'Minimal';
-el.innerHTML =
-  stat('pens-stat-rain', `${n}d Rain Mean`, 'Liquid', `${mean(rSums).toFixed(2)}"`, `IQR ${q(rSums, .25).toFixed(2)}–${q(rSums, .75).toFixed(2)}" · P90 ${q(rSums, .90).toFixed(2)}"`) +
-  stat('pens-stat-snow', `${n}d Snow Mean`, 'Depth', `${mean(sSums).toFixed(1)}"`, `IQR ${q(sSums, .25).toFixed(1)}–${q(sSums, .75).toFixed(1)}" · P90 ${q(sSums, .90).toFixed(1)}"`) +
-  stat('pens-stat-liq', `${n}d Total Liquid`, 'R + S/10', `${mean(lSums).toFixed(2)}"`, `IQR ${q(lSums, .25).toFixed(2)}–${q(lSums, .75).toFixed(2)}" · ${ens.memberCount} mbrs`) +
-  stat('', 'Peak Days', 'Mean', `<span class="text-emerald-700 text-[13.5px]">${pkLabel(pkR, pkRV, 2)}</span>`, `Snow: ${pkLabel(pkS, pkSV, 1)}`);
+el.innerHTML = '';
 }
 
 function renderEnsembleModelComparison(n) {
@@ -5591,9 +5573,7 @@ function stmSwarmCard() {
 <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1"><div class="flex flex-wrap items-center gap-3 font-semibold">${M.srcs.map(s => exMap.has(s.s) ? `<span><i class="ssn-dotk" style="background:#fff;border:1.5px dashed ${s.col};box-sizing:border-box"></i>${s.s} <span class="font-normal text-slate-500">(${ghosts.some(q => q.m.src === s.s) ? 'partial, not counted' : 'excluded'})</span></span>` : `<span><i class="ssn-dotk" style="background:${s.col}"></i>${s.s}</span>`).join('')}<span class="text-slate-300">|</span>${M.dets.map(d => `<span><i class="ssn-dia" style="background:${d.col}"></i>${d.nm} Det</span>`).join('')}</div><span class="ssn-mono text-[11px] text-slate-600">${escapeHtml(scopeLbl)} · Max ${ssnF(sw.max)}"</span></div>
 <div class="ssn-swarm">${sw.svg}${ladder}<div class="ssn-note">${fm}</div></div>
 <div class="mt-3">${strip}</div>
-<div class="flex items-center justify-between gap-2 mt-4 mb-2"><span class="ssn-cap">Modeled snowpack · whole ${M.n}-day window</span><button type="button" data-act="pack" class="ssn-toggle ${SSN.pack ? '' : 'off'}"><i></i>Snowpack: ${SSN.pack ? 'ON' : 'OFF'}</button></div>
-<div class="ssn-kpis">${kpi('Current snowpack', off || cur.toFixed(1) + ' in', off ? 'Snowpack model off' : `P10–P90: ${ssnF(ssnQ(M.day0, .1))}–${ssnF(ssnQ(M.day0, .9))} in`)}${kpi('Peak snowpack', off || pkV.toFixed(1) + ' in', off ? 'Snowpack model off' : 'Peaks ' + ssnLong(M.dates[pkI]), 'text-sky-700', 'ssn-kpi-sky')}${kpi('End of ' + M.n + 'd pack', off || end.toFixed(1) + ' in', off ? 'Snowpack model off' : `Net ${net >= 0 ? '+' : ''}${net.toFixed(1)} in after melt`)}${kpi('New snow · ' + (sc ? 'window' : M.n + ' days'), sw.mean.toFixed(1) + ' in', `IQR ${ssnF(sw.q25)}–${ssnF(sw.q75)} · P90 ${ssnF(sw.q90)}`, 'text-blue-700', 'ssn-kpi-blue')}</div>
-${SSN.pack ? `<div class="ssn-traj mt-3"><div class="flex flex-wrap items-center justify-between gap-1"><span class="ssn-cap" style="color:#075985">End-of-day snowpack trajectory (after melt &amp; compaction)</span><span class="ssn-mono text-[11px] text-slate-600">${cur.toFixed(1)}" → ${end.toFixed(1)}"</span></div><div class="ssn-bars" style="grid-template-columns:repeat(${M.n},minmax(0,1fr))">${bars}</div></div>` : ''}`;
+`;
 }
 
 const ssnF2 = v => v == null || !Number.isFinite(v) ? '—' : v < 0.005 ? '0' : v >= 1 ? (Math.round(v * 10) / 10).toFixed(1) : (Math.round(v * 100) / 100).toFixed(2);
@@ -7619,7 +7599,7 @@ const allDates = Array.from(new Set([...d.time.slice(0, h), ...eMap.keys(), ...g
 const fmtTempCell = (rec, accent) => {
   if (!rec || rec.hi == null || rec.lo == null) return '<span class="text-slate-300">—</span>';
   const loCls = rec.lo <= 32 ? 'text-blue-700 font-semibold' : 'text-slate-500';
-  return `<div class="leading-tight"><span class="text-slate-900 font-semibold">${Math.round(rec.hi)}</span><span class="text-slate-300">/</span><span class="${loCls}">${Math.round(rec.lo)}</span></div><div class="text-[9px] leading-none text-slate-400 mt-0.5" title="${accent} date ${rec.date}">${rec.date.slice(5)}</div>`;
+  return `<div class="leading-tight"><span class="text-slate-900 font-semibold">${Math.round(rec.hi)}</span><span class="text-slate-300">/</span><span class="${loCls}">${Math.round(rec.lo)}</span></div>`;
 };
 const fmtPart = (val, kind, cls) => {
   if (val == null || !Number.isFinite(val)) return '<span class="text-slate-300">—</span>';
@@ -7635,9 +7615,9 @@ const fmtQuad = (recs, kind) => {
   const parts = recs.map((rec, idx) => {
     const v = rec ? rec[kind] : null;
     const lbl = rec ? `${cols[idx][1]} (${rec.date}): ${v == null ? '—' : v.toFixed(kind === 'rain' ? 2 : 1)}` : `${cols[idx][1]}: —`;
-    return `<span class="inline-block w-[26px] text-center" title="${escapeHtml(lbl)}">${fmtPart(v, kind, cols[idx][0])}</span>`;
+    return `<span class="inline-block w-[30px] text-right" title="${escapeHtml(lbl)}">${fmtPart(v, kind, cols[idx][0])}</span>`;
   });
-  return `<div class="inline-flex items-center justify-center whitespace-nowrap">${parts.join('<span class="text-slate-300 px-[1px]">/</span>')}</div>`;
+  return `<div class="inline-flex items-center justify-center whitespace-nowrap tabular-nums">${parts.join('<span class="text-slate-300 px-[1px]">/</span>')}</div>`;
 };
 let rows = '';
 allDates.forEach((dateStr, i) => {
