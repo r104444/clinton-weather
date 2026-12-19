@@ -447,11 +447,25 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 @keyframes cacheSpin{to{transform:rotate(360deg)}}
 .cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 14px;display:flex;align-items:center;justify-content:space-between}
 
-/* Ensemble Probability Meter Card (matched to Blended EPS+AIFS+GEFS style) */
-.ens-bubble{position:relative;border-radius:8px;border:1px solid #e2e8f0;border-top:3px solid #cbd5e1;padding:10px 11px 9px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;background:#ffffff;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
-.ens-bubble:hover{border-color:#cbd5e1}
-.ens-meter-track{height:6px;width:100%;border-radius:9999px;background:#e2e8f0;overflow:hidden;margin:6px 0 5px}
-.ens-meter-fill{display:block;height:100%;border-radius:9999px;transition:width .25s ease}
+/* Slim Ensemble Probability Pulse Rail */
+.ens-rail{display:flex;align-items:stretch;gap:0;border:1px solid #cbd5e1;border-radius:10px;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.ens-rail-head{display:flex;align-items:center;gap:7px;padding:6px 11px;background:#0f172a;color:#f8fafc;flex-shrink:0;white-space:nowrap}
+.ens-rail-dot{width:6px;height:6px;border-radius:9999px;background:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.22);animation:ensRailPulse 2.4s ease-in-out infinite}
+@keyframes ensRailPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+.ens-rail-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));flex:1 1 0;min-width:0}
+.ens-rail-cell{position:relative;display:flex;align-items:center;gap:6px;padding:5px 8px 7px;min-width:0;border-left:1px solid #e2e8f0;transition:background-color .15s ease,transform .15s ease}
+.ens-rail-cell:hover{background:#f1f5f9!important;z-index:1}
+.ens-rail-cell.is-zero{opacity:.52}
+.ens-rail-ring{width:22px;height:22px;flex-shrink:0;transform:rotate(-90deg)}
+.ens-rail-meta{display:flex;flex-direction:column;min-width:0;line-height:1.12}
+.ens-rail-lbl{font-size:9.5px;font-weight:700;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.ens-rail-val{display:flex;align-items:baseline;gap:3px;font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;margin-top:1px}
+.ens-rail-pct{font-size:12.5px;font-weight:800;line-height:1}
+.ens-rail-cnt{font-size:8.5px;color:#64748b;font-weight:500;white-space:nowrap}
+.ens-rail-bar{position:absolute;left:0;right:0;bottom:0;height:2.5px;background:rgba(148,163,184,.18)}
+.ens-rail-bar i{display:block;height:100%;transition:width .35s cubic-bezier(.22,1,.36,1)}
+@media(max-width:1100px){.ens-rail-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ens-rail-cell:nth-child(n+5){border-top:1px solid #e2e8f0}}
+@media(max-width:640px){.ens-rail{flex-direction:column}.ens-rail-head{justify-content:space-between}.ens-rail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ens-rail-cell:nth-child(odd){border-left:none}.ens-rail-cell:nth-child(n+3){border-top:1px solid #e2e8f0}}
 
 /* Page & Heatmap Scrollbars */
 html,body{overflow-y:auto;overflow-x:clip;height:auto!important;min-height:100vh;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
@@ -4246,56 +4260,56 @@ const buildHorizonBubbles = (horizonSpan) => {
   };
 
   return [
-    { lbl: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bar: '#34d399', txt: 'text-emerald-600' },
-    { lbl: 'Rain ≥0.50"', obj: cumProb(ens.rainM, 0.50, '>='), bar: '#10b981', txt: 'text-emerald-700' },
-    { lbl: 'Rain ≥1.0"', obj: cumProb(ens.rainM, 1.0, '>='), bar: '#0d9488', txt: 'text-teal-700' },
-    { lbl: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bar: '#2563eb', txt: 'text-blue-700' },
-    { lbl: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bar: '#4f46e5', txt: 'text-indigo-700' },
-    { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bar: '#7c3aed', txt: 'text-violet-700' },
-    { lbl: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20), bar: '#0284c7', txt: 'text-sky-700' },
-    { lbl: 'High ≥50°F', obj: maxTempAtLeast(ens.maxM, 50), bar: '#f59e0b', txt: 'text-amber-700' }
+    { lbl: 'RN ≥.25"', full: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bar: '#10b981', glow: 'rgba(16,185,129,.09)', txt: 'text-emerald-600' },
+    { lbl: 'RN ≥.50"', full: 'Rain ≥0.50"', obj: cumProb(ens.rainM, 0.50, '>='), bar: '#059669', glow: 'rgba(5,150,105,.10)', txt: 'text-emerald-700' },
+    { lbl: 'RN ≥1.0"', full: 'Rain ≥1.00"', obj: cumProb(ens.rainM, 1.0, '>='), bar: '#0d9488', glow: 'rgba(13,148,136,.10)', txt: 'text-teal-700' },
+    { lbl: 'SN ≥1"', full: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bar: '#2563eb', glow: 'rgba(37,99,235,.09)', txt: 'text-blue-700' },
+    { lbl: 'SN ≥3"', full: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bar: '#4f46e5', glow: 'rgba(79,70,229,.10)', txt: 'text-indigo-700' },
+    { lbl: 'SN ≥6"', full: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bar: '#7c3aed', glow: 'rgba(124,58,237,.10)', txt: 'text-violet-700' },
+    { lbl: 'LO ≤20°', full: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20), bar: '#0284c7', glow: 'rgba(2,132,199,.09)', txt: 'text-sky-700' },
+    { lbl: 'HI ≥50°', full: 'High ≥50°F', obj: maxTempAtLeast(ens.maxM, 50), bar: '#d97706', glow: 'rgba(217,119,6,.09)', txt: 'text-amber-700' }
   ];
 };
 
-const renderFace = (targetHorizon) => {
-  // Window = leading days where EVERY member has data (10d while GEFS is active), so all 197 members are pooled.
+const renderRail = (targetHorizon) => {
+  // Window = leading days where EVERY member has data (10d while GEFS is active), so all members are pooled.
   const span = Math.max(1, Math.min(targetHorizon, ens.days.length, ensFullSpan(ens) || ens.days.length));
-  const bubbles = buildHorizonBubbles(span), shownSpan = span;
-  const tilesHtml = bubbles.map(b => {
-    const active = b.obj.pct > 0;
-    const activeTxt = active ? b.txt : 'text-slate-400';
-    const accent = active ? b.bar : '#cbd5e1';
-    return `<div class="ens-bubble" style="border-top-color:${accent}">
-      <div class="min-w-0">
-        <span class="text-[11px] font-bold tracking-tight text-slate-700 whitespace-nowrap">${escapeHtml(b.lbl)}</span>
+  const items = buildHorizonBubbles(span);
+  const circ = 2 * Math.PI * 8.5;
+  const cellsHtml = items.map(b => {
+    const pct = Math.max(0, Math.min(100, b.obj.pct));
+    const active = pct > 0;
+    const strokeCol = active ? b.bar : '#cbd5e1';
+    const dashOff = (circ * (1 - pct / 100)).toFixed(2);
+    const bgTint = active ? `background:linear-gradient(180deg,#ffffff 25%,${b.glow} 100%)` : '';
+    const tip = `${b.full} over next ${span}d: ${pct}% (${b.obj.hits}/${b.obj.total} members · ${b.obj.detail})`;
+    return `<div class="ens-rail-cell${active ? '' : ' is-zero'}" style="${bgTint}" title="${escapeHtml(tip)}" role="meter" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(b.full)} probability">
+      <svg class="ens-rail-ring" viewBox="0 0 22 22" aria-hidden="true">
+        <circle cx="11" cy="11" r="8.5" fill="none" stroke="#e2e8f0" stroke-width="2.6"/>
+        <circle cx="11" cy="11" r="8.5" fill="none" stroke="${strokeCol}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dashOff}"/>
+      </svg>
+      <div class="ens-rail-meta">
+        <span class="ens-rail-lbl">${escapeHtml(b.lbl)}</span>
+        <span class="ens-rail-val">
+          <b class="ens-rail-pct ${active ? b.txt : 'text-slate-400'}">${pct}%</b>
+          <span class="ens-rail-cnt">${b.obj.hits}/${b.obj.total}</span>
+        </span>
       </div>
-      <div class="flex items-baseline justify-between gap-1.5 mt-1.5" title="${escapeHtml(b.obj.detail)}">
-        <span class="font-mono font-bold text-lg leading-none ${activeTxt}">${b.obj.pct}%</span>
-        <span class="text-[10px] font-mono text-slate-500 whitespace-nowrap">${b.obj.hits}/${b.obj.total}</span>
-      </div>
-      <div class="ens-meter-track" role="progressbar" aria-valuenow="${b.obj.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(b.lbl)} member share">
-        <i class="ens-meter-fill" style="width:${Math.max(active ? 2 : 0, Math.min(100, b.obj.pct))}%;background:${accent}"></i>
-      </div>
+      <span class="ens-rail-bar"><i style="width:${active ? Math.max(3, pct) : 0}%;background:${strokeCol}"></i></span>
     </div>`;
   }).join('');
 
-  return `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 sm:p-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Odds | ${shownSpan}-Day Window</h2>
-          <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${memberCount}-Member Plume Active</span>
-        </div>
-        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members · first ${shownSpan} days, every member pooled (bar fill = % share)</p>
-      </div>
+  return `<div class="ens-rail" aria-label="Ensemble probability pulse rail">
+    <div class="ens-rail-head" title="Pooled member exceedance odds over the first ${span} days (${memberCount} active members)">
+      <span class="ens-rail-dot" aria-hidden="true"></span>
+      <span class="text-[11px] font-bold tracking-tight">Odds · ${span}d</span>
+      <span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-white/10 text-sky-200">${memberCount}m</span>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 mt-3">
-      ${tilesHtml}
-    </div>
+    <div class="ens-rail-grid">${cellsHtml}</div>
   </div>`;
 };
 
-hd.innerHTML = renderFace(STATE.horizon);
+hd.innerHTML = renderRail(STATE.horizon);
 sub.innerHTML = '';
 }
 
