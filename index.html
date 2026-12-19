@@ -3925,7 +3925,7 @@ try {
     STATE.lastFetchTime = new Date();
   }
   const hasCriticalError = fetchErrors.some(e => e.critical || e.status === 429 || e.isRateLimitLockout);
-  STATE.dataIsStaleBehindMeta = hasCriticalError || !!plan.anyPendingPropagation || !!plan.anyNewerAvailableButUnfetched;
+  STATE.dataIsStaleBehindMeta = hasCriticalError || fetchErrors.length > 0 || !!plan.anyPendingPropagation;
   STATE.hasPartialFeedErrors = fetchErrors.length > 0;
 
   updateEnsembleButtons();
