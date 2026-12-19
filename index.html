@@ -458,27 +458,6 @@ table.ssn-mx,table.ssn-ht{min-width:640px}
 .ssn-scroll::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:9999px}
 .ssn-scroll::-webkit-scrollbar-thumb:hover{background:#64748b}
 section{max-width:100%!important}
-.sdo-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,1fr);gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
-.sdo-tile{border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:8px 8px 9px;display:flex;flex-direction:column;gap:6px}
-.sdo-tile.is-wknd{background:#f8fafc}
-.sdo-tile.is-wknd .sdo-sign,.sdo-tile.is-wknd .sdo-bars{opacity:.55}
-.sdo-day{font-size:11.5px;font-weight:700;color:#0f172a;display:flex;justify-content:space-between;align-items:baseline;gap:4px}
-.sdo-date{font-size:10px;font-weight:500;color:#64748b;font-family:'JetBrains Mono',ui-monospace,monospace}
-.sdo-sign{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:800;font-size:22px;line-height:1;text-align:center;padding:7px 0 6px;border-radius:6px;border:2px solid #0f172a;background:#f5b800;color:#0f172a;font-variant-numeric:tabular-nums}
-.sdo-sign.mid{background:#fde9a6;border-color:#a16207;color:#422006}
-.sdo-sign.low{background:#f1f5f9;border-color:#cbd5e1;color:#64748b}
-.sdo-sign small{display:block;font-family:Inter,system-ui,sans-serif;font-size:9.5px;font-weight:700;margin-top:4px}
-.sdo-bars{display:flex;flex-direction:column;gap:4px}
-.sdo-lbl{display:flex;justify-content:space-between;font-size:10px;color:#475569;font-family:'JetBrains Mono',ui-monospace,monospace;margin-bottom:2px}
-.sdo-bar{height:5px;border-radius:9999px;background:#e2e8f0;overflow:hidden}
-.sdo-bar i{display:block;height:100%;border-radius:9999px}
-.sdo-verdict{font-size:10.5px;font-weight:600;color:#334155;text-align:center;line-height:1.25}
-.sdo-take{border-left:3px solid #f5b800;background:#fffbeb;color:#422006;font-size:12.5px;line-height:1.5;padding:8px 12px;border-radius:0 8px 8px 0}
-.sdo-seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#f1f5f9}
-.sdo-seg button{font-size:11px;font-weight:600;padding:3px 9px;color:#475569;font-family:'JetBrains Mono',ui-monospace,monospace}
-.sdo-seg button+button{border-left:1px solid #cbd5e1}
-.sdo-seg button[aria-pressed="true"]{background:#0f172a;color:#fff}
-.sdo-seg button:focus-visible{outline:2px solid #0369a1;outline-offset:-2px}
 </style>
 <!-- wx-shared.js omitted for standalone mode; native IndexedDB fallback is active -->
 </head>
@@ -777,9 +756,6 @@ section{max-width:100%!important}
 <section id="ssn-daily" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Blended daily new snowfall"></section>
 
 <section id="ssn-matrix" class="ssn-sec rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Daily exceedance matrix and cumulative odds"></section>
-
-<!-- Snow Day Odds: filled by snowDayOdds() from the snowfall ensemble members -->
-<section id="snowday-card" class="ssn-sec empty:hidden rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Snow day odds"></section>
 
 <!-- BUFR-Style Model Forecast Precip Comparison (coolwx.com/modelts style) -->
 <section id="bufr-comparison-section" class="bufr-card rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
@@ -2235,7 +2211,7 @@ function buildSubDayEnsembleWindows(json, snowIn, windowHours = 6) {
   });
 }
 
-function combineParsedEnsembles(epsParsed, aifsParsed, gefsParsed, wn2Parsed = null, mode = (typeof STATE !== 'undefined' && STATE.ensBlendMode) || 'equal') {
+function combineParsedEnsembles(epsParsed, aifsParsed, gefsParsed, wn2Parsed = null, mode = (typeof STATE !== 'undefined' && STATE.ensBlendMode) || 'raw') {
 const sources = [epsParsed, aifsParsed, gefsParsed, wn2Parsed].filter(Boolean);
 if (!sources.length) return null;
 if (sources.length === 1) return sources[0];
@@ -2780,28 +2756,37 @@ function renderRunShiftCard() {
   }
 
   const shortSys = sysStats.filter(s => s.dn < wd), fullSys = sysStats.filter(s => s.dn >= wd);
-  const allTotals = (fullSys.length ? fullSys : sysStats).flatMap(s => s.totals).sort((a, b) => a - b);
-  const totalMembers = allTotals.length;
-  const gMean = allTotals.reduce((a, b) => a + b, 0) / totalMembers;
-  const gMed = computeQuantile(allTotals, 0.50) || 0;
-  const gP10 = computeQuantile(allTotals, 0.10) || 0;
-  const gP25 = computeQuantile(allTotals, 0.25) || 0;
-  const gP75 = computeQuantile(allTotals, 0.75) || 0;
-  const gP90 = computeQuantile(allTotals, 0.90) || 0;
-  const gP95 = computeQuantile(allTotals, 0.95) || 0;
-  const gES90 = calcES(allTotals, 0.90);
-  const gStd = computeStdDev(allTotals);
+  const activeSys = fullSys.length ? fullSys : sysStats;
+  const rawAllTotals = activeSys.flatMap(s => s.totals).sort((a, b) => a - b);
+  const totalMembers = rawAllTotals.length;
+  // Equal-weight each model system by resampling its distribution to a common quantile grid
+  const eqPerSys = Math.max(...activeSys.map(s => s.totals.length), 1);
+  const eqTotals = activeSys.flatMap(s => {
+    const t = s.totals;
+    if (t.length === eqPerSys) return t;
+    return Array.from({ length: eqPerSys }, (_, i) => computeQuantile(t, eqPerSys === 1 ? 0.5 : i / (eqPerSys - 1)) ?? t[0]);
+  }).sort((a, b) => a - b);
+  const eqCount = eqTotals.length || 1;
+  const gMean = activeSys.reduce((a, s) => a + s.mean, 0) / activeSys.length;
+  const gMed = computeQuantile(eqTotals, 0.50) || 0;
+  const gP10 = computeQuantile(eqTotals, 0.10) || 0;
+  const gP25 = computeQuantile(eqTotals, 0.25) || 0;
+  const gP75 = computeQuantile(eqTotals, 0.75) || 0;
+  const gP90 = computeQuantile(eqTotals, 0.90) || 0;
+  const gP95 = computeQuantile(eqTotals, 0.95) || 0;
+  const gES90 = calcES(eqTotals, 0.90);
+  const gStd = computeStdDev(eqTotals);
   const gIqr = gP75 - gP25;
   const gEnv = gP90 - gP10;
-  const gMax = allTotals[totalMembers - 1] || 0;
-  const globalMode = detectBimodality(allTotals);
+  const gMax = rawAllTotals[totalMembers - 1] || 0;
+  const globalMode = detectBimodality(eqTotals);
 
   const sysDiv = sysStats.length >= 2 ? (Math.max(...sysStats.map(s => s.mean)) - Math.min(...sysStats.map(s => s.mean))) : 0;
   const underdispersed = gMean > (metric === 'snow' ? 1.0 : 0.25) && (gEnv / Math.max(0.01, gMean)) < 0.35 && sysStats.length >= 2 && (sysDiv > gEnv);
 
   const tailCut = Math.max(gP90, gMed * 2.0);
-  const tailCount = allTotals.filter(v => v >= tailCut && v >= thrHit).length;
-  const tailProb = tailCount / totalMembers;
+  const tailCount = rawAllTotals.filter(v => v >= tailCut && v >= thrHit).length;
+  const tailProb = activeSys.reduce((a, s) => a + s.totals.filter(v => v >= tailCut && v >= thrHit).length / s.totals.length, 0) / activeSys.length;
   const skewRatio = computeKellySkew(gP10, gMed, gP90);
   const bowleySkew = computeBowleySkew(gP25, gMed, gP75);
   const skew95 = computeKellySkew(gP10, gMed, gP95);
@@ -3057,7 +3042,7 @@ function renderRunShiftCard() {
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${regimeTone}">${escapeHtml(regimeLabel)}</span>
         </div>
         ${radarSvg}
-        <p class="text-[10px] text-slate-500 leading-snug"><b class="text-slate-700">ALL</b> (gold ring) = every pooled member combined; the coloured dots are the individual systems, joined to it by dashed lines.</p>
+        <p class="text-[10px] text-slate-500 leading-snug"><b class="text-slate-700">ALL</b> (gold ring) = equal-weighted average across models (each system gets equal weight); the coloured dots are the individual systems, joined to it by dashed lines.</p>
         <div class="grid grid-cols-4 gap-1.5 font-mono text-center">
           <div class="rounded-lg bg-white border border-amber-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 ">Kelly Skew</div><div class="text-xs font-bold text-amber-700">${skewRatio >= 0 ? '+' : ''}${skewRatio.toFixed(2)}</div></div>
           <div class="rounded-lg bg-white border border-sky-200/80 p-1.5 shadow-sm"><div class="text-[9px] text-slate-500 ">Tail %</div><div class="text-xs font-bold text-sky-700">${Math.round(tailProb * 100)}%</div></div>
@@ -3079,7 +3064,7 @@ function renderRunShiftCard() {
         <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 leading-snug">
           <b class="text-slate-900">Right now:</b> the blend (ALL) sits at <b>${fmt(gEnv)}″</b> of spread and <b>${skewRatio >= 0 ? '+' : ''}${skewRatio.toFixed(2)}</b> Kelly skew, so the badge reads <b>${escapeHtml(regimeLabel)}</b>. ${escapeHtml(regimeGuidance)} ${tailCount} of ${totalMembers} members (${tailPct}%) land in the tail.${lowMed ? ' Most members are close to dry, so the skew number is a stand-in value rather than a true ratio.' : ''}
         </div>
-        <p class="text-[11.5px] text-slate-600 leading-snug"><b class="text-slate-800">What the dots are.</b> Each dot is one forecast system (EPS, AIFS, GEFS, GOOGLE). For every member we add up ${escapeHtml(metricLabel.toLowerCase())} over the next ${wd} days, then ask how much those totals agree. The gold-ringed <b>ALL</b> dot pools every member together, and the dashed lines tie each system back to it. A long line means that system sees things differently from the rest.${shortTxt}</p>
+        <p class="text-[11.5px] text-slate-600 leading-snug"><b class="text-slate-800">What the dots are.</b> Each dot is one forecast system (EPS, AIFS, GEFS, GOOGLE). For every member we add up ${escapeHtml(metricLabel.toLowerCase())} over the next ${wd} days, then ask how much those totals agree. The gold-ringed <b>ALL</b> dot weights each model system equally (rather than pooling raw member counts), and the dashed lines tie each system back to it. A long line means that system sees things differently from the rest.${shortTxt}</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div class="rounded-lg border border-slate-200 p-2.5">
             <div class="text-[11px] font-bold text-slate-700">Left to right: spread</div>
@@ -3106,7 +3091,7 @@ function renderRunShiftCard() {
 
   if (hTag) {
     const excl = shortSys.map(s => `${s.lbl} (${s.dn}d)`).join(', ');
-    hTag.textContent = `${wd}d · ${totalMembers}m · ${excl ? `${excl} excluded` : 'all pooled'}`;
+    hTag.textContent = `${wd}d · ${totalMembers}m · ${excl ? `${excl} excluded` : 'equal-wt'}`;
   }
   if (chip) {
     chip.classList.add('hidden');
@@ -5746,60 +5731,12 @@ function ssnBind() {
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = el.parentElement.children[+el.dataset.day + (e.key === 'ArrowRight' ? 1 : -1)]; if (n) n.focus(); }
   });
 }
-/* ---- Snow Day Odds: share of ensemble members with delay / closure-level daily snowfall ---- */
-const SDO = { delay: 2, close: 6, maxDays: 10 };
-function sdoSetClose(v) { SDO.close = v; try { snowDayOdds(); } catch (e) { console.error('Snow day odds failed:', e); } }
-function snowDayOdds() {
-  const root = document.getElementById('snowday-card'); if (!root) return;
-  const M = SSN.M;
-  if (!M || !M.members || !M.members.length) { root.innerHTML = ''; return; }
-  const nShow = Math.max(1, Math.min(M.span || M.n, SDO.maxDays, M.dates.length)), days = [];
-  for (let i = 0; i < nShow; i++) {
-    const v = M.members.map(m => m.daily[i]).filter(x => x != null);
-    if (!v.length) continue;
-    const p = M.dates[i].split('-').map(Number), dow = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).getUTCDay();
-    days.push({ iso: M.dates[i], n: v.length, pd: ssnGE(v, SDO.delay) / v.length * 100, pc: ssnGE(v, SDO.close) / v.length * 100, wknd: dow === 0 || dow === 6 });
-  }
-  if (!days.length) { root.innerHTML = ''; return; }
-  const verdict = d => d.wknd ? 'Weekend, no school' : d.pc >= 70 ? 'Snow day likely' : d.pc >= 40 ? 'Toss-up' : d.pc >= 15 ? 'Long shot' : d.pd >= 40 ? 'Delay possible' : 'School as usual';
-  const sch = days.filter(d => !d.wknd).sort((a, b) => (b.pc - a.pc) || (b.pd - a.pd)), best = sch[0], pct = v => Math.round(v) + '%';
-  let take;
-  if (!best) take = 'Only weekend days in view, so nobody is missing school. Check back when Monday is in range.';
-  else if (best.pc >= 70) take = `Circle ${ssnLong(best.iso)}. ${pct(best.pc)} of members drop ${SDO.close} in or more, so the bus garage should probably be warming up.`;
-  else if (best.pc >= 40) take = `${ssnLong(best.iso)} is the one to watch: ${pct(best.pc)} of members reach closure-level snow. The models still disagree, so check back after the next run.`;
-  else if (best.pc >= 15) take = `Long shot on ${ssnLong(best.iso)}: ${pct(best.pc)} of members get there. A small shift in the storm track could change that fast.`;
-  else if (best.pd >= 30) take = `No clear closure signal, but ${ssnLong(best.iso)} has ${pct(best.pd)} odds of a delay-worthy ${SDO.delay} in or more.`;
-  else take = 'Nothing in this run that scares a bus driver. Enjoy the dry commute.';
-  const tiles = days.map(d => {
-    const cls = d.pc >= 40 ? '' : d.pc >= 15 ? ' mid' : ' low';
-    return `<div class="sdo-tile${d.wknd ? ' is-wknd' : ''}">
-<div class="sdo-day"><span>${ssnWd(d.iso)}</span><span class="sdo-date">${ssnMd(d.iso)}</span></div>
-<div class="sdo-sign${cls}" role="img" aria-label="${pct(d.pc)} of members reach ${SDO.close} inches">${pct(d.pc)}<small>${SDO.close} in+</small></div>
-<div class="sdo-bars">
-<div><div class="sdo-lbl"><span>Delay ${SDO.delay} in+</span><span>${pct(d.pd)}</span></div><div class="sdo-bar"><i style="width:${d.pd.toFixed(1)}%;background:#38bdf8"></i></div></div>
-<div><div class="sdo-lbl"><span>Closure ${SDO.close} in+</span><span>${pct(d.pc)}</span></div><div class="sdo-bar"><i style="width:${d.pc.toFixed(1)}%;background:#1d4ed8"></i></div></div>
-</div>
-<div class="sdo-verdict">${verdict(d)}</div>
-</div>`;
-  }).join('');
-  const seg = [4, 6, 8].map(v => `<button type="button" onclick="sdoSetClose(${v})" aria-pressed="${SDO.close === v}">${v} in</button>`).join('');
-  const srcTxt = M.srcs.map(s => s.s).join(' + ');
-  root.innerHTML = `<div class="flex flex-wrap items-start justify-between gap-2 mb-3">
-<div class="min-w-0"><h2 class="text-base sm:text-lg font-bold text-slate-900"><span aria-hidden="true">🚌</span> Blended Ensemble | Snow Day Odds</h2>
-<p class="text-xs text-slate-600 mt-0.5">Share of ${M.members.length} ${srcTxt} members with at least ${SDO.delay} in (delay) or ${SDO.close} in (closure) of snow that calendar day. Rough guide only: districts also weigh timing, ice and wind chill.</p></div>
-<div class="flex items-center gap-2 text-xs text-slate-600"><span>Closure at</span><div class="sdo-seg" role="group" aria-label="Closure snowfall threshold">${seg}</div></div>
-</div>
-<p class="sdo-take mb-3">${take}</p>
-<div class="sdo-row">${tiles}</div>`;
-}
-
 function renderSnowSuite() {
   ssnBind();
   try { SSN.M = ssnBuild(); } catch (e) { console.error('Snow suite build failed', e); SSN.M = null; }
   if (SSN.M && SSN.focus && !SSN.M.byId.has(SSN.focus)) SSN.focus = null;
   [ssnDaily, ssnMatrix].forEach(f => { try { f(); } catch (e) { console.error('Snow suite render failed:', f.name, e); } });
   if (typeof stmSwarmCard === 'function' && SSN.S) { try { stmSwarmCard(); } catch (e) { console.error('Swarm render failed:', e); } }
-  try { snowDayOdds(); } catch (e) { console.error('Snow day odds failed:', e); }
 }
 
 function ensTrendRetry() {
