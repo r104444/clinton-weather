@@ -1969,31 +1969,36 @@ if (tempF == null || !Number.isFinite(Number(tempF))) return 10;
 return Math.max(6, Math.min(18, 10 + (30 - Number(tempF)) * 0.35));
 }
 function computeWetBulbF(tempF, dewF) {
-if (tempF == null || dewF == null) return null;
-const tC = (tempF - 32) * 5 / 9, tdC = (dewF - 32) * 5 / 9;
+if (tempF == null || dewF == null || !Number.isFinite(Number(tempF)) || !Number.isFinite(Number(dewF))) return null;
+const tC = (Number(tempF) - 32) * 5 / 9, tdC = (Number(dewF) - 32) * 5 / 9;
 const rh = Math.max(1, Math.min(100, 100 * Math.exp((17.625 * tdC) / (243.04 + tdC) - (17.625 * tC) / (243.04 + tC))));
-const tw = tC * Math.atan(0.151977 * Math.pow(rh + 8.313659, 0.5)) + Math.atan(tC + rh) - Math.atan(rh - 1.676331) + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+const twRaw = tC * Math.atan(0.151977 * Math.pow(rh + 8.313659, 0.5)) + Math.atan(tC + rh) - Math.atan(rh - 1.676331) + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+const tw = Math.min(tC, Math.max(tdC, twRaw));
 return tw * 9 / 5 + 32;
 }
 function computeApparentTempF(tempF, windMph, dewF) {
-if (tempF == null) return null;
-const w = windMph != null ? Math.max(0, windMph) : 0;
-if (tempF <= 50 && w >= 3) {
-return 35.74 + 0.6215 * tempF - 35.75 * Math.pow(w, 0.16) + 0.4275 * tempF * Math.pow(w, 0.16);
+if (tempF == null || !Number.isFinite(Number(tempF))) return null;
+const t = Number(tempF);
+const w = windMph != null && Number.isFinite(Number(windMph)) ? Math.max(0, Number(windMph)) : 0;
+if (t <= 50 && w >= 3) {
+return 35.74 + 0.6215 * t - 35.75 * Math.pow(w, 0.16) + 0.4275 * t * Math.pow(w, 0.16);
 }
-if (tempF >= 80 && dewF != null) {
-const tC = (tempF - 32) * 5 / 9, tdC = (dewF - 32) * 5 / 9;
+if (t >= 80 && dewF != null && Number.isFinite(Number(dewF))) {
+const tC = (t - 32) * 5 / 9, tdC = (Number(dewF) - 32) * 5 / 9;
 const rh = Math.max(1, Math.min(100, 100 * Math.exp((17.625 * tdC) / (243.04 + tdC) - (17.625 * tC) / (243.04 + tC))));
-return -42.379 + 2.04901523 * tempF + 10.14333127 * rh - 0.22475541 * tempF * rh - 0.00683783 * tempF * tempF - 0.05481717 * rh * rh + 0.00122874 * tempF * tempF * rh + 0.00085282 * tempF * rh * rh - 0.00000199 * tempF * tempF * rh * rh;
+let hi = -42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh - 0.00683783 * t * t - 0.05481717 * rh * rh + 0.00122874 * t * t * rh + 0.00085282 * t * rh * rh - 0.00000199 * t * t * rh * rh;
+if (rh < 13 && t >= 80 && t <= 112) hi -= ((13 - rh) / 4) * Math.sqrt((17 - Math.abs(t - 95)) / 17);
+else if (rh > 85 && t >= 80 && t <= 87) hi += ((rh - 85) / 10) * ((87 - t) / 5);
+return hi;
 }
-return tempF;
+return t;
 }
 // NOTE: surface wet-bulb heuristic only. It cannot see warm layers aloft, so sleet / freezing rain are not diagnosed;
 // the marginal-Tw band just flags 'mix'. Treat the phase as a guide, not a verified p-type.
 function classifyHourlyPrecipPhase(q, rainRaw, showersRaw, snowIn, tempF, dewF) {
 const twF = computeWetBulbF(tempF, dewF);
 if (q == null || q < 0.004) return { phase: null, label: 'Dry', color: '#e2e8f0', twF };
-if ((tempF != null && tempF > 42) || (twF != null && twF > 36)) {
+if (twF != null ? twF > 36 : (tempF != null && tempF > 42)) {
 return { phase: 'rain', label: `Rain${twF != null ? ` (Tw ${Math.round(twF)}°F)` : ''}`, color: '#22c55e', twF };
 }
 const hasExplicitRain = rainRaw != null || showersRaw != null;
