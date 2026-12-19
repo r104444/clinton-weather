@@ -406,10 +406,11 @@ input[type="range"].wx-scrubber::-moz-range-thumb{width:16px;height:16px;border-
 @keyframes cacheSpin{to{transform:rotate(360deg)}}
 .cache-section-lbl{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 14px;display:flex;align-items:center;justify-content:space-between}
 
-/* Ensemble Probability Bubble Card (matched to Blended EPS+AIFS+GEFS style) */
-.ens-bubble{position:relative;border-radius:8px;border:1px solid #e2e8f0;padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;background:#f8fafc;transition:border-color .15s ease,box-shadow .15s ease}
-.ens-bubble:hover{border-color:#cbd5e1;box-shadow:0 2px 8px -4px rgba(15,23,42,.12)}
-.ens-bubble-orb{position:absolute;right:-10px;bottom:-12px;border-radius:9999px;pointer-events:none;opacity:.65}
+/* Ensemble Probability Meter Card (matched to Blended EPS+AIFS+GEFS style) */
+.ens-bubble{position:relative;border-radius:10px;border:1px solid #e2e8f0;border-top:3px solid #cbd5e1;padding:10px 11px 9px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;background:#ffffff;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
+.ens-bubble:hover{border-color:#cbd5e1;box-shadow:0 6px 14px -8px rgba(15,23,42,.16);transform:translateY(-1px)}
+.ens-meter-track{height:6px;width:100%;border-radius:9999px;background:#e2e8f0;overflow:hidden;margin:6px 0 5px}
+.ens-meter-fill{display:block;height:100%;border-radius:9999px;transition:width .25s ease}
 
 /* Page & Heatmap Scrollbars */
 html,body{overflow-y:auto;overflow-x:hidden;height:auto!important;min-height:100vh;scrollbar-width:thin;scrollbar-color:#94a3b8 #e2e8f0}
@@ -3943,12 +3944,12 @@ const buildHorizonBubbles = (horizonSpan) => {
   };
 
   return [
-    { lbl: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bg: 'linear-gradient(145deg,#ecfdf5 0%,#d1fae5 100%)', orb: 'rgba(16,185,129,.22)', txt: 'text-emerald-800', ring: 'border-emerald-300/80' },
-    { lbl: 'Rain ≥0.75"', obj: cumProb(ens.rainM, 0.75, '>='), bg: 'linear-gradient(145deg,#f0fdfa 0%,#ccfbf1 100%)', orb: 'rgba(13,148,136,.22)', txt: 'text-teal-800', ring: 'border-teal-300/80' },
-    { lbl: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bg: 'linear-gradient(145deg,#eff6ff 0%,#dbeafe 100%)', orb: 'rgba(59,130,246,.22)', txt: 'text-blue-800', ring: 'border-blue-300/80' },
-    { lbl: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bg: 'linear-gradient(145deg,#eef2ff 0%,#e0e7ff 100%)', orb: 'rgba(79,70,229,.22)', txt: 'text-indigo-800', ring: 'border-indigo-300/80' },
-    { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bg: 'linear-gradient(145deg,#f5f3ff 0%,#ede9fe 100%)', orb: 'rgba(124,58,237,.22)', txt: 'text-violet-800', ring: 'border-violet-300/80' },
-    { lbl: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20.0), bg: 'linear-gradient(145deg,#ecfeff 0%,#cffafe 100%)', orb: 'rgba(6,182,212,.22)', txt: 'text-cyan-800', ring: 'border-cyan-300/80' }
+    { lbl: 'Rain ≥0.25"', obj: cumProb(ens.rainM, 0.25, '>='), bar: '#10b981', txt: 'text-emerald-700' },
+    { lbl: 'Rain ≥0.75"', obj: cumProb(ens.rainM, 0.75, '>='), bar: '#0d9488', txt: 'text-teal-700' },
+    { lbl: 'Snow ≥1.0"', obj: cumProb(ens.snowM, 1.0, '>='), bar: '#2563eb', txt: 'text-blue-700' },
+    { lbl: 'Snow ≥3.0"', obj: cumProb(ens.snowM, 3.0, '>='), bar: '#4f46e5', txt: 'text-indigo-700' },
+    { lbl: 'Snow ≥6.0"', obj: cumProb(ens.snowM, 6.0, '>='), bar: '#7c3aed', txt: 'text-violet-700' },
+    { lbl: 'Low ≤20°F', obj: minTempAtMost(ens.minM, 20.0), bar: '#0891b2', txt: 'text-cyan-700' }
   ];
 };
 
@@ -3957,17 +3958,21 @@ const renderFace = (targetHorizon) => {
   const span = Math.max(1, Math.min(targetHorizon, ens.days.length, ensFullSpan(ens) || ens.days.length));
   const bubbles = buildHorizonBubbles(span), shownSpan = span;
   const tilesHtml = bubbles.map(b => {
-    const scale = 0.78 + (b.obj.pct / 100) * 0.42;
-    const orbSize = Math.round(38 + (b.obj.pct / 100) * 34);
-    const activeTxt = b.obj.pct > 0 ? b.txt : 'text-slate-400';
-    return `<div class="ens-bubble">
-      <span class="ens-bubble-orb" style="width:${orbSize}px;height:${orbSize}px;background:${b.orb}"></span>
-      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-600 truncate relative z-10">${escapeHtml(b.lbl)}</div>
-      <div class="flex items-center justify-between gap-1.5 my-1 relative z-10">
-        <span class="font-mono font-extrabold leading-none ${activeTxt}" style="font-size:${(0.95 * scale).toFixed(2)}rem">${b.obj.pct}%</span>
-        <span class="inline-flex items-center justify-center rounded bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold text-slate-700 px-1.5 py-0.5 shrink-0">${b.obj.hits}/${b.obj.total}</span>
+    const active = b.obj.pct > 0;
+    const activeTxt = active ? b.txt : 'text-slate-400';
+    const accent = active ? b.bar : '#cbd5e1';
+    return `<div class="ens-bubble" style="border-top-color:${accent}">
+      <div class="flex items-center justify-between gap-1">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600 truncate">${escapeHtml(b.lbl)}</span>
+        <span class="inline-flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 font-mono text-[9.5px] font-semibold text-slate-700 px-1.5 py-px shrink-0">${b.obj.hits}/${b.obj.total}</span>
       </div>
-      <div class="text-[10px] font-mono text-slate-500 truncate relative z-10">${escapeHtml(b.obj.detail)}</div>
+      <div class="flex items-baseline justify-between gap-1 mt-1.5">
+        <span class="font-mono font-extrabold text-xl leading-none tracking-tight ${activeTxt}">${b.obj.pct}%</span>
+      </div>
+      <div class="ens-meter-track" role="progressbar" aria-valuenow="${b.obj.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(b.lbl)} member share">
+        <i class="ens-meter-fill" style="width:${Math.max(active ? 2 : 0, Math.min(100, b.obj.pct))}%;background:${accent}"></i>
+      </div>
+      <div class="text-[10px] font-mono text-slate-500 truncate">${escapeHtml(b.obj.detail)}</div>
     </div>`;
   }).join('');
 
@@ -3975,10 +3980,10 @@ const renderFace = (targetHorizon) => {
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Bubbles | ${shownSpan}-Day Window</h2>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Ensemble Member Odds | ${shownSpan}-Day Window</h2>
           <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${memberCount}-Member Plume Active</span>
         </div>
-        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members · first ${shownSpan} days, every member pooled (bubble scale = % share)</p>
+        <p class="text-xs text-slate-600 mt-0.5 truncate">Rain, snow &amp; temp member share across ${memberCount} members · first ${shownSpan} days, every member pooled (bar fill = % share)</p>
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3">
@@ -5439,10 +5444,17 @@ function renderSnowSuite() {
   if (typeof stmSwarmCard === 'function' && SSN.S) { try { stmSwarmCard(); } catch (e) { console.error('Swarm render failed:', e); } }
 }
 
+function ensTrendRetry() {
+  const key = `wx_ens_trend_v3_${getLocationSlug()}`;
+  if (STATE._etbf?.key === key) STATE._etbf = null;
+  if (STATE._etbfBusy === key) STATE._etbfBusy = null;
+  try { localStorage.removeItem(key + '_bf'); } catch (e) {}
+  renderEnsTrendGrid();
+}
 function ensTrendLoadBackfill() {
   const key = `wx_ens_trend_v3_${getLocationSlug()}`, bk = key + '_bf';
   if (STATE._etbf?.key === key || STATE._etbfBusy === key) return;
-  try { const c = JSON.parse(localStorage.getItem(bk) || 'null'); if (c && Date.now() - c.t < 2 * 3600000 && Array.isArray(c.runs)) { STATE._etbf = { key, runs: c.runs }; return; } } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem(bk) || 'null'); if (c && Date.now() - c.t < 2 * 3600000 && Array.isArray(c.runs) && c.runs.length > 0) { STATE._etbf = { key, runs: c.runs }; return; } } catch (e) {}
   STATE._etbfBusy = key;
   const models = ['ecmwf_ifs025', 'gfs_seamless'], N = [0, 1, 2, 3, 4, 5, 6, 7], vn = n => n ? 'temperature_2m_previous_day' + n : 'temperature_2m';
   const url = `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${STATE.lat}&longitude=${STATE.lon}&hourly=${N.map(vn).join(',')}&models=${models.join(',')}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(STATE.tz)}&past_days=7&forecast_days=15`;
@@ -5465,17 +5477,31 @@ function ensTrendLoadBackfill() {
     }));
     const out = Object.values(runs).map(r => { const dates = Object.keys(r.dm).sort(); return { id: r.id, bf: true, dates, hi: dates.map(d => r.dm[d][0]), lo: dates.map(d => r.dm[d][1]) }; }).sort((a, b) => a.id - b.id);
     STATE._etbf = { key, runs: out }; STATE._etbfBusy = null;
-    try { localStorage.setItem(bk, JSON.stringify({ t: Date.now(), runs: out })); } catch (e) {}
+    if (out.length > 0) { try { localStorage.setItem(bk, JSON.stringify({ t: Date.now(), runs: out })); } catch (e) {} }
     renderEnsTrendGrid();
-  }).catch(() => { STATE._etbfBusy = null; STATE._etbf = { key, runs: [] }; });
+  }).catch(err => {
+    STATE._etbfBusy = null;
+    STATE._etbf = { key, runs: [], error: (err && err.message) ? err.message : 'Unable to reach Open-Meteo Previous Runs API.' };
+    renderEnsTrendGrid();
+  });
 }
 function renderEnsTrendGrid() {
   const host = document.getElementById('ens-trend-grid'); if (!host) return;
   const key = `wx_ens_trend_v3_${getLocationSlug()}`, num = v => v != null && Number.isFinite(Number(v));
   ensTrendLoadBackfill();
-  const runs = STATE._etbf?.key === key ? STATE._etbf.runs : [], badge = document.getElementById('ens-trend-badge');
+  const entry = STATE._etbf?.key === key ? STATE._etbf : null;
+  const runs = entry ? entry.runs : [], badge = document.getElementById('ens-trend-badge');
   if (badge) badge.textContent = `${runs.length} run${runs.length === 1 ? '' : 's'}`;
-  if (!runs.length) { host.innerHTML = '<p class="text-xs text-slate-500">Loading deterministic run history…</p>'; return; }
+  if (!runs.length) {
+    if (entry?.error) {
+      host.innerHTML = `<div class="flex flex-wrap items-center gap-2 text-xs text-rose-700"><span>Could not load deterministic run history: ${escapeHtml(entry.error)}</span><button type="button" onclick="ensTrendRetry()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Retry</button></div>`;
+    } else if (entry && !STATE._etbfBusy) {
+      host.innerHTML = '<div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><span>No deterministic run history returned for this location.</span><button type="button" onclick="ensTrendRetry()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Retry</button></div>';
+    } else {
+      host.innerHTML = '<p class="text-xs text-slate-500">Loading deterministic run history…</p>';
+    }
+    return;
+  }
   const DAY = 86400000, todayStr = new Date(runs[runs.length - 1].id).toISOString().slice(0, 10), T0 = Date.parse(todayStr + 'T00:00:00Z');
   const dates = []; for (let k = -7; k <= 10; k++) dates.push(new Date(T0 + k * DAY).toISOString().slice(0, 10));
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
