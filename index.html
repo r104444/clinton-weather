@@ -2168,7 +2168,7 @@ const valid = v => v !== null && v !== undefined && Number.isFinite(Number(v));
 const r1 = v => Math.round(v * 10) / 10;
 const r3 = v => Math.round(v * 1000) / 1000;
 const memSuffix = k => { const m = k.match(/_(member\d+)$/); return m ? m[1] : 'control'; };
-const memberIds = Array.from(new Set([...maxKeys, ...minKeys, ...rainKeys, ...snowKeys].map(memSuffix))).sort();
+const memberIds = Array.from(new Set([...maxKeys, ...minKeys, ...rainKeys, ...snowKeys].map(memSuffix))).sort((a, b) => a === 'control' ? -1 : b === 'control' ? 1 : a.localeCompare(b, undefined, { numeric: true }));
 const mapByMember = (keys, i, fn) => {
   const byId = new Map(keys.map(k => [memSuffix(k), k]));
   return memberIds.map(id => { const k = byId.get(id); return (k && valid(json.daily[k]?.[i])) ? fn(Number(json.daily[k][i])) : null; });
@@ -3192,8 +3192,8 @@ function normalizeRrfsCachedSig(sig) {
   return synInit ? `syn_${synInit}` : sig;
 }
 
-async function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}, hashes = {}, inits = {}, wn2Parsed = null) {
-  const locPrefix = WxCache.buildLocationCachePrefix();
+async function saveEnsembleCache(epsParsed, aifsParsed, gefsParsed, runSigs = {}, hashes = {}, inits = {}, wn2Parsed = null, locPrefixOverride = null) {
+  const locPrefix = locPrefixOverride || WxCache.buildLocationCachePrefix();
   const key = `wx_ens_mem_${locPrefix}`;
   const existing = { ...(_memEnsembleCache.get(key) || {}) };
   const now = Date.now();
@@ -3384,25 +3384,25 @@ function getRunSignature(metaEntry) {
 }
 
 const _replicaRetryState = new Map();
-function replicaRetryKey(feed, sig) { return `${WxCache.buildLocationCachePrefix()}_${feed}_${sig}`; }
-function getReplicaRetryInfo(feed, sig) {
+function replicaRetryKey(feed, sig, locPrefixOverride = null) { return `${locPrefixOverride || WxCache.buildLocationCachePrefix()}_${feed}_${sig}`; }
+function getReplicaRetryInfo(feed, sig, locPrefixOverride = null) {
   if (!sig) return { attempts: 0, lastAt: 0 };
-  const k = replicaRetryKey(feed, sig);
+  const k = replicaRetryKey(feed, sig, locPrefixOverride);
   if (_replicaRetryState.has(k)) return _replicaRetryState.get(k);
   const saved = WxCache.lsGet(`wx_rep_${k}`);
   return saved || { attempts: 0, lastAt: 0 };
 }
-function noteReplicaIdentical(feed, sig) {
+function noteReplicaIdentical(feed, sig, locPrefixOverride = null) {
   if (!sig) return;
-  const k = replicaRetryKey(feed, sig);
-  const prev = getReplicaRetryInfo(feed, sig);
+  const k = replicaRetryKey(feed, sig, locPrefixOverride);
+  const prev = getReplicaRetryInfo(feed, sig, locPrefixOverride);
   const next = { attempts: prev.attempts + 1, lastAt: Date.now() };
   _replicaRetryState.set(k, next);
   WxCache.lsSet(`wx_rep_${k}`, next);
 }
-function clearReplicaRetry(feed, sig) {
+function clearReplicaRetry(feed, sig, locPrefixOverride = null) {
   if (!sig) return;
-  const k = replicaRetryKey(feed, sig);
+  const k = replicaRetryKey(feed, sig, locPrefixOverride);
   _replicaRetryState.delete(k);
   try { localStorage.removeItem(`wx_rep_${k}`); } catch (e) {}
 }
@@ -3481,14 +3481,14 @@ function evaluateFeedNeeds(runsMeta, cacheSnapshot, isManualRefresh = false) {
   if (anyPendingPropagation && Number.isFinite(minReadyInSec)) scheduleBufferWakeup(minReadyInSec);
 
   const anyNewerAvailableButUnfetched = (
-    (runsMeta.ECMWF && getRunSignature(runsMeta.ECMWF) !== cacheSnapshot.detRec?.ecmwfRunSig) ||
-    (runsMeta.GFS && getRunSignature(runsMeta.GFS) !== cacheSnapshot.detRec?.gfsRunSig) ||
-    (rrfsSynopticMeta && getRunSignature(rrfsSynopticMeta) !== cachedRrfsSig) ||
-    (runsMeta.NBM && getRunSignature(runsMeta.NBM) !== cacheSnapshot.nbmRec?.runSig) ||
-    (runsMeta.EPS && getRunSignature(runsMeta.EPS) !== cacheSnapshot.epsEntry?.runSig) ||
-    (runsMeta.AIFS && getRunSignature(runsMeta.AIFS) !== cacheSnapshot.aifsEntry?.runSig) ||
-    (runsMeta.GEFS && getRunSignature(runsMeta.GEFS) !== cacheSnapshot.gefsEntry?.runSig) ||
-    (runsMeta.GOOGLE && getRunSignature(runsMeta.GOOGLE) !== cacheSnapshot.wn2Entry?.runSig)
+    (runsMeta.ECMWF && getRunSignature(runsMeta.ECMWF) !== cacheSnapshot.detRec?.ecmwfRunSig && ecmwfCheck.reason !== 'replica_max_retries') ||
+    (runsMeta.GFS && getRunSignature(runsMeta.GFS) !== cacheSnapshot.detRec?.gfsRunSig && gfsCheck.reason !== 'replica_max_retries') ||
+    (rrfsSynopticMeta && getRunSignature(rrfsSynopticMeta) !== cachedRrfsSig && rrfsCheck.reason !== 'replica_max_retries') ||
+    (runsMeta.NBM && getRunSignature(runsMeta.NBM) !== cacheSnapshot.nbmRec?.runSig && nbmCheck.reason !== 'replica_max_retries') ||
+    (runsMeta.EPS && getRunSignature(runsMeta.EPS) !== cacheSnapshot.epsEntry?.runSig && epsCheck.reason !== 'replica_max_retries') ||
+    (runsMeta.AIFS && getRunSignature(runsMeta.AIFS) !== cacheSnapshot.aifsEntry?.runSig && aifsCheck.reason !== 'replica_max_retries') ||
+    (runsMeta.GEFS && getRunSignature(runsMeta.GEFS) !== cacheSnapshot.gefsEntry?.runSig && gefsCheck.reason !== 'replica_max_retries') ||
+    (runsMeta.GOOGLE && getRunSignature(runsMeta.GOOGLE) !== cacheSnapshot.wn2Entry?.runSig && wn2Check.reason !== 'replica_max_retries')
   );
 
   return {
@@ -3539,8 +3539,8 @@ function missingFeedRetryOk(feed) {
     return !last || (Date.now() - last) >= MISSING_FEED_RETRY_MS;
   } catch (e) { return true; }
 }
-function noteMissingFeedAttempt(feed) {
-  try { localStorage.setItem(`wx_missing_feed_${feed}_${WxCache.buildLocationCachePrefix()}`, String(Date.now())); } catch (e) {}
+function noteMissingFeedAttempt(feed, locPrefixOverride = null) {
+  try { localStorage.setItem(`wx_missing_feed_${feed}_${locPrefixOverride || WxCache.buildLocationCachePrefix()}`, String(Date.now())); } catch (e) {}
 }
 
 /* ======================== METADATA-FIRST MAIN PIPELINE ======================== */
@@ -3682,21 +3682,34 @@ try {
             const prevGHash = hashDetModelPayload(detPayload, 'gfs_seamless');
             const nextEHash = hashDetModelPayload(j, 'ecmwf_ifs025');
             const nextGHash = hashDetModelPayload(j, 'gfs_seamless');
-            if (!sameForecastContent(detPayload, j)) {
+            if (ctrl.signal.aborted || gen !== STATE.fetchGeneration) return;
+            const prevESig = freshSnap.detRec?.ecmwfRunSig || null;
+            const prevGSig = freshSnap.detRec?.gfsRunSig || null;
+            const eChanged = !prevEHash || prevEHash !== nextEHash;
+            const gChanged = !prevGHash || prevGHash !== nextGHash;
+            let saveESig = eSig, saveGSig = gSig;
+            if (eChanged || gChanged) {
               changedFeeds.push('ECMWF/GFS');
               markFeedUpdated(locPrefix, 'det');
-              if (eSig && prevEHash !== nextEHash) clearReplicaRetry('ecmwf', eSig);
-              if (gSig && prevGHash !== nextGHash) clearReplicaRetry('gfs', gSig);
-            } else {
-              if (eSig && freshPlan.ecmwfCheck?.shouldFetch) noteReplicaIdentical('ecmwf', eSig);
-              if (gSig && freshPlan.gfsCheck?.shouldFetch) noteReplicaIdentical('gfs', gSig);
+            }
+            if (eChanged) {
+              if (eSig) clearReplicaRetry('ecmwf', eSig, locPrefix);
+            } else if (eSig && freshPlan.ecmwfCheck?.shouldFetch) {
+              noteReplicaIdentical('ecmwf', eSig, locPrefix);
+              saveESig = prevESig;
+            }
+            if (gChanged) {
+              if (gSig) clearReplicaRetry('gfs', gSig, locPrefix);
+            } else if (gSig && freshPlan.gfsCheck?.shouldFetch) {
+              noteReplicaIdentical('gfs', gSig, locPrefix);
+              saveGSig = prevGSig;
             }
             detPayload = j;
             detUpdated = true;
             await WxCache.idbSet(`${locPrefix}_det`, {
               payload: j,
-              ecmwfRunSig: eSig,
-              gfsRunSig: gSig
+              ecmwfRunSig: saveESig,
+              gfsRunSig: saveGSig
             });
           }
         } catch (e) {
@@ -3714,17 +3727,20 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
+              if (ctrl.signal.aborted || gen !== STATE.fetchGeneration) return;
               const epsSig = getRunSignature(runsMeta?.EPS);
+              let saveEpsSig = epsSig;
               if (!sameEnsembleContent(epsParsed, parsed)) {
                 changedFeeds.push('EPS');
                 markFeedUpdated(locPrefix, 'eps');
-                if (epsSig) clearReplicaRetry('eps', epsSig);
+                if (epsSig) clearReplicaRetry('eps', epsSig, locPrefix);
               } else if (epsSig && freshPlan.epsCheck?.shouldFetch) {
-                noteReplicaIdentical('eps', epsSig);
+                noteReplicaIdentical('eps', epsSig, locPrefix);
+                saveEpsSig = freshSnap.epsEntry?.runSig || null;
               }
               epsParsed = parsed;
               STATE.ensembleSavedAt.ecmwf_eps = Date.now();
-              await saveEnsembleCache(epsParsed, null, null, { eps: epsSig }, {}, { eps: runsMeta?.EPS?.init || null });
+              await saveEnsembleCache(epsParsed, null, null, { eps: saveEpsSig }, {}, { eps: runsMeta?.EPS?.init || null }, null, locPrefix);
             }
           }
         } catch (e) {
@@ -3742,17 +3758,20 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
+              if (ctrl.signal.aborted || gen !== STATE.fetchGeneration) return;
               const aifsSig = getRunSignature(runsMeta?.AIFS);
+              let saveAifsSig = aifsSig;
               if (!sameEnsembleContent(aifsParsed, parsed)) {
                 changedFeeds.push('AIFS');
                 markFeedUpdated(locPrefix, 'aifs');
-                if (aifsSig) clearReplicaRetry('aifs', aifsSig);
+                if (aifsSig) clearReplicaRetry('aifs', aifsSig, locPrefix);
               } else if (aifsSig && freshPlan.aifsCheck?.shouldFetch) {
-                noteReplicaIdentical('aifs', aifsSig);
+                noteReplicaIdentical('aifs', aifsSig, locPrefix);
+                saveAifsSig = freshSnap.aifsEntry?.runSig || null;
               }
               aifsParsed = parsed;
               STATE.ensembleSavedAt.aifs_ens = Date.now();
-              await saveEnsembleCache(null, aifsParsed, null, { aifs: aifsSig }, {}, { aifs: runsMeta?.AIFS?.init || null });
+              await saveEnsembleCache(null, aifsParsed, null, { aifs: saveAifsSig }, {}, { aifs: runsMeta?.AIFS?.init || null }, null, locPrefix);
             }
           }
         } catch (e) {
@@ -3770,17 +3789,20 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
+              if (ctrl.signal.aborted || gen !== STATE.fetchGeneration) return;
               const gefsSig = getRunSignature(runsMeta?.GEFS);
+              let saveGefsSig = gefsSig;
               if (!sameEnsembleContent(gefsParsed, parsed)) {
                 changedFeeds.push('GEFS');
                 markFeedUpdated(locPrefix, 'gefs');
-                if (gefsSig) clearReplicaRetry('gefs', gefsSig);
+                if (gefsSig) clearReplicaRetry('gefs', gefsSig, locPrefix);
               } else if (gefsSig && freshPlan.gefsCheck?.shouldFetch) {
-                noteReplicaIdentical('gefs', gefsSig);
+                noteReplicaIdentical('gefs', gefsSig, locPrefix);
+                saveGefsSig = freshSnap.gefsEntry?.runSig || null;
               }
               gefsParsed = parsed;
               STATE.ensembleSavedAt.gefs = Date.now();
-              await saveEnsembleCache(null, null, gefsParsed, { gefs: gefsSig }, {}, { gefs: runsMeta?.GEFS?.init || null });
+              await saveEnsembleCache(null, null, gefsParsed, { gefs: saveGefsSig }, {}, { gefs: runsMeta?.GEFS?.init || null }, null, locPrefix);
             }
           }
         } catch (e) {
@@ -3798,17 +3820,20 @@ try {
           if (j?.daily?.time?.length) {
             const parsed = parseEnsemblePayload(j);
             if (parsed) {
+              if (ctrl.signal.aborted || gen !== STATE.fetchGeneration) return;
               const wn2Sig = getRunSignature(runsMeta?.GOOGLE);
+              let saveWn2Sig = wn2Sig;
               if (!sameEnsembleContent(wn2Parsed, parsed)) {
                 changedFeeds.push('GOOGLE');
                 markFeedUpdated(locPrefix, 'wn2');
-                if (wn2Sig) clearReplicaRetry('wn2', wn2Sig);
+                if (wn2Sig) clearReplicaRetry('wn2', wn2Sig, locPrefix);
               } else if (wn2Sig && freshPlan.wn2Check?.shouldFetch) {
-                noteReplicaIdentical('wn2', wn2Sig);
+                noteReplicaIdentical('wn2', wn2Sig, locPrefix);
+                saveWn2Sig = freshSnap.wn2Entry?.runSig || null;
               }
               wn2Parsed = parsed;
               STATE.ensembleSavedAt.weathernext2 = Date.now();
-              await saveEnsembleCache(null, null, null, { wn2: wn2Sig }, {}, { wn2: runsMeta?.GOOGLE?.init || null }, wn2Parsed);
+              await saveEnsembleCache(null, null, null, { wn2: saveWn2Sig }, {}, { wn2: runsMeta?.GOOGLE?.init || null }, wn2Parsed, locPrefix);
             }
           }
         } catch (e) {
@@ -3824,18 +3849,21 @@ try {
         try {
           const rr84 = await fetchRrfs84h(ctrl.signal, runsMeta?.RRFS);
           if (rr84?.payload) {
+            if (ctrl.signal.aborted || gen !== STATE.fetchGeneration) return;
             const rrSig = getRunSignature(getRrfsSynopticMeta(runsMeta?.RRFS)) || `syn_${rr84.initSec}`;
+            let saveRrSig = rrSig;
             if (!sameForecastContent(rrfs84Payload, rr84.payload)) {
               changedFeeds.push('RRFS');
               markFeedUpdated(locPrefix, 'rrfs');
-              clearReplicaRetry('rrfs', rrSig);
+              clearReplicaRetry('rrfs', rrSig, locPrefix);
             } else if (freshPlan.rrfsCheck?.shouldFetch) {
-              noteReplicaIdentical('rrfs', rrSig);
+              noteReplicaIdentical('rrfs', rrSig, locPrefix);
+              saveRrSig = freshSnap.rrfs84Rec?.runSig || null;
             }
             rrfs84Payload = rr84.payload;
             await WxCache.idbSet(`${locPrefix}_rrfs84`, {
               payload: rr84.payload,
-              runSig: rrSig
+              runSig: saveRrSig
             });
           } else if (!rrfs84Payload && !rrfsSlPayload && !ctrl.signal.aborted && !RateLimitGuard.getLockout()) {
             // Only fall back to seamless RRFS when no cached RRFS payload exists at all
@@ -3862,18 +3890,21 @@ try {
         try {
           const j = await dedupedFetchJson(urls.nbm, { signal: ctrl.signal });
           if (j?.daily?.time?.length) {
+            if (ctrl.signal.aborted || gen !== STATE.fetchGeneration) return;
             const nbmSig = getRunSignature(runsMeta?.NBM);
+            let saveNbmSig = nbmSig;
             if (!sameForecastContent(nbmPayload, j)) {
               changedFeeds.push('NBM');
               markFeedUpdated(locPrefix, 'nbm');
-              if (nbmSig) clearReplicaRetry('nbm', nbmSig);
+              if (nbmSig) clearReplicaRetry('nbm', nbmSig, locPrefix);
             } else if (nbmSig && freshPlan.nbmCheck?.shouldFetch) {
-              noteReplicaIdentical('nbm', nbmSig);
+              noteReplicaIdentical('nbm', nbmSig, locPrefix);
+              saveNbmSig = freshSnap.nbmRec?.runSig || null;
             }
             nbmPayload = j;
             await WxCache.idbSet(`${locPrefix}_nbm`, {
               payload: j,
-              runSig: nbmSig
+              runSig: saveNbmSig
             });
           }
         } catch (e) {
@@ -4018,7 +4049,7 @@ const valid = {};
 hourlyTimes.forEach((ts, i) => { const dk = ts.slice(0, 10); if (hT[i] !== null && hT[i] !== undefined) valid[dk] = (valid[dk] || 0) + 1; });
 const clean = { max: [], min: [], rain: [], snow: [], validHours: [], hasAnyData: hT.some(v => v !== null && v !== undefined) || dMax.some(v => v !== null && v !== undefined) };
 dailyTimes.forEach((ds, i) => { const hrs = valid[ds] || 0; clean.validHours.push(hrs);
-if ((hrs >= 6 || (dMax[i] !== null && dMax[i] !== undefined)) && dMax[i] !== null && dMax[i] !== undefined) { clean.max.push(dMax[i]); clean.min.push(dMin[i]); clean.rain.push(dRain[i] ?? null); clean.snow.push(dSnow[i] ?? null); }
+if (dMax[i] !== null && dMax[i] !== undefined) { clean.max.push(dMax[i]); clean.min.push(dMin[i] ?? null); clean.rain.push(dRain[i] ?? null); clean.snow.push(dSnow[i] ?? null); }
 else { clean.max.push(null); clean.min.push(null); clean.rain.push(null); clean.snow.push(null); } });
 return clean;
 }
@@ -4345,7 +4376,7 @@ nm, col,
 v: Array.from({ length: n }, (_, i) => {
 const r1 = Rr?.[i], s1 = Ss?.[i] == null ? null : snowValueToInches(Ss[i], u);
 let x = mode === 'snow' ? s1 : mode === 'rain' ? (r1 == null ? null : +r1) : (r1 == null && s1 == null ? null : liquidEqIn(r1, s1, null));
-if (x == null || dead) { dead = true; return null; }
+if (x == null || (cum && dead)) { if (cum) dead = true; return null; }
 if (cum) { rn += x; x = rn; }
 return x;
 })
@@ -4553,7 +4584,7 @@ function renderEnsembleModelComparison(n) {
     const dn = Math.min(n, p.days.length);
     const rArr = sumMat(p.rainM, dn, 1);
     const sArr = sumMat(p.snowM, dn, 1);
-    const lArr = (() => { const K = Math.max(p.rainM?.[0]?.length || 0, p.snowM?.[0]?.length || 0), out = []; for (let j = 0; j < K; j++) { let s = 0, c = 0; for (let i = 0; i < dn; i++) { const rv = p.rainM?.[i]?.[j], sv = p.snowM?.[i]?.[j]; if ((rv != null && Number.isFinite(Number(rv))) || (sv != null && Number.isFinite(Number(sv)))) { s += (Number(rv) || 0) + (Number(sv) || 0) / 10; c++; } } if (c > 0) out.push(s); } return out; })();
+    const lArr = (() => { const K = Math.max(p.rainM?.[0]?.length || 0, p.snowM?.[0]?.length || 0), out = []; for (let j = 0; j < K; j++) { let s = 0, c = 0; for (let i = 0; i < dn; i++) { const rv = p.rainM?.[i]?.[j], sv = p.snowM?.[i]?.[j]; if ((rv != null && Number.isFinite(Number(rv))) || (sv != null && Number.isFinite(Number(sv)))) { const tMx = p.maxM?.[i]?.[j], tMn = p.minM?.[i]?.[j]; const tAvg = (tMx != null && Number.isFinite(Number(tMx)) && tMn != null && Number.isFinite(Number(tMn))) ? (Number(tMx) + Number(tMn)) / 2 : (tMx ?? tMn ?? null); s += liquidEqIn(rv, sv, tAvg); c++; } } if (c > 0) out.push(s); } return out; })();
     const s1 = sArr.length ? Math.round(sArr.filter(v => v >= 1).length / sArr.length * 100) : 0;
     const highs = p.days.slice(0, dn).map(x => x.max?.mean).filter(v => v != null && Number.isFinite(v));
     return {
@@ -5085,10 +5116,11 @@ function stmWindows(M, ds) {
   const n = M.n, out = [];
   const on = ds.map((d, i) => d.core || (d.edge && ((i > 0 && ds[i - 1].core) || (i < n - 1 && ds[i + 1].core))));
   for (let i = 0; i < n; i++) { if (!on[i]) continue; let b = i; while (b + 1 < n && on[b + 1]) b++; out.push(stmWindow(M, ds, i, b)); i = b; }
-  return out;
+  return out.filter(Boolean);
 }
 function stmWindow(M, ds, a, b) {
   const rows = stmRows(M, a, b), srcs = M.srcs;
+  if (!rows.length) return null;
   const cored = []; for (let i = a; i <= b; i++) if (ds[i].core) cored.push(i);
   const fc = cored.length ? cored[0] : a, lc = cored.length ? cored[cored.length - 1] : b;
   const mS = stmWMean(rows, 'S'), mR = stmWMean(rows, 'R'), mL = stmWMean(rows, 'L'), ratio = mL > 1e-6 ? stmWMean(rows, 'LS') / mL : 0;
@@ -5497,7 +5529,7 @@ function stmSwarmCard() {
   const wins = SSN.wins || [], sc = wins.find(w => w.a + '-' + w.b === SSN.scope);
   if (SSN.scope !== 'all' && !sc) SSN.scope = 'all';
   const a = sc ? sc.a : 0, b = sc ? sc.b : M.span - 1, rows = stmRows(M, a, b), N = rows.length;
-  const dets = M.dets.map(d => { let s = 0; for (let i = a; i <= b; i++) s += d.daily[i] || 0; return { nm: d.nm, col: d.col, total: s }; });
+  const dets = M.dets.map(d => { let s = 0, ok = false; for (let i = a; i <= b; i++) { if (d.daily[i] != null) { s += d.daily[i]; ok = true; } } return ok ? { nm: d.nm, col: d.col, total: s } : null; }).filter(Boolean);
   // Systems that can't give a full-window total (e.g. GEFS ends at day 10): left out of every stat, shown as ghosts + badge
   const inIds = new Set(rows.map(x => x.m.id)), T = M.members.length;
   const ghosts = M.members.filter(m => !inIds.has(m.id)).map(m => { let S = 0, k = 0; for (let i = a; i <= b; i++) if (m.daily[i] != null) { S += m.daily[i]; k++; } return k ? { m, S, k, n: b - a + 1 } : null; }).filter(Boolean);
@@ -5513,9 +5545,7 @@ function stmSwarmCard() {
   const scopeLbl = sc ? rng(sc) : `All ${M.span} days`;
   const chips = [['all', `All ${M.span}d`]].concat(wins.map(w => [w.a + '-' + w.b, w.a === w.b ? ssnMd(M.dates[w.a]) : ssnMd(M.dates[w.a]) + '–' + ssnMd(M.dates[w.b])]))
     .map(([v, l]) => `<button type="button" data-act="scope" data-v="${v}" class="stm-chip ${SSN.scope === v ? 'on' : ''}" aria-pressed="${SSN.scope === v}">${escapeHtml(l)}</button>`).join('');
-  const kpi = (t, v, sub, cls, cardCls) => `<div class="ssn-kpi ${cardCls || ''}"><div class="ssn-cap">${t}</div><div class="ssn-kv ${cls || ''}">${v}</div><div class="ssn-ks">${sub}</div></div>`;
-  const cur = M.pack[0], end = M.pack[M.n - 1], net = end - cur, pkI = M.pack.indexOf(Math.max(...M.pack)), pkV = M.pack[pkI];
-  const off = SSN.pack ? null : '—';
+  const pkI = M.pack.length ? M.pack.indexOf(Math.max(...M.pack)) : -1;
   const foc = SSN.focus && M.byId.get(SSN.focus), fr = foc && rows.find(r => r.m.id === foc.id);
   const fm = foc
     ? `<b>${foc.label}</b>${ssnRunTag(foc.src, true)} · total <b>${ssnF(fr ? fr.S : null)} in</b> · peak ${foc.peak < 99 ? ssnWd(M.dates[foc.peak]) + ' (' + ssnF(foc.daily[foc.peak]) + ' in)' : 'none'} · <a href="#" data-act="clearfocus" class="text-sky-700 font-semibold underline">clear focus</a>`
@@ -5644,12 +5674,12 @@ function ssnMatrix() {
   const root = document.getElementById('ssn-matrix'); if (!root) return; const M = SSN.M;
   if (!M) { root.innerHTML = '<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Daily Exceedance &amp; Cumulative Odds [in]</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
   const completeMembers = M.members.filter(m => m.complete !== false && m.total != null);
-  const completeTotals = completeMembers.map(m => m.total), N = completeTotals.length || M.members.length;
-  const cum = [1, 3, 6, 12, 18].map(t => {
+  const completeTotals = completeMembers.map(m => m.total), N = completeTotals.length;
+  const cum = N ? [1, 3, 6, 12, 18].map(t => {
     const k = ssnGE(completeTotals, t);
-    const p = N ? k / N : 0;
+    const p = k / N;
     return `<div class="ssn-cum ${SSN.thr === t ? 'ssn-cum-on' : ''}" data-act="thr" data-v="${t}"><div class="flex justify-between items-baseline font-bold text-xs"><span>Total ≥ ${t} in</span><span class="ssn-mono text-sm text-slate-900">${Math.round(p * 100)}%</span></div><div class="ssn-prog"><i style="width:${Math.max(p * 100, p > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] text-slate-500">${k}/${N} complete · pooled</div></div>`;
-  }).join('');
+  }).join('') : `<div class="col-span-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">No ensemble members cover the full ${M.span}-day period.</div>`;
   const c = SSN.cell, isT = c.day === 'total', ttl = isT ? `${M.span}-day total · ≥ ${c.thr} in` : `${ssnLong(M.dates[c.day])} · ≥ ${c.thr} in`;
   const pick = m => isT ? (m.complete !== false ? m.total : null) : m.daily[c.day], all = M.members.map(pick).filter(x => x != null), k = ssnGE(all, c.thr);
   const per = M.srcs.map(s => { const v = M.members.filter(m => m.src === s.s).map(pick).filter(x => x != null); return { name: s.name, col: s.col, n: v.length, k: ssnGE(v, c.thr) }; }).filter(p => p.n);
@@ -5771,13 +5801,18 @@ function ensTrendLoadBackfill() {
       r.dm[d] = [avg(by[n][d].hi), avg(by[n][d].lo)];
     }));
     const out = Object.values(runs).map(r => { const dates = Object.keys(r.dm).sort(); return { id: r.id, bf: true, dates, hi: dates.map(d => r.dm[d][0]), lo: dates.map(d => r.dm[d][1]) }; }).sort((a, b) => a.id - b.id);
-    STATE._etbf = { key, runs: out }; STATE._etbfBusy = null;
+    if (STATE._etbfBusy === key) STATE._etbfBusy = null;
     if (out.length > 0) { try { localStorage.setItem(bk, JSON.stringify({ t: Date.now(), runs: out })); } catch (e) {} }
-    renderEnsTrendGrid();
+    if (key === `wx_ens_trend_v3_${getLocationSlug()}`) {
+      STATE._etbf = { key, runs: out };
+      renderEnsTrendGrid();
+    }
   }).catch(err => {
-    STATE._etbfBusy = null;
-    STATE._etbf = { key, runs: [], error: (err && err.message) ? err.message : 'Unable to reach Open-Meteo Previous Runs API.' };
-    renderEnsTrendGrid();
+    if (STATE._etbfBusy === key) STATE._etbfBusy = null;
+    if (key === `wx_ens_trend_v3_${getLocationSlug()}`) {
+      STATE._etbf = { key, runs: [], error: (err && err.message) ? err.message : 'Unable to reach Open-Meteo Previous Runs API.' };
+      renderEnsTrendGrid();
+    }
   });
 }
 function renderEnsTrendGrid() {
@@ -5822,7 +5857,8 @@ function renderEnsTrendGrid() {
     const head = `<tr><td></td>${dates.map(d => `<td class="text-center leading-none py-1 ${d === todayStr ? 'bg-slate-900 text-white' : 'text-slate-700'}"><div class="font-mono text-[10px] font-semibold">${d.slice(8)}</div><div class="text-[8px] ${d === todayStr ? 'text-slate-200' : 'text-slate-400'}">${wd[new Date(d + 'T12:00:00Z').getUTCDay()]}</div></td>`).join('')}</tr>`;
     return `<div class="min-w-0 flex-1 basis-[400px] rounded-xl border border-slate-200 bg-slate-50/70 p-3"><div class="flex items-baseline justify-between gap-2 mb-2"><div><h3 class="text-xs font-bold text-slate-800">${title}</h3><p class="text-[11px] text-slate-500">Run-to-run trend · ${nR - 1} previous runs</p></div><span class="text-[10px] font-mono text-slate-400">${coords}</span></div><div class="rounded-lg border border-slate-300 bg-white overflow-x-auto"><table class="border-collapse mx-auto"><tbody>${rows}${head}</tbody></table></div></div>`;
   };
-  host.innerHTML = build('hi', 'Daily High [°F]') + build('lo', 'Daily Low [°F]') + `<p class="basis-full text-[11px] text-slate-500">Current run: ${todayStr.replace(/-/g, '')}00Z (bottom row) · today marked below</p>`;
+  const _lastRunDate = (typeof runs !== 'undefined' && runs.length) ? new Date(runs[runs.length - 1].id).toISOString().slice(0, 10) : todayStr;
+  host.innerHTML = build('hi', 'Daily High [°F]') + build('lo', 'Daily Low [°F]') + `<p class="basis-full text-[11px] text-slate-500">Latest run: ${_lastRunDate.replace(/-/g, '')}00Z (bottom row) · today marked below</p>`;
 }
 function renderDashboard() { if (!STATE.rawData) return; updateHorizonLabels(); renderHero(); renderEnsembleMeteogram(); renderEnsTrendGrid(); renderPrecipEns(); renderRunShiftCard(); renderOutlook(); renderBufrComparison(); renderKpis(); renderHourlySection(); renderComparisonTable(); renderSnowSuite(); }
 const CacheHub = (() => {
@@ -6088,13 +6124,21 @@ const CacheHub = (() => {
           const eSig = getRunSignature(runsMeta?.ECMWF);
           const gSig = getRunSignature(runsMeta?.GFS);
           const prevSnap = await readStatus(locPrefix);
-          updated = !sameForecastContent(prevSnap.detRec?.payload, j);
-          await WxCache.idbSet(`${locPrefix}_det`, { payload: j, ecmwfRunSig: eSig, gfsRunSig: gSig });
-          if (updated) {
-            markFeedUpdated(locPrefix, 'det');
-            if (eSig) clearReplicaRetry('ecmwf', eSig);
-            if (gSig) clearReplicaRetry('gfs', gSig);
-          }
+          const prevEHash = hashDetModelPayload(prevSnap.detRec?.payload, 'ecmwf_ifs025');
+          const prevGHash = hashDetModelPayload(prevSnap.detRec?.payload, 'gfs_seamless');
+          const nextEHash = hashDetModelPayload(j, 'ecmwf_ifs025');
+          const nextGHash = hashDetModelPayload(j, 'gfs_seamless');
+          const eChanged = !prevEHash || prevEHash !== nextEHash;
+          const gChanged = !prevGHash || prevGHash !== nextGHash;
+          updated = eChanged || gChanged;
+          await WxCache.idbSet(`${locPrefix}_det`, {
+            payload: j,
+            ecmwfRunSig: eChanged ? eSig : (prevSnap.detRec?.ecmwfRunSig || null),
+            gfsRunSig: gChanged ? gSig : (prevSnap.detRec?.gfsRunSig || null)
+          });
+          if (updated) markFeedUpdated(locPrefix, 'det');
+          if (eChanged && eSig) clearReplicaRetry('ecmwf', eSig, locPrefix);
+          if (gChanged && gSig) clearReplicaRetry('gfs', gSig, locPrefix);
           const hydrated = await hydrateLocationFromCache(locPrefix);
           if (hydrated.hasDet) {
             evaluateRunToRunShift(STATE.rawData, runsMeta || {});
@@ -6107,8 +6151,8 @@ const CacheHub = (() => {
         if (rr84?.payload) {
           const rrSig = getRunSignature(getRrfsSynopticMeta(runsMeta?.RRFS)) || `syn_${rr84.initSec}`;
           updated = !sameForecastContent(prevSnap.rrfs84Rec?.payload, rr84.payload);
-          await WxCache.idbSet(`${locPrefix}_rrfs84`, { payload: rr84.payload, runSig: rrSig });
-          if (updated) { markFeedUpdated(locPrefix, 'rrfs'); clearReplicaRetry('rrfs', rrSig); }
+          await WxCache.idbSet(`${locPrefix}_rrfs84`, { payload: rr84.payload, runSig: updated ? rrSig : (prevSnap.rrfs84Rec?.runSig || null) });
+          if (updated) { markFeedUpdated(locPrefix, 'rrfs'); clearReplicaRetry('rrfs', rrSig, locPrefix); }
         } else {
           const rrSl = await dedupedFetchJson(urls.rrfsSeamless);
           if (rrSl?.daily?.time?.length) {
@@ -6125,8 +6169,8 @@ const CacheHub = (() => {
         if (j?.daily?.time?.length) {
           const nbmSig = getRunSignature(runsMeta?.NBM);
           updated = !sameForecastContent(prevSnap.nbmRec?.payload, j);
-          await WxCache.idbSet(`${locPrefix}_nbm`, { payload: j, runSig: nbmSig });
-          if (updated) { markFeedUpdated(locPrefix, 'nbm'); if (nbmSig) clearReplicaRetry('nbm', nbmSig); }
+          await WxCache.idbSet(`${locPrefix}_nbm`, { payload: j, runSig: updated ? nbmSig : (prevSnap.nbmRec?.runSig || null) });
+          if (updated) { markFeedUpdated(locPrefix, 'nbm'); if (nbmSig) clearReplicaRetry('nbm', nbmSig, locPrefix); }
           const hydrated = await hydrateLocationFromCache(locPrefix);
           if (hydrated.hasDet) renderDashboard();
         }
@@ -6139,21 +6183,25 @@ const CacheHub = (() => {
           const parsed = parseEnsemblePayload(j);
           if (parsed) {
             const sig = getRunSignature(metaMap[feedKey]);
+            const prevSnap = await readStatus(locPrefix);
+            const prevEntryMap = { eps: prevSnap.epsEntry, aifs: prevSnap.aifsEntry, gefs: prevSnap.gefsEntry, wn2: prevSnap.wn2Entry };
             const prevParsed = STATE.ensembleData[stateKeyMap[feedKey]];
             updated = !sameEnsembleContent(prevParsed, parsed);
+            const saveSig = updated ? sig : (prevEntryMap[feedKey]?.runSig || null);
             if (updated) {
               markFeedUpdated(locPrefix, feedKey);
-              if (sig) clearReplicaRetry(feedKey, sig);
+              if (sig) clearReplicaRetry(feedKey, sig, locPrefix);
             }
             STATE.ensembleSavedAt[stateKeyMap[feedKey]] = Date.now();
             await saveEnsembleCache(
               feedKey === 'eps' ? parsed : null,
               feedKey === 'aifs' ? parsed : null,
               feedKey === 'gefs' ? parsed : null,
-              { [feedKey]: sig },
+              { [feedKey]: saveSig },
               {},
               { [feedKey]: metaMap[feedKey]?.init || null },
-              feedKey === 'wn2' ? parsed : null
+              feedKey === 'wn2' ? parsed : null,
+              locPrefix
             );
             const hydrated = await hydrateLocationFromCache(locPrefix);
             if (hydrated.hasDet) renderDashboard();
@@ -6885,25 +6933,6 @@ const ens = STATE.ensembleData?.[STATE.ensembleModel];
 const ensNames = { blended: 'Blended', ecmwf_eps: 'EPS', aifs_ens: 'AIFS', gefs: 'GEFS', weathernext2: 'GOOGLE' };
 const ensPill = document.getElementById('kpi-ens-pill');
 if (ensPill) ensPill.textContent = ens ? `${ensNames[STATE.ensembleModel] || 'Ensemble'} · ${ens.memberCount} members` : 'Ensemble unavailable';
-
-const sumRain = a => (a || []).slice(0, h).reduce((acc, v) => acc + (v != null && Number.isFinite(v) ? Number(v) : 0), 0);
-const sumSnow = (a, u) => (a || []).slice(0, h).reduce((acc, v) => { if (v == null || !Number.isFinite(v)) return acc; const i = snowValueToInches(v, u); return acc + (i != null ? i : 0); }, 0);
-const rE = sumRain(d.rain_sum_ecmwf_ifs025), rG = sumRain(d.rain_sum_gfs_seamless), rR = sumRain(cleanRrfs.rain);
-const sE = sumSnow(d.snowfall_sum_ecmwf_ifs025, STATE.snowUnits.ecmwf), sG = sumSnow(d.snowfall_sum_gfs_seamless, STATE.snowUnits.gfs), sR = sumSnow(cleanRrfs.snow, STATE.snowUnits.rrfs);
-
-const getMemberSums = (e, key) => {
-  if (!e || !e[key]) return [];
-  const mat = e[key], nD = Math.min(h, mat.length), K = mat[0]?.length || 0, out = [];
-  for (let j = 0; j < K; j++) {
-    let s = 0, cnt = 0;
-    for (let i = 0; i < nD; i++) {
-      const v = mat[i]?.[j];
-      if (v != null && Number.isFinite(Number(v))) { s += Number(v); cnt++; }
-    }
-    if (cnt > 0) out.push(s);
-  }
-  return out.sort((a, b) => a - b);
-};
 
 }
 
@@ -8678,15 +8707,23 @@ const WxWorker = (() => {
         const {id, op, vals, q} = e.data;
         if (op === 'quantileSort') {
           const s = vals.slice().sort((a,b)=>a-b);
+          if (!s.length) { self.postMessage({id, res: null}); return; }
           const pos = (s.length-1)*q, b = Math.floor(pos), r = pos-b;
           const res = s[b+1]!==undefined ? s[b]+r*(s[b+1]-s[b]) : s[b];
           self.postMessage({id, res});
         }
       };`;
-      worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+      const blobUrl = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+      worker = new Worker(blobUrl);
+      URL.revokeObjectURL(blobUrl);
       worker.onmessage = ev => {
         const p = pending.get(ev.data.id);
         if (p) { pending.delete(ev.data.id); p.resolve(ev.data.res); }
+      };
+      worker.onerror = err => {
+        for (const p of pending.values()) p.reject(err);
+        pending.clear();
+        worker = null;
       };
     } catch (e) { worker = null; }
     return worker;
@@ -8697,9 +8734,9 @@ const WxWorker = (() => {
       const s = (vals || []).slice().sort((a, b) => a - b);
       return Promise.resolve(computeQuantile(s, q));
     }
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const id = ++seq;
-      pending.set(id, { resolve });
+      pending.set(id, { resolve, reject });
       w.postMessage({ id, op: 'quantileSort', vals, q });
     });
   }
@@ -8743,9 +8780,9 @@ function detectFlashFreeze48h() {
   const end = Math.min(h.time.length, start + 48);
   let lastWet = -1;
   for (let i = start; i < end; i++) {
-    const p = Number(pArr[i] || 0), t = Number(tArr[i]);
+    const p = Number(pArr[i] || 0), tValid = tArr[i] != null && Number.isFinite(Number(tArr[i])), t = tValid ? Number(tArr[i]) : NaN;
     if (p >= 0.02) lastWet = i;
-    if (lastWet >= 0 && (i - lastWet) <= 3 && Number.isFinite(t) && t <= 32) {
+    if (lastWet >= 0 && (i - lastWet) <= 3 && tValid && t <= 32) {
       return { time: h.time[i], tempF: t, hoursAfterPrecip: i - lastWet };
     }
   }
@@ -8767,7 +8804,7 @@ function initCanvasKeyboardNav() {
   const specs = [
     ['ensembleMeteogramCanvas', () => STATE.meteogramGeometry?.count || 15, i => { if (typeof setHoveredDay === 'function') setHoveredDay(i); }],
     ['precipEnsCanvas', () => STATE.precipGeometry?.count || 15, i => { if (typeof setHoveredPrecipDay === 'function') setHoveredPrecipDay(i); }],
-    ['wg-canvas', () => STATE.hourlyZoomHours || 48, i => { STATE.hourlyHoverIdx = i; if (typeof renderHourlySection === 'function') renderHourlySection(); }],
+    ['wg-canvas', () => (typeof WG !== 'undefined' && WG.g?.data?.length) || STATE.hourlyZoomHours || 48, i => { if (typeof WG !== 'undefined') { WG.pinnedIdx = i; if (typeof drawWg === 'function') drawWg(i); } }],
     ['bufrComparisonCanvas', () => 48, () => {}]
   ];
   specs.forEach(([id, getLen, onStep]) => {
