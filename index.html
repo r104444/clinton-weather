@@ -5680,7 +5680,7 @@ ${row('Mean', x => `<b>${ssnF2(x.mean)}</b>`, x => tint(x.mean, mScale))}${row('
 
 function ssnTable(rows, M, interactive) {
   const cc = (p, tot) => { if (Math.round(p * 100) === 0) return 'background:#ffffff;color:#94a3b8'; const a = .06 + .88 * p; return tot ? `background:rgba(79,70,229,${a});color:${a > .52 ? '#fff' : '#1e1b4b'}` : `background:rgba(37,99,235,${a});color:${a > .52 ? '#fff' : '#1e3a8a'}`; };
-  const THR = [.1, 1, 3, 6, 10, 12], sel = SSN.cell;
+  const THR = [.25, 1, 4, 8, 12], sel = SSN.cell;
   const eqPct = (picker, di, t) => {
     const v = rows.map(picker).filter(x => x != null);
     return v.length ? ssnGE(v, t) / v.length : 0;
@@ -5695,19 +5695,19 @@ function ssnTable(rows, M, interactive) {
       const on = sel.thr === t && sel.day === di;
       return `<td data-act="cell" data-thr="${t}" data-day="${di}" class="${on ? 'ssn-sel' : ''}" style="${cc(p, isTot)}" title="${escapeHtml(`${Math.round(p * 100)}% of pooled members (${k}/${v.length})`)}">${Math.round(p * 100)}%</td>`;
     };
-    return `<tr class="${SSN.thr === t ? 'ssn-act' : ''}"><td class="ssn-rl">≥ ${t} in${SSN.thr === t ? ' <em>ACTIVE</em>' : ''}</td>${M.dates.map((_, i) => c(i)).join('')}${c('total')}</tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr class="${SSN.thr === t ? 'ssn-act' : ''}"><td class="ssn-rl">≥ ${(+t).toFixed(t < 1 ? 2 : 1)} in${SSN.thr === t ? ' <em>ACTIVE</em>' : ''}</td>${M.dates.map((_, i) => c(i)).join('')}${c('total')}</tr>`; }).join('')}</tbody></table></div>`;
 }
 function ssnMatrix() {
   const root = document.getElementById('ssn-matrix'); if (!root) return; const M = SSN.M;
   if (!M) { root.innerHTML = '<h2 class="text-base sm:text-lg font-bold text-slate-900">Blended Ensemble | Daily Exceedance &amp; Cumulative Odds [in]</h2><p class="ssn-sub">Ensemble data unavailable.</p>'; return; }
   const completeMembers = M.members.filter(m => m.complete !== false && m.total != null);
   const completeTotals = completeMembers.map(m => m.total), N = completeTotals.length;
-  const cum = N ? [1, 3, 6, 12, 18].map(t => {
+  const cum = N ? [.25, 1, 4, 8, 12].map(t => {
     const k = ssnGE(completeTotals, t);
     const p = k / N;
-    return `<div class="ssn-cum ${SSN.thr === t ? 'ssn-cum-on' : ''}" data-act="thr" data-v="${t}"><div class="flex justify-between items-baseline font-bold text-xs"><span>Total ≥ ${t} in</span><span class="ssn-mono text-sm text-slate-900">${Math.round(p * 100)}%</span></div><div class="ssn-prog"><i style="width:${Math.max(p * 100, p > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] text-slate-500">${k}/${N} complete · pooled</div></div>`;
+    return `<div class="ssn-cum ${SSN.thr === t ? 'ssn-cum-on' : ''}" data-act="thr" data-v="${t}"><div class="flex justify-between items-baseline font-bold text-xs"><span>Total ≥ ${(+t).toFixed(t < 1 ? 2 : 1)} in</span><span class="ssn-mono text-sm text-slate-900">${Math.round(p * 100)}%</span></div><div class="ssn-prog"><i style="width:${Math.max(p * 100, p > 0 ? 3 : 0)}%"></i></div><div class="ssn-mono text-[10.5px] text-slate-500">${k}/${N} complete · pooled</div></div>`;
   }).join('') : `<div class="col-span-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">No ensemble members cover the full ${M.span}-day period.</div>`;
-  const c = SSN.cell, isT = c.day === 'total', ttl = isT ? `${M.span}-day total · ≥ ${c.thr} in` : `${ssnLong(M.dates[c.day])} · ≥ ${c.thr} in`;
+  const c = SSN.cell, isT = c.day === 'total', ttl = isT ? `${M.span}-day total · ≥ ${(+c.thr).toFixed(c.thr < 1 ? 2 : 1)} in` : `${ssnLong(M.dates[c.day])} · ≥ ${(+c.thr).toFixed(c.thr < 1 ? 2 : 1)} in`;
   const pick = m => isT ? (m.complete !== false ? m.total : null) : m.daily[c.day], all = M.members.map(pick).filter(x => x != null), k = ssnGE(all, c.thr);
   const per = M.srcs.map(s => { const v = M.members.filter(m => m.src === s.s).map(pick).filter(x => x != null); return { name: s.name, col: s.col, n: v.length, k: ssnGE(v, c.thr) }; }).filter(p => p.n);
   const wtd = all.length ? k / all.length : 0, sv = all.slice().sort((a, b) => a - b);
