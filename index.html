@@ -631,7 +631,7 @@ section{max-width:100%!important}
 <button id="btn-ens-mode-low" type="button" onclick="setEnsembleTempMode('low')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">Daily Low</button>
 <button id="btn-ens-mode-both" type="button" onclick="setEnsembleTempMode('both')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">High + Low</button>
 </div>
-<div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Ensemble Weighting Mode"><button id="btn-ens-weight-pooled" type="button" onclick="setEnsembleWeightMode('pooled')" class="px-2 py-1 text-[11px] font-semibold rounded-md transition-colors bg-slate-900 text-white" title="Equal weight per ensemble member">Pooled 197</button><button id="btn-ens-weight-equal" type="button" onclick="setEnsembleWeightMode('equal_system')" class="px-2 py-1 text-[11px] font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900" title="Equal 25% weight per model family (EPS/AIFS/GEFS/GOOGLE)">System-Balanced</button></div><button id="btn-export-briefing" type="button" onclick="exportForecastBriefing()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors" title="Download 72h Markdown Forecast Briefing">Export Briefing</button><button id="btn-ens-det-overlay" type="button" onclick="toggleEnsembleDetOverlay()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Det. Overlay: ON</span></button>
+<button id="btn-ens-det-overlay" type="button" onclick="toggleEnsembleDetOverlay()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Det. Overlay: ON</span></button>
 </div>
 </div>
 </div>
@@ -8622,22 +8622,11 @@ const WxStore = (() => {
   }
   function dispatch(evt, payload) {
     if (evt === 'ENS_MODEL_CHANGE') { STATE.ensembleModel = payload; renderEnsembleMeteogram(); renderPrecipEns(); renderHero(); updateFreshBadge(); }
-    if (evt === 'WEIGHTING_MODE_CHANGE') {
-      STATE.ensembleWeightMode = payload === 'equal_system' ? 'equal_system' : 'pooled';
-      const bp = document.getElementById('btn-ens-weight-pooled'), be = document.getElementById('btn-ens-weight-equal');
-      if (bp) bp.className = STATE.ensembleWeightMode === 'pooled' ? 'px-2 py-1 text-[11px] font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2 py-1 text-[11px] font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
-      if (be) be.className = STATE.ensembleWeightMode === 'equal_system' ? 'px-2 py-1 text-[11px] font-semibold rounded-md transition-colors bg-slate-900 text-white' : 'px-2 py-1 text-[11px] font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
-      if (STATE.ensembleData) {
-        STATE.ensembleData.blended = combineParsedEnsembles(STATE.ensembleData.ecmwf_eps, STATE.ensembleData.aifs_ens, STATE.ensembleData.gefs, STATE.ensembleData.weathernext2);
-      }
-      renderEnsembleMeteogram(); renderPrecipEns(); renderRunShiftCard(); renderHero();
-    }
     const set = listeners.get(evt);
     if (set) set.forEach(fn => { try { fn(payload); } catch (e) { console.warn('[WxStore]', evt, e); } });
   }
   return { subscribe, dispatch };
 })();
-function setEnsembleWeightMode(mode) { WxStore.dispatch('WEIGHTING_MODE_CHANGE', mode); }
 
 const WxWorker = (() => {
   let worker = null, seq = 0;
@@ -8732,36 +8721,6 @@ function computePressureTendency3h() {
   if (i < 0) i = 0;
   if (i + 3 >= pArr.length || pArr[i] == null || pArr[i + 3] == null) return null;
   return Number(pArr[i + 3]) - Number(pArr[i]);
-}
-
-function exportForecastBriefing() {
-  const ens = STATE.ensembleData?.[STATE.ensembleModel];
-  const lines = [
-    `# Forecast Briefing — ${STATE.locationName}`,
-    `Generated: ${new Date().toLocaleString('en-US', { timeZone: STATE.tz })}`,
-    `Ensemble Mode: ${STATE.ensembleWeightMode === 'equal_system' ? 'System-Balanced (25% each)' : 'Pooled Raw Members'}`,
-    ''
-  ];
-  const ff = detectFlashFreeze48h();
-  if (ff) lines.push(`> **Flash-Freeze / Black Ice Risk:** Temp drops to ${Math.round(ff.tempF)}°F at ${formatHourlyLabel(ff.time)} (${ff.hoursAfterPrecip}h after precip).`, '');
-  const dp = computePressureTendency3h();
-  if (dp != null) lines.push(`**3h Pressure Tendency:** ${dp >= 0 ? '+' : ''}${dp.toFixed(1)} hPa/3h`, '');
-  if (ens?.days?.length) {
-    lines.push('## Next 7 Days (Ensemble IQR)', '| Day | High (°F) | Low (°F) | Rain (in) | Snow (in) |', '|---|---|---|---|---|');
-    ens.days.slice(0, 7).forEach(d => {
-      const hi = d.max ? `${Math.round(d.max.p25)}–${Math.round(d.max.p75)}` : '—';
-      const lo = d.min ? `${Math.round(d.min.p25)}–${Math.round(d.min.p75)}` : '—';
-      const rn = d.rain ? `${d.rain.p25.toFixed(2)}–${d.rain.p75.toFixed(2)}` : '—';
-      const sn = d.snow ? `${d.snow.p25.toFixed(1)}–${d.snow.p75.toFixed(1)}` : '—';
-      lines.push(`| ${formatDayLabel(d.date)} | ${hi} | ${lo} | ${rn} | ${sn} |`);
-    });
-  }
-  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `forecast-briefing-${getLocationSlug()}.md`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
 function initCanvasKeyboardNav() {
