@@ -7978,6 +7978,19 @@ function updateNwsAfdChip(office) {
 function closeNwsAfdModal() {
   document.getElementById('nws-afd-modal')?.classList.add('hidden');
 }
+function formatNwsAfdHtml(text) {
+  return String(text ?? '')
+    .split(/(\n)/)
+    .map(part => {
+      if (part === '\n') return part;
+      const escaped = escapeHtml(part);
+      const nonExcluded = part.replace(/\bsnow\s+(?:showers?|flurr(?:y|ies))\b/gi, '');
+      return /\bsnow\b/i.test(nonExcluded)
+        ? `<span class="font-bold text-red-600">${escaped}</span>`
+        : escaped;
+    })
+    .join('');
+}
 async function openNwsAfdModal(forceRefresh = false) {
   const modal = document.getElementById('nws-afd-modal');
   const titleEl = document.getElementById('nws-afd-modal-title');
@@ -8018,7 +8031,7 @@ async function openNwsAfdModal(forceRefresh = false) {
   const cached = _nwsAfdCache[office];
   if (!forceRefresh && cached && (Date.now() - cached.savedAt) < 15 * 60 * 1000) {
     if (metaEl) metaEl.textContent = cached.issuedText;
-    bodyEl.innerHTML = `<pre class="whitespace-pre-wrap font-mono text-[11px] sm:text-xs text-slate-800 leading-relaxed">${escapeHtml(cached.text)}</pre>`;
+    bodyEl.innerHTML = `<pre class="whitespace-pre-wrap font-mono text-[11px] sm:text-xs text-slate-800 leading-relaxed">${formatNwsAfdHtml(cached.text)}</pre>`;
     return;
   }
   if (metaEl) metaEl.textContent = `Fetching latest ${office} AFD…`;
@@ -8037,7 +8050,7 @@ async function openNwsAfdModal(forceRefresh = false) {
     const issuedText = `Issued ${issued} · ${office}`;
     _nwsAfdCache[office] = { text, issuedText, savedAt: Date.now() };
     if (metaEl) metaEl.textContent = issuedText;
-    bodyEl.innerHTML = `<pre class="whitespace-pre-wrap font-mono text-[11px] sm:text-xs text-slate-800 leading-relaxed">${escapeHtml(text)}</pre>`;
+    bodyEl.innerHTML = `<pre class="whitespace-pre-wrap font-mono text-[11px] sm:text-xs text-slate-800 leading-relaxed">${formatNwsAfdHtml(text)}</pre>`;
   } catch (err) {
     if (metaEl) metaEl.textContent = 'Fetch failed';
     bodyEl.innerHTML = `<p class="text-xs text-rose-700">Unable to load NWS ${escapeHtml(office)} AFD (${escapeHtml(err.message || 'network error')}). Try opening on weather.gov below.</p>`;
