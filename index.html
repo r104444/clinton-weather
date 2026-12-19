@@ -504,7 +504,7 @@ section{max-width:100%!important}
 <div id="error-state" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-6 text-center space-y-3">
 <h2 class="text-base font-semibold text-rose-900">Unable to Load Live Model Data</h2>
 <p id="error-message" class="text-sm text-rose-700 max-w-md mx-auto">Network error while contacting Open-Meteo API.</p>
-<button onclick="fetchWeatherData(true)" class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition">Retry Fetch</button>
+<button type="button" onclick="fetchWeatherData(true)" class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition">Retry Fetch</button>
 </div>
 <div id="loading-skeleton" class="space-y-5">
 <div class="h-[250px] rounded-2xl bg-slate-100 border border-slate-200 animate-pulse"></div>
@@ -2047,8 +2047,8 @@ if (dewF != null && Number.isFinite(Number(dewF))) {
 }
 return t;
 }
-// Top-Down / Bourgouin-aware P-type diagnostic (uses 850/925/700 hPa aloft temps when available). It cannot see warm layers aloft, so sleet / freezing rain are not diagnosed;
-// the marginal-Tw band just flags 'mix'. Treat the phase as a guide, not a verified p-type.
+// Top-Down / Bourgouin-aware P-type diagnostic (uses 850/925/700 hPa aloft temps when available to flag warm-nose
+// freezing rain/sleet; falls back to marginal-Tw 'mix' when aloft data is absent). Treat as a guide, not a verified p-type.
 function classifyHourlyPrecipPhase(q, rainRaw, showersRaw, snowIn, tempF, dewF, aloft = null) {
 if (aloft && tempF != null && q != null && q >= 0.004) {
   const tw0 = computeWetBulbF(tempF, dewF);
