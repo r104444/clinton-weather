@@ -738,13 +738,13 @@ section{max-width:100%!important}
 </div>
 <div class="flex flex-wrap items-center gap-1.5">
 <div id="ens-diag-metric-seg" class="inline-flex rounded-md bg-slate-100 border border-slate-200 p-0.5 text-[10.5px] font-semibold" role="group" aria-label="Member diagnostic metric">
-<button type="button" data-diag-metric="liq" onclick="setMemberDiagMetric('liq')" class="px-2 py-0.5 rounded bg-slate-900 text-white">Liquid</button>
-<button type="button" data-diag-metric="snow" onclick="setMemberDiagMetric('snow')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Snow</button>
-<button type="button" data-diag-metric="rain" onclick="setMemberDiagMetric('rain')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Rain</button>
+<button type="button" data-diag-metric="liq" aria-pressed="true" onclick="setMemberDiagMetric('liq')" class="px-2 py-0.5 rounded bg-slate-900 text-white">Liquid</button>
+<button type="button" data-diag-metric="snow" aria-pressed="false" onclick="setMemberDiagMetric('snow')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Snow</button>
+<button type="button" data-diag-metric="rain" aria-pressed="false" onclick="setMemberDiagMetric('rain')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Rain</button>
 </div>
 <div id="ens-diag-horizon-seg" class="inline-flex rounded-md bg-slate-100 border border-slate-200 p-0.5 text-[10.5px] font-semibold" role="group" aria-label="Member diagnostic horizon">
-<button type="button" data-diag-horizon="7" onclick="setMemberDiagHorizon(7)" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">7d</button>
-<button type="button" data-diag-horizon="15" onclick="setMemberDiagHorizon(15)" class="px-2 py-0.5 rounded bg-slate-900 text-white">15d</button>
+<button type="button" data-diag-horizon="7" aria-pressed="false" onclick="setMemberDiagHorizon(7)" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">7d</button>
+<button type="button" data-diag-horizon="15" aria-pressed="true" onclick="setMemberDiagHorizon(15)" class="px-2 py-0.5 rounded bg-slate-900 text-white">15d</button>
 </div>
 <span id="ens-diag-horizon-tag" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">15d</span>
 </div>
@@ -1911,6 +1911,8 @@ if (!STATE.showDetOverlay) p.set('det', '0');
 if (!STATE.showWindLayer) p.set('wind', '0');
 if (!STATE.showHourlyModels) p.set('hmod', '0');
 if (STATE.hourlyZoomHours !== 84) p.set('hz', String(STATE.hourlyZoomHours));
+if (STATE.memberDiagMetric && STATE.memberDiagMetric !== 'liq') p.set('dmet', STATE.memberDiagMetric);
+if (STATE.memberDiagHorizon === 7) p.set('dh', '7');
 const activeM = Object.entries(STATE.visibleModels).filter(([, v]) => v).map(([k]) => k).join(',');
 if (activeM !== 'ecmwf,gfs,rrfs,nbm') p.set('m', activeM);
 const qs = p.toString();
@@ -1945,6 +1947,8 @@ if (p.get('det') === '0') STATE.showDetOverlay = false;
 if (p.get('wind') === '0') STATE.showWindLayer = false;
 if (p.get('hmod') === '0') STATE.showHourlyModels = false;
 const hz = Number(p.get('hz')); if (hz === 24 || hz === 48 || hz === 84) STATE.hourlyZoomHours = hz;
+const dmet = p.get('dmet'); if (dmet === 'liq' || dmet === 'snow' || dmet === 'rain') STATE.memberDiagMetric = dmet;
+const dh = Number(p.get('dh')); if (dh === 7 || dh === 15) STATE.memberDiagHorizon = dh;
 const m = p.get('m');
 if (m) { const list = m.split(',').filter(k => ['ecmwf', 'gfs', 'rrfs', 'nbm'].includes(k)); if (list.length) STATE.visibleModels = { ecmwf: list.includes('ecmwf'), gfs: list.includes('gfs'), rrfs: list.includes('rrfs'), nbm: list.includes('nbm') }; }
 if (!latParam && !lonParam && !loc) {
@@ -1980,6 +1984,7 @@ const detBtn = document.getElementById('btn-ens-det-overlay'), detLeg = document
 if (STATE.showDetOverlay) { if (detBtn) { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-white text-slate-800 border-slate-300 hover:bg-slate-50'; const _s = detBtn.querySelector('span:last-child'); if (_s) _s.textContent = 'Det. Overlay: ON'; } if (detLeg) detLeg.classList.remove('hidden'); }
 else { if (detBtn) { detBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-slate-100 text-slate-500 border-slate-200'; const _s = detBtn.querySelector('span:last-child'); if (_s) _s.textContent = 'Det. Overlay: OFF'; } if (detLeg) detLeg.classList.add('hidden'); }
 if (typeof wgSyncZoomBtns === 'function') wgSyncZoomBtns();
+if (typeof syncMemberDiagBtns === 'function') syncMemberDiagBtns();
 }
 
 function formatCoords(lat, lon, d = 2) { return `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? 'E' : 'W'}`; }
@@ -2584,33 +2589,42 @@ function ensSnapshotUpdate() {
   return store;
 }
 STATE.memberDiagMetric = STATE.memberDiagMetric || 'liq';
+STATE.memberDiagHorizon = STATE.memberDiagHorizon === 7 ? 7 : 15;
+function syncMemberDiagBtns() {
+  const m = STATE.memberDiagMetric || 'liq';
+  const mSeg = document.getElementById('ens-diag-metric-seg');
+  if (mSeg) {
+    mSeg.querySelectorAll('button[data-diag-metric]').forEach(btn => {
+      const on = btn.getAttribute('data-diag-metric') === m;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.className = on
+        ? 'px-2 py-0.5 rounded bg-slate-900 text-white'
+        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
+    });
+  }
+  const d = STATE.memberDiagHorizon === 7 ? 7 : 15;
+  const hSeg = document.getElementById('ens-diag-horizon-seg');
+  if (hSeg) {
+    hSeg.querySelectorAll('button[data-diag-horizon]').forEach(btn => {
+      const on = Number(btn.getAttribute('data-diag-horizon')) === d;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.className = on
+        ? 'px-2 py-0.5 rounded bg-slate-900 text-white'
+        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
+    });
+  }
+}
 function setMemberDiagMetric(metric) {
   if (!['liq', 'snow', 'rain'].includes(metric)) return;
   STATE.memberDiagMetric = metric;
-  const seg = document.getElementById('ens-diag-metric-seg');
-  if (seg) {
-    seg.querySelectorAll('button[data-diag-metric]').forEach(btn => {
-      const on = btn.getAttribute('data-diag-metric') === metric;
-      btn.className = on
-        ? 'px-2 py-0.5 rounded bg-slate-900 text-white'
-        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
-    });
-  }
+  syncMemberDiagBtns();
+  syncUrlState();
   renderRunShiftCard();
 }
-STATE.memberDiagHorizon = STATE.memberDiagHorizon === 7 ? 7 : 15;
 function setMemberDiagHorizon(days) {
-  const d = Number(days) === 7 ? 7 : 15;
-  STATE.memberDiagHorizon = d;
-  const seg = document.getElementById('ens-diag-horizon-seg');
-  if (seg) {
-    seg.querySelectorAll('button[data-diag-horizon]').forEach(btn => {
-      const on = Number(btn.getAttribute('data-diag-horizon')) === d;
-      btn.className = on
-        ? 'px-2 py-0.5 rounded bg-slate-900 text-white'
-        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
-    });
-  }
+  STATE.memberDiagHorizon = Number(days) === 7 ? 7 : 15;
+  syncMemberDiagBtns();
+  syncUrlState();
   renderRunShiftCard();
 }
 function computeStdDev(vals) {
